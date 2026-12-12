@@ -1,0 +1,115 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+
+export type Place = { label: string; lon: number; lat: number; kind: "address" | "poi" };
+
+/** Champ d'adresse avec suggestions (service public de géocodage, via /api/adresses). */
+export function AddressField({
+  label,
+  value,
+  onSelect,
+}: {
+  label: string;
+  value: Place | null;
+  onSelect: (p: Place | null) => void;
+}) {
+  const id = useId();
+  const [text, setText] = useState(value?.label ?? "");
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [error, setError] = useState<string | null>(null);
+  const ctrl = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (value && value.label === text) return;
+    const q = text.trim();
+    if (q.length < 3) {
+      setPlaces([]);
+      return;
+    }
+    const t = setTimeout(async () => {
+      ctrl.current?.abort();
+      ctrl.current = new AbortController();
+      try {
+        const res = await fetch(`/api/adresses?q=${encodeURIComponent(q)}`, { signal: ctrl.current.signal });
+        const data = (await res.json()) as { places: Place[]; erreur?: string };
+        setPlaces(data.places);
+        setError(data.erreur ?? null);
+        setOpen(true);
+        setActive(-1);
+      } catch (e) {
+        if ((e as Error).name !== "AbortError") setError("Recherche indisponible");
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [text, value]);
+
+  function choose(p: Place) {
+    setText(p.label);
+    setOpen(false);
+    onSelect(p);
+  }
+
+  return (
+    <div className="relative">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-muted">
+        {label}
+      </label>
+      <input
+        id={id}
+        role="combobox"
+        aria-expanded={open && places.length > 0}
+        aria-controls={`${id}-list`}
+        aria-autocomplete="list"
+        autoComplete="off"
+        value={text}
+        placeholder="Adresse, gare, aéroport…"
+        onChange={(e) => {
+          setText(e.target.value);
+          if (value) onSelect(null);
+        }}
+        onFocus={() => places.length && setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onKeyDown={(e) => {
+          if (!open || !places.length) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setActive((a) => Math.min(a + 1, places.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setActive((a) => Math.max(a - 1, 0));
+          } else if (e.key === "Enter" && active >= 0) {
+            e.preventDefault();
+            choose(places[active]!);
+          } else if (e.key === "Escape") setOpen(false);
+        }}
+        className="min-h-12 w-full rounded-xl border border-line bg-raised px-4 text-base outline-none focus:border-brand"
+      />
+      {error && <p className="mt-1 text-sm text-accent">{error}</p>}
+      {open && places.length > 0 && (
+        <ul
+          id={`${id}-list`}
+          role="listbox"
+          className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-line bg-raised shadow-lg"
+        >
+          {places.map((p, i) => (
+            <li
+              key={p.label}
+              role="option"
+              aria-selected={i === active}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                choose(p);
+              }}
+              className={`cursor-pointer px-4 py-3 text-[15px] ${i === active ? "bg-brand-soft" : "hover:bg-sunken"}`}
+            >
+              {p.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
