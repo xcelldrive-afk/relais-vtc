@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.next/
+.expo/
+.turbo/
+coverage/
+*.log
+.DS_Store
+
+# Secrets : jamais dans le dépôt
+.env
+.env.*
+!.env.example
