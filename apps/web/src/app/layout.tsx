@@ -1,0 +1,45 @@
+import type { Metadata, Viewport } from "next";
+import Link from "next/link";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/700.css";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "Relais VTC — l'entraide entre chauffeurs VTC", template: "%s · Relais VTC" },
+  description:
+    "Ton espace de chauffeur VTC à ton nom, le partage de courses entre collègues avec commission, et des partenaires qui t'apportent des clients.",
+  // Version de test : rien n'est indexé tant que le service n'est pas ouvert.
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { themeColor: "#F4F3EF" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="fr">
+      <body className="min-h-dvh bg-surface text-ink">
+        <div className="bg-accent-soft text-center text-sm text-ink py-2 px-4">
+          Version de test : aucun paiement réel, aucune course réelle.
+        </div>
+        <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+          <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold">
+            <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-brand-ink text-sm">R</span>
+            Relais VTC
+          </Link>
+          <nav className="flex items-center gap-2 text-sm font-medium">
+            <Link href="/simulateur" className="rounded-lg px-3 py-2.5 hover:bg-sunken">
+              Simulateur
+            </Link>
+          </nav>
+        </header>
+        {children}
+        <footer className="mx-auto mt-24 max-w-6xl border-t border-hairline px-5 py-8 text-sm text-muted">
+          Relais VTC est édité par XCELL Cars and Services, Nantes.
+        </footer>
+      </body>
+    </html>
+  );
+}
