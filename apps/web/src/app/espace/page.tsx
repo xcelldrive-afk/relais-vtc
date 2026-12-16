@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -42,6 +43,17 @@ async function Space() {
           Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span>
         </p>
       </section>
+      <nav aria-label="Mon espace" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <Link href="/espace/courses/nouvelle" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
+          Nouvelle course
+        </Link>
+        <Link href="/espace/courses" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+          Mes courses
+        </Link>
+        <Link href="/espace/tarifs" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+          Mes tarifs
+        </Link>
+      </nav>
       <form action={signOutAction}>
         <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-4 text-sm font-semibold text-ink hover:bg-sunken">
           Me déconnecter
