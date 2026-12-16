@@ -33,6 +33,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/simulateur" className="rounded-lg px-3 py-2.5 hover:bg-sunken">
               Simulateur
             </Link>
+            <Link href="/connexion" className="rounded-lg px-3 py-2.5 hover:bg-sunken">
+              Connexion
+            </Link>
           </nav>
         </header>
         {children}

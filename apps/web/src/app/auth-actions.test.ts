@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const auth = {
+  signUp: { email: vi.fn() },
+  signIn: { email: vi.fn() },
+  emailOtp: { verifyEmail: vi.fn(), sendVerificationOtp: vi.fn() },
+  signOut: vi.fn(),
+};
+vi.mock("@/lib/neon-auth", () => ({ getAuth: () => auth }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT:${url}`);
+  },
+}));
+const getCurrentUser = vi.fn();
+vi.mock("@/lib/auth", () => ({ getCurrentUser: () => getCurrentUser() }));
+const createDriverProfile = vi.fn();
+vi.mock("@/lib/drivers/create-profile", async (orig) => ({
+  ...(await orig<typeof import("@/lib/drivers/create-profile")>()),
+  createDriverProfile: (...a: unknown[]) => createDriverProfile(...a),
+}));
+
+const { signUpAction } = await import("./inscription/actions");
+const { verifyCodeAction, resendCodeAction } = await import("./inscription/code/actions");
+const { signInAction } = await import("./connexion/actions");
+const { completeProfileAction } = await import("./bienvenue/actions");
+const { ProfileInputError } = await import("@/lib/drivers/create-profile");
+
+const form = (o: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(o)) f.set(k, v);
+  return f;
+};
+const user = { id: "11111111-1111-1111-1111-111111111111", name: "Mehdi Test", email: "a@b.fr", emailVerified: true };
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("inscription", () => {
+  it("réussie : redirige vers le code avec l'e-mail", async () => {
+    auth.signUp.email.mockResolvedValue({ data: {}, error: null });
+    await expect(signUpAction(null, form({ name: "Mehdi Test", email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
+      "REDIRECT:/inscription/code?email=a%40b.fr",
+    );
+    expect(auth.signUp.email).toHaveBeenCalledWith({ name: "Mehdi Test", email: "a@b.fr", password: "motdepasse10" });
+  });
+
+  it("mot de passe de 9 caractères refusé avant tout appel", async () => {
+    await expect(signUpAction(null, form({ name: "Mehdi", email: "a@b.fr", password: "123456789" }))).resolves.toEqual({
+      error: "Ton mot de passe doit faire au moins 10 caractères.",
+    });
+    expect(auth.signUp.email).not.toHaveBeenCalled();
+  });
+
+  it("e-mail déjà utilisé : message clair", async () => {
+    auth.signUp.email.mockResolvedValue({ data: null, error: { code: "USER_ALREADY_EXISTS", message: "raw" } });
+    await expect(signUpAction(null, form({ name: "Mehdi", email: "a@b.fr", password: "motdepasse10" }))).resolves.toEqual({
+      error: "Un compte existe déjà avec cet e-mail. Connecte-toi.",
+    });
+  });
+
+  it("le mot de passe n'apparaît dans aucun console.*", async () => {
+    const spies = (["error", "warn", "info", "log"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
+    auth.signUp.email.mockResolvedValue({ data: null, error: { code: "NETWORK_TIMEOUT" } });
+    await signUpAction(null, form({ name: "Mehdi", email: "a@b.fr", password: "SecretUnique42" }));
+    for (const s of spies) expect(JSON.stringify(s.mock.calls)).not.toContain("SecretUnique42");
+    spies.forEach((s) => s.mockRestore());
+  });
+});
+
+describe("code", () => {
+  it("code faux : message clair", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValue({ data: null, error: { code: "INVALID_OTP" } });
+    await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).resolves.toEqual({
+      error: "Code faux ou expiré. Demande un nouveau code.",
+    });
+  });
+
+  it("code juste : redirige vers la fiche", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
+    await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/bienvenue");
+  });
+
+  it("renvoyer le code : confirmation", async () => {
+    auth.emailOtp.sendVerificationOtp.mockResolvedValue({ data: {}, error: null });
+    await expect(resendCodeAction(null, form({ email: "a@b.fr" }))).resolves.toEqual({ info: "Nouveau code envoyé à a@b.fr." });
+  });
+});
+
+describe("connexion", () => {
+  it("réussie : redirige vers l'espace", async () => {
+    auth.signIn.email.mockResolvedValue({ data: {}, error: null });
+    await expect(signInAction(null, form({ email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow("REDIRECT:/espace");
+  });
+
+  it("e-mail non confirmé : renvoie vers le code", async () => {
+    auth.signIn.email.mockResolvedValue({ data: null, error: { code: "EMAIL_NOT_VERIFIED" } });
+    await expect(signInAction(null, form({ email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
+      "REDIRECT:/inscription/code?email=a%40b.fr",
+    );
+  });
+
+  it("mauvais mot de passe : message clair", async () => {
+    auth.signIn.email.mockResolvedValue({ data: null, error: { code: "INVALID_EMAIL_OR_PASSWORD" } });
+    await expect(signInAction(null, form({ email: "a@b.fr", password: "x" }))).resolves.toEqual({
+      error: "E-mail ou mot de passe incorrect.",
+    });
+  });
+});
+
+describe("fiche", () => {
+  it("sans session : redirige vers /connexion", async () => {
+    getCurrentUser.mockResolvedValue(null);
+    await expect(completeProfileAction(null, form({ companyName: "Goloire Cab", city: "Nantes" }))).rejects.toThrow("REDIRECT:/connexion");
+    expect(createDriverProfile).not.toHaveBeenCalled();
+  });
+
+  it("champ invalide : message sur le bon champ", async () => {
+    getCurrentUser.mockResolvedValue(user);
+    createDriverProfile.mockRejectedValue(new ProfileInputError("city"));
+    await expect(completeProfileAction(null, form({ companyName: "Goloire Cab", city: "N" }))).resolves.toEqual({
+      error: "Indique ta ville.",
+    });
+  });
+
+  it("réussie : redirige vers /espace, téléphone vide ignoré", async () => {
+    getCurrentUser.mockResolvedValue(user);
+    createDriverProfile.mockResolvedValue({ slug: "goloire-cab" });
+    await expect(completeProfileAction(null, form({ companyName: "Goloire Cab", city: "Nantes", phone: "" }))).rejects.toThrow(
+      "REDIRECT:/espace",
+    );
+    expect(createDriverProfile).toHaveBeenCalledWith(user, { companyName: "Goloire Cab", city: "Nantes", phone: undefined });
+  });
+});
