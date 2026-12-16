@@ -26,6 +26,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 |---|---|---|---|
 | 0001_socle | chauffeurs, véhicules, tarifs, options, clients, courses, prix figés, partages, statuts, registre, documents, audit, RLS | appliquée, test 0001 vert | pas encore |
 | 0002_client_du_detenteur | une course ne pointe que vers un client du chauffeur qui la détient (les clés étrangères ignorent la RLS) | appliquée le 16/12/2026, test 0002 vert | pas encore |
+| 0003_partage | recherche de collègues vérifiés, offres reçues (sans client ni passager), état du partage, contrôle des options à l'acceptation | appliquée le 16/12/2026, test 0003 vert | pas encore |
 
 ## Connexion (Neon Auth)
 
