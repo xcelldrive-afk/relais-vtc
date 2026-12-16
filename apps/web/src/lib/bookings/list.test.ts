@@ -40,7 +40,7 @@ describe("getBooking", () => {
 
   it("lit le passager par app.booking_passenger et assemble le détail", async () => {
     db.replies.push([
-      [{ ...row, passengers: 2, luggage: 3, driver_notes: "Vol AF 7731", breakdown: { lines: [{ label: "Prise en charge", cents: 800 }] } }],
+      [{ ...row, passengers: 2, luggage: 3, driver_notes: "Vol AF 7731", source: "own", owner_driver_id: D, breakdown: { lines: [{ label: "Prise en charge", cents: 800 }] } }],
       [{ full_name: "Sophie Leroy", phone: "+33612345678" }],
       [{ kind: "child_seat", quantity: 1 }],
       [{ make: "Peugeot", model: "508" }],
@@ -50,6 +50,7 @@ describe("getBooking", () => {
     expect(d).toMatchObject({
       passengerName: "Sophie Leroy", passengerPhone: "+33612345678", passengers: 2, luggage: 3,
       options: { child_seat: 1 }, lines: [{ label: "Prise en charge", cents: 800 }], notes: "Vol AF 7731", vehicleLabel: "Peugeot 508", totalCents: 5800,
+      source: "own", isOwner: true,
     });
   });
 

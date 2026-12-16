@@ -1,0 +1,56 @@
+import { formatParis } from "@relais/shared";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { getBooking } from "@/lib/bookings/list";
+import { withUser } from "@/lib/db";
+import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { SHARE_MESSAGES } from "@/lib/share-messages";
+import { getShareState } from "@/lib/sharing/shares";
+import { ShareForm } from "./share-form";
+
+export const metadata: Metadata = { title: "Partager une course" };
+
+async function Content({ params }: { params: Promise<{ id: string }> }) {
+  await connection();
+  const driverId = await driverIdOrRedirect();
+  const { id } = await params;
+  const b = await getBooking(driverId, id);
+  if (!b || !b.isOwner) notFound();
+  const [rows] = await withUser(driverId, (sql) => [sql`SELECT status, default_share_commission_bp FROM app.drivers WHERE id = ${driverId}`]);
+  const me = (rows as { status: string; default_share_commission_bp: number }[])[0];
+  const state = await getShareState(driverId, id);
+  const blocked =
+    me?.status !== "verified" ? SHARE_MESSAGES.not_verified : b.status !== "confirmed" || b.source === "share" || state ? SHARE_MESSAGES.not_shareable : null;
+  return (
+    <>
+      <section className="rounded-2xl bg-raised p-4">
+        <p className="font-display text-xl font-bold">{formatParis(b.pickupAt)}</p>
+        <p className="text-sm">
+          {b.pickupAddress} → {b.dropoffAddress}
+        </p>
+      </section>
+      {blocked ? (
+        <p className="rounded-2xl bg-accent-soft p-4">{blocked}</p>
+      ) : (
+        <ShareForm bookingId={id} totalCents={b.totalCents} defaultCommission={Math.round(Number(me!.default_share_commission_bp) / 100)} />
+      )}
+    </>
+  );
+}
+
+export default function SharePage(props: { params: Promise<{ id: string }> }) {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
+      <Link href="/espace/courses" className="text-sm font-semibold text-brand underline">
+        ← Mes courses
+      </Link>
+      <h1 className="font-display text-3xl font-bold">Partager la course</h1>
+      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+        <Content {...props} />
+      </Suspense>
+    </main>
+  );
+}

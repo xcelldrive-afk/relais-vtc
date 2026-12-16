@@ -7,23 +7,63 @@ import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { getBooking } from "@/lib/bookings/list";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { getShareState } from "@/lib/sharing/shares";
 import { Notify } from "./notify";
+import { cancelShareAction } from "./partager/actions";
 
 export const metadata: Metadata = { title: "Course" };
 
-async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ nouvelle?: string }> }) {
+type Search = { nouvelle?: string; partagee?: string; acceptee?: string };
+
+async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   await connection();
   const driverId = await driverIdOrRedirect();
   const { id } = await params;
-  const { nouvelle } = await searchParams;
+  const { nouvelle, partagee, acceptee } = await searchParams;
   const b = await getBooking(driverId, id);
   if (!b) notFound();
+  const share = await getShareState(driverId, id);
+  const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
+  const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
   return (
     <>
       {nouvelle && (
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
           Course enregistrée. Prix figé : {formatEuros(b.totalCents)}.
+        </p>
+      )}
+      {partagee && (
+        <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
+          Course partagée. Tu seras prévenu dans l&apos;appli quand un collègue l&apos;aura prise.
+        </p>
+      )}
+      {acceptee && (
+        <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
+          Course acceptée. Le passager : {b.passengerName ?? "—"}
+          {b.passengerPhone ? `, ${b.passengerPhone}` : ""}.
+        </p>
+      )}
+      {b.isOwner && share?.status === "offered" && (
+        <form action={cancelShareAction} className="flex flex-col gap-2 rounded-2xl bg-accent-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+          <input type="hidden" name="bookingId" value={id} />
+          <input type="hidden" name="shareId" value={share.shareId} />
+          <span>
+            {share.toCompany ? `Proposée à ${share.toCompany}` : "Proposée à tout le réseau"} jusqu&apos;au {until} · commission {share.commissionBp / 100} %
+          </span>
+          <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-3 text-sm font-semibold">
+            Retirer la proposition
+          </button>
+        </form>
+      )}
+      {b.isOwner && share?.status === "accepted" && (
+        <p className="rounded-2xl bg-brand-soft p-4">
+          Prise par <strong>{share.acceptedByCompany}</strong> · ta commission {share.commissionBp / 100} %
+        </p>
+      )}
+      {!b.isOwner && share && (
+        <p className="rounded-2xl bg-brand-soft p-4">
+          Course partagée par <strong>{share.fromCompany}</strong> · tu touches <strong>{formatEuros(share.netCents)}</strong>
         </p>
       )}
       <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
@@ -41,11 +81,11 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           {options.length > 0 && ` · ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
         </p>
         <p className="text-sm">
-          Client : <strong>{b.clientName ?? "—"}</strong>
+          Client : <strong>{b.clientName ?? (b.isOwner ? "—" : "client de ton collègue")}</strong>
           {b.passengerName && b.passengerName !== b.clientName && ` · passager : ${b.passengerName}`}
         </p>
         {b.notes && <p className="rounded-xl bg-sunken p-3 text-sm">{b.notes}</p>}
-        <div className="mt-2 border-t border-hairline pt-2">
+        {b.isOwner && <div className="mt-2 border-t border-hairline pt-2">
           {b.lines.map((l) => (
             <p key={l.label} className="flex justify-between text-sm">
               <span>{l.label}</span>
@@ -56,7 +96,12 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             <span>Total</span>
             <span className="tabular-nums">{formatEuros(b.totalCents)}</span>
           </p>
-        </div>
+        </div>}
+        {canShare && (
+          <Link href={`/espace/courses/${id}/partager`} className="mt-2 flex min-h-12 items-center justify-center rounded-xl bg-ink px-4 font-bold text-surface">
+            Partager
+          </Link>
+        )}
       </section>
       <Notify
         phone={b.passengerPhone}
@@ -70,7 +115,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   );
 }
 
-export default function RidePage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ nouvelle?: string }> }) {
+export default function RidePage(props: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <Link href="/espace/courses" className="text-sm font-semibold text-brand underline">
