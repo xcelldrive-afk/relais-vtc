@@ -30,6 +30,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0004_notifications_admin | notifications (nouvelle course disponible, course prise, fiche validée ou suspendue), fonctions d'administration XCELL (`profiles.role = 'admin'`) | appliquée le 16/12/2026, test 0004 vert | pas encore |
 | 0005_devis | devis en ligne (lien au jeton haché, 48 h au plus), acceptation par le client, bons de commande et de réservation numérotés sans trou par chauffeur (`BC-2026-00001`, `BR-2026-00001`) | appliquée le 16/12/2026, test 0005 vert | pas encore |
 | 0006_alerte_inscription | un nouveau chauffeur prévient les administrateurs (« Nouveau chauffeur à vérifier ») ; l'alerte passe en lue quand il est validé ou suspendu | appliquée le 16/12/2026, test 0006 vert | pas encore |
+| 0007_suivi_cloture | notifications à chaque étape de la course (en route, sur place, à bord, terminée, client absent, annulée) ; à la fin : répartition au registre (mode test), facture de transport du détenteur et facture de sous-traitance du chauffeur qui roule, numérotées ; le collègue ne lit plus la facture du détenteur | appliquée le 16/12/2026, test 0007 vert | pas encore |
 
 ## Connexion (Neon Auth)
 
