@@ -55,6 +55,7 @@ export function NewRideForm({ offered }: { offered: Partial<Record<OptionKind, n
   const [notes, setNotes] = useState("");
   const [uncertain, setUncertain] = useState<Set<DraftField>>(new Set());
   const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [mode, setMode] = useState<"confirm" | "quote">("confirm");
   const [state, action] = useActionState(createBookingAction, null);
 
   const offeredKinds = Object.keys(offered) as OptionKind[];
@@ -119,8 +120,9 @@ export function NewRideForm({ offered }: { offered: Partial<Record<OptionKind, n
         options,
         client: client.kind === "existing" ? { id: client.client.id } : { fullName: client.fullName, phone: client.phone || undefined },
         notes: notes || undefined,
+        mode,
       }),
-    [submissionId, from, to, pickupAt, passengers, luggage, vehicle, options, client, notes],
+    [submissionId, from, to, pickupAt, passengers, luggage, vehicle, options, client, notes, mode],
   );
 
   const canSave = Boolean(from && to && estimate && !("error" in estimate) && choices.length === 0);
@@ -297,12 +299,31 @@ export function NewRideForm({ offered }: { offered: Partial<Record<OptionKind, n
           )}
         </section>
 
+        <fieldset className="flex flex-col gap-2">
+          <legend className="pb-1 text-sm font-semibold text-muted">Le client</legend>
+          {([
+            ["confirm", "A déjà dit oui", "La course est confirmée tout de suite."],
+            ["quote", "Doit recevoir un devis", "Tu lui envoies un lien ; il accepte en ligne."],
+          ] as const).map(([value, label, hint]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+              className={`flex min-h-12 flex-col rounded-xl border px-3 py-2 text-left ${mode === value ? "border-brand bg-brand-soft" : "border-line bg-raised"}`}
+            >
+              <span className="font-semibold">{label}</span>
+              <span className="text-xs text-muted">{hint}</span>
+            </button>
+          ))}
+        </fieldset>
+
         <FormMessage state={state} />
         {canSave ? (
-          <SubmitButton pending="Enregistrement…">Enregistrer la course</SubmitButton>
+          <SubmitButton pending="Enregistrement…">{mode === "quote" ? "Enregistrer et préparer le devis" : "Enregistrer la course"}</SubmitButton>
         ) : (
           <button type="button" disabled className="min-h-12 rounded-xl bg-brand px-4 text-base font-bold text-brand-ink opacity-50">
-            Enregistrer la course
+            {mode === "quote" ? "Enregistrer et préparer le devis" : "Enregistrer la course"}
           </button>
         )}
       </form>

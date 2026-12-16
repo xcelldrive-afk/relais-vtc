@@ -7,8 +7,10 @@ import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { getBooking } from "@/lib/bookings/list";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { getBookingQuote } from "@/lib/quotes/quotes";
 import { getShareState } from "@/lib/sharing/shares";
 import { Notify } from "./notify";
+import { QuoteSender } from "./quote";
 import { cancelShareAction } from "./partager/actions";
 
 export const metadata: Metadata = { title: "Course" };
@@ -23,6 +25,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const b = await getBooking(driverId, id);
   if (!b) notFound();
   const share = await getShareState(driverId, id);
+  const quote = b.isOwner ? await getBookingQuote(driverId, id) : null;
+  const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
+  const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
   const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
@@ -30,7 +35,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
     <>
       {nouvelle && (
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
-          Course enregistrée. Prix figé : {formatEuros(b.totalCents)}.
+          {b.status === "quoted"
+            ? `Course enregistrée en devis : ${formatEuros(b.totalCents)}. Crée le lien et envoie-le au client.`
+            : `Course enregistrée. Prix figé : ${formatEuros(b.totalCents)}.`}
         </p>
       )}
       {partagee && (
@@ -42,6 +49,13 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
           Course acceptée. Le passager : {b.passengerName ?? "—"}
           {b.passengerPhone ? `, ${b.passengerPhone}` : ""}.
+        </p>
+      )}
+      {quote?.acceptedAt && (
+        <p className="rounded-2xl bg-brand-soft p-4">
+          Devis accepté en ligne le {when(quote.acceptedAt)}
+          {quote.orderNumber && ` · bon de commande ${quote.orderNumber}`}
+          {quote.reservationNumber && ` · bon de réservation ${quote.reservationNumber}`}
         </p>
       )}
       {b.isOwner && share?.status === "offered" && (
@@ -103,6 +117,15 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {b.isOwner && b.status === "quoted" && (
+        <QuoteSender
+          bookingId={id}
+          phone={b.passengerPhone}
+          name={b.clientName ?? b.passengerName ?? ""}
+          pickupAt={b.pickupAt.toISOString()}
+          openUntil={openUntil}
+        />
+      )}
       <Notify
         phone={b.passengerPhone}
         name={b.passengerName ?? b.clientName ?? ""}

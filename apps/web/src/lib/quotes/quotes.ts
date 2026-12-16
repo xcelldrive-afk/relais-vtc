@@ -48,18 +48,23 @@ export type BookingQuote = {
 
 const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 
-export async function createQuote(driverId: string, bookingId: string): Promise<{ url: string; expiresAt: Date }> {
+export async function createQuote(driverId: string, bookingId: string): Promise<{ url: string; expiresAt: Date; company: string }> {
   if (!UUID.test(bookingId)) throw new QuoteError("not_quotable");
   let rows: unknown;
+  let me: unknown;
   try {
-    [rows] = await withUser(driverId, (sql) => [sql`SELECT token, expires_at FROM app.create_quote(${bookingId}::uuid)`]);
+    [rows, me] = await withUser(driverId, (sql) => [
+      sql`SELECT token, expires_at FROM app.create_quote(${bookingId}::uuid)`,
+      sql`SELECT company_name FROM app.drivers WHERE id = ${driverId}`,
+    ]);
   } catch (e) {
     const code = (e as { code?: string }).code;
     if (code === "42501" || code === "P0001") throw new QuoteError("not_quotable");
     throw e;
   }
   const r = (rows as { token: string; expires_at: string | Date }[])[0]!;
-  return { url: `${siteUrl()}/devis/${r.token}`, expiresAt: new Date(r.expires_at) };
+  const company = (me as { company_name: string }[])[0]?.company_name ?? "";
+  return { url: `${siteUrl()}/devis/${r.token}`, expiresAt: new Date(r.expires_at), company };
 }
 
 export async function getBookingQuote(driverId: string, bookingId: string): Promise<BookingQuote | null> {

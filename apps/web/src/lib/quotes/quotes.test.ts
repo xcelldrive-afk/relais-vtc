@@ -19,8 +19,10 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("createQuote", () => {
   it("lien construit avec l'adresse du site, sous la session du chauffeur", async () => {
-    db.replies.push([[{ token: TOKEN, expires_at: "2026-12-18T12:00:00Z" }]]);
-    await expect(createQuote(D, BK)).resolves.toEqual({ url: `https://relais.example/devis/${TOKEN}`, expiresAt: new Date("2026-12-18T12:00:00Z") });
+    db.replies.push([[{ token: TOKEN, expires_at: "2026-12-18T12:00:00Z" }], [{ company_name: "Goloire Cab" }]]);
+    await expect(createQuote(D, BK)).resolves.toEqual({
+      url: `https://relais.example/devis/${TOKEN}`, expiresAt: new Date("2026-12-18T12:00:00Z"), company: "Goloire Cab",
+    });
     expect(db.calls[0]!.userId).toBe(D);
     expect(db.calls[0]!.queries[0]!.text).toContain("app.create_quote(");
   });
