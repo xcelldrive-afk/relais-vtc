@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const requireDriverId = vi.fn();
+vi.mock("@/lib/auth", async (orig) => ({
+  ...(await orig<typeof import("@/lib/auth")>()),
+  requireDriverId: () => requireDriverId(),
+}));
+vi.mock("@/lib/neon-auth", () => ({ getAuth: () => ({}) }));
+vi.mock("@/lib/db", () => ({ withUser: vi.fn() }));
+const extractDraft = vi.fn();
+vi.mock("@/lib/intake/extract", async (orig) => ({
+  ...(await orig<typeof import("@/lib/intake/extract")>()),
+  extractDraft: (...a: unknown[]) => extractDraft(...a),
+}));
+const transcribeAudio = vi.fn();
+vi.mock("@/lib/intake/transcribe", () => ({ transcribeAudio: (...a: unknown[]) => transcribeAudio(...a) }));
+const findClientByPhone = vi.fn();
+vi.mock("@/lib/intake/match-client", () => ({ findClientByPhone: (...a: unknown[]) => findClientByPhone(...a) }));
+
+const { POST } = await import("./route");
+const { NoDriverProfileError, NotSignedInError } = await import("@/lib/auth");
+const { IntakeUnavailableError } = await import("@/lib/intake/extract");
+const { withUser } = await import("@/lib/db");
+
+const ID = "11111111-1111-1111-1111-111111111111";
+const draft = { isRideRequest: true, clientPhone: "+33612345678", uncertain: [] };
+const post = (fields: Record<string, string | Blob>) => {
+  const body = new FormData();
+  for (const [k, v] of Object.entries(fields)) body.set(k, v);
+  return POST(new Request("http://localhost/api/demandes/analyser", { method: "POST", body }));
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv("ANTHROPIC_API_KEY", "cle-de-test");
+  requireDriverId.mockResolvedValue(ID);
+  extractDraft.mockResolvedValue(draft);
+  findClientByPhone.mockResolvedValue({ id: "c1", fullName: "Sophie Leroy", rideCount: 3 });
+});
+
+describe("POST /api/demandes/analyser", () => {
+  it("texte : renvoie le brouillon et le client reconnu", async () => {
+    const res = await post({ text: "Demain 6h gare" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ draft, client: { id: "c1", fullName: "Sophie Leroy", rideCount: 3 } });
+    expect(findClientByPhone).toHaveBeenCalledWith(ID, "+33612345678");
+  });
+
+  it("sans numéro dans le brouillon : client null, pas de recherche", async () => {
+    extractDraft.mockResolvedValue({ ...draft, clientPhone: null });
+    const res = await post({ text: "Demain 6h gare" });
+    expect((await res.json()).client).toBeNull();
+    expect(findClientByPhone).not.toHaveBeenCalled();
+  });
+
+  it("vocal : transcrit puis lit le texte", async () => {
+    transcribeAudio.mockResolvedValue("Bonjour demain six heures");
+    const res = await post({ audio: new Blob(["x"], { type: "audio/ogg" }) });
+    expect(res.status).toBe(200);
+    expect(extractDraft.mock.calls[0]![0]).toEqual({ text: "Bonjour demain six heures" });
+  });
+
+  it("image : envoyée en base64 avec son type", async () => {
+    await post({ image: new Blob(["png"], { type: "image/png" }) });
+    expect(extractDraft.mock.calls[0]![0]).toEqual({ image: { mediaType: "image/png", base64: Buffer.from("png").toString("base64") } });
+  });
+
+  it("refuse deux champs à la fois", async () => {
+    expect((await post({ text: "a", image: new Blob(["x"], { type: "image/png" }) })).status).toBe(400);
+  });
+
+  it("refuse un type de fichier non prévu", async () => {
+    expect((await post({ image: new Blob(["x"], { type: "application/pdf" }) })).status).toBe(400);
+  });
+
+  it("refuse une image de 6 Mo", async () => {
+    const res = await post({ image: new Blob([new Uint8Array(6 * 1024 * 1024)], { type: "image/png" }) });
+    expect(res.status).toBe(413);
+    expect(extractDraft).not.toHaveBeenCalled();
+  });
+
+  it("refuse un texte de plus de 4 000 caractères", async () => {
+    expect((await post({ text: "a".repeat(4001) })).status).toBe(400);
+  });
+
+  it("refuse sans connexion (401)", async () => {
+    requireDriverId.mockRejectedValue(new NotSignedInError());
+    const res = await post({ text: "Demain 6h" });
+    expect(res.status).toBe(401);
+    expect((await res.json()).erreur).toBe("Connecte-toi pour coller une demande.");
+    expect(extractDraft).not.toHaveBeenCalled();
+  });
+
+  it("refuse sans fiche chauffeur (403)", async () => {
+    requireDriverId.mockRejectedValue(new NoDriverProfileError());
+    const res = await post({ text: "Demain 6h" });
+    expect(res.status).toBe(403);
+    expect((await res.json()).erreur).toBe("Termine ton inscription pour coller une demande.");
+  });
+
+  it("IA indisponible : 502, et le texte n'apparaît dans aucun console.*", async () => {
+    const spies = (["error", "warn", "info", "log"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
+    extractDraft.mockRejectedValue(new IntakeUnavailableError());
+    const res = await post({ text: "Mme Secret 06 99 99 99 99" });
+    expect(res.status).toBe(502);
+    expect((await res.json()).erreur).toBe("Lecture automatique indisponible. Remplis la course à la main.");
+    for (const s of spies) expect(JSON.stringify(s.mock.calls)).not.toContain("Secret");
+    spies.forEach((s) => s.mockRestore());
+  });
+
+  it("clé d'IA absente : 502", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    expect((await post({ text: "Demain 6h" })).status).toBe(502);
+  });
+
+  it("ne crée jamais de course (aucun accès direct à la base)", async () => {
+    await post({ text: "Demain 6h gare" });
+    expect(withUser).not.toHaveBeenCalled();
+  });
+});

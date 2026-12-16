@@ -49,7 +49,7 @@ export async function extractDraft(input: IntakeInput, now: Date, client: Messag
       ],
       tool_choice: { type: "tool", name: TOOL_NAME },
       messages: [{ role: "user", content }],
-    })) as Anthropic.Message;
+    }, { timeout: 20_000 })) as Anthropic.Message;
   } catch {
     throw new IntakeUnavailableError();
   }

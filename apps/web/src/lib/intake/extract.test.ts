@@ -38,6 +38,12 @@ describe("extractDraft", () => {
     expect(d.passengers).toBe(2);
   });
 
+  it("limite l'appel à 20 secondes", async () => {
+    const create = vi.fn().mockResolvedValue(toolReply(validInput));
+    await extractDraft({ text: "Demain 6h" }, now, { messages: { create } });
+    expect(create.mock.calls[0]![1]).toEqual({ timeout: 20_000 });
+  });
+
   it("envoie la capture d'écran comme image", async () => {
     const create = vi.fn().mockResolvedValue(toolReply(validInput));
     await extractDraft({ image: { mediaType: "image/png", base64: "iVBORw0KGgo=" } }, now, { messages: { create } });
