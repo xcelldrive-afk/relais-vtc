@@ -6,6 +6,7 @@
 import { z } from "zod";
 import type { OptionKind } from "./pricing";
 import { childSeatCandidates, normalizePhone, suggestVehicle, type VehicleCategory } from "./intake-rules";
+import { parisLocalToUtc } from "./paris-time";
 
 export type DraftField =
   | "pickupAt"
@@ -84,33 +85,6 @@ export class IntakeFormatError extends Error {
 const MAX_DAYS_AHEAD = 400;
 const FLIGHT = /^([A-Z0-9]{2})\s?(\d{1,4}[A-Z]?)$/;
 
-/** Décalage de Paris par rapport à UTC (en ms) à un instant donné. */
-function parisOffsetMs(at: number): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Paris",
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).formatToParts(new Date(at));
-  const v = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  return Date.UTC(v("year"), v("month") - 1, v("day"), v("hour"), v("minute")) - Math.floor(at / 60_000) * 60_000;
-}
-
-/** Instant UTC d'une heure locale de Paris "YYYY-MM-DDTHH:mm", ou null si la chaîne est illisible. */
-function parisLocalToUtc(local: string): number | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local);
-  if (!m) return null;
-  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
-  const guess = Date.UTC(y, mo - 1, d, h, mi);
-  const check = new Date(guess);
-  if (check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d || h > 23 || mi > 59) return null;
-  const first = guess - parisOffsetMs(guess);
-  return guess - parisOffsetMs(first);
-}
-
 const text = (s: string | undefined) => (s && s.trim() ? s.trim() : null);
 
 export function normalizeDraft(raw: unknown, now: Date): RideDraft {
@@ -140,7 +114,7 @@ export function normalizeDraft(raw: unknown, now: Date): RideDraft {
 
   let pickupAt = text(r.pickupAt);
   if (pickupAt) {
-    const at = parisLocalToUtc(pickupAt);
+    const at = parisLocalToUtc(pickupAt)?.getTime() ?? null;
     if (at === null) {
       pickupAt = null;
       uncertain.add("pickupAt");
