@@ -40,6 +40,21 @@ describe("sendNewOfferEmails", () => {
     expect(body.textContent).toContain("pour toi 54,95 €");
   });
 
+  it("l'e-mail ne contient pas les adresses du client (seulement date, heure et montant)", async () => {
+    vi.stubEnv("BREVO_API_KEY", "cle");
+    vi.stubEnv("NOTIFY_FROM_EMAIL", "courses@relais.example");
+    recipients.mockResolvedValue([{ email: "c@exemple.fr", display_name: "C", body: "18/06 à 06:00 · 12 rue des Lilas, Nantes → Aéroport Nantes Atlantique · pour toi 54,95 €" }]);
+    const fetchFn = vi.fn().mockResolvedValue(new Response("{}", { status: 201 }));
+    await sendNewOfferEmails("s1", { fetchFn });
+    const body = JSON.parse(fetchFn.mock.calls[0]![1].body);
+    for (const part of [body.textContent, body.htmlContent]) {
+      expect(part).not.toContain("rue des Lilas");
+      expect(part).not.toContain("Atlantique");
+      expect(part).toContain("18/06 à 06:00");
+      expect(part).toContain("pour toi 54,95 €");
+    }
+  });
+
   it("erreur Brevo : pas d'exception, journal sans adresse", async () => {
     vi.stubEnv("BREVO_API_KEY", "cle");
     vi.stubEnv("NOTIFY_FROM_EMAIL", "courses@relais.example");
