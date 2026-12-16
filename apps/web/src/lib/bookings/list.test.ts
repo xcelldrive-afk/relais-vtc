@@ -65,6 +65,16 @@ describe("getBooking", () => {
     });
   });
 
+  it("chauffeur qui roule : assignedToMe", async () => {
+    db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ isOwner: false, assignedToMe: true });
+  });
+
+  it("course pas encore prise : assignedToMe faux", async () => {
+    db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: D, assigned_driver_id: null }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ isOwner: true, assignedToMe: false });
+  });
+
   it("sans véhicule : « votre chauffeur »", async () => {
     db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {} }], [], [], []]);
     await expect(getBooking(D, B)).resolves.toMatchObject({ vehicleLabel: "votre chauffeur", passengerName: null, lines: [] });
