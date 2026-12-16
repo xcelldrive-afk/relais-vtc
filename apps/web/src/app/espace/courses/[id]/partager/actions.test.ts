@@ -12,6 +12,9 @@ vi.mock("@/lib/sharing/shares", async (orig) => ({
   cancelShare: (...a: unknown[]) => lib.cancelShare(...a),
 }));
 
+const sendNewOfferEmails = vi.fn();
+vi.mock("@/lib/email/share-emails", () => ({ sendNewOfferEmails: (...a: unknown[]) => sendNewOfferEmails(...a) }));
+
 const { searchColleaguesAction, shareAction } = await import("./actions");
 const { ShareError } = await import("@/lib/sharing/shares");
 
@@ -38,6 +41,19 @@ describe("shareAction", () => {
     lib.shareBooking.mockResolvedValue({ shareId: "s1" });
     await expect(shareAction(null, form({ bookingId: BK, target: "colleague", colleagueId: "c1", commission: "10" }))).rejects.toThrow("REDIRECT");
     expect(lib.shareBooking).toHaveBeenCalledWith("d1", { bookingId: BK, toDriverId: "c1", commissionBp: 1000 });
+  });
+
+  it("envoie l'e-mail « Nouvelle course disponible »", async () => {
+    lib.shareBooking.mockResolvedValue({ shareId: "s9" });
+    sendNewOfferEmails.mockResolvedValue({ sent: 2 });
+    await expect(shareAction(null, form({ bookingId: BK, target: "network", commission: "10" }))).rejects.toThrow("REDIRECT");
+    expect(sendNewOfferEmails).toHaveBeenCalledWith("s9");
+  });
+
+  it("e-mail en échec : le partage réussit quand même", async () => {
+    lib.shareBooking.mockResolvedValue({ shareId: "s9" });
+    sendNewOfferEmails.mockRejectedValue(new Error("Brevo en panne"));
+    await expect(shareAction(null, form({ bookingId: BK, target: "network", commission: "10" }))).rejects.toThrow(`REDIRECT:/espace/courses/${BK}?partagee=1`);
   });
 
   it("collègue non choisi : message", async () => {
