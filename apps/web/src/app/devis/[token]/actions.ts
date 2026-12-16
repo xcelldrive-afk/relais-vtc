@@ -1,0 +1,19 @@
+"use server";
+
+import { notFound, redirect } from "next/navigation";
+import { field } from "@/lib/form-state";
+import { acceptQuote, QUOTE_TOKEN, QuoteError } from "@/lib/quotes/quotes";
+
+/** Le client accepte le devis. Dans tous les cas utiles, retour sur la page du devis, qui affiche son état à jour. */
+export async function acceptQuoteAction(form: FormData): Promise<void> {
+  const token = field(form, "token");
+  if (!QUOTE_TOKEN.test(token)) notFound();
+  try {
+    await acceptQuote(token);
+  } catch (e) {
+    if (!(e instanceof QuoteError)) throw e;
+    if (e.reason === "not_found") notFound();
+    // Devis expiré ou révoqué : la page l'affiche.
+  }
+  redirect(`/devis/${token}`);
+}
