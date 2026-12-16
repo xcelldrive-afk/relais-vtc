@@ -1,0 +1,133 @@
+import { formatEuros } from "@relais/shared";
+import { STATUS_LABELS } from "@/lib/booking-labels";
+import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
+import { advanceRideAction, cancelRideAction, takeRideAction } from "./progress-actions";
+
+const STEP_LABELS: Record<RideStep, string> = {
+  en_route: "Je pars",
+  arrived: "Je suis arrivé",
+  on_board: "Client à bord",
+  completed: "Course terminée",
+  no_show: "Client absent",
+};
+
+const CANCELLABLE = ["draft", "quoted", "confirmed", "accepted", "en_route"];
+
+export const FEEDBACK: Record<string, string> = {
+  not_allowed: "Cette étape n'est plus possible. La page est à jour : regarde le statut de la course.",
+  not_found: "Course introuvable.",
+  share_open: "Une offre de partage est en cours : retire-la d'abord pour faire la course toi-même.",
+  annulee: "Course annulée. Le collègue qui l'avait prise est prévenu.",
+};
+
+const time = (d: Date) =>
+  new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+
+type Props = {
+  bookingId: string;
+  status: string;
+  isOwner: boolean;
+  assignedToMe: boolean;
+  /** Une offre de partage attend un collègue. */
+  shareOffered: boolean;
+  /** La course est prise par quelqu'un (le détenteur ou un collègue). */
+  taken: boolean;
+  closing: RideClosing;
+};
+
+/** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing }: Props) {
+  const steps = assignedToMe ? nextSteps(status) : [];
+  const canTake = isOwner && status === "confirmed" && !shareOffered && !taken;
+  const canCancel = isOwner && CANCELLABLE.includes(status);
+  const shown = closing.events.filter((e) => e.status !== "draft");
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4" aria-labelledby="suivi-titre">
+      <h2 id="suivi-titre" className="font-display text-lg font-bold">
+        Suivi
+      </h2>
+
+      {steps.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {steps.map((s, i) => (
+            <form key={s} action={advanceRideAction}>
+              <input type="hidden" name="bookingId" value={bookingId} />
+              <input type="hidden" name="step" value={s} />
+              <button
+                type="submit"
+                className={
+                  i === 0
+                    ? "min-h-14 w-full rounded-2xl bg-brand px-4 text-lg font-bold text-brand-ink"
+                    : "min-h-12 w-full rounded-xl border border-line px-4 font-semibold"
+                }
+              >
+                {STEP_LABELS[s]}
+              </button>
+            </form>
+          ))}
+          {status === "on_board" && <p className="text-xs text-muted">« Course terminée » crée les factures et la répartition (mode test).</p>}
+        </div>
+      )}
+
+      {canTake && (
+        <form action={takeRideAction}>
+          <input type="hidden" name="bookingId" value={bookingId} />
+          <button type="submit" className="min-h-12 w-full rounded-xl bg-brand px-4 font-bold text-brand-ink">
+            Je fais la course
+          </button>
+        </form>
+      )}
+
+      {shown.length > 0 && (
+        <ol className="flex flex-col gap-1 text-sm">
+          {shown.map((e, i) => (
+            <li key={`${e.status}-${i}`} className="flex justify-between gap-3">
+              <span>{STATUS_LABELS[e.status] ?? e.status}</span>
+              <span className="tabular-nums text-muted">{time(e.at)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {(closing.documents.length > 0 || closing.myEarningsCents !== null) && (
+        <div className="flex flex-col gap-2 border-t border-hairline pt-3">
+          {closing.myEarningsCents !== null && (
+            <p className="flex items-baseline justify-between">
+              <span className="font-semibold">Ton gain sur cette course</span>
+              <span className="font-display text-xl font-bold tabular-nums">{formatEuros(closing.myEarningsCents)}</span>
+            </p>
+          )}
+          {closing.documents.length > 0 && (
+            <ul className="flex flex-col gap-1 text-sm">
+              {closing.documents.map((d) => (
+                <li key={`${d.kind}-${d.number}`} className="flex justify-between gap-3">
+                  <span>
+                    {d.title} <span className="text-muted">{d.number}</span>
+                  </span>
+                  {d.amountCents !== null && <span className="tabular-nums">{formatEuros(d.amountCents)}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {closing.documents.some((d) => d.testMode) && (
+            <p className="text-xs text-muted">Mode test : aucun paiement réel, documents sans valeur comptable.</p>
+          )}
+        </div>
+      )}
+
+      {canCancel && (
+        <details className="rounded-xl border border-line p-3">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold text-accent">Annuler la course</summary>
+          <form action={cancelRideAction} className="mt-2 flex flex-col gap-2">
+            <input type="hidden" name="bookingId" value={bookingId} />
+            <p className="text-sm text-muted">L&apos;annulation est définitive. Si un collègue a pris la course, il est prévenu.</p>
+            <button type="submit" className="min-h-12 rounded-xl bg-accent px-4 font-bold text-ink">
+              Confirmer l&apos;annulation
+            </button>
+          </form>
+        </details>
+      )}
+    </section>
+  );
+}

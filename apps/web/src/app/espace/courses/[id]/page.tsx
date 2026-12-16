@@ -8,23 +8,25 @@ import { STATUS_LABELS } from "@/lib/booking-labels";
 import { getBooking } from "@/lib/bookings/list";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
+import { getRideClosing } from "@/lib/rides/progress";
 import { getShareState } from "@/lib/sharing/shares";
 import { Notify } from "./notify";
+import { FEEDBACK, RideProgress } from "./progress";
 import { QuoteSender } from "./quote";
 import { cancelShareAction } from "./partager/actions";
 
 export const metadata: Metadata = { title: "Course" };
 
-type Search = { nouvelle?: string; partagee?: string; acceptee?: string };
+type Search = { nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string };
 
 async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   await connection();
   const driverId = await driverIdOrRedirect();
   const { id } = await params;
-  const { nouvelle, partagee, acceptee } = await searchParams;
+  const { nouvelle, partagee, acceptee, suivi } = await searchParams;
   const b = await getBooking(driverId, id);
   if (!b) notFound();
-  const share = await getShareState(driverId, id);
+  const [share, closing] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id)]);
   const quote = b.isOwner ? await getBookingQuote(driverId, id) : null;
   const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
   const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
@@ -33,6 +35,11 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const options = Object.entries(b.options) as [OptionKind, number][];
   return (
     <>
+      {suivi && FEEDBACK[suivi] && (
+        <p role="status" className={`rounded-2xl p-4 font-semibold ${suivi === "annulee" ? "bg-brand-soft" : "bg-accent-soft"}`}>
+          {FEEDBACK[suivi]}
+        </p>
+      )}
       {nouvelle && (
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
           {b.status === "quoted"
@@ -117,6 +124,15 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      <RideProgress
+        bookingId={id}
+        status={b.status}
+        isOwner={b.isOwner}
+        assignedToMe={b.assignedToMe}
+        shareOffered={share?.status === "offered"}
+        taken={b.assignedToMe || share?.status === "accepted"}
+        closing={closing}
+      />
       {b.isOwner && b.status === "quoted" && (
         <QuoteSender
           bookingId={id}
