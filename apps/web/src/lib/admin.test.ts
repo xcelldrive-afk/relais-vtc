@@ -7,7 +7,7 @@ const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
 
 const { NotSignedInError } = await import("./auth");
-const { listDriversForAdmin, NotAdminError, requireAdminId, setDriverStatus } = await import("./admin");
+const { isAdmin, listDriversForAdmin, NotAdminError, requireAdminId, setDriverStatus } = await import("./admin");
 
 const ADMIN = "11111111-1111-1111-1111-111111111111";
 const DRIVER = "22222222-2222-2222-2222-222222222222";
@@ -37,6 +37,19 @@ describe("requireAdminId", () => {
     await expect(requireAdminId()).resolves.toBe(ADMIN);
     expect(db.calls[0]!.userId).toBe(ADMIN);
     expect(db.calls[0]!.queries[0]!.text).toContain("app.is_admin()");
+  });
+});
+
+describe("isAdmin", () => {
+  it("vrai pour un administrateur, vérifié avec sa session", async () => {
+    db.replies.push([[{ admin: true }]]);
+    await expect(isAdmin(ADMIN)).resolves.toBe(true);
+    expect(db.calls[0]!.userId).toBe(ADMIN);
+  });
+
+  it("faux pour un chauffeur", async () => {
+    db.replies.push([[{ admin: false }]]);
+    await expect(isAdmin(DRIVER)).resolves.toBe(false);
   });
 });
 

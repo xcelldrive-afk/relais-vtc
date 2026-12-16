@@ -31,12 +31,17 @@ export type AdminDriver = {
   createdAt: Date;
 };
 
+/** Le compte est-il administrateur XCELL ? (vérifié par la base, avec sa session) */
+export async function isAdmin(userId: string): Promise<boolean> {
+  const [rows] = await withUser(userId, (sql) => [sql`SELECT app.is_admin() AS admin`]);
+  return (rows as { admin: boolean }[])[0]?.admin === true;
+}
+
 /** Identifiant de l'administrateur connecté. */
 export async function requireAdminId(): Promise<string> {
   const user = await getCurrentUser();
   if (!user) throw new NotSignedInError();
-  const [rows] = await withUser(user.id, (sql) => [sql`SELECT app.is_admin() AS admin`]);
-  if ((rows as { admin: boolean }[])[0]?.admin !== true) throw new NotAdminError();
+  if (!(await isAdmin(user.id))) throw new NotAdminError();
   return user.id;
 }
 
