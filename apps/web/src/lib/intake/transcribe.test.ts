@@ -17,6 +17,12 @@ describe("transcribeAudio", () => {
     expect(body.get("file")).toBeInstanceOf(Blob);
   });
 
+  it("donne au fichier l'extension de son format", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response(JSON.stringify({ text: "ok" })));
+    await transcribeAudio(new Blob(["x"], { type: "audio/ogg; codecs=opus" }), fetchFn);
+    expect(((fetchFn.mock.calls[0]![1].body as FormData).get("file") as File).name).toBe("vocal.ogg");
+  });
+
   it("erreur HTTP : IntakeUnavailableError", async () => {
     const fetchFn = vi.fn().mockResolvedValue(new Response("oups", { status: 500 }));
     await expect(transcribeAudio(new Blob(["x"]), fetchFn)).rejects.toBeInstanceOf(IntakeUnavailableError);

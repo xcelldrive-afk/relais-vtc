@@ -7,6 +7,14 @@ import { IntakeUnavailableError } from "./extract";
 export const TRANSCRIBE_URL = "https://api.mistral.ai/v1/audio/transcriptions";
 export const TRANSCRIBE_MODEL = "voxtral-mini-transcribe-3";
 
+const EXTENSIONS: Record<string, string> = {
+  "audio/ogg": "ogg",
+  "audio/opus": "opus",
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/webm": "webm",
+};
+
 export async function transcribeAudio(audio: Blob, fetchFn: typeof fetch = fetch): Promise<string> {
   const key = process.env.MISTRAL_API_KEY;
   if (!key) throw new IntakeUnavailableError();
@@ -14,7 +22,8 @@ export async function transcribeAudio(audio: Blob, fetchFn: typeof fetch = fetch
   const body = new FormData();
   body.set("model", TRANSCRIBE_MODEL);
   body.set("language", "fr");
-  body.set("file", audio, "vocal");
+  const ext = EXTENSIONS[audio.type.split(";")[0]!.trim()];
+  body.set("file", audio, ext ? `vocal.${ext}` : "vocal");
 
   let text: unknown;
   try {
