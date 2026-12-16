@@ -1,0 +1,24 @@
+import { toParisLocal } from "@relais/shared";
+
+export const STATUS_LABELS: Record<string, string> = {
+  draft: "Brouillon",
+  quoted: "Devis envoyé",
+  confirmed: "Confirmée",
+  accepted: "Acceptée",
+  en_route: "En route",
+  arrived: "Sur place",
+  on_board: "À bord",
+  completed: "Terminée",
+  cancelled: "Annulée",
+  no_show: "Client absent",
+};
+
+/** « Aujourd'hui », « Demain » ou « vendredi 18 décembre », en heure de Paris. */
+export function dayLabel(d: Date, now: Date = new Date()): string {
+  const key = toParisLocal(d).slice(0, 10);
+  if (key === toParisLocal(now).slice(0, 10)) return "Aujourd'hui";
+  if (key === toParisLocal(new Date(now.getTime() + 86_400_000)).slice(0, 10)) return "Demain";
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" }).format(d);
+}
+
+export const timeLabel = (d: Date) => toParisLocal(d).slice(11);

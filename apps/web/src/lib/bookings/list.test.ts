@@ -1,0 +1,60 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createFakeDb } from "@/test-utils/fake-db";
+
+const db = createFakeDb();
+vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
+const { getBooking, listUpcomingBookings } = await import("./list");
+
+const D = "11111111-1111-1111-1111-111111111111";
+const B = "22222222-2222-2222-2222-222222222222";
+const row = {
+  id: B, reference: "RV-2612-000001", pickup_at: "2026-12-18T05:00:00.000Z", pickup_address: "Gare de Nantes",
+  dropoff_address: "Aéroport", status: "confirmed", total_cents: "5800", client_name: "Sophie Leroy",
+};
+
+beforeEach(() => db.reset());
+
+describe("listUpcomingBookings", () => {
+  it("convertit les montants et les dates, tri par la base", async () => {
+    db.replies.push([[row]]);
+    const list = await listUpcomingBookings(D, new Date("2026-12-16T13:00:00Z"));
+    expect(list).toEqual([
+      { id: B, reference: "RV-2612-000001", pickupAt: new Date("2026-12-18T05:00:00.000Z"), pickupAddress: "Gare de Nantes", dropoffAddress: "Aéroport", status: "confirmed", totalCents: 5800, clientName: "Sophie Leroy" },
+    ]);
+    const q = db.calls[0]!.queries[0]!;
+    expect(q.text).toContain("ORDER BY b.pickup_at");
+    expect(q.text).toContain("LIMIT 100");
+  });
+});
+
+describe("getBooking", () => {
+  it("identifiant invalide : null sans requête", async () => {
+    await expect(getBooking(D, "pas-un-id")).resolves.toBeNull();
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it("course d'un autre chauffeur (aucune ligne) : null", async () => {
+    db.replies.push([[], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toBeNull();
+  });
+
+  it("lit le passager par app.booking_passenger et assemble le détail", async () => {
+    db.replies.push([
+      [{ ...row, passengers: 2, luggage: 3, driver_notes: "Vol AF 7731", breakdown: { lines: [{ label: "Prise en charge", cents: 800 }] } }],
+      [{ full_name: "Sophie Leroy", phone: "+33612345678" }],
+      [{ kind: "child_seat", quantity: 1 }],
+      [{ make: "Peugeot", model: "508" }],
+    ]);
+    const d = await getBooking(D, B);
+    expect(db.calls[0]!.queries[1]!.text).toContain("app.booking_passenger(");
+    expect(d).toMatchObject({
+      passengerName: "Sophie Leroy", passengerPhone: "+33612345678", passengers: 2, luggage: 3,
+      options: { child_seat: 1 }, lines: [{ label: "Prise en charge", cents: 800 }], notes: "Vol AF 7731", vehicleLabel: "Peugeot 508", totalCents: 5800,
+    });
+  });
+
+  it("sans véhicule : « votre chauffeur »", async () => {
+    db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {} }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ vehicleLabel: "votre chauffeur", passengerName: null, lines: [] });
+  });
+});

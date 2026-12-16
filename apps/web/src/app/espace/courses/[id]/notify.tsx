@@ -1,0 +1,76 @@
+"use client";
+
+import { renderMessage, smsLink, whatsappLink, type MessageLang, type MessageStep } from "@relais/shared";
+import { useState } from "react";
+
+const STEPS: [MessageStep, string][] = [
+  ["confirm", "Confirmation"],
+  ["en_route", "Je suis en route"],
+  ["arrived", "Je suis sur place"],
+  ["late", "J'ai du retard"],
+  ["done", "Course terminée"],
+];
+
+type Props = { phone: string | null; name: string; pickupAddress: string; pickupAt: string; vehicleLabel: string; welcomeSign: boolean };
+
+/** Prévenir le client depuis son propre téléphone (WhatsApp ou SMS), message déjà écrit. */
+export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, welcomeSign }: Props) {
+  const [step, setStep] = useState<MessageStep>("confirm");
+  const [lang, setLang] = useState<MessageLang>("fr");
+  const [delay, setDelay] = useState(10);
+  const text = renderMessage(step, lang, {
+    civility: null,
+    lastName: name,
+    pickupAddress,
+    pickupAt: new Date(pickupAt),
+    vehicleLabel,
+    delayMin: delay,
+    welcomeSign,
+  });
+  const pill = (on: boolean) => `min-h-11 rounded-xl border px-3 font-semibold ${on ? "border-brand bg-brand-soft" : "border-line bg-raised"}`;
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <h2 className="font-display text-lg font-bold">Prévenir le client</h2>
+      <div role="group" aria-label="Message" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {STEPS.map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={step === id} onClick={() => setStep(id)} className={`${pill(step === id)} text-left`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {step === "late" && (
+        <div role="group" aria-label="Minutes de retard" className="grid grid-cols-3 gap-2">
+          {[5, 10, 15].map((n) => (
+            <button key={n} type="button" aria-pressed={delay === n} onClick={() => setDelay(n)} className={pill(delay === n)}>
+              +{n} min
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold text-muted">Aperçu</span>
+        <div role="group" aria-label="Langue" className="flex gap-1 rounded-xl bg-sunken p-1">
+          {(["fr", "en"] as const).map((l) => (
+            <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)} className={`min-h-9 min-w-11 rounded-lg text-sm font-semibold ${lang === l ? "bg-raised" : ""}`}>
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="rounded-xl bg-brand-soft p-3">{text}</p>
+      {phone ? (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <a href={whatsappLink(phone, text)} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
+            Ouvrir dans WhatsApp
+          </a>
+          <a href={smsLink(phone, text)} className="flex min-h-12 items-center justify-center rounded-xl border border-line px-4 font-semibold">
+            Envoyer par SMS
+          </a>
+        </div>
+      ) : (
+        <p className="text-sm text-muted">Ajoute le téléphone du passager pour le prévenir.</p>
+      )}
+    </section>
+  );
+}
