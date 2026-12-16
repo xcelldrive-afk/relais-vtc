@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCurrentUser, NoDriverProfileError, NotSignedInError, requireDriverId } from "@/lib/auth";
 import { withUser } from "@/lib/db";
@@ -10,6 +11,7 @@ export const metadata: Metadata = { title: "Mon espace" };
 type Driver = { slug: string; company_name: string; city: string | null; status: "pending" | "verified" | "suspended" };
 
 async function Space() {
+  await connection(); // page rendue à la demande : elle lit la session
   let id: string;
   try {
     id = await requireDriverId();

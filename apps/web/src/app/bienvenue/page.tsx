@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/form";
 import { getCurrentUser, NoDriverProfileError, requireDriverId } from "@/lib/auth";
@@ -8,6 +9,7 @@ import { ProfileForm } from "./profile-form";
 export const metadata: Metadata = { title: "Complète ta fiche" };
 
 async function Gate() {
+  await connection(); // page rendue à la demande : elle lit la session
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   let hasProfile = true;
