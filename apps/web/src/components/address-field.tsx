@@ -9,13 +9,19 @@ export function AddressField({
   label,
   value,
   onSelect,
+  initialText,
+  warning,
 }: {
   label: string;
   value: Place | null;
   onSelect: (p: Place | null) => void;
+  /** Texte pré-rempli (demande collée) à confirmer en choisissant une suggestion. */
+  initialText?: string;
+  /** Bordure ambre et mention « À vérifier ». */
+  warning?: boolean;
 }) {
   const id = useId();
-  const [text, setText] = useState(value?.label ?? "");
+  const [text, setText] = useState(value?.label ?? initialText ?? "");
   const [places, setPlaces] = useState<Place[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -56,6 +62,7 @@ export function AddressField({
     <div className="relative">
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-muted">
         {label}
+        {warning && <span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-ink">À vérifier</span>}
       </label>
       <input
         id={id}
@@ -85,7 +92,7 @@ export function AddressField({
             choose(places[active]!);
           } else if (e.key === "Escape") setOpen(false);
         }}
-        className="min-h-12 w-full rounded-xl border border-line bg-raised px-4 text-base outline-none focus:border-brand"
+        className={`min-h-12 w-full rounded-xl border bg-raised px-4 text-base outline-none focus:border-brand ${warning ? "border-accent" : "border-line"}`}
       />
       {error && <p className="mt-1 text-sm text-accent">{error}</p>}
       {open && places.length > 0 && (

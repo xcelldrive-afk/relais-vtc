@@ -77,6 +77,7 @@ describe("createBooking", () => {
 
   it("heure passée : BookingInputError pickupAt, aucune écriture", async () => {
     const err = await createBooking(DRIVER, { ...input, pickupAt: "2026-12-16T13:30" }, now).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(BookingInputError);
     expect((err as InstanceType<typeof BookingInputError>).field).toBe("pickupAt");
     expect(texts().some((t) => t.includes("INSERT"))).toBe(false);
   });

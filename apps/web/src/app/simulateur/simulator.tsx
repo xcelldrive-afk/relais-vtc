@@ -2,7 +2,7 @@
 
 import { formatEuros, OPTION_LABELS, quote, type OptionKind } from "@relais/shared";
 import { useEffect, useMemo, useState } from "react";
-import { AddressField, type Place } from "./address-field";
+import { AddressField, type Place } from "@/components/address-field";
 
 type Route = { distanceM: number; durationS: number; source: "google" | "estimation" };
 

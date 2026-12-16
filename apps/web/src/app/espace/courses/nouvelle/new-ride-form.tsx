@@ -1,0 +1,311 @@
+"use client";
+
+import { formatEuros, OPTION_LABELS, toParisLocal, type DraftField, type OptionKind, type RideDraft } from "@relais/shared";
+import { useActionState, useEffect, useMemo, useState } from "react";
+import { AddressField, type Place } from "@/components/address-field";
+import { FormMessage, SubmitButton } from "@/components/form";
+import { createBookingAction, estimateAction, type Estimate } from "./actions";
+import { PastePanel, type MatchedClient } from "./paste-panel";
+
+type Vehicle = "berline" | "van" | "premium" | "electrique";
+type ClientChoice = { kind: "existing"; client: MatchedClient } | { kind: "new"; fullName: string; phone: string };
+
+const box = (warn: boolean) =>
+  `min-h-11 w-full rounded-xl border bg-raised px-3 text-base outline-none focus:border-brand ${warn ? "border-accent" : "border-line"}`;
+const Warn = ({ on }: { on: boolean }) =>
+  on ? <span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-ink">À vérifier</span> : null;
+
+function Counter({ label, value, min, max, onChange, warn }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void; warn: boolean }) {
+  return (
+    <div>
+      <span className="mb-1.5 block text-sm font-semibold text-muted">
+        {label}
+        <Warn on={warn} />
+      </span>
+      <div className={`flex min-h-11 items-center justify-between rounded-xl border bg-raised ${warn ? "border-accent" : "border-line"}`}>
+        <button type="button" aria-label={`Moins : ${label}`} onClick={() => onChange(Math.max(min, value - 1))} className="h-11 w-11 text-xl">
+          −
+        </button>
+        <span className="font-semibold tabular-nums" aria-live="polite">
+          {value}
+        </span>
+        <button type="button" aria-label={`Plus : ${label}`} onClick={() => onChange(Math.min(max, value + 1))} className="h-11 w-11 text-xl">
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function NewRideForm({ offered }: { offered: Partial<Record<OptionKind, number>> }) {
+  const [submissionId] = useState(() => crypto.randomUUID());
+  const [version, setVersion] = useState(0);
+  const [from, setFrom] = useState<Place | null>(null);
+  const [to, setTo] = useState<Place | null>(null);
+  const [fromText, setFromText] = useState("");
+  const [toText, setToText] = useState("");
+  const [pickupAt, setPickupAt] = useState(() => toParisLocal(new Date(Date.now() + 2 * 3600_000)).slice(0, 14) + "00");
+  const [passengers, setPassengers] = useState(1);
+  const [luggage, setLuggage] = useState(1);
+  const [vehicle, setVehicle] = useState<Vehicle>("berline");
+  const [options, setOptions] = useState<Partial<Record<OptionKind, number>>>({});
+  const [choices, setChoices] = useState<OptionKind[][]>([]);
+  const [missing, setMissing] = useState<OptionKind[]>([]);
+  const [client, setClient] = useState<ClientChoice>({ kind: "new", fullName: "", phone: "" });
+  const [notes, setNotes] = useState("");
+  const [uncertain, setUncertain] = useState<Set<DraftField>>(new Set());
+  const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [state, action] = useActionState(createBookingAction, null);
+
+  const offeredKinds = Object.keys(offered) as OptionKind[];
+  const warn = (f: DraftField) => uncertain.has(f);
+  const clear = (f: DraftField) => setUncertain((s) => (s.has(f) ? new Set([...s].filter((x) => x !== f)) : s));
+
+  useEffect(() => {
+    if (!from || !to) {
+      setEstimate(null);
+      return;
+    }
+    let live = true;
+    estimateAction({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, options }).then((e) => live && setEstimate(e));
+    return () => {
+      live = false;
+    };
+  }, [from, to, options]);
+
+  function applyDraft(d: RideDraft, matched: MatchedClient | null) {
+    setFrom(null);
+    setTo(null);
+    setFromText(d.pickupAddress ?? "");
+    setToText(d.dropoffAddress ?? "");
+    if (d.pickupAt) setPickupAt(d.pickupAt);
+    if (d.passengers) setPassengers(d.passengers);
+    if (d.luggage !== null) setLuggage(d.luggage);
+    setVehicle(d.vehicleCategory);
+    const next: Partial<Record<OptionKind, number>> = {};
+    const notOffered: OptionKind[] = [];
+    for (const [k, q] of Object.entries(d.options) as [OptionKind, number][]) {
+      if (offered[k] !== undefined) next[k] = q;
+      else notOffered.push(k);
+    }
+    const pending: OptionKind[][] = [];
+    for (const group of d.optionChoices) {
+      const ok = group.filter((k) => offered[k] !== undefined);
+      if (ok.length === 1) next[ok[0]!] = (next[ok[0]!] ?? 0) + 1;
+      else if (ok.length > 1) pending.push(ok);
+      else notOffered.push(...group);
+    }
+    setOptions(next);
+    setChoices(pending);
+    setMissing([...new Set(notOffered)]);
+    setClient(matched ? { kind: "existing", client: matched } : { kind: "new", fullName: d.clientName ?? "", phone: d.clientPhone ?? "" });
+    const extra = [d.flightNumber && `Vol ${d.flightNumber}`, d.trainNumber && `Train ${d.trainNumber}`, d.notes].filter(Boolean).join(" · ");
+    setNotes(extra);
+    // Les adresses collées sont toujours à confirmer en choisissant une suggestion.
+    setUncertain(new Set<DraftField>([...d.uncertain, "pickupAddress", "dropoffAddress"]));
+    setVersion((v) => v + 1);
+  }
+
+  const payload = useMemo(
+    () =>
+      JSON.stringify({
+        submissionId,
+        pickup: from && { label: from.label, lon: from.lon, lat: from.lat },
+        dropoff: to && { label: to.label, lon: to.lon, lat: to.lat },
+        pickupAt,
+        passengers,
+        luggage,
+        vehicleCategory: vehicle,
+        options,
+        client: client.kind === "existing" ? { id: client.client.id } : { fullName: client.fullName, phone: client.phone || undefined },
+        notes: notes || undefined,
+      }),
+    [submissionId, from, to, pickupAt, passengers, luggage, vehicle, options, client, notes],
+  );
+
+  const canSave = Boolean(from && to && estimate && !("error" in estimate) && choices.length === 0);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <PastePanel onDraft={applyDraft} />
+
+      <form action={action} className="flex flex-col gap-4">
+        <input type="hidden" name="payload" value={payload} />
+        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+          <AddressField
+            key={`from-${version}`}
+            label="Départ"
+            value={from}
+            initialText={fromText}
+            warning={warn("pickupAddress")}
+            onSelect={(p) => {
+              setFrom(p);
+              if (p) clear("pickupAddress");
+            }}
+          />
+          <AddressField
+            key={`to-${version}`}
+            label="Arrivée"
+            value={to}
+            initialText={toText}
+            warning={warn("dropoffAddress")}
+            onSelect={(p) => {
+              setTo(p);
+              if (p) clear("dropoffAddress");
+            }}
+          />
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold text-muted">
+              Date et heure de prise en charge
+              <Warn on={warn("pickupAt")} />
+            </span>
+            <input
+              type="datetime-local"
+              value={pickupAt}
+              onChange={(e) => {
+                setPickupAt(e.target.value);
+                clear("pickupAt");
+              }}
+              className={box(warn("pickupAt"))}
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <Counter label="Passagers" value={passengers} min={1} max={8} warn={warn("passengers")} onChange={(n) => (setPassengers(n), clear("passengers"))} />
+            <Counter label="Bagages" value={luggage} min={0} max={12} warn={warn("luggage")} onChange={(n) => (setLuggage(n), clear("luggage"))} />
+          </div>
+          <div role="group" aria-label="Véhicule" className={`grid grid-cols-2 gap-1 rounded-xl p-1 ${warn("vehicleCategory") ? "bg-accent-soft" : "bg-sunken"}`}>
+            {(["berline", "van"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={vehicle === v}
+                onClick={() => (setVehicle(v), clear("vehicleCategory"))}
+                className={`min-h-11 rounded-lg font-semibold ${vehicle === v ? "bg-raised" : ""}`}
+              >
+                {v === "berline" ? "Berline" : "Van"}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+          <h2 className="font-semibold">
+            Options
+            <Warn on={warn("options")} />
+          </h2>
+          {offeredKinds.length === 0 && <p className="text-sm text-muted">Tu ne proposes aucune option pour l&apos;instant (Mes tarifs).</p>}
+          {choices.map((group, i) => (
+            <div key={i} className="flex flex-col gap-2 rounded-xl border border-accent bg-accent-soft p-3">
+              <p className="text-sm">Quel siège pour l&apos;enfant ?</p>
+              <div className="grid grid-cols-2 gap-2">
+                {group.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => {
+                      setOptions((o) => ({ ...o, [k]: (o[k] ?? 0) + 1 }));
+                      setChoices((c) => c.filter((_, j) => j !== i));
+                    }}
+                    className="min-h-11 rounded-xl border border-line bg-raised font-semibold"
+                  >
+                    {OPTION_LABELS[k]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {missing.length > 0 && (
+            <p className="rounded-xl bg-accent-soft px-3 py-2 text-sm">Tu ne proposes pas : {missing.map((k) => OPTION_LABELS[k].toLowerCase()).join(", ")}.</p>
+          )}
+          {offeredKinds.map((k) => (
+            <div key={k} className="flex min-h-11 items-center gap-3">
+              <span className="grow">
+                {OPTION_LABELS[k]} <span className="text-sm text-muted">{offered[k] ? formatEuros(offered[k]!) : "offert"}</span>
+              </span>
+              <button type="button" aria-label={`Retirer : ${OPTION_LABELS[k]}`} onClick={() => setOptions((o) => ({ ...o, [k]: Math.max(0, (o[k] ?? 0) - 1) || undefined }))} className="h-10 w-10 rounded-full border border-line">
+                −
+              </button>
+              <span className="w-5 text-center font-semibold tabular-nums">{options[k] ?? 0}</span>
+              <button type="button" aria-label={`Ajouter : ${OPTION_LABELS[k]}`} onClick={() => setOptions((o) => ({ ...o, [k]: Math.min(4, (o[k] ?? 0) + 1) }))} className="h-10 w-10 rounded-full border border-brand bg-brand-soft">
+                +
+              </button>
+            </div>
+          ))}
+        </section>
+
+        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+          <h2 className="font-semibold">Client</h2>
+          {client.kind === "existing" ? (
+            <div className="flex items-center justify-between gap-3">
+              <p>
+                <strong>{client.client.fullName}</strong> · déjà {client.client.rideCount} course{client.client.rideCount > 1 ? "s" : ""}
+              </p>
+              <button type="button" onClick={() => setClient({ kind: "new", fullName: "", phone: "" })} className="min-h-11 rounded-xl border border-line px-3 text-sm font-semibold">
+                Autre client
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-muted">
+                  Nom du client
+                  <Warn on={warn("clientName")} />
+                </span>
+                <input value={client.fullName} onChange={(e) => setClient({ ...client, fullName: e.target.value })} autoComplete="off" className={box(warn("clientName"))} />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold text-muted">
+                  Téléphone
+                  <Warn on={warn("clientPhone")} />
+                </span>
+                <input type="tel" inputMode="tel" value={client.phone} onChange={(e) => setClient({ ...client, phone: e.target.value })} autoComplete="off" className={box(warn("clientPhone"))} />
+              </label>
+            </div>
+          )}
+          <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold text-muted">Notes pour la course (vol, code d&apos;accès…)</span>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={2} className="rounded-xl border border-line bg-raised p-3 text-base outline-none focus:border-brand" />
+          </label>
+        </section>
+
+        <section aria-live="polite" className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+          {!from || !to ? (
+            <p className="text-muted">Choisis le départ et l&apos;arrivée dans les suggestions pour voir le prix.</p>
+          ) : !estimate ? (
+            <p className="text-muted">Calcul du prix…</p>
+          ) : "error" in estimate ? (
+            <p className="rounded-xl bg-accent-soft px-3 py-2">{estimate.error}</p>
+          ) : (
+            <>
+              <div className="flex items-end justify-between">
+                <span className="text-sm text-muted">Prix selon ta grille</span>
+                <span className="font-display text-3xl font-bold text-brand">{formatEuros(estimate.totalCents)}</span>
+              </div>
+              <p className="text-sm text-muted">
+                {(estimate.distanceM / 1000).toFixed(1).replace(".", ",")} km · {Math.round(estimate.durationS / 60)} min
+                {estimate.routeSource === "estimation" && " · distance estimée"}
+              </p>
+              <ul className="mt-1 text-sm">
+                {estimate.lines.map((l) => (
+                  <li key={l.label} className="flex justify-between">
+                    <span>{l.label}</span>
+                    <span className="tabular-nums">{formatEuros(l.cents)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+
+        <FormMessage state={state} />
+        {canSave ? (
+          <SubmitButton pending="Enregistrement…">Enregistrer la course</SubmitButton>
+        ) : (
+          <button type="button" disabled className="min-h-12 rounded-xl bg-brand px-4 text-base font-bold text-brand-ink opacity-50">
+            Enregistrer la course
+          </button>
+        )}
+      </form>
+    </div>
+  );
+}
