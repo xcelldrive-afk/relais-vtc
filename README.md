@@ -30,4 +30,5 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/bienvenue` : fiche du chauffeur (société, ville, téléphone).
 - `/connexion` et `/espace` (réservé aux chauffeurs connectés).
 - `/espace/tarifs` : grille de prix et options ; `/espace/courses/nouvelle` : nouvelle course (coller une demande, prix selon la grille) ; `/espace/courses` et `/espace/courses/[id]` : courses à venir et « Prévenir le client » (WhatsApp, SMS).
+- `/espace/courses/[id]/partager` : partager une course (tout le réseau ou un collègue, commission 5 à 20 %) ; `/espace/propositions` : courses proposées par des collègues, à accepter.
 - Variables : `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (voir `packages/db/README.md`).

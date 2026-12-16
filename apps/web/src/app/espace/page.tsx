@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCurrentUser, NoDriverProfileError, NotSignedInError, requireDriverId } from "@/lib/auth";
 import { withUser } from "@/lib/db";
+import { listMyOffers } from "@/lib/sharing/shares";
 import { signOutAction } from "./actions";
 
 export const metadata: Metadata = { title: "Mon espace" };
@@ -22,6 +23,7 @@ async function Space() {
     throw e;
   }
   const user = await getCurrentUser();
+  const offerCount = await listMyOffers(id).then((o) => o.length).catch(() => 0);
   const [rows] = await withUser(id, (sql) => [sql`SELECT slug, company_name, city, status FROM app.drivers WHERE id = ${id}`]);
   const driver = (rows as Driver[])[0]!;
   return (
@@ -43,7 +45,7 @@ async function Space() {
           Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span>
         </p>
       </section>
-      <nav aria-label="Mon espace" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <nav aria-label="Mon espace" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Link href="/espace/courses/nouvelle" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
           Nouvelle course
         </Link>
@@ -52,6 +54,9 @@ async function Space() {
         </Link>
         <Link href="/espace/tarifs" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Mes tarifs
+        </Link>
+        <Link href="/espace/propositions" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+          Courses proposées{offerCount > 0 ? ` (${offerCount})` : ""}
         </Link>
       </nav>
       <form action={signOutAction}>

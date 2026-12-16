@@ -1,0 +1,19 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { field, type FormState } from "@/lib/form-state";
+import { SHARE_MESSAGES } from "@/lib/share-messages";
+import { acceptOffer, ShareError } from "@/lib/sharing/shares";
+
+export async function acceptOfferAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const driverId = await driverIdOrRedirect();
+  let bookingId: string;
+  try {
+    ({ bookingId } = await acceptOffer(driverId, field(form, "shareId")));
+  } catch (e) {
+    if (e instanceof ShareError) return { error: SHARE_MESSAGES[e.reason] ?? "Acceptation impossible." };
+    throw e;
+  }
+  redirect(`/espace/courses/${bookingId}?acceptee=1`);
+}
