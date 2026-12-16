@@ -1,0 +1,125 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { type AdminDriver, type DriverStatus, isDriverStatus, listDriversForAdmin } from "@/lib/admin";
+import { adminIdOrNotFound } from "@/lib/admin-guard";
+import { setDriverStatusAction } from "./actions";
+
+export const metadata: Metadata = { title: "Chauffeurs à vérifier", robots: { index: false } };
+
+const FILTERS: { value: DriverStatus | null; label: string }[] = [
+  { value: "pending", label: "À vérifier" },
+  { value: "verified", label: "Vérifiés" },
+  { value: "suspended", label: "Suspendus" },
+  { value: null, label: "Tous" },
+];
+
+const STATUS_LABEL: Record<DriverStatus, string> = { pending: "À vérifier", verified: "Vérifié", suspended: "Suspendu" };
+const STATUS_STYLE: Record<DriverStatus, string> = {
+  pending: "bg-accent-soft text-ink",
+  verified: "bg-brand-soft text-brand",
+  suspended: "bg-sunken text-muted",
+};
+
+const DONE: Record<DriverStatus, string> = {
+  verified: "Chauffeur validé. Il a reçu une notification.",
+  suspended: "Chauffeur suspendu. Il a reçu une notification et ne voit plus les offres.",
+  pending: "Chauffeur remis en attente.",
+};
+
+const ACTIONS: Record<DriverStatus, { status: DriverStatus; label: string; primary?: boolean }[]> = {
+  pending: [{ status: "verified", label: "Valider", primary: true }, { status: "suspended", label: "Suspendre" }],
+  verified: [{ status: "suspended", label: "Suspendre" }, { status: "pending", label: "Remettre en attente" }],
+  suspended: [{ status: "verified", label: "Valider", primary: true }, { status: "pending", label: "Remettre en attente" }],
+};
+
+const date = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric" }).format(d);
+
+function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null }) {
+  return (
+    <li className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-semibold">{d.company}</p>
+          <p className="text-sm text-muted">{d.name}</p>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS_STYLE[d.status]}`}>{STATUS_LABEL[d.status]}</span>
+      </div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-muted">E-mail</dt><dd className="break-all">{d.email}</dd>
+        <dt className="text-muted">Téléphone</dt><dd>{d.phone ?? "—"}</dd>
+        <dt className="text-muted">Ville</dt><dd>{d.city ?? "—"}</dd>
+        <dt className="text-muted">SIRET</dt><dd>{d.siret ?? "—"}</dd>
+        <dt className="text-muted">Inscrit le</dt><dd>{date(d.createdAt)}</dd>
+      </dl>
+      <form action={setDriverStatusAction} className="flex flex-col gap-2">
+        <input type="hidden" name="driverId" value={d.id} />
+        {filtre && <input type="hidden" name="filtre" value={filtre} />}
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted">Note (gardée dans le journal, facultative)</span>
+          <input name="note" maxLength={500} className="min-h-11 rounded-xl border border-line bg-surface px-3" />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {ACTIONS[d.status].map((a) => (
+            <button
+              key={a.status}
+              type="submit"
+              name="status"
+              value={a.status}
+              className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${a.primary ? "bg-brand text-brand-ink" : "border border-line bg-surface"}`}
+            >
+              {a.label}
+            </button>
+          ))}
+        </div>
+      </form>
+    </li>
+  );
+}
+
+async function List({ filtre }: { filtre: DriverStatus | null }) {
+  await connection();
+  const adminId = await adminIdOrNotFound();
+  const drivers = await listDriversForAdmin(adminId, filtre ?? undefined);
+  if (drivers.length === 0) return <p className="rounded-2xl bg-raised p-5 text-muted">Aucun chauffeur dans cette liste.</p>;
+  return (
+    <ul className="flex flex-col gap-3">
+      {drivers.map((d) => <DriverCard key={d.id} d={d} filtre={filtre} />)}
+    </ul>
+  );
+}
+
+export default async function AdminDriversPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const statut = typeof sp.statut === "string" ? sp.statut : undefined;
+  const fait = typeof sp.fait === "string" ? sp.fait : undefined;
+  const filtre = statut === undefined ? "pending" : isDriverStatus(statut) ? statut : null;
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-6">
+      <h1 className="font-display text-3xl font-bold">Chauffeurs</h1>
+      <p className="rounded-2xl border border-accent bg-accent-soft p-4 text-sm">
+        Vérifie la carte VTC, l&apos;inscription au registre, l&apos;assurance et le Kbis avant de valider.
+      </p>
+      {isDriverStatus(fait) && <p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">{DONE[fait]}</p>}
+      <nav aria-label="Filtrer" className="flex flex-wrap gap-2">
+        {FILTERS.map((f) => {
+          const active = f.value === filtre;
+          return (
+            <Link
+              key={f.label}
+              href={f.value ? `/admin/chauffeurs?statut=${f.value}` : "/admin/chauffeurs?statut=tous"}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold ${active ? "bg-ink text-surface" : "border border-line bg-raised"}`}
+            >
+              {f.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+        <List filtre={filtre} />
+      </Suspense>
+    </main>
+  );
+}
