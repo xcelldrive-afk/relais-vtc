@@ -35,6 +35,16 @@ export class BookingInputError extends Error {
   }
 }
 
+async function findExisting(driverId: string, bookingId: string) {
+  const [rows] = await withUser(driverId, (sql) => [
+    sql`SELECT b.id, b.reference, pv.total_cents
+        FROM app.bookings b LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
+        WHERE b.id = ${bookingId} AND b.owner_driver_id = ${driverId}`,
+  ]);
+  const f = (rows as { id: string; reference: string; total_cents: string | number | null }[])[0];
+  return f ? { bookingId: f.id, reference: f.reference, totalCents: Number(f.total_cents ?? 0) } : null;
+}
+
 const point = (p: { lon: number; lat: number }) => `SRID=4326;POINT(${p.lon} ${p.lat})`;
 
 export async function createBooking(
@@ -52,13 +62,8 @@ export async function createBooking(
   if (!pickupAt || pickupAt.getTime() < now.getTime()) throw new BookingInputError("pickupAt");
 
   const bookingId = input.submissionId;
-  const [existing] = await withUser(driverId, (sql) => [
-    sql`SELECT b.id, b.reference, pv.total_cents
-        FROM app.bookings b LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
-        WHERE b.id = ${bookingId} AND b.owner_driver_id = ${driverId}`,
-  ]);
-  const found = (existing as { id: string; reference: string; total_cents: string | number | null }[])[0];
-  if (found) return { bookingId: found.id, reference: found.reference, totalCents: Number(found.total_cents ?? 0) };
+  const found = await findExisting(driverId, bookingId);
+  if (found) return found;
 
   // Client : existant (vérifié dans le fichier du chauffeur, sous RLS) ou nouveau.
   let clientId: string;
@@ -123,8 +128,13 @@ export async function createBooking(
       sql`SELECT reference FROM app.set_booking_status(${bookingId}, 'confirmed'::app.booking_status)`,
     ]);
   } catch (e) {
-    const err = e as { code?: string; message?: string };
+    const err = e as { code?: string; message?: string; constraint?: string };
     if (err.code === "42501" && /client/i.test(err.message ?? "")) throw new BookingInputError("client");
+    // Deux envois simultanés du même formulaire : le premier a créé la course.
+    if (err.code === "23505" && err.constraint === "bookings_pkey") {
+      const again = await findExisting(driverId, bookingId);
+      if (again) return again;
+    }
     throw e;
   }
   const last = results[results.length - 1] as { reference: string }[];

@@ -102,6 +102,13 @@ describe("createBooking", () => {
     expect(db.calls).toHaveLength(1);
   });
 
+  it("deux envois simultanés : le second renvoie la course créée par le premier", async () => {
+    db.replies.push([[]]);
+    db.replies.push(Object.assign(new Error("duplicate key"), { code: "23505", constraint: "bookings_pkey" }));
+    db.replies.push([[{ id: SUB, reference: "RV-1", total_cents: "5800" }]]);
+    await expect(createBooking(DRIVER, input, now)).resolves.toEqual({ bookingId: SUB, reference: "RV-1", totalCents: 5800 });
+  });
+
   it("un prix envoyé par le navigateur est ignoré", async () => {
     db.replies.push([[]]);
     db.replies.push([[], [], [], [], [], [], [{ reference: "R" }]]);
