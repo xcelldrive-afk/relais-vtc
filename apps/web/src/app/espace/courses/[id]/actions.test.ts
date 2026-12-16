@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const driverIdOrRedirect = vi.fn();
 vi.mock("@/lib/driver-guard", () => ({ driverIdOrRedirect: () => driverIdOrRedirect() }));
 vi.mock("@/lib/db", () => ({ withUser: vi.fn(), sqlOwner: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ host: "apercu.vercel.app", "x-forwarded-proto": "https" }) }));
 const createQuote = vi.fn();
 vi.mock("@/lib/quotes/quotes", async (orig) => ({
   ...(await orig<typeof import("@/lib/quotes/quotes")>()),
@@ -30,7 +31,7 @@ describe("createQuoteAction", () => {
     await expect(createQuoteAction(null, form({ bookingId: BK }))).resolves.toEqual({
       url: "https://relais.example/devis/abc", expiresAt: "2026-12-18T12:00:00.000Z", company: "Goloire Cab",
     });
-    expect(createQuote).toHaveBeenCalledWith("d1", BK);
+    expect(createQuote).toHaveBeenCalledWith("d1", BK, "https://apercu.vercel.app");
   });
 
   it("course d'un autre ou déjà confirmée : message", async () => {

@@ -46,9 +46,10 @@ export type BookingQuote = {
   reservationNumber: string | null;
 };
 
-const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+/** Adresse du site : la variable si elle est définie, sinon celle de la page en cours (jamais un lien relatif). */
+const siteUrl = (fallback?: string) => (process.env.NEXT_PUBLIC_SITE_URL || fallback || "").replace(/\/$/, "");
 
-export async function createQuote(driverId: string, bookingId: string): Promise<{ url: string; expiresAt: Date; company: string }> {
+export async function createQuote(driverId: string, bookingId: string, baseUrl?: string): Promise<{ url: string; expiresAt: Date; company: string }> {
   if (!UUID.test(bookingId)) throw new QuoteError("not_quotable");
   let rows: unknown;
   let me: unknown;
@@ -64,7 +65,7 @@ export async function createQuote(driverId: string, bookingId: string): Promise<
   }
   const r = (rows as { token: string; expires_at: string | Date }[])[0]!;
   const company = (me as { company_name: string }[])[0]?.company_name ?? "";
-  return { url: `${siteUrl()}/devis/${r.token}`, expiresAt: new Date(r.expires_at), company };
+  return { url: `${siteUrl(baseUrl)}/devis/${r.token}`, expiresAt: new Date(r.expires_at), company };
 }
 
 export async function getBookingQuote(driverId: string, bookingId: string): Promise<BookingQuote | null> {

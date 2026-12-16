@@ -27,6 +27,13 @@ describe("createQuote", () => {
     expect(db.calls[0]!.queries[0]!.text).toContain("app.create_quote(");
   });
 
+  it("sans NEXT_PUBLIC_SITE_URL : l'adresse de la page en cours, jamais un lien relatif", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    db.replies.push([[{ token: TOKEN, expires_at: "2026-12-18T12:00:00Z" }], [{ company_name: "Goloire Cab" }]]);
+    const q = await createQuote(D, BK, "https://apercu.vercel.app");
+    expect(q.url).toBe(`https://apercu.vercel.app/devis/${TOKEN}`);
+  });
+
   it("refus de la base (pas le détenteur) : QuoteError not_quotable", async () => {
     db.replies.push(Object.assign(new Error("Seul le détenteur"), { code: "42501" }));
     await expect(createQuote(D, BK)).rejects.toMatchObject({ reason: "not_quotable" });
