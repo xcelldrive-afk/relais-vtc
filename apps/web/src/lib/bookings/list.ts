@@ -3,6 +3,7 @@
  */
 import type { OptionKind, QuoteLine } from "@relais/shared";
 import { withUser } from "@/lib/db";
+import { netForColleague } from "@/lib/sharing/shares";
 
 export type BookingSummary = {
   id: string;
@@ -11,8 +12,10 @@ export type BookingSummary = {
   pickupAddress: string;
   dropoffAddress: string;
   status: string;
+  /** Prix client pour le détenteur ; pour un collègue qui roule, son montant net. */
   totalCents: number;
   clientName: string | null;
+  isOwner: boolean;
 };
 
 export type BookingDetail = BookingSummary & {
@@ -38,25 +41,34 @@ type Row = {
   status: string;
   total_cents: string | number | null;
   client_name: string | null;
+  is_owner?: boolean;
+  share_commission_bp?: number | null;
 };
 
-const toSummary = (r: Row): BookingSummary => ({
-  id: r.id,
-  reference: r.reference,
-  pickupAt: new Date(r.pickup_at),
-  pickupAddress: r.pickup_address,
-  dropoffAddress: r.dropoff_address,
-  status: r.status,
-  totalCents: Number(r.total_cents ?? 0),
-  clientName: r.client_name,
-});
+const toSummary = (r: Row): BookingSummary => {
+  const isOwner = r.is_owner !== false;
+  const total = Number(r.total_cents ?? 0);
+  return {
+    id: r.id,
+    reference: r.reference,
+    pickupAt: new Date(r.pickup_at),
+    pickupAddress: r.pickup_address,
+    dropoffAddress: r.dropoff_address,
+    status: r.status,
+    totalCents: isOwner || !r.share_commission_bp ? total : netForColleague(total, Number(r.share_commission_bp)),
+    clientName: r.client_name,
+    isOwner,
+  };
+};
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function listUpcomingBookings(driverId: string, now: Date = new Date()): Promise<BookingSummary[]> {
   const since = new Date(now.getTime() - 6 * 3600_000).toISOString();
   const [rows] = await withUser(driverId, (sql) => [
-    sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name
+    sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name,
+               b.owner_driver_id = ${driverId} AS is_owner,
+               (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
         LEFT JOIN app.clients c ON c.id = b.client_id

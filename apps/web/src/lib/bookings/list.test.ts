@@ -8,6 +8,8 @@ const { getBooking, listUpcomingBookings } = await import("./list");
 const D = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
 const row = {
+  is_owner: true,
+  share_commission_bp: null,
   id: B, reference: "RV-2612-000001", pickup_at: "2026-12-18T05:00:00.000Z", pickup_address: "Gare de Nantes",
   dropoff_address: "Aéroport", status: "confirmed", total_cents: "5800", client_name: "Sophie Leroy",
 };
@@ -19,11 +21,20 @@ describe("listUpcomingBookings", () => {
     db.replies.push([[row]]);
     const list = await listUpcomingBookings(D, new Date("2026-12-16T13:00:00Z"));
     expect(list).toEqual([
-      { id: B, reference: "RV-2612-000001", pickupAt: new Date("2026-12-18T05:00:00.000Z"), pickupAddress: "Gare de Nantes", dropoffAddress: "Aéroport", status: "confirmed", totalCents: 5800, clientName: "Sophie Leroy" },
+      { id: B, reference: "RV-2612-000001", pickupAt: new Date("2026-12-18T05:00:00.000Z"), pickupAddress: "Gare de Nantes", dropoffAddress: "Aéroport", status: "confirmed", totalCents: 5800, clientName: "Sophie Leroy", isOwner: true },
     ]);
     const q = db.calls[0]!.queries[0]!;
     expect(q.text).toContain("ORDER BY b.pickup_at");
     expect(q.text).toContain("LIMIT 100");
+  });
+});
+
+describe("listUpcomingBookings : course roulée pour un collègue", () => {
+  it("montre le net du chauffeur, jamais le prix payé par le client du collègue", async () => {
+    db.replies.push([[{ ...row, total_cents: "7000", is_owner: false, share_commission_bp: 1500, client_name: null }]]);
+    const [b] = await listUpcomingBookings(D, new Date("2026-12-16T13:00:00Z"));
+    expect(b!.totalCents).toBe(5495);
+    expect(b!.isOwner).toBe(false);
   });
 });
 
