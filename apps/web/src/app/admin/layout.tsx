@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { Bell } from "@/components/bell";
 
-/** Barre des pages d'administration : retour à l'espace du compte et aux notifications. */
+/** Barre des pages d'administration : retour à l'espace du compte et notifications en direct. */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
@@ -8,9 +10,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <Link href="/espace" className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-raised px-4 font-semibold text-brand hover:bg-sunken">
           <span aria-hidden="true">←</span> Retour à mon espace
         </Link>
-        <Link href="/espace/notifications" className="flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-sunken">
-          Notifications
-        </Link>
+        <Suspense fallback={null}>
+          <Bell />
+        </Suspense>
       </nav>
       {children}
     </>
