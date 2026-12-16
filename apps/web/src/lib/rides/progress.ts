@@ -74,6 +74,7 @@ export async function cancelRide(driverId: string, bookingId: string): Promise<v
 }
 
 export type RideDocument = {
+  id: string;
   title: string;
   number: string;
   kind: string;
@@ -96,7 +97,7 @@ const DOC_TITLES: Record<string, string> = { bon_commande: "Bon de commande", bo
 export async function getRideClosing(driverId: string, bookingId: string): Promise<RideClosing> {
   if (!UUID.test(bookingId)) return { documents: [], myEarningsCents: null, events: [] };
   const [docs, earned, events] = await withUser(driverId, (sql) => [
-    sql`SELECT title, number, kind, amount_cents, issued_at, issuer_driver_id = ${driverId} AS mine, test_mode
+    sql`SELECT id, title, number, kind, amount_cents, issued_at, issuer_driver_id = ${driverId} AS mine, test_mode
         FROM app.documents WHERE booking_id = ${bookingId} ORDER BY issued_at, number`,
     sql`SELECT -sum(e.amount_cents) AS earned
         FROM app.ledger_entries e
@@ -107,7 +108,8 @@ export async function getRideClosing(driverId: string, bookingId: string): Promi
   ]);
   const e = (earned as { earned: string | number | null }[])[0]?.earned;
   return {
-    documents: (docs as { title: string | null; number: string; kind: string; amount_cents: string | number | null; issued_at: string | Date; mine: boolean; test_mode: boolean }[]).map((d) => ({
+    documents: (docs as { id: string; title: string | null; number: string; kind: string; amount_cents: string | number | null; issued_at: string | Date; mine: boolean; test_mode: boolean }[]).map((d) => ({
+      id: d.id,
       title: d.title ?? DOC_TITLES[d.kind] ?? d.kind,
       number: d.number,
       kind: d.kind,

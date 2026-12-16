@@ -55,6 +55,9 @@ async function Space() {
         <Link href="/espace/tarifs" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Mes tarifs
         </Link>
+        <Link href="/espace/facturation" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+          Ma facturation
+        </Link>
         <Link href="/espace/propositions" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Courses proposées{offerCount > 0 ? ` (${offerCount})` : ""}
         </Link>

@@ -80,13 +80,13 @@ describe("cancelRide", () => {
 describe("getRideClosing", () => {
   it("documents, gain du chauffeur et historique", async () => {
     db.replies.push([
-      [{ title: "Facture de sous-traitance", number: "FA-2026-00001", kind: "facture", amount_cents: "5495", issued_at: "2026-12-19T23:40:00Z", mine: true, test_mode: true }],
+      [{ id: "doc1", title: "Facture de sous-traitance", number: "FA-2026-00001", kind: "facture", amount_cents: "5495", issued_at: "2026-12-19T23:40:00Z", mine: true, test_mode: true }],
       [{ earned: "5495" }],
       [{ to_status: "en_route", at: "2026-12-19T22:40:00Z" }, { to_status: "completed", at: "2026-12-19T23:40:00Z" }],
     ]);
     const c = await getRideClosing(D, BK);
     expect(c.documents).toEqual([
-      { title: "Facture de sous-traitance", number: "FA-2026-00001", kind: "facture", amountCents: 5495, issuedAt: new Date("2026-12-19T23:40:00Z"), mine: true, testMode: true },
+      { id: "doc1", title: "Facture de sous-traitance", number: "FA-2026-00001", kind: "facture", amountCents: 5495, issuedAt: new Date("2026-12-19T23:40:00Z"), mine: true, testMode: true },
     ]);
     expect(c.myEarningsCents).toBe(5495);
     expect(c.events).toEqual([

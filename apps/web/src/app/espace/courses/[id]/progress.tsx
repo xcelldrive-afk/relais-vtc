@@ -101,17 +101,22 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
           {closing.documents.length > 0 && (
             <ul className="flex flex-col gap-1 text-sm">
               {closing.documents.map((d) => (
-                <li key={`${d.kind}-${d.number}`} className="flex justify-between gap-3">
+                <li key={d.id} className="flex items-center justify-between gap-3">
                   <span>
                     {d.title} <span className="text-muted">{d.number}</span>
+                    {d.amountCents !== null && <span className="tabular-nums"> · {formatEuros(d.amountCents)}</span>}
                   </span>
-                  {d.amountCents !== null && <span className="tabular-nums">{formatEuros(d.amountCents)}</span>}
+                  <a href={`/espace/documents/${d.id}/pdf`} className="flex min-h-11 items-center rounded-xl border border-line px-3 text-sm font-semibold text-brand" aria-label={`Télécharger ${d.title} ${d.number} en PDF`}>
+                    PDF
+                  </a>
                 </li>
               ))}
             </ul>
           )}
           {closing.documents.some((d) => d.testMode) && (
-            <p className="text-xs text-muted">Mode test : aucun paiement réel, documents sans valeur comptable.</p>
+            <p className="text-xs text-muted">
+              Mode test : aucun paiement réel, documents sans valeur comptable. Tes informations de facturation se règlent dans <a href="/espace/facturation" className="font-semibold text-brand underline">Ma facturation</a>.
+            </p>
           )}
         </div>
       )}
