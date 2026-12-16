@@ -52,6 +52,22 @@ describe("createBooking", () => {
     expect(db.calls.every((c) => c.userId === DRIVER)).toBe(true);
   });
 
+  it("mode devis : la course reste au statut « devis », pas confirmée", async () => {
+    db.replies.push([[]]);
+    db.replies.push([[], [], [], [], [], [], [{ reference: "R" }]]);
+    await createBooking(DRIVER, { ...input, mode: "quote" }, now);
+    const last = db.calls[1]!.queries.at(-1)!.text;
+    expect(last).toContain("'quoted'");
+    expect(last).not.toContain("'confirmed'");
+  });
+
+  it("par défaut : course confirmée", async () => {
+    db.replies.push([[]]);
+    db.replies.push([[], [], [], [], [], [], [{ reference: "R" }]]);
+    await createBooking(DRIVER, input, now);
+    expect(db.calls[1]!.queries.at(-1)!.text).toContain("'confirmed'");
+  });
+
   it("passager par défaut : nom du client", async () => {
     db.replies.push([[]]);
     db.replies.push([[], [], [], [], [], [], [{ reference: "R" }]]);

@@ -104,3 +104,18 @@ export function whatsappLink(phoneE164: string, text: string): string {
 export function smsLink(phoneE164: string, text: string): string {
   return `sms:${phoneE164}?body=${encodeURIComponent(text)}`;
 }
+
+export type QuoteMessageContext = { lastName: string; company: string; pickupAt: Date; url: string };
+
+function formatDay(d: Date): string {
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit" }).format(d);
+}
+
+/** Message d'envoi du devis au client, avec le lien (vouvoiement). */
+export function quoteMessage(lang: MessageLang, ctx: QuoteMessageContext): string {
+  const day = formatDay(ctx.pickupAt);
+  const time = formatTime(ctx.pickupAt, lang);
+  return lang === "fr"
+    ? `Bonjour ${ctx.lastName}, voici votre devis ${ctx.company} pour la course du ${day} à ${time} : ${ctx.url}`
+    : `Hello ${ctx.lastName}, here is your quote from ${ctx.company} for your ride on ${day} at ${time}: ${ctx.url}`;
+}

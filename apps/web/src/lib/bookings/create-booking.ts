@@ -1,5 +1,6 @@
 /**
- * Enregistre une course du chauffeur pour son client : prix recalculé côté serveur et figé, course confirmée.
+ * Enregistre une course du chauffeur pour son client : prix recalculé côté serveur et figé, course confirmée
+ * (ou au statut « devis » si le client doit d'abord accepter le devis en ligne).
  * Une seule transaction (Neon HTTP, non interactive) : les identifiants sont générés ici.
  * Ordre imposé par les déclencheurs : course « draft » sans prix → passager, options → prix → lien du prix → confirmation.
  */
@@ -24,6 +25,8 @@ export const bookingInput = z.object({
   client: z.union([z.object({ id: z.guid() }), z.object({ fullName: z.string().trim().min(2).max(120), phone: z.string().trim().optional() })]),
   passengerName: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(500).optional(),
+  /** confirm : le client a déjà dit oui ; quote : la course attend l'acceptation du devis en ligne. */
+  mode: z.enum(["confirm", "quote"]).default("confirm"),
 });
 
 export type BookingInput = z.input<typeof bookingInput>;
@@ -125,7 +128,9 @@ export async function createBooking(
       sql`INSERT INTO app.price_versions (id, booking_id, total_cents, distance_m, duration_s, breakdown)
           VALUES (${priceVersionId}, ${bookingId}, ${quote.totalCents}, ${route.distanceM}, ${route.durationS}, ${breakdown}::jsonb)`,
       sql`UPDATE app.bookings SET price_version_id = ${priceVersionId} WHERE id = ${bookingId}`,
-      sql`SELECT reference FROM app.set_booking_status(${bookingId}, 'confirmed'::app.booking_status)`,
+      input.mode === "quote"
+        ? sql`SELECT reference FROM app.set_booking_status(${bookingId}, 'quoted'::app.booking_status)`
+        : sql`SELECT reference FROM app.set_booking_status(${bookingId}, 'confirmed'::app.booking_status)`,
     ]);
   } catch (e) {
     const err = e as { code?: string; message?: string; constraint?: string };

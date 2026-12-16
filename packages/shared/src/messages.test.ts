@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type MessageContext, renderMessage, smsLink, whatsappLink } from "./messages";
+import { type MessageContext, quoteMessage, renderMessage, smsLink, whatsappLink } from "./messages";
 
 const ctx: MessageContext = {
   civility: "Mme",
@@ -56,4 +56,14 @@ describe("liens", () => {
   it("WhatsApp", () =>
     expect(whatsappLink("+33612345678", "Bonjour à vous")).toBe("https://wa.me/33612345678?text=Bonjour%20%C3%A0%20vous"));
   it("SMS", () => expect(smsLink("+33612345678", "Bonjour")).toBe("sms:+33612345678?body=Bonjour"));
+});
+
+describe("quoteMessage", () => {
+  const q = { lastName: "Durand", company: "Goloire Cab", pickupAt: new Date("2026-12-18T05:00:00Z"), url: "https://relais.example/devis/abc" };
+  it("français, heure de Paris", () => {
+    expect(quoteMessage("fr", q)).toBe("Bonjour Durand, voici votre devis Goloire Cab pour la course du 18/12 à 06:00 : https://relais.example/devis/abc");
+  });
+  it("anglais", () => {
+    expect(quoteMessage("en", q)).toBe("Hello Durand, here is your quote from Goloire Cab for your ride on 18/12 at 6:00 am: https://relais.example/devis/abc");
+  });
 });
