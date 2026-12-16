@@ -23,3 +23,10 @@ pnpm test
 ```
 
 Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
+
+## Espace chauffeur
+
+- `/inscription` : compte (e-mail, mot de passe), puis `/inscription/code` (code reçu par e-mail).
+- `/bienvenue` : fiche du chauffeur (société, ville, téléphone).
+- `/connexion` et `/espace` (réservé aux chauffeurs connectés).
+- Variables : `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (voir `packages/db/README.md`).

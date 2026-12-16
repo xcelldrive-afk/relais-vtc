@@ -25,3 +25,11 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | Migration | Contenu | Branche dev | Branche main |
 |---|---|---|---|
 | 0001_socle | chauffeurs, véhicules, tarifs, options, clients, courses, prix figés, partages, statuts, registre, documents, audit, RLS | appliquée, test 0001 vert | pas encore |
+
+## Connexion (Neon Auth)
+
+- Neon Auth (Managed Better Auth) est activé sur la branche `dev` (`br-broad-water-bgn70qae`). Pas encore sur `main`.
+- `neon_auth.user.id` (uuid) = `app.profiles.id` = `app.drivers.id`. La fiche chauffeur est créée par le chauffeur après confirmation de son e-mail ; la RLS impose `status = 'pending'` et `plan = 'essentiel'`.
+- Variables : `NEON_AUTH_BASE_URL` (adresse Auth de la branche, console Neon › Settings › Better Auth) et `NEON_AUTH_COOKIE_SECRET` (32 caractères au moins).
+- Réglages de `dev` : e-mail et mot de passe ; code de confirmation envoyé à l'inscription et à la connexion d'un compte non confirmé ; e-mail confirmé obligatoire ; connexion automatique après le code ; sessions révoquées après un changement de mot de passe.
+- À faire avec l'accord de Mehdi : Neon Auth sur `main`, domaines de confiance (site de test Vercel, production), expéditeur d'e-mails à l'adresse de Relais VTC.
