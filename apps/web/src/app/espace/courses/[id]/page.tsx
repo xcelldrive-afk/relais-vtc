@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { getBooking } from "@/lib/bookings/list";
+import { getTemplates } from "@/lib/drivers/messages";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
 import { getRideClosing } from "@/lib/rides/progress";
@@ -32,7 +33,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const { nouvelle, partagee, acceptee, suivi } = await searchParams;
   const b = await getBooking(driverId, id);
   if (!b) notFound();
-  const [share, closing] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id)]);
+  const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
   const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
@@ -165,6 +166,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         vehicleLabel={b.vehicleLabel}
         welcomeSign={Boolean(b.options.welcome_sign)}
         trackingUrl={clientLink}
+        templates={templates}
       />
       {b.isOwner && (
         <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">

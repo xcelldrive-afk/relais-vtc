@@ -1,6 +1,7 @@
 "use client";
 
 import { renderMessage, smsLink, whatsappLink, type MessageLang, type MessageStep } from "@relais/shared";
+import type { Templates } from "@/lib/drivers/messages";
 import { useState } from "react";
 
 const STEPS: [MessageStep, string][] = [
@@ -12,10 +13,10 @@ const STEPS: [MessageStep, string][] = [
   ["unavailable", "Je ne suis pas disponible"],
 ];
 
-type Props = { phone: string | null; name: string; pickupAddress: string; pickupAt: string; vehicleLabel: string; welcomeSign: boolean; trackingUrl: string | null };
+type Props = { phone: string | null; name: string; pickupAddress: string; pickupAt: string; vehicleLabel: string; welcomeSign: boolean; trackingUrl: string | null; templates?: Templates };
 
 /** Prévenir le client depuis son propre téléphone (WhatsApp ou SMS), message déjà écrit. */
-export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, welcomeSign, trackingUrl }: Props) {
+export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, welcomeSign, trackingUrl, templates }: Props) {
   const [step, setStep] = useState<MessageStep>("confirm");
   const [lang, setLang] = useState<MessageLang>("fr");
   const [delay, setDelay] = useState(10);
@@ -28,12 +29,15 @@ export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, wel
     delayMin: delay,
     welcomeSign,
     trackingUrl: trackingUrl ?? undefined,
-  });
+  }, templates?.[lang]);
   const pill = (on: boolean) => `min-h-11 rounded-xl border px-3 font-semibold ${on ? "border-brand bg-brand-soft" : "border-line bg-raised"}`;
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
-      <h2 className="font-display text-lg font-bold">Prévenir le client</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-display text-lg font-bold">Prévenir le client</h2>
+        <a href="/espace/messages" className="min-h-11 content-center text-sm font-semibold text-brand">Mes messages</a>
+      </div>
       <div role="group" aria-label="Message" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {STEPS.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={step === id} onClick={() => setStep(id)} className={`${pill(step === id)} text-left`}>

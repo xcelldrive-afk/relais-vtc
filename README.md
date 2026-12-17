@@ -54,6 +54,10 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Mes messages
+- `/espace/messages` : le chauffeur réécrit à sa façon les 6 messages clients (Confirmation, En route, Sur place, Retard, Terminée, Pas disponible), en français et en anglais, avec aperçu sur un exemple fictif. « Revenir au texte par défaut » supprime le message personnalisé.
+- Repères autorisés seulement ({salutation}, {heure}, {jour}, {eta}, {lieu}, {vehicule}, {retard}, {suivi}, {pancarte}, {facture}) ; 600 caractères au plus. « Prévenir le client » utilise les messages personnalisés.
+
 ## Appli sur l'écran d'accueil
 - Manifeste `/manifest.webmanifest` : « Relais VTC », s'ouvre sur `/espace` en plein écran ; raccourcis Nouvelle course, Mon agenda, Courses proposées. Icônes générées au build (`/icon/192`, `/icon/512`, `/icon/maskable`, `/apple-icon`) : « R » blanc sur le vert #0E6B66.
 - L'accueil de l'espace explique comment l'ajouter sur iPhone et Android. Pas de mode hors ligne pour l'instant.
