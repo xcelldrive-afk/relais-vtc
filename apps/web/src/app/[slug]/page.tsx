@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { normalizePartnerCode } from "@/lib/partners";
-import { getPublicDriver, getPublicPartner } from "@/lib/public-booking";
+import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
 import { RequestForm } from "./request-form";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +24,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[] }> }) {
   const { slug } = await params;
   const d = await load(slug);
-  if (!d) notFound();
   const raw = (await searchParams).p;
+  if (!d) {
+    // Ancien lien d'un chauffeur : redirection permanente vers son lien actuel (le code partenaire suit).
+    const to = await getSlugRedirect(slug);
+    if (to) {
+      const code = normalizePartnerCode(Array.isArray(raw) ? raw[0] : raw);
+      permanentRedirect(`/${to}${code ? `?p=${code}` : ""}`);
+    }
+    notFound();
+  }
   const code = normalizePartnerCode(Array.isArray(raw) ? raw[0] : raw);
   const partner = code ? await getPublicPartner(d.slug, code) : null;
   const jsonLd = {

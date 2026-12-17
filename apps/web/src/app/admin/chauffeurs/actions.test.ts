@@ -6,15 +6,16 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/db", () => ({ withUser: vi.fn() }));
 vi.mock("@/lib/neon-auth", () => ({ getAuth: () => ({ getSession: vi.fn() }) }));
-const lib = { requireAdminId: vi.fn(), setDriverStatus: vi.fn() };
+const lib = { requireAdminId: vi.fn(), setDriverStatus: vi.fn(), setDriverSlug: vi.fn() };
 vi.mock("@/lib/admin", async (orig) => ({
   ...(await orig<typeof import("@/lib/admin")>()),
   requireAdminId: () => lib.requireAdminId(),
   setDriverStatus: (...a: unknown[]) => lib.setDriverStatus(...a),
+  setDriverSlug: (...a: unknown[]) => lib.setDriverSlug(...a),
 }));
 
-const { setDriverStatusAction } = await import("./actions");
-const { NotAdminError } = await import("@/lib/admin");
+const { setDriverSlugAction, setDriverStatusAction } = await import("./actions");
+const { NotAdminError, SlugChangeError } = await import("@/lib/admin");
 const { NotSignedInError } = await import("@/lib/auth");
 
 const DRIVER = "22222222-2222-2222-2222-222222222222";
@@ -51,5 +52,26 @@ describe("setDriverStatusAction", () => {
     await expect(setDriverStatusAction(form({ driverId: DRIVER, status: "suspended", filtre: "//evil" }))).rejects.toThrow(
       "REDIRECT:/admin/chauffeurs?fait=suspended",
     );
+  });
+});
+
+describe("setDriverSlugAction", () => {
+  it("succès : retour à la liste avec le message, filtre gardé", async () => {
+    lib.requireAdminId.mockResolvedValue("admin");
+    lib.setDriverSlug.mockResolvedValue("xcell-nantes");
+    await expect(setDriverSlugAction(form({ driverId: DRIVER, slug: "xcell-nantes", filtre: "verified" }))).rejects.toThrow("REDIRECT:/admin/chauffeurs?statut=verified&fait=lien");
+    expect(lib.setDriverSlug).toHaveBeenCalledWith("admin", DRIVER, "xcell-nantes");
+  });
+
+  it("refus de la base : message d'erreur", async () => {
+    lib.requireAdminId.mockResolvedValue("admin");
+    lib.setDriverSlug.mockRejectedValue(new SlugChangeError("taken"));
+    await expect(setDriverSlugAction(form({ driverId: DRIVER, slug: "test-b" }))).rejects.toThrow("REDIRECT:/admin/chauffeurs?erreur=taken");
+  });
+
+  it("non administrateur : introuvable", async () => {
+    lib.requireAdminId.mockRejectedValue(new NotAdminError());
+    await expect(setDriverSlugAction(form({ driverId: DRIVER, slug: "x" }))).rejects.toThrow("NOT_FOUND");
+    expect(lib.setDriverSlug).not.toHaveBeenCalled();
   });
 });

@@ -47,6 +47,9 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 
 ## Administration XCELL
 
+- `/admin` (« Vue d'ensemble ») : chauffeurs à vérifier, vérifiés, suspendus, offres ouvertes ; par mois (fuseau de Paris) : nouveaux chauffeurs, courses, courses terminées, chiffre TTC, courses partagées, frais de plateforme (5 % après frais Stripe, mode test), demandes en ligne, partenaires actifs, courses apportées. Chiffres calculés par `app.admin_overview` (réservée aux administrateurs).
+- Lien public d'un chauffeur : « Changer le lien public » sur sa fiche (`/admin/chauffeurs`). L'ancien lien redirige (308) vers le nouveau, le code partenaire suit, et reste réservé à ce chauffeur ; le chauffeur est prévenu (« Ton lien de réservation a changé ») et le changement est écrit au journal.
+
 - `/admin/chauffeurs` : chauffeurs à vérifier, vérifiés, suspendus. Boutons « Valider », « Suspendre », « Remettre en attente », avec une note facultative. Chaque changement est écrit dans `app.audit_logs` et le chauffeur reçoit une notification. Chaque nouvelle inscription envoie aux administrateurs « Nouveau chauffeur à vérifier » (cloche), qui passe en lue dès que le chauffeur est validé ou suspendu. Un chauffeur non vérifié ou suspendu ne voit pas les offres et ne peut pas en accepter.
 - Réservé aux comptes dont `app.profiles.role = 'admin'` ; tout autre compte reçoit « introuvable » (404) et la base refuse les fonctions d'administration.
 - Donner le rôle (une fois, sur la branche voulue, avec l'accord de Mehdi) : `UPDATE app.profiles SET role = 'admin' WHERE email = '<adresse>';`

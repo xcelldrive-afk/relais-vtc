@@ -10,9 +10,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <Link href="/espace" className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-raised px-4 font-semibold text-brand hover:bg-sunken">
           <span aria-hidden="true">←</span> Retour à mon espace
         </Link>
-        <Suspense fallback={null}>
-          <Bell />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <Link href="/admin" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Vue d&apos;ensemble</Link>
+          <Link href="/admin/chauffeurs" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Chauffeurs</Link>
+          <Suspense fallback={null}>
+            <Bell />
+          </Suspense>
+        </div>
       </nav>
       {children}
     </>

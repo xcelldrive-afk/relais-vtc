@@ -4,7 +4,7 @@ const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner }));
 const computeRoute = vi.fn();
 vi.mock("@/lib/route", async (orig) => ({ ...(await orig<typeof import("@/lib/route")>()), computeRoute: (...a: unknown[]) => computeRoute(...a) }));
-const { estimatePublicRide, getPublicDriver, getPublicPartner, PublicBookingError, submitPublicRequest } = await import("./public-booking");
+const { estimatePublicRide, getPublicDriver, getPublicPartner, getSlugRedirect, PublicBookingError, submitPublicRequest } = await import("./public-booking");
 
 const now = new Date("2026-12-17T12:00:00Z");
 const driverRow = {
@@ -125,5 +125,18 @@ describe("getPublicPartner", () => {
     expect(owner.mock.calls[0]!.slice(1)).toEqual(["goloire-cab", "ab12cd34"]);
     owner.mockResolvedValueOnce([]);
     await expect(getPublicPartner("goloire-cab", "ab12cd34")).resolves.toBeNull();
+  });
+});
+
+describe("getSlugRedirect", () => {
+  it("ancien lien → lien actuel ; mal formé ou réservé : null sans requête", async () => {
+    await expect(getSlugRedirect("../x")).resolves.toBeNull();
+    await expect(getSlugRedirect("espace")).resolves.toBeNull();
+    expect(owner).not.toHaveBeenCalled();
+    owner.mockResolvedValueOnce([{ slug: "xcell-nantes" }]);
+    await expect(getSlugRedirect("Test-A")).resolves.toBe("xcell-nantes");
+    expect(owner.mock.calls[0]!.slice(1)).toEqual(["test-a"]);
+    owner.mockResolvedValueOnce([]);
+    await expect(getSlugRedirect("inconnu")).resolves.toBeNull();
   });
 });

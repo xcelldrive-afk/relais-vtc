@@ -29,6 +29,7 @@ export type AdminDriver = {
   city: string | null;
   status: DriverStatus;
   createdAt: Date;
+  slug: string;
 };
 
 /** Le compte est-il administrateur XCELL ? (vérifié par la base, avec sa session) */
@@ -47,7 +48,7 @@ export async function requireAdminId(): Promise<string> {
 
 type Row = {
   id: string; display_name: string; email: string; phone: string | null; company_name: string;
-  siret: string | null; city: string | null; status: DriverStatus; created_at: string | Date;
+  siret: string | null; city: string | null; status: DriverStatus; created_at: string | Date; slug: string;
 };
 
 export async function listDriversForAdmin(adminId: string, status?: string): Promise<AdminDriver[]> {
@@ -55,7 +56,7 @@ export async function listDriversForAdmin(adminId: string, status?: string): Pro
   const [rows] = await withUser(adminId, (sql) => [sql`SELECT * FROM app.admin_list_drivers(${filter}::app.driver_status)`]);
   return (rows as Row[]).map((r) => ({
     id: r.id, name: r.display_name, email: r.email, phone: r.phone, company: r.company_name,
-    siret: r.siret, city: r.city, status: r.status, createdAt: new Date(r.created_at),
+    siret: r.siret, city: r.city, status: r.status, createdAt: new Date(r.created_at), slug: r.slug,
   }));
 }
 
@@ -64,4 +65,49 @@ export async function setDriverStatus(adminId: string, driverId: string, status:
   if (!UUID.test(driverId)) throw new Error("Chauffeur inconnu");
   const cleanNote = note?.trim() ? note.trim().slice(0, 500) : null;
   await withUser(adminId, (sql) => [sql`SELECT app.admin_set_driver_status(${driverId}::uuid, ${status}::app.driver_status, ${cleanNote})`]);
+}
+
+export type AdminOverview = {
+  driversPending: number; driversVerified: number; driversSuspended: number; newDrivers: number;
+  rides: number; ridesCompleted: number; revenueCents: number; sharedCompleted: number; platformCents: number;
+  publicRequests: number; openOffers: number; partnersActive: number; partnerRides: number;
+};
+
+/** Activité du réseau pour un mois (« AAAA-MM », fuseau de Paris) ; réservé aux administrateurs (contrôlé par la base). */
+export async function getAdminOverview(adminId: string, month: string): Promise<AdminOverview> {
+  const start = `${/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : "2000-01"}-01`;
+  const [rows] = await withUser(adminId, (sql) => [sql`SELECT * FROM app.admin_overview(${start}::date)`]);
+  const r = (rows as Record<string, string | number>[])[0] ?? {};
+  const n = (k: string) => Number(r[k] ?? 0);
+  return {
+    driversPending: n("drivers_pending"), driversVerified: n("drivers_verified"), driversSuspended: n("drivers_suspended"), newDrivers: n("new_drivers"),
+    rides: n("rides"), ridesCompleted: n("rides_completed"), revenueCents: n("revenue_cents"), sharedCompleted: n("shared_completed"),
+    platformCents: n("platform_cents"), publicRequests: n("public_requests"), openOffers: n("open_offers"),
+    partnersActive: n("partners_active"), partnerRides: n("partner_rides"),
+  };
+}
+
+export class SlugChangeError extends Error {
+  constructor(public readonly reason: "invalid" | "reserved" | "taken" | "not_found") {
+    super(`Lien public : ${reason}`);
+    this.name = "SlugChangeError";
+  }
+}
+
+/** Nouveau lien public d'un chauffeur ; l'ancien redirige vers le nouveau (règles et journal dans la base). */
+export async function setDriverSlug(adminId: string, driverId: string, slug: string): Promise<string> {
+  if (!UUID.test(driverId)) throw new SlugChangeError("not_found");
+  const s = slug.trim();
+  if (s === "" || s.length > 60) throw new SlugChangeError("invalid");
+  try {
+    const [rows] = await withUser(adminId, (sql) => [sql`SELECT app.admin_set_driver_slug(${driverId}::uuid, ${s}) AS slug`]);
+    return (rows as { slug: string }[])[0]!.slug;
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === "22023") throw new SlugChangeError("invalid");
+    if (code === "23514") throw new SlugChangeError("reserved");
+    if (code === "23505") throw new SlugChangeError("taken");
+    if (code === "P0002") throw new SlugChangeError("not_found");
+    throw e;
+  }
 }

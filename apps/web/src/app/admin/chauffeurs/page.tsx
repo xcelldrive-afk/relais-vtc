@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { type AdminDriver, type DriverStatus, isDriverStatus, listDriversForAdmin } from "@/lib/admin";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
-import { setDriverStatusAction } from "./actions";
+import { setDriverSlugAction, setDriverStatusAction } from "./actions";
 
 export const metadata: Metadata = { title: "Chauffeurs à vérifier", robots: { index: false } };
 
@@ -34,6 +34,13 @@ const ACTIONS: Record<DriverStatus, { status: DriverStatus; label: string; prima
   suspended: [{ status: "verified", label: "Valider", primary: true }, { status: "pending", label: "Remettre en attente" }],
 };
 
+const SLUG_ERRORS: Record<string, string> = {
+  invalid: "Lien invalide : 3 à 60 caractères, lettres sans accent, chiffres et tirets.",
+  reserved: "Ce lien est réservé par le site (ex. espace, admin, devis).",
+  taken: "Ce lien est déjà pris, ou c'est l'ancien lien d'un autre chauffeur.",
+  not_found: "Chauffeur introuvable.",
+};
+
 const date = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric" }).format(d);
 
 function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null }) {
@@ -52,7 +59,21 @@ function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null
         <dt className="text-muted">Ville</dt><dd>{d.city ?? "—"}</dd>
         <dt className="text-muted">SIRET</dt><dd>{d.siret ?? "—"}</dd>
         <dt className="text-muted">Inscrit le</dt><dd>{date(d.createdAt)}</dd>
+        <dt className="text-muted">Lien public</dt><dd className="break-all">/{d.slug}</dd>
       </dl>
+      <details className="rounded-xl border border-line p-3">
+        <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">Changer le lien public</summary>
+        <form action={setDriverSlugAction} className="flex flex-col gap-2 pt-2">
+          <input type="hidden" name="driverId" value={d.id} />
+          {filtre && <input type="hidden" name="filtre" value={filtre} />}
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-muted">Nouveau lien (lettres, chiffres et tirets)</span>
+            <input name="slug" defaultValue={d.slug} required maxLength={60} pattern="[a-zA-Z0-9]+(-[a-zA-Z0-9]+)*" className="min-h-11 rounded-xl border border-line bg-surface px-3" />
+          </label>
+          <p className="text-xs text-muted">L&apos;ancien lien redirigera vers le nouveau et restera réservé à ce chauffeur. Il sera prévenu.</p>
+          <button type="submit" className="min-h-11 self-start rounded-xl border border-line bg-surface px-4 text-sm font-semibold">Enregistrer le lien</button>
+        </form>
+      </details>
       <form action={setDriverStatusAction} className="flex flex-col gap-2">
         <input type="hidden" name="driverId" value={d.id} />
         {filtre && <input type="hidden" name="filtre" value={filtre} />}
@@ -94,6 +115,7 @@ export default async function AdminDriversPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const statut = typeof sp.statut === "string" ? sp.statut : undefined;
   const fait = typeof sp.fait === "string" ? sp.fait : undefined;
+  const erreur = typeof sp.erreur === "string" ? sp.erreur : undefined;
   const filtre = statut === undefined ? "pending" : isDriverStatus(statut) ? statut : null;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-6">
@@ -102,6 +124,8 @@ export default async function AdminDriversPage({ searchParams }: { searchParams:
         Vérifie la carte VTC, l&apos;inscription au registre, l&apos;assurance et le Kbis avant de valider.
       </p>
       {isDriverStatus(fait) && <p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">{DONE[fait]}</p>}
+      {fait === "lien" && <p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">Lien public changé. L&apos;ancien redirige vers le nouveau ; le chauffeur a été prévenu.</p>}
+      {erreur && SLUG_ERRORS[erreur] && <p role="alert" className="rounded-2xl bg-accent-soft p-4 text-sm">{SLUG_ERRORS[erreur]}</p>}
       <nav aria-label="Filtrer" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => {
           const active = f.value === filtre;

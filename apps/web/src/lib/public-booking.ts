@@ -49,6 +49,14 @@ export async function getPublicDriver(slug: string): Promise<PublicDriver | null
   };
 }
 
+/** Lien actuel d'un chauffeur vérifié dont `slug` est un ancien lien (redirection), sinon null. */
+export async function getSlugRedirect(slug: string): Promise<string | null> {
+  const s = slug.toLowerCase();
+  if (!SLUG.test(s) || s.length > 60 || RESERVED_SLUGS.has(s)) return null;
+  const rows = (await sqlOwner()`SELECT slug FROM app.public_slug_redirect(${s})`) as { slug: string }[];
+  return rows[0]?.slug ?? null;
+}
+
 /** Nom du partenaire actif dont le code figure dans le lien (?p=…), pour « Recommandé par ». */
 export async function getPublicPartner(slug: string, code: string | undefined): Promise<string | null> {
   const s = slug.toLowerCase();

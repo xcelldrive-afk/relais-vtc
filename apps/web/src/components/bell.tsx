@@ -19,7 +19,7 @@ export async function Bell({ adminLink = false }: { adminLink?: boolean }) {
   return (
     <div className="flex items-center gap-1">
       {admin && (
-        <Link href="/admin/chauffeurs" className="flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-sunken">
+        <Link href="/admin" className="flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-sunken">
           Administration
         </Link>
       )}
