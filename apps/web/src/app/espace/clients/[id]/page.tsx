@@ -8,6 +8,7 @@ import { STATUS_LABELS } from "@/lib/booking-labels";
 import { getClient } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { ClientForm } from "./client-form";
+import { PrivacyPanel } from "./privacy-panel";
 
 export const metadata: Metadata = { title: "Fiche client" };
 
@@ -56,6 +57,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           </ul>
         )}
       </section>
+      <PrivacyPanel clientId={c.id} />
     </>
   );
 }

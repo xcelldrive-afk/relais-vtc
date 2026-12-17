@@ -9,18 +9,26 @@ export const metadata: Metadata = { title: "Mes clients" };
 
 const day = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric" }).format(d);
 
-async function List({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+async function List({ searchParams }: { searchParams: Promise<{ q?: string; efface?: string }> }) {
   await connection();
   const id = await driverIdOrRedirect();
-  const { q } = await searchParams;
+  const { q, efface } = await searchParams;
   const clients = await listClients(id, q);
+  const erased = efface ? (
+    <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">Données du client effacées. Ses factures sont gardées pour la comptabilité.</p>
+  ) : null;
   if (clients.length === 0)
     return (
+      <>
+      {erased}
       <p className="rounded-2xl bg-raised p-5 text-muted">
         {q ? "Aucun client ne correspond à ta recherche." : "Pas encore de client. Ils s'ajoutent tout seuls quand tu crées une course ou qu'un client réserve sur ta page."}
       </p>
+      </>
     );
   return (
+    <>
+    {erased}
     <ul className="flex flex-col gap-2">
       {clients.map((c) => (
         <li key={c.id} className="flex items-center gap-2 rounded-2xl bg-raised p-2 pl-4">
@@ -39,10 +47,11 @@ async function List({ searchParams }: { searchParams: Promise<{ q?: string }> })
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
-export default function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string; efface?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Mes clients</h1>
