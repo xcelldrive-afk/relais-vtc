@@ -161,6 +161,14 @@ async function Space() {
           Courses proposées{offerCount > 0 ? ` (${offerCount})` : ""}
         </Link>
       </nav>
+      <details className="rounded-2xl bg-raised p-4 text-sm">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold">Mettre Relais VTC sur ton téléphone</summary>
+        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted">
+          <li>iPhone (Safari) : bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».</li>
+          <li>Android (Chrome) : menu ⋮, puis « Installer l&apos;application » ou « Ajouter à l&apos;écran d&apos;accueil ».</li>
+          <li>L&apos;icône ouvre directement ton espace, en plein écran, sans barre de navigateur.</li>
+        </ul>
+      </details>
       <form action={signOutAction}>
         <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-4 text-sm font-semibold text-ink hover:bg-sunken">
           Me déconnecter

@@ -13,6 +13,8 @@ export const metadata: Metadata = {
     "Ton espace de chauffeur VTC à ton nom, le partage de courses entre collègues avec commission, et des partenaires qui t'apportent des clients.",
   // Version de test : rien n'est indexé tant que le service n'est pas ouvert.
   robots: { index: false, follow: false },
+  // Installée sur l'écran d'accueil d'un iPhone : plein écran, nom court.
+  appleWebApp: { capable: true, title: "Relais VTC", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#F4F3EF" };

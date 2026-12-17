@@ -54,6 +54,10 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Appli sur l'écran d'accueil
+- Manifeste `/manifest.webmanifest` : « Relais VTC », s'ouvre sur `/espace` en plein écran ; raccourcis Nouvelle course, Mon agenda, Courses proposées. Icônes générées au build (`/icon/192`, `/icon/512`, `/icon/maskable`, `/apple-icon`) : « R » blanc sur le vert #0E6B66.
+- L'accueil de l'espace explique comment l'ajouter sur iPhone et Android. Pas de mode hors ligne pour l'instant.
+
 ## Changer l'heure d'une course
 - Fiche de la course > « Changer l'heure » (détenteur, avant le départ). Le prix ne change pas. Le collègue qui fait la course est prévenu (« Heure modifiée ») ; le client voit la nouvelle heure sur son lien de suivi et reçoit le message « Confirmation » que le chauffeur lui envoie.
 - Refusé pendant une proposition ouverte aux collègues (ils l'ont évaluée à l'ancienne heure), vers une heure passée, ou une fois la course démarrée. Contrôlé par la base ; chaque changement est journalisé.
