@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCity } from "@/lib/directory";
+import { photoUrl } from "@/lib/vehicles/photos";
 import { publicOrigin } from "@/lib/seo";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
@@ -34,6 +35,7 @@ export default async function HubPage({ params }: { params: Params }) {
   if (!r) notFound();
   const { hub, city } = r;
   const origin = publicOrigin();
+  const photos = await Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null)));
   const isAirport = hub.kind === "aeroport";
   const jsonLd = {
     "@context": "https://schema.org",
@@ -60,9 +62,13 @@ export default async function HubPage({ params }: { params: Params }) {
         Choisissez un chauffeur de {city.name} : son formulaire s&apos;ouvre avec {hub.name} déjà rempli, et le prix se calcule avec sa grille.
       </p>
       <ul className="flex flex-col gap-3">
-        {city.drivers.map((d) => (
+        {city.drivers.map((d, i) => (
           <li key={d.slug} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
             <div className="flex items-center justify-between gap-3">
+              {photos[i] && (
+                // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé
+                <img src={photos[i]!} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+              )}
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-semibold">{d.company}</span>
                 <span className="text-sm text-muted">{d.vehicle ?? "Véhicule à préciser"}</span>

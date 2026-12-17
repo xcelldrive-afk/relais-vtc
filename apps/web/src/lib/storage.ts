@@ -1,0 +1,54 @@
+import "server-only";
+/**
+ * Stockage Neon (compatible S3) des photos de véhicules. Variables : NEON_STORAGE_ENDPOINT, NEON_STORAGE_REGION,
+ * NEON_STORAGE_BUCKET, NEON_STORAGE_ACCESS_KEY_ID, NEON_STORAGE_SECRET_ACCESS_KEY (jamais dans le code).
+ * Seau privé : l'affichage passe par des adresses signées de courte durée.
+ */
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+type Config = { endpoint: string; region: string; bucket: string; accessKeyId: string; secretAccessKey: string };
+
+function config(): Config | null {
+  const c = {
+    endpoint: process.env.NEON_STORAGE_ENDPOINT ?? "",
+    region: process.env.NEON_STORAGE_REGION ?? "",
+    bucket: process.env.NEON_STORAGE_BUCKET ?? "",
+    accessKeyId: process.env.NEON_STORAGE_ACCESS_KEY_ID ?? "",
+    secretAccessKey: process.env.NEON_STORAGE_SECRET_ACCESS_KEY ?? "",
+  };
+  return Object.values(c).every(Boolean) ? c : null;
+}
+
+export const storageConfigured = () => config() !== null;
+
+let cached: { client: S3Client; bucket: string } | null = null;
+function s3(): { client: S3Client; bucket: string } {
+  const c = config();
+  if (!c) throw new Error("Stockage non configuré");
+  cached ??= {
+    bucket: c.bucket,
+    client: new S3Client({
+      endpoint: c.endpoint, region: c.region, forcePathStyle: true,
+      credentials: { accessKeyId: c.accessKeyId, secretAccessKey: c.secretAccessKey },
+      requestChecksumCalculation: "WHEN_REQUIRED",
+    }),
+  };
+  return cached;
+}
+
+export async function putObject(key: string, body: Uint8Array, contentType: string): Promise<void> {
+  const { client, bucket } = s3();
+  await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: body, ContentType: contentType, CacheControl: "private, max-age=3600" }));
+}
+
+export async function deleteObject(key: string): Promise<void> {
+  const { client, bucket } = s3();
+  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+}
+
+/** Adresse de lecture signée (1 h par défaut). */
+export async function signedUrl(key: string, expiresIn = 3600): Promise<string> {
+  const { client, bucket } = s3();
+  return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn });
+}

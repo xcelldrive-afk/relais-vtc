@@ -36,6 +36,9 @@ describe("getPublicDriver", () => {
   it("profil converti", async () => {
     owner.mockResolvedValue([driverRow]);
     await expect(getPublicDriver("goloire-cab")).resolves.toMatchObject({ company: "Goloire Cab", seats: 4, options: { child_seat: 0, welcome_sign: 500 } });
+    await expect(getPublicDriver("goloire-cab")).resolves.toMatchObject({ photoKey: null });
+    owner.mockResolvedValue([{ ...driverRow, vehicle_photo: "vehicles/d1/p.jpg" }]);
+    await expect(getPublicDriver("goloire-cab")).resolves.toMatchObject({ photoKey: "vehicles/d1/p.jpg" });
   });
 });
 

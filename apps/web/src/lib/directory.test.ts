@@ -36,7 +36,7 @@ describe("getDirectory et groupByCity", () => {
     owner.mockResolvedValueOnce([row({}), row({ slug: "wmn-vtc", company_name: "WMN VTC", city: "Nantes", vehicle_label: null, minimum_cents: 5000 }), row({ slug: "r", city: "Rezé" })]);
     const entries = await getDirectory();
     expect(owner.mock.calls[0]![0].join("")).toContain("app.public_directory()");
-    expect(entries[0]).toMatchObject({ slug: "xcell-cars", company: "XCELL CARS", vehicle: "Peugeot 508", minimumCents: 3500 });
+    expect(entries[0]).toMatchObject({ slug: "xcell-cars", company: "XCELL CARS", vehicle: "Peugeot 508", minimumCents: 3500, photoKey: null });
     const cities = groupByCity(entries);
     expect(cities.map((c) => [c.slug, c.name, c.drivers.length])).toEqual([["nantes", "Nantes", 2], ["reze", "Rezé", 1]]);
   });

@@ -3,14 +3,17 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBilling } from "@/lib/drivers/billing";
+import { storageConfigured } from "@/lib/storage";
+import { listVehiclePhotos } from "@/lib/vehicles/photos";
 import { BillingForm } from "./billing-form";
+import { VehiclePhotos } from "./vehicle-photos";
 
 export const metadata: Metadata = { title: "Ma facturation" };
 
 async function Content() {
   await connection();
   const id = await driverIdOrRedirect();
-  const { complete, ...values } = await getBilling(id);
+  const [{ complete, ...values }, photos] = await Promise.all([getBilling(id), listVehiclePhotos(id)]);
   return (
     <>
       {!complete && (
@@ -19,6 +22,10 @@ async function Content() {
         </p>
       )}
       <BillingForm values={values} />
+      <section aria-labelledby="photos" className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <h2 id="photos" className="font-display text-lg font-bold">Photos du véhicule</h2>
+        <VehiclePhotos photos={photos?.photos ?? []} enabled={storageConfigured()} hasVehicle={!!photos} />
+      </section>
     </>
   );
 }

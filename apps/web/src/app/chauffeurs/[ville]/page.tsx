@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCity } from "@/lib/directory";
+import { photoUrl } from "@/lib/vehicles/photos";
 import { publicOrigin } from "@/lib/seo";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ville: st
 export default async function CityPage({ params }: { params: Promise<{ ville: string }> }) {
   const city = await getCity((await params).ville);
   if (!city) notFound();
+  const photos = await Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null)));
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -43,9 +45,13 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
         envoyez votre demande : il vous confirme la course.
       </p>
       <ul className="flex flex-col gap-2">
-        {city.drivers.map((d) => (
+        {city.drivers.map((d, i) => (
           <li key={d.slug}>
             <Link href={`/${d.slug}`} className="flex items-center gap-4 rounded-2xl bg-raised p-4 hover:bg-sunken">
+              {photos[i] && (
+                // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé
+                <img src={photos[i]!} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
+              )}
               <span className="flex min-w-0 grow flex-col">
                 <span className="truncate font-semibold">{d.company}</span>
                 <span className="text-sm text-muted">

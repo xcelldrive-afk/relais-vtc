@@ -4,6 +4,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 const nextConfig: NextConfig = {
   transpilePackages: ["@relais/shared"],
   poweredByHeader: false,
+  // Photos du véhicule : réduites dans le navigateur, 4 Mo au plus (Vercel refuse au-delà de 4,5 Mo).
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
 };
 
 export default withSentryConfig(nextConfig, {

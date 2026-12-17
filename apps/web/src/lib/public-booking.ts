@@ -28,6 +28,8 @@ export type PublicDriver = {
   seats: number | null;
   tariff: { baseCents: number; perKmCents: number; perMinCents: number; minimumCents: number };
   options: Partial<Record<OptionKind, number>>;
+  /** Clé de la photo principale du véhicule (seau privé). */
+  photoKey: string | null;
 };
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -39,13 +41,13 @@ export async function getPublicDriver(slug: string): Promise<PublicDriver | null
   if (!SLUG.test(s) || s.length > 60 || RESERVED_SLUGS.has(s)) return null;
   const rows = (await sqlOwner()`SELECT * FROM app.public_driver(${s})`) as {
     slug: string; company_name: string; city: string | null; vehicle_label: string | null; vehicle_category: string | null; seats: number | null;
-    tariff: PublicDriver["tariff"]; options: Partial<Record<OptionKind, number>> | null;
+    tariff: PublicDriver["tariff"]; options: Partial<Record<OptionKind, number>> | null; vehicle_photo?: string | null;
   }[];
   const r = rows[0];
   if (!r) return null;
   return {
     slug: r.slug, company: r.company_name, city: r.city, vehicleLabel: r.vehicle_label, vehicleCategory: r.vehicle_category,
-    seats: r.seats === null ? null : Number(r.seats), tariff: r.tariff, options: r.options ?? {},
+    seats: r.seats === null ? null : Number(r.seats), tariff: r.tariff, options: r.options ?? {}, photoKey: r.vehicle_photo ?? null,
   };
 }
 

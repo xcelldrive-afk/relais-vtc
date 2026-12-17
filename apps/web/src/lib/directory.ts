@@ -14,6 +14,8 @@ export type DirectoryEntry = {
   /** Minimum de course de la grille du chauffeur (prix réel, « à partir de »). */
   minimumCents: number;
   since: Date;
+  /** Clé de la photo principale du véhicule (seau privé : adresse signée à l'affichage). */
+  photoKey: string | null;
 };
 
 export type DirectoryCity = { slug: string; name: string; drivers: DirectoryEntry[] };
@@ -39,7 +41,7 @@ export function cityLabel(variants: string[]): string {
 
 type Row = {
   slug: string; company_name: string; city: string; vehicle_label: string | null; vehicle_category: string | null; seats: number | null;
-  minimum_cents: number | string; since: string | Date;
+  minimum_cents: number | string; since: string | Date; vehicle_photo?: string | null;
 };
 
 export async function getDirectory(): Promise<DirectoryEntry[]> {
@@ -47,6 +49,7 @@ export async function getDirectory(): Promise<DirectoryEntry[]> {
   return rows.map((r) => ({
     slug: r.slug, company: r.company_name, city: r.city.trim(), vehicle: r.vehicle_label, category: r.vehicle_category,
     seats: r.seats === null ? null : Number(r.seats), minimumCents: Number(r.minimum_cents), since: new Date(r.since),
+    photoKey: r.vehicle_photo ?? null,
   }));
 }
 

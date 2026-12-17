@@ -12,8 +12,8 @@ describe("robotsRules", () => {
 describe("sitemapEntries", () => {
   it("pages publiques, villes et pages des chauffeurs, adresses absolues", () => {
     const entries = sitemapEntries("https://relais.example/", [
-      { slug: "xcell-cars", company: "XCELL", city: "NANTES", vehicle: null, category: null, seats: null, minimumCents: 3500, since: new Date("2026-12-01T00:00:00Z") },
-      { slug: "r-vtc", company: "R", city: "Rezé", vehicle: null, category: null, seats: null, minimumCents: 3000, since: new Date("2026-12-02T00:00:00Z") },
+      { slug: "xcell-cars", company: "XCELL", city: "NANTES", vehicle: null, category: null, seats: null, minimumCents: 3500, since: new Date("2026-12-01T00:00:00Z"), photoKey: null },
+      { slug: "r-vtc", company: "R", city: "Rezé", vehicle: null, category: null, seats: null, minimumCents: 3000, since: new Date("2026-12-02T00:00:00Z"), photoKey: null },
     ]);
     const urls = entries.map((e) => e.url);
     expect(urls).toEqual(expect.arrayContaining([

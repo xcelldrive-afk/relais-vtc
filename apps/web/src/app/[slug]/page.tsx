@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { hubPrefill } from "@/lib/hub-prefill";
+import { photoUrl } from "@/lib/vehicles/photos";
 import { normalizePartnerCode } from "@/lib/partners";
 import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
 import { RequestForm } from "./request-form";
@@ -39,6 +40,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   }
   const code = normalizePartnerCode(Array.isArray(raw) ? raw[0] : raw);
   const partner = code ? await getPublicPartner(d.slug, code) : null;
+  const photo = await photoUrl(d.photoKey).catch(() => null);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TaxiService",
@@ -59,6 +61,10 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
           </p>
         )}
       </header>
+      {photo && (
+        // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé
+        <img src={photo} alt={`Véhicule de ${d.company}${d.vehicleLabel ? ` : ${d.vehicleLabel}` : ""}`} className="aspect-[16/9] w-full rounded-2xl object-cover" />
+      )}
       {partner && (
         <p className="rounded-2xl bg-brand-soft px-4 py-3 text-sm">
           Recommandé par <strong>{partner}</strong>
