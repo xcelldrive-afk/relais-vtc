@@ -1,0 +1,69 @@
+import { formatEuros } from "@relais/shared";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { STATUS_LABELS } from "@/lib/booking-labels";
+import { getClient } from "@/lib/clients";
+import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { ClientForm } from "./client-form";
+
+export const metadata: Metadata = { title: "Fiche client" };
+
+const when = (d: Date) =>
+  new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
+
+async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  await connection();
+  const driverId = await driverIdOrRedirect();
+  const { id } = await params;
+  const c = await getClient(driverId, id);
+  if (!c) notFound();
+  const done = c.history.filter((r) => r.status === "completed");
+  const spent = done.reduce((s, r) => s + r.totalCents, 0);
+  return (
+    <>
+      <h1 className="font-display text-3xl font-bold">{c.fullName}</h1>
+      <p className="text-muted">
+        {c.rides === 0 ? "Aucune course" : `${c.rides} course${c.rides > 1 ? "s" : ""}`}
+        {done.length > 0 ? ` · ${formatEuros(spent)} de courses terminées` : ""}
+      </p>
+      <ClientForm client={c} />
+      <section className="flex flex-col gap-2">
+        <h2 className="font-display text-lg font-bold">Historique</h2>
+        {c.history.length === 0 ? (
+          <p className="rounded-2xl bg-raised p-4 text-muted">Aucune course pour ce client.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {c.history.map((r) => (
+              <li key={r.id}>
+                <Link href={`/espace/courses/${r.id}`} className="flex items-center gap-3 rounded-2xl bg-raised p-4 hover:bg-sunken">
+                  <span className="flex min-w-0 grow flex-col">
+                    <span className="font-semibold">{when(r.pickupAt)}</span>
+                    <span className="truncate text-sm text-muted">{r.pickupAddress} → {r.dropoffAddress}</span>
+                  </span>
+                  <span className="flex flex-col items-end">
+                    <span className="font-semibold tabular-nums">{formatEuros(r.totalCents)}</span>
+                    <span className="text-xs text-muted">{STATUS_LABELS[r.status] ?? r.status}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+export default function ClientPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
+      <Link href="/espace/clients" className="min-h-11 content-center text-sm font-semibold text-brand">← Mes clients</Link>
+      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+        <Detail params={params} />
+      </Suspense>
+    </main>
+  );
+}
