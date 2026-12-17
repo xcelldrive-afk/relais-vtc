@@ -84,7 +84,7 @@ describe("getPartner", () => {
     ]);
     const p = await m.getPartner(D, P, "2026-12");
     expect(p).toMatchObject({ name: "Hôtel", commissionBp: 1200 });
-    expect(p!.rides[0]).toMatchObject({ id: B, totalCents: 7000, commissionCents: 700, completed: true });
+    expect(p!.rides[0]).toMatchObject({ id: B, totalCents: 7000, commissionBp: 1000, commissionCents: 700, completed: true });
     expect(p!.rides[1]).toMatchObject({ completed: false, commissionCents: 500 });
     expect(p!.totals).toEqual({ rides: 1, revenueCents: 7000, commissionCents: 700 });
   });

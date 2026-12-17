@@ -93,7 +93,8 @@ export async function listPartners(driverId: string, month: string): Promise<Par
 }
 
 export type PartnerRide = {
-  id: string; reference: string; pickupAt: Date; status: string; clientName: string | null; totalCents: number; commissionCents: number; completed: boolean;
+  id: string; reference: string; pickupAt: Date; status: string; clientName: string | null; totalCents: number;
+  commissionBp: number; commissionCents: number; completed: boolean;
 };
 
 export type PartnerDetail = Omit<PartnerSummary, "rides" | "revenueCents" | "commissionCents"> & {
@@ -125,6 +126,7 @@ export async function getPartner(driverId: string, partnerId: string, month: str
     const total = Number(r.total_cents ?? 0);
     return {
       id: r.id, reference: r.reference, pickupAt: new Date(r.pickup_at), status: r.status, clientName: r.client_name, totalCents: total,
+      commissionBp: Number(r.partner_commission_bp ?? 0),
       commissionCents: Math.round((total * Number(r.partner_commission_bp ?? 0)) / 10000), completed: r.status === "completed",
     };
   });

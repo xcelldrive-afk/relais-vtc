@@ -74,6 +74,14 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             <p className="font-display text-xl font-bold tabular-nums">{formatEuros(p.totals.commissionCents)}</p>
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-2">
+          <a href={`/espace/partenaires/${p.id}/releve?mois=${month}`} className="flex min-h-11 items-center justify-center rounded-xl bg-brand px-3 text-sm font-bold text-brand-ink">
+            Relevé du mois (PDF)
+          </a>
+          <a href={`/espace/partenaires/${p.id}/releve?mois=${month}&format=csv`} className="flex min-h-11 items-center justify-center rounded-xl border border-line bg-raised px-3 text-sm font-semibold">
+            Relevé (CSV)
+          </a>
+        </div>
         {p.rides.length === 0 ? (
           <p className="rounded-2xl bg-raised p-4 text-muted">Aucune course apportée ce mois-ci.</p>
         ) : (

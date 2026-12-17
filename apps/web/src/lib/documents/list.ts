@@ -111,7 +111,7 @@ const rate = (bp: number | null) => (bp === null ? "" : `${String(bp / 100).repl
 const frDate = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
 
 /** Cellule CSV sûre : formule neutralisée, guillemets si besoin. */
-function cell(v: string): string {
+export function csvCell(v: string): string {
   const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
   return /[;"\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
@@ -121,7 +121,7 @@ export function documentsCsv(m: MonthDocuments): string {
   const header = ["Type", "Numéro", "Date", "Client ou fournisseur", "Course", "Montant HT", "TVA", "Taux de TVA", "Montant TTC", "Mode test"];
   const line = (d: DocumentRow, type: string) =>
     [type, d.number, frDate(d.issuedAt), d.counterpart, d.bookingReference, euros(d.htCents), euros(d.vatCents),
-      d.ttcCents === null ? "" : rate(d.vatBp ?? 0), euros(d.ttcCents), d.testMode ? "oui" : "non"].map(cell).join(";");
+      d.ttcCents === null ? "" : rate(d.vatBp ?? 0), euros(d.ttcCents), d.testMode ? "oui" : "non"].map(csvCell).join(";");
   const lines = [header.join(";"), ...m.issued.map((d) => line(d, KIND_LABELS[d.kind])), ...m.received.map((d) => line(d, "Facture reçue"))];
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
