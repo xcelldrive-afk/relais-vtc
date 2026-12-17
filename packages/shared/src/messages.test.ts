@@ -67,3 +67,16 @@ describe("quoteMessage", () => {
     expect(quoteMessage("en", q)).toBe("Hello Durand, here is your quote from Goloire Cab for your ride on 18/12 at 6:00 am: https://relais.example/devis/abc");
   });
 });
+
+describe("message « indisponible »", () => {
+  it("refus poli, au vouvoiement, avec le jour et l'heure", async () => {
+    const { renderMessage } = await import("./messages");
+    const ctx = { civility: "Mme" as const, lastName: "Durand", pickupAddress: "Gare", pickupAt: new Date("2026-12-18T05:00:00Z"), vehicleLabel: "Peugeot 508" };
+    expect(renderMessage("unavailable", "fr", ctx)).toBe(
+      "Bonjour Madame Durand, je suis désolé : je ne suis pas disponible pour votre course du 18/12 à 06:00. Merci d'avoir pensé à moi.",
+    );
+    expect(renderMessage("unavailable", "en", ctx)).toBe(
+      "Hello Mrs Durand, I'm sorry: I'm not available for your ride on 18/12 at 6:00 am. Thank you for thinking of me.",
+    );
+  });
+});

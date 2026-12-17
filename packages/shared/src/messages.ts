@@ -3,7 +3,7 @@
  * Vouvoiement côté client. Heures en heure de Paris.
  */
 
-export type MessageStep = "confirm" | "en_route" | "arrived" | "late" | "done";
+export type MessageStep = "confirm" | "en_route" | "arrived" | "late" | "done" | "unavailable";
 export type MessageLang = "fr" | "en";
 
 export type MessageContext = {
@@ -26,6 +26,7 @@ export const DEFAULT_TEMPLATES: Record<MessageLang, Record<MessageStep, string>>
     arrived: "Je suis sur place à {lieu}, {vehicule}.{pancarte}",
     late: "Bonjour {salutation}, j'aurai environ {retard} minutes de retard à cause de la circulation. Toutes mes excuses.",
     done: "Merci pour votre confiance, {salutation}.{facture} À bientôt !",
+    unavailable: "Bonjour {salutation}, je suis désolé : je ne suis pas disponible pour votre course du {jour} à {heure}. Merci d'avoir pensé à moi.",
   },
   en: {
     confirm: "Hello {salutation}, your ride is confirmed for {heure} at {lieu}. Your car: {vehicule}.",
@@ -33,6 +34,7 @@ export const DEFAULT_TEMPLATES: Record<MessageLang, Record<MessageStep, string>>
     arrived: "I'm here at {lieu}, {vehicule}.{pancarte}",
     late: "Hello {salutation}, I'll be about {retard} minutes late because of traffic. My apologies.",
     done: "Thank you for riding with me, {salutation}.{facture} See you soon!",
+    unavailable: "Hello {salutation}, I'm sorry: I'm not available for your ride on {jour} at {heure}. Thank you for thinking of me.",
   },
 };
 
@@ -83,6 +85,7 @@ export function renderMessage(
   const vars: Record<string, string> = {
     salutation: salutation(ctx, lang),
     heure: formatTime(ctx.pickupAt, lang),
+    jour: formatDay(ctx.pickupAt),
     eta: formatTime(ctx.etaAt ?? ctx.pickupAt, lang),
     lieu: ctx.pickupAddress,
     vehicule: ctx.vehicleLabel,

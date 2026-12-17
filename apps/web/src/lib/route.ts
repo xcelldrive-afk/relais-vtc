@@ -1,3 +1,4 @@
+import { inMetropolitanFrance } from "@relais/shared";
 /**
  * Distance et durée d'un trajet en voiture.
  * - Avec GOOGLE_MAPS_API_KEY : Google Routes (trafic compris).
@@ -6,7 +7,8 @@
 export type Point = { lon: number; lat: number };
 export type Route = { distanceM: number; durationS: number; source: "google" | "estimation" };
 
-export const inFrance = (p: Point) => p.lon > -6 && p.lon < 10 && p.lat > 41 && p.lat < 52;
+/** France métropolitaine et Corse (contour simplifié, voir @relais/shared/france). */
+export const inFrance = (p: Point) => inMetropolitanFrance(p);
 
 function haversineM(a: Point, b: Point) {
   const r = 6_371_000;

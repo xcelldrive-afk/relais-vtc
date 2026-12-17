@@ -9,6 +9,7 @@ const STEPS: [MessageStep, string][] = [
   ["arrived", "Je suis sur place"],
   ["late", "J'ai du retard"],
   ["done", "Course terminée"],
+  ["unavailable", "Je ne suis pas disponible"],
 ];
 
 type Props = { phone: string | null; name: string; pickupAddress: string; pickupAt: string; vehicleLabel: string; welcomeSign: boolean };

@@ -52,7 +52,7 @@ describe("estimatePublicRide", () => {
     ["options", { options: { booster: 1 } }],
     ["passengers", { passengers: 5 }],
     ["pickupAt", { pickupAt: "2026-12-17T13:30" }],
-    ["pickup", { pickup: { label: "Madrid", lon: -3.7, lat: 40.4 } }],
+    ["pickup", { pickup: { label: "Londres", lon: -0.12, lat: 51.5 } }],
   ])("refus : %s", async (field, patch) => {
     owner.mockResolvedValue([driverRow]);
     await expect(estimatePublicRide("goloire-cab", { ...ride, ...patch }, now)).rejects.toMatchObject({ reason: field });
