@@ -56,6 +56,7 @@ export async function submitRequestAction(_prev: FormState, form: FormData): Pro
       message: field(form, "message"),
       website: field(form, "website"),
       startedAt: field(form, "startedAt"),
+      partnerCode: field(form, "partnerCode"),
     } as Parameters<typeof submitPublicRequest>[1]));
   } catch (e) {
     if (e instanceof PublicBookingError) return { error: MESSAGES[e.reason] };

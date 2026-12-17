@@ -75,6 +75,16 @@ describe("getBooking", () => {
     await expect(getBooking(D, B)).resolves.toMatchObject({ clientMessage: "Vol AF 123" });
   });
 
+  it("partenaire apporteur : visible du détenteur seulement", async () => {
+    const base = { ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, partner_id: "p1", partner_name: "Hôtel du Port", partner_commission_bp: 1000 };
+    db.replies.push([[{ ...base, owner_driver_id: D }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ partner: { id: "p1", name: "Hôtel du Port", commissionBp: 1000 } });
+    db.replies.push([[{ ...base, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ partner: null });
+    db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: D }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ partner: null });
+  });
+
   it("course pas encore prise : assignedToMe faux", async () => {
     db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: D, assigned_driver_id: null }], [], [], []]);
     await expect(getBooking(D, B)).resolves.toMatchObject({ isOwner: true, assignedToMe: false });

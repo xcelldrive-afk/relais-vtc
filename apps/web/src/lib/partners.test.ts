@@ -137,3 +137,28 @@ describe("setBookingPartner", () => {
     await expect(m.setBookingPartner(D, "x", P)).rejects.toMatchObject({ reason: "not_found" });
   });
 });
+
+describe("listPartnerChoices", () => {
+  it("partenaires actifs du chauffeur, par nom", async () => {
+    db.replies.push([[{ id: P, name: "Hôtel", commission_bp: 1000 }]]);
+    expect(await m.listPartnerChoices(D)).toEqual([{ id: P, name: "Hôtel", commissionBp: 1000 }]);
+    expect(db.calls[0]!.queries[0]!.text).toContain("active");
+  });
+});
+
+describe("getPartnerCode et partnerQrSvg", () => {
+  it("code et lien public du chauffeur ; id mal formé : null sans requête", async () => {
+    expect(await m.getPartnerCode(D, "x")).toBeNull();
+    expect(db.calls).toHaveLength(0);
+    db.replies.push([[{ code: "ab12cd34", slug: "xcell-cars", name: "Hôtel" }]]);
+    expect(await m.getPartnerCode(D, P)).toEqual({ code: "ab12cd34", slug: "xcell-cars", name: "Hôtel" });
+    db.replies.push([[]]);
+    expect(await m.getPartnerCode(D, P)).toBeNull();
+  });
+
+  it("QR code SVG du lien", async () => {
+    const svg = await m.partnerQrSvg("https://relais.example/xcell-cars?p=ab12cd34");
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg).toContain("viewBox");
+  });
+});

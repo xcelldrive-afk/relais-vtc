@@ -47,10 +47,10 @@ describe("estimateAction : limite par visiteur", () => {
 describe("submitRequestAction", () => {
   it("succès : page de confirmation avec la référence", async () => {
     lib.submitPublicRequest.mockResolvedValue({ reference: "RV-2612-000020" });
-    await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride), clientName: "Mme Durand", phone: "0600000009" }))).rejects.toThrow(
+    await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride), clientName: "Mme Durand", phone: "0600000009", partnerCode: "ab12cd34" }))).rejects.toThrow(
       "REDIRECT:/goloire-cab/merci?ref=RV-2612-000020",
     );
-    expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab", expect.objectContaining({ clientName: "Mme Durand", phone: "0600000009", pickupAt: "2026-12-18T06:00" }));
+    expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab", expect.objectContaining({ clientName: "Mme Durand", phone: "0600000009", pickupAt: "2026-12-18T06:00", partnerCode: "ab12cd34" }));
   });
 
   it("robot : message neutre, rien n'est créé", async () => {

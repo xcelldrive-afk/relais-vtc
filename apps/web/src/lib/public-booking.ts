@@ -5,6 +5,7 @@
 import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine } from "@relais/shared";
 import { z } from "zod";
 import { sqlOwner } from "@/lib/db";
+import { normalizePartnerCode } from "@/lib/partners";
 import { computeRoute, inFrance } from "@/lib/route";
 
 export type PublicBookingReason =
@@ -46,6 +47,15 @@ export async function getPublicDriver(slug: string): Promise<PublicDriver | null
     slug: r.slug, company: r.company_name, city: r.city, vehicleLabel: r.vehicle_label, vehicleCategory: r.vehicle_category,
     seats: r.seats === null ? null : Number(r.seats), tariff: r.tariff, options: r.options ?? {},
   };
+}
+
+/** Nom du partenaire actif dont le code figure dans le lien (?p=…), pour « Recommandé par ». */
+export async function getPublicPartner(slug: string, code: string | undefined): Promise<string | null> {
+  const s = slug.toLowerCase();
+  const c = normalizePartnerCode(code);
+  if (!c || !SLUG.test(s) || s.length > 60 || RESERVED_SLUGS.has(s)) return null;
+  const rows = (await sqlOwner()`SELECT name FROM app.public_partner(${s}, ${c})`) as { name: string }[];
+  return rows[0]?.name ?? null;
 }
 
 const place = z.object({ label: z.string().trim().min(3).max(200), lon: z.number().finite(), lat: z.number().finite() });
@@ -107,6 +117,7 @@ const contactInput = z.object({
   message: z.string().trim().max(500).default(""),
   website: z.string().default(""),
   startedAt: z.string().default("0"),
+  partnerCode: z.string().optional(),
 });
 export type PublicContactInput = z.input<typeof contactInput>;
 
@@ -144,6 +155,8 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
     distanceM: est.distanceM,
     durationS: est.durationS,
     breakdown: { lines: est.lines, routeSource: est.routeSource, channel: "page publique" },
+    // Absent du JSON si le code est mal formé : la demande part sans partenaire.
+    partnerCode: normalizePartnerCode(c.data.partnerCode) ?? undefined,
   };
   let rows: { booking_id: string; reference: string }[];
   try {

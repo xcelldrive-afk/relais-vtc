@@ -8,10 +8,10 @@ import { Field, FormMessage, SubmitButton } from "@/components/form";
 import { Stepper } from "@/components/stepper";
 import { estimateAction, submitRequestAction, type EstimateState } from "./actions";
 
-type Props = { slug: string; seats: number | null; options: Partial<Record<OptionKind, number>> };
+type Props = { slug: string; seats: number | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null };
 
 /** Demande de réservation (vouvoiement) : trajet, prix fixe affiché, puis coordonnées. */
-export function RequestForm({ slug, seats, options }: Props) {
+export function RequestForm({ slug, seats, options, partnerCode }: Props) {
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
   const [pickupAt, setPickupAt] = useState("");
@@ -104,6 +104,7 @@ export function RequestForm({ slug, seats, options }: Props) {
           <input type="hidden" name="slug" value={slug} />
           <input type="hidden" name="ride" value={JSON.stringify(ride)} />
           <input type="hidden" name="startedAt" value={startedAt} />
+          {partnerCode && <input type="hidden" name="partnerCode" value={partnerCode} />}
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
             <label>
               Site web

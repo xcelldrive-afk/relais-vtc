@@ -6,13 +6,9 @@
 import { normalizePhone } from "@relais/shared";
 import { withUser } from "@/lib/db";
 
-export type PartnerKind =
-  | "hotel" | "restaurant" | "agence" | "tour_operateur" | "guide" | "secretariat_medical" | "ehpad" | "camping" | "concession" | "autre";
+import { PARTNER_KINDS, type PartnerKind } from "@/lib/partner-kinds";
 
-export const PARTNER_KINDS: Record<PartnerKind, string> = {
-  hotel: "Hôtel", restaurant: "Restaurant", agence: "Agence de voyages", tour_operateur: "Tour-opérateur", guide: "Guide",
-  secretariat_medical: "Secrétariat médical", ehpad: "EHPAD", camping: "Camping", concession: "Concession auto ou moto", autre: "Autre",
-};
+export { PARTNER_KINDS, type PartnerKind };
 
 export type PartnerField = "name" | "kind" | "phone" | "email" | "commission" | "notes";
 
@@ -178,4 +174,28 @@ export async function setBookingPartner(driverId: string, bookingId: string, par
     throw e;
   }
   if (rows.length === 0) throw new PartnerLinkError("not_found");
+}
+
+/** Partenaires actifs, pour rattacher une course. */
+export async function listPartnerChoices(driverId: string): Promise<{ id: string; name: string; commissionBp: number }[]> {
+  const [rows] = await withUser(driverId, (sql) => [
+    sql`SELECT id, name, commission_bp FROM app.partners WHERE owner_driver_id = ${driverId} AND active ORDER BY name`,
+  ]);
+  return (rows as { id: string; name: string; commission_bp: number }[]).map((r) => ({ id: r.id, name: r.name, commissionBp: Number(r.commission_bp) }));
+}
+
+/** Code du partenaire et lien public du chauffeur, pour le lien et le QR code. */
+export async function getPartnerCode(driverId: string, partnerId: string): Promise<{ code: string; slug: string; name: string } | null> {
+  if (!UUID.test(partnerId)) return null;
+  const [rows] = await withUser(driverId, (sql) => [
+    sql`SELECT p.code, d.slug, p.name FROM app.partners p JOIN app.drivers d ON d.id = p.owner_driver_id
+        WHERE p.id = ${partnerId} AND p.owner_driver_id = ${driverId}`,
+  ]);
+  return (rows as { code: string; slug: string; name: string }[])[0] ?? null;
+}
+
+/** QR code (SVG) du lien partenaire, à imprimer pour l'accueil ou les chambres. */
+export async function partnerQrSvg(url: string): Promise<string> {
+  const QRCode = await import("qrcode");
+  return QRCode.toString(url, { type: "svg", errorCorrectionLevel: "M", margin: 2, color: { dark: "#12181D", light: "#FFFFFF" } });
 }

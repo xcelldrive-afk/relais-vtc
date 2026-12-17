@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { getPublicDriver } from "@/lib/public-booking";
+import { normalizePartnerCode } from "@/lib/partners";
+import { getPublicDriver, getPublicPartner } from "@/lib/public-booking";
 import { RequestForm } from "./request-form";
 
 export const dynamic = "force-dynamic";
@@ -20,10 +21,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function DriverPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[] }> }) {
   const { slug } = await params;
   const d = await load(slug);
   if (!d) notFound();
+  const raw = (await searchParams).p;
+  const code = normalizePartnerCode(Array.isArray(raw) ? raw[0] : raw);
+  const partner = code ? await getPublicPartner(d.slug, code) : null;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TaxiService",
@@ -44,7 +48,12 @@ export default async function DriverPage({ params }: { params: Promise<{ slug: s
           </p>
         )}
       </header>
-      <RequestForm slug={d.slug} seats={d.seats} options={d.options} />
+      {partner && (
+        <p className="rounded-2xl bg-brand-soft px-4 py-3 text-sm">
+          Recommandé par <strong>{partner}</strong>
+        </p>
+      )}
+      <RequestForm slug={d.slug} seats={d.seats} options={d.options} partnerCode={partner ? code : null} />
     </main>
   );
 }

@@ -4,7 +4,7 @@ const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner }));
 const computeRoute = vi.fn();
 vi.mock("@/lib/route", async (orig) => ({ ...(await orig<typeof import("@/lib/route")>()), computeRoute: (...a: unknown[]) => computeRoute(...a) }));
-const { estimatePublicRide, getPublicDriver, PublicBookingError, submitPublicRequest } = await import("./public-booking");
+const { estimatePublicRide, getPublicDriver, getPublicPartner, PublicBookingError, submitPublicRequest } = await import("./public-booking");
 
 const now = new Date("2026-12-17T12:00:00Z");
 const driverRow = {
@@ -74,6 +74,16 @@ describe("submitPublicRequest", () => {
     expect(payload.pickupAt).toBe("2026-12-18T05:00:00.000Z");
   });
 
+  it("code partenaire normalisé et transmis ; code mal formé : pas de partenaire", async () => {
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-1" }]);
+    await submitPublicRequest("goloire-cab", { ...ride, ...contact, partnerCode: " AB12CD34 " }, now);
+    expect(JSON.parse(owner.mock.calls[1]![1] as string).partnerCode).toBe("ab12cd34");
+    owner.mockReset();
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ booking_id: "b2", reference: "RV-2" }]);
+    await submitPublicRequest("goloire-cab", { ...ride, ...contact, partnerCode: "'; DROP" }, now);
+    expect(JSON.parse(owner.mock.calls[1]![1] as string)).not.toHaveProperty("partnerCode");
+  });
+
   it("champ piège rempli (robot) : refus sans création", async () => {
     owner.mockResolvedValue([driverRow]);
     await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact, website: "http://spam" }, now)).rejects.toMatchObject({ reason: "bot" });
@@ -100,4 +110,20 @@ describe("submitPublicRequest", () => {
 
 it("PublicBookingError porte sa raison", () => {
   expect(new PublicBookingError("phone").reason).toBe("phone");
+});
+
+describe("getPublicPartner", () => {
+  it("code ou lien mal formé : null sans requête", async () => {
+    await expect(getPublicPartner("goloire-cab", "xx")).resolves.toBeNull();
+    await expect(getPublicPartner("espace", "ab12cd34")).resolves.toBeNull();
+    await expect(getPublicPartner("goloire-cab", undefined)).resolves.toBeNull();
+    expect(owner).not.toHaveBeenCalled();
+  });
+  it("nom du partenaire actif, sinon null", async () => {
+    owner.mockResolvedValueOnce([{ name: "Hôtel du Port" }]);
+    await expect(getPublicPartner("goloire-cab", "AB12CD34")).resolves.toBe("Hôtel du Port");
+    expect(owner.mock.calls[0]!.slice(1)).toEqual(["goloire-cab", "ab12cd34"]);
+    owner.mockResolvedValueOnce([]);
+    await expect(getPublicPartner("goloire-cab", "ab12cd34")).resolves.toBeNull();
+  });
 });

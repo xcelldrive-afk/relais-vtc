@@ -9,8 +9,10 @@ import { getBooking } from "@/lib/bookings/list";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
 import { getRideClosing } from "@/lib/rides/progress";
+import { listPartnerChoices } from "@/lib/partners";
 import { getShareState } from "@/lib/sharing/shares";
 import { Notify } from "./notify";
+import { BookingPartner } from "./partner";
 import { FEEDBACK, RideProgress } from "./progress";
 import { QuoteSender } from "./quote";
 import { ClientRequest } from "./request";
@@ -28,7 +30,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const b = await getBooking(driverId, id);
   if (!b) notFound();
   const [share, closing] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id)]);
-  const quote = b.isOwner ? await getBookingQuote(driverId, id) : null;
+  const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
   const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
   const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
@@ -125,6 +127,10 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {b.isOwner && (
+        <BookingPartner bookingId={id} current={b.partner} choices={partnerChoices}
+          closed={["completed", "no_show", "cancelled"].includes(b.status)} />
+      )}
       {b.isOwner && b.status === "draft" && <ClientRequest bookingId={id} message={b.clientMessage} />}
       <RideProgress
         bookingId={id}
