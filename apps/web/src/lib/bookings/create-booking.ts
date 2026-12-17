@@ -27,6 +27,8 @@ export const bookingInput = z.object({
   notes: z.string().trim().max(500).optional(),
   /** confirm : le client a déjà dit oui ; quote : la course attend l'acceptation du devis en ligne. */
   mode: z.enum(["confirm", "quote"]).default("confirm"),
+  /** Partenaire apporteur (facultatif) : la base vérifie qu'il est au chauffeur et actif, et fige sa commission. */
+  partnerId: z.guid().optional(),
 });
 
 export type BookingInput = z.input<typeof bookingInput>;
@@ -58,7 +60,7 @@ export async function createBooking(
   const parsed = bookingInput.safeParse(raw);
   if (!parsed.success) {
     const first = parsed.error.issues[0]?.path[0];
-    throw new BookingInputError(typeof first === "string" ? first : "form");
+    throw new BookingInputError(first === "partnerId" ? "partner" : typeof first === "string" ? first : "form");
   }
   const input = parsed.data;
   const pickupAt = parisLocalToUtc(input.pickupAt);
@@ -117,10 +119,10 @@ export async function createBooking(
         ? [sql`INSERT INTO app.clients (id, owner_driver_id, full_name, phone) VALUES (${clientId}, ${driverId}, ${clientName}, ${clientPhone})`]
         : []),
       sql`INSERT INTO app.bookings (id, owner_driver_id, client_id, source, status, pickup_address, pickup_point, dropoff_address, dropoff_point,
-            pickup_at, passengers, luggage, vehicle_category, driver_notes)
+            pickup_at, passengers, luggage, vehicle_category, driver_notes, partner_id)
           VALUES (${bookingId}, ${driverId}, ${clientId}, 'own', 'draft', ${input.pickup.label}, ${point(input.pickup)}::geography,
             ${input.dropoff.label}, ${point(input.dropoff)}::geography, ${pickupAt.toISOString()}, ${input.passengers}, ${input.luggage},
-            ${input.vehicleCategory}, ${input.notes || null})`,
+            ${input.vehicleCategory}, ${input.notes || null}, ${input.partnerId ?? null})`,
       sql`INSERT INTO app.booking_passengers (booking_id, full_name, phone) VALUES (${bookingId}, ${passengerName}, ${clientPhone})`,
       ...Object.entries(options).map(
         ([kind, qty]) => sql`INSERT INTO app.booking_options (booking_id, kind, quantity) VALUES (${bookingId}, ${kind}, ${qty})`,
@@ -135,6 +137,7 @@ export async function createBooking(
   } catch (e) {
     const err = e as { code?: string; message?: string; constraint?: string };
     if (err.code === "42501" && /client/i.test(err.message ?? "")) throw new BookingInputError("client");
+    if (err.code === "42501" && /partenaire/i.test(err.message ?? "")) throw new BookingInputError("partner");
     // Deux envois simultanés du même formulaire : le premier a créé la course.
     if (err.code === "23505" && err.constraint === "bookings_pkey") {
       const again = await findExisting(driverId, bookingId);

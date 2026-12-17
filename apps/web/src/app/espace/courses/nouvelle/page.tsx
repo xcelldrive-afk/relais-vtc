@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getClientRef } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getDriverPricing } from "@/lib/drivers/tariffs";
+import { listPartnerChoices } from "@/lib/partners";
 import { NewRideForm } from "./new-ride-form";
 
 export const metadata: Metadata = { title: "Nouvelle course" };
@@ -25,8 +26,8 @@ async function Content({ searchParams }: { searchParams: Promise<{ client?: stri
     );
   }
   const { client } = await searchParams;
-  const initialClient = client ? await getClientRef(id, client) : null;
-  return <NewRideForm offered={options} initialClient={initialClient} />;
+  const [initialClient, partners] = await Promise.all([client ? getClientRef(id, client) : null, listPartnerChoices(id)]);
+  return <NewRideForm offered={options} initialClient={initialClient} partners={partners} />;
 }
 
 export default function NewRidePage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {

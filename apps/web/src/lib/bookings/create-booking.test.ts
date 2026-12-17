@@ -143,4 +143,29 @@ describe("createBooking", () => {
     const err = await createBooking(DRIVER, input, now).catch((e: unknown) => e);
     expect((err as InstanceType<typeof BookingInputError>).field).toBe("client");
   });
+
+  it("partenaire choisi : transmis à l'INSERT (la base vérifie et fige la commission) ; absent : null", async () => {
+    const P = "33333333-3333-3333-3333-333333333333";
+    db.replies.push([[]]);
+    db.replies.push([[], [], [], [], [], [], [{ reference: "RV-1" }]]);
+    await createBooking(DRIVER, { ...input, partnerId: P }, now);
+    expect(db.calls[1]!.queries[1]!.text).toContain("partner_id");
+    expect(db.calls[1]!.queries[1]!.values).toContain(P);
+    db.reset();
+    db.replies.push([[]]);
+    db.replies.push([[], [], [], [], [], [], [{ reference: "RV-2" }]]);
+    await createBooking(DRIVER, input, now);
+    expect(db.calls[1]!.queries[1]!.values.at(-1)).toBeNull();
+  });
+
+  it("partenaire refusé par la base (autre chauffeur, désactivé) : BookingInputError partner", async () => {
+    db.replies.push([[]]);
+    db.replies.push(Object.assign(new Error("Partenaire d'un autre chauffeur ou désactivé"), { code: "42501" }));
+    await expect(createBooking(DRIVER, { ...input, partnerId: "33333333-3333-3333-3333-333333333333" }, now)).rejects.toMatchObject({ field: "partner" });
+  });
+
+  it("partenaire mal formé : BookingInputError partner, aucune écriture", async () => {
+    await expect(createBooking(DRIVER, { ...input, partnerId: "pas-un-id" }, now)).rejects.toMatchObject({ field: "partner" });
+    expect(db.calls).toHaveLength(0);
+  });
 });

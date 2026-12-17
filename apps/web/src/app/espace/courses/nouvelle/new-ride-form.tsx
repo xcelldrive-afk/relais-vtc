@@ -37,7 +37,11 @@ function Counter({ label, value, min, max, onChange, warn }: { label: string; va
   );
 }
 
-export function NewRideForm({ offered, initialClient }: { offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null }) {
+type PartnerChoice = { id: string; name: string; commissionBp: number };
+
+export function NewRideForm({ offered, initialClient, partners = [] }: {
+  offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null; partners?: PartnerChoice[];
+}) {
   const [submissionId] = useState(() => crypto.randomUUID());
   const [version, setVersion] = useState(0);
   const [from, setFrom] = useState<Place | null>(null);
@@ -56,6 +60,7 @@ export function NewRideForm({ offered, initialClient }: { offered: Partial<Recor
   const [uncertain, setUncertain] = useState<Set<DraftField>>(new Set());
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [mode, setMode] = useState<"confirm" | "quote">("confirm");
+  const [partnerId, setPartnerId] = useState("");
   const [state, action] = useActionState(createBookingAction, null);
 
   const offeredKinds = Object.keys(offered) as OptionKind[];
@@ -121,8 +126,9 @@ export function NewRideForm({ offered, initialClient }: { offered: Partial<Recor
         client: client.kind === "existing" ? { id: client.client.id } : { fullName: client.fullName, phone: client.phone || undefined },
         notes: notes || undefined,
         mode,
+        partnerId: partnerId || undefined,
       }),
-    [submissionId, from, to, pickupAt, passengers, luggage, vehicle, options, client, notes, mode],
+    [submissionId, from, to, pickupAt, passengers, luggage, vehicle, options, client, notes, mode, partnerId],
   );
 
   const canSave = Boolean(from && to && estimate && !("error" in estimate) && choices.length === 0);
@@ -298,6 +304,19 @@ export function NewRideForm({ offered, initialClient }: { offered: Partial<Recor
             </>
           )}
         </section>
+
+        {partners.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="partnerId" className="text-sm font-semibold text-muted">Apportée par</label>
+            <select id="partnerId" value={partnerId} onChange={(e) => setPartnerId(e.target.value)}
+              className="min-h-11 rounded-xl border border-line bg-raised px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft">
+              <option value="">Aucun partenaire</option>
+              {partners.map((p) => (
+                <option key={p.id} value={p.id}>{p.name} ({String(p.commissionBp / 100).replace(".", ",")} %)</option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="pb-1 text-sm font-semibold text-muted">Le client</legend>

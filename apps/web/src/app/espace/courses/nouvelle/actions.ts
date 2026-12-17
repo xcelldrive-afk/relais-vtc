@@ -37,6 +37,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   passengers: "De 1 à 8 passagers.",
   luggage: "De 0 à 12 bagages.",
   notes: "Notes : 500 caractères au plus.",
+  partner: "Ce partenaire est désactivé ou n'est pas à toi.",
 };
 
 export async function createBookingAction(_prev: FormState, form: FormData): Promise<FormState> {
