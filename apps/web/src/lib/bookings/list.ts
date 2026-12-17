@@ -32,6 +32,8 @@ export type BookingDetail = BookingSummary & {
   isOwner: boolean;
   /** Le chauffeur connecté fait la course (lui-même ou un collègue qui l'a prise). */
   assignedToMe: boolean;
+  /** Message laissé par le client sur la page de réservation (détenteur seulement). */
+  clientMessage: string | null;
 };
 
 type Row = {
@@ -86,7 +88,7 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
   if (!UUID.test(id)) return null;
   const [rows, passenger, options, vehicles] = await withUser(driverId, (sql) => [
     sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, b.passengers, b.luggage, b.driver_notes,
-               b.source, b.owner_driver_id, b.assigned_driver_id,
+               b.source, b.owner_driver_id, b.assigned_driver_id, b.client_message,
                pv.total_cents, pv.breakdown, c.full_name AS client_name
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
@@ -96,7 +98,7 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
     sql`SELECT kind, quantity FROM app.booking_options WHERE booking_id = ${id}`,
     sql`SELECT make, model FROM app.vehicles WHERE driver_id = ${driverId} AND is_active ORDER BY created_at LIMIT 1`,
   ]);
-  const r = (rows as (Row & { passengers: number; luggage: number; driver_notes: string | null; source: string; owner_driver_id: string; assigned_driver_id?: string | null; breakdown: { lines?: QuoteLine[] } | null })[])[0];
+  const r = (rows as (Row & { passengers: number; luggage: number; driver_notes: string | null; source: string; owner_driver_id: string; assigned_driver_id?: string | null; client_message?: string | null; breakdown: { lines?: QuoteLine[] } | null })[])[0];
   if (!r) return null;
   const p = (passenger as { full_name: string; phone: string | null }[])[0];
   const v = (vehicles as { make: string; model: string }[])[0];
@@ -115,5 +117,6 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
     source: r.source,
     isOwner: r.owner_driver_id === driverId,
     assignedToMe: r.assigned_driver_id === driverId,
+    clientMessage: r.owner_driver_id === driverId ? (r.client_message ?? null) : null,
   };
 }

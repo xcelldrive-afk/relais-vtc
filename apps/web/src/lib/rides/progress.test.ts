@@ -4,7 +4,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
-const { advanceRide, cancelRide, getRideClosing, nextSteps, RideError, takeRideMyself } = await import("./progress");
+const { advanceRide, cancelRide, confirmRequest, getRideClosing, nextSteps, RideError, takeRideMyself } = await import("./progress");
 
 const D = "11111111-1111-1111-1111-111111111111";
 const BK = "22222222-2222-2222-2222-222222222222";
@@ -65,6 +65,17 @@ describe("takeRideMyself", () => {
     db.replies.push([[{ open: 0 }]]);
     await takeRideMyself(D, BK);
     expect(db.calls[1]!.queries[0]!.values).toEqual([BK, "accepted"]);
+  });
+});
+
+describe("confirmRequest", () => {
+  it("demande d'un client : la course passe « confirmée »", async () => {
+    await confirmRequest(D, BK);
+    expect(db.calls[0]!.queries[0]!.values).toEqual([BK, "confirmed"]);
+  });
+  it("refus de la base (pas le détenteur, ou plus une demande) : not_allowed", async () => {
+    db.replies.push(Object.assign(new Error("Passage de statut interdit"), { code: "P0001" }));
+    await expect(confirmRequest(D, BK)).rejects.toMatchObject({ reason: "not_allowed" });
   });
 });
 

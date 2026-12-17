@@ -60,6 +60,16 @@ export async function takeRideMyself(driverId: string, bookingId: string): Promi
   }
 }
 
+/** Demande d'un client (page publique) : le détenteur la confirme. */
+export async function confirmRequest(driverId: string, bookingId: string): Promise<void> {
+  if (!UUID.test(bookingId)) throw new RideError("not_found");
+  try {
+    await withUser(driverId, (sql) => [sql`SELECT 1 FROM app.set_booking_status(${bookingId}, ${"confirmed"}::app.booking_status)`]);
+  } catch (e) {
+    mapDbError(e);
+  }
+}
+
 /** Le détenteur annule : l'offre de partage en cours est retirée dans la même transaction. */
 export async function cancelRide(driverId: string, bookingId: string): Promise<void> {
   if (!UUID.test(bookingId)) throw new RideError("not_found");

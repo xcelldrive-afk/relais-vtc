@@ -13,6 +13,7 @@ import { getShareState } from "@/lib/sharing/shares";
 import { Notify } from "./notify";
 import { FEEDBACK, RideProgress } from "./progress";
 import { QuoteSender } from "./quote";
+import { ClientRequest } from "./request";
 import { cancelShareAction } from "./partager/actions";
 
 export const metadata: Metadata = { title: "Course" };
@@ -36,7 +37,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   return (
     <>
       {suivi && FEEDBACK[suivi] && (
-        <p role="status" className={`rounded-2xl p-4 font-semibold ${suivi === "annulee" ? "bg-brand-soft" : "bg-accent-soft"}`}>
+        <p role="status" className={`rounded-2xl p-4 font-semibold ${["annulee", "confirmee", "refusee"].includes(suivi) ? "bg-brand-soft" : "bg-accent-soft"}`}>
           {FEEDBACK[suivi]}
         </p>
       )}
@@ -124,6 +125,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {b.isOwner && b.status === "draft" && <ClientRequest bookingId={id} message={b.clientMessage} />}
       <RideProgress
         bookingId={id}
         status={b.status}
@@ -133,7 +135,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         taken={b.assignedToMe || share?.status === "accepted"}
         closing={closing}
       />
-      {b.isOwner && b.status === "quoted" && (
+      {b.isOwner && (b.status === "quoted" || b.status === "draft") && (
         <QuoteSender
           bookingId={id}
           phone={b.passengerPhone}

@@ -1,0 +1,29 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { field } from "@/lib/form-state";
+import { cancelRide, confirmRequest, RideError } from "@/lib/rides/progress";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function run(form: FormData, act: (driverId: string, bookingId: string) => Promise<void>, done: string): Promise<never> {
+  const driverId = await driverIdOrRedirect();
+  const bookingId = field(form, "bookingId");
+  if (!UUID.test(bookingId)) redirect("/espace/courses");
+  try {
+    await act(driverId, bookingId);
+  } catch (e) {
+    if (!(e instanceof RideError)) throw e;
+    redirect(`/espace/courses/${bookingId}?suivi=${e.reason}`);
+  }
+  redirect(`/espace/courses/${bookingId}?suivi=${done}`);
+}
+
+export async function confirmRequestAction(form: FormData): Promise<void> {
+  await run(form, confirmRequest, "confirmee");
+}
+
+export async function refuseRequestAction(form: FormData): Promise<void> {
+  await run(form, cancelRide, "refusee");
+}

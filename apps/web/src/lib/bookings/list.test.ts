@@ -70,6 +70,11 @@ describe("getBooking", () => {
     await expect(getBooking(D, B)).resolves.toMatchObject({ isOwner: false, assignedToMe: true });
   });
 
+  it("message du client (demande en ligne)", async () => {
+    db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: D, assigned_driver_id: null, client_message: "Vol AF 123" }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ clientMessage: "Vol AF 123" });
+  });
+
   it("course pas encore prise : assignedToMe faux", async () => {
     db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: D, assigned_driver_id: null }], [], [], []]);
     await expect(getBooking(D, B)).resolves.toMatchObject({ isOwner: true, assignedToMe: false });

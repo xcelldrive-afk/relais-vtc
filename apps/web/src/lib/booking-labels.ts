@@ -1,7 +1,7 @@
 import { toParisLocal } from "@relais/shared";
 
 export const STATUS_LABELS: Record<string, string> = {
-  draft: "Brouillon",
+  draft: "Demande à confirmer",
   quoted: "Devis envoyé",
   confirmed: "Confirmée",
   accepted: "Acceptée",

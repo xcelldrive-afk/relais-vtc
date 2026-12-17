@@ -12,13 +12,16 @@ const STEP_LABELS: Record<RideStep, string> = {
   no_show: "Client absent",
 };
 
-const CANCELLABLE = ["draft", "quoted", "confirmed", "accepted", "en_route"];
+// Une demande de client (brouillon) se refuse dans son propre bloc.
+const CANCELLABLE = ["quoted", "confirmed", "accepted", "en_route"];
 
 export const FEEDBACK: Record<string, string> = {
   not_allowed: "Cette étape n'est plus possible. La page est à jour : regarde le statut de la course.",
   not_found: "Course introuvable.",
   share_open: "Une offre de partage est en cours : retire-la d'abord pour faire la course toi-même.",
   annulee: "Course annulée. Le collègue qui l'avait prise est prévenu.",
+  confirmee: "Course confirmée. Préviens le client avec « Prévenir le client ».",
+  refusee: "Demande refusée. Pense à prévenir le client par téléphone ou par message.",
 };
 
 const time = (d: Date) =>
