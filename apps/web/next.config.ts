@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { currentSeoPolicy, seoHeaders } from "./src/lib/seo-policy";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@relais/shared"],
   poweredByHeader: false,
+  async headers() {
+    return seoHeaders(currentSeoPolicy());
+  },
 };
 
 export default withSentryConfig(nextConfig, {

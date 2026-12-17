@@ -1,0 +1,9 @@
+# Ouvrir l’indexation de Relais VTC
+
+L’accueil et le simulateur sont les seules pages autorisées pour cette première mise en ligne. Les pages chauffeur, les villes et les futures pages partenaires ne sont pas dans le sitemap : valider leur contenu et leur éligibilité avant de les ouvrir.
+
+1. Dans la **branche de conception**, la PR des outils Claude configure trois plug-ins et fournit le skill `/relais-seo-local`. Dans Claude Code, ouvrir la branche correspondante puis `/plugin` → Installed. Si nécessaire, activer les plug-ins proposés au niveau du projet. Les skills versionnés se chargent avec la branche ; les ouvrir depuis `/skills` ou lancer `/relais-seo-local`. Connecter un compte tiers n’est pas requis pour produire ou vérifier le sitemap.
+2. Avant le lancement, valider le domaine officiel HTTPS, le contenu réellement offert, les mentions légales et le parcours de réservation. Ne pas utiliser l’URL d’aperçu Vercel comme canonique.
+3. En **production uniquement**, après accord de lancement : définir `NEXT_PUBLIC_SITE_URL` à l'origine HTTPS du domaine final (sans chemin) et `RELAIS_ALLOW_INDEXING=true` ; générer un nouveau build. Aucune de ces valeurs ne doit activer un aperçu. L'indicateur n’active ni Stripe ni une réservation de production.
+4. Vérifier accueil et simulateur en HTTP 200, canoniques sur le domaine final, absence de `noindex` sur ces deux pages, liste réduite dans `/sitemap.xml`, référence depuis `/robots.txt`, et maintien de `noindex` sur codes, devis, confirmations et espace privé. Les contrôles d'accès réels restent nécessaires.
+5. Sur la propriété Google Search Console vérifiée du domaine final, soumettre le sitemap et inspecter les deux URL. Mettre ensuite à jour le sitemap au fur et à mesure des pages éligibles. La soumission aide à la découverte ; elle ne garantit ni indexation ni classement.

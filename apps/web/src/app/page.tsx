@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { currentSeoPolicy, publicPageMetadata } from "@/lib/seo-policy";
+
+export const metadata: Metadata = publicPageMetadata(currentSeoPolicy(), "/");
 
 const pillars = [
   {
