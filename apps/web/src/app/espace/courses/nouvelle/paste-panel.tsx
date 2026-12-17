@@ -3,7 +3,8 @@
 import type { RideDraft } from "@relais/shared";
 import { useState } from "react";
 
-export type MatchedClient = { id: string; fullName: string; rideCount: number };
+export type { MatchedClient } from "./pick-client";
+import type { MatchedClient } from "./pick-client";
 
 /** « Coller une demande » : texte, capture ou vocal → brouillon pré-rempli (rien n'est créé). */
 export function PastePanel({ onDraft }: { onDraft: (draft: RideDraft, client: MatchedClient | null) => void }) {

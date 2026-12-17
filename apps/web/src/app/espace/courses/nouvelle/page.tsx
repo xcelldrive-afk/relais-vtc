@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { parseTemplateKind, rideTemplate } from "@/lib/bookings/template";
 import { getClientRef } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getDriverPricing } from "@/lib/drivers/tariffs";
@@ -10,7 +11,9 @@ import { NewRideForm } from "./new-ride-form";
 
 export const metadata: Metadata = { title: "Nouvelle course" };
 
-async function Content({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
+type Search = { client?: string; depuis?: string; type?: string };
+
+async function Content({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   const id = await driverIdOrRedirect();
   const { tariff, options } = await getDriverPricing(id);
@@ -25,12 +28,26 @@ async function Content({ searchParams }: { searchParams: Promise<{ client?: stri
       </section>
     );
   }
-  const { client } = await searchParams;
-  const [initialClient, partners] = await Promise.all([client ? getClientRef(id, client) : null, listPartnerChoices(id)]);
-  return <NewRideForm offered={options} initialClient={initialClient} partners={partners} />;
+  const { client, depuis, type } = await searchParams;
+  const kind = parseTemplateKind(type);
+  const [initialClient, partners, template] = await Promise.all([
+    client ? getClientRef(id, client) : null,
+    listPartnerChoices(id),
+    kind && depuis ? rideTemplate(id, depuis, kind, options) : null,
+  ]);
+  return (
+    <>
+      {template && (
+        <p className="rounded-2xl bg-brand-soft p-4 text-sm">
+          {template.kind === "return" ? "Course retour : départ et arrivée inversés." : "Même course, une autre fois."} Vérifie la date et l&apos;heure. Le prix est recalculé avec tes tarifs du jour.
+        </p>
+      )}
+      <NewRideForm offered={options} initialClient={initialClient} partners={partners} template={template} />
+    </>
+  );
 }
 
-export default function NewRidePage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
+export default function NewRidePage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Nouvelle course</h1>

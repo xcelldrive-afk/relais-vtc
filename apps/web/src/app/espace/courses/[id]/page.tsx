@@ -162,6 +162,16 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         welcomeSign={Boolean(b.options.welcome_sign)}
         trackingUrl={clientLink}
       />
+      {b.isOwner && (
+        <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Link href={`/espace/courses/nouvelle?depuis=${id}&type=retour`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+            Créer la course retour
+          </Link>
+          <Link href={`/espace/courses/nouvelle?depuis=${id}&type=refaire`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+            Refaire cette course
+          </Link>
+        </section>
+      )}
     </>
   );
 }

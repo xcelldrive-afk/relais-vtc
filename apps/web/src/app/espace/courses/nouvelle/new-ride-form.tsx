@@ -6,9 +6,11 @@ import { AddressField, type Place } from "@/components/address-field";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { createBookingAction, estimateAction, type Estimate } from "./actions";
 import { PastePanel, type MatchedClient } from "./paste-panel";
+import { pickClient, type ClientChoice } from "./pick-client";
+import type { RideTemplate } from "@/lib/bookings/template";
 
 type Vehicle = "berline" | "van" | "premium" | "electrique";
-type ClientChoice = { kind: "existing"; client: MatchedClient } | { kind: "new"; fullName: string; phone: string };
+const VEHICLES: readonly string[] = ["berline", "van", "premium", "electrique"];
 
 const box = (warn: boolean) =>
   `min-h-11 w-full rounded-xl border bg-raised px-3 text-base outline-none focus:border-brand ${warn ? "border-accent" : "border-line"}`;
@@ -39,28 +41,33 @@ function Counter({ label, value, min, max, onChange, warn }: { label: string; va
 
 type PartnerChoice = { id: string; name: string; commissionBp: number };
 
-export function NewRideForm({ offered, initialClient, partners = [] }: {
-  offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null; partners?: PartnerChoice[];
+export function NewRideForm({ offered, initialClient, partners = [], template = null }: {
+  offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null; partners?: PartnerChoice[]; template?: RideTemplate | null;
 }) {
+  const t = template;
   const [submissionId] = useState(() => crypto.randomUUID());
   const [version, setVersion] = useState(0);
-  const [from, setFrom] = useState<Place | null>(null);
-  const [to, setTo] = useState<Place | null>(null);
-  const [fromText, setFromText] = useState("");
-  const [toText, setToText] = useState("");
-  const [pickupAt, setPickupAt] = useState(() => toParisLocal(new Date(Date.now() + 2 * 3600_000)).slice(0, 14) + "00");
-  const [passengers, setPassengers] = useState(1);
-  const [luggage, setLuggage] = useState(1);
-  const [vehicle, setVehicle] = useState<Vehicle>("berline");
-  const [options, setOptions] = useState<Partial<Record<OptionKind, number>>>({});
+  const [from, setFrom] = useState<Place | null>(t?.pickup ?? null);
+  const [to, setTo] = useState<Place | null>(t?.dropoff ?? null);
+  const [fromText, setFromText] = useState(t?.pickup.label ?? "");
+  const [toText, setToText] = useState(t?.dropoff.label ?? "");
+  const [pickupAt, setPickupAt] = useState(() => t?.pickupAt ?? toParisLocal(new Date(Date.now() + 2 * 3600_000)).slice(0, 14) + "00");
+  const [passengers, setPassengers] = useState(t?.passengers ?? 1);
+  const [luggage, setLuggage] = useState(t?.luggage ?? 1);
+  const [vehicle, setVehicle] = useState<Vehicle>(t && VEHICLES.includes(t.vehicleCategory) ? (t.vehicleCategory as Vehicle) : "berline");
+  const [options, setOptions] = useState<Partial<Record<OptionKind, number>>>(t?.options ?? {});
   const [choices, setChoices] = useState<OptionKind[][]>([]);
-  const [missing, setMissing] = useState<OptionKind[]>([]);
-  const [client, setClient] = useState<ClientChoice>(initialClient ? { kind: "existing", client: initialClient } : { kind: "new", fullName: "", phone: "" });
+  const [missing, setMissing] = useState<OptionKind[]>(t?.missing ?? []);
+  const [client, setClient] = useState<ClientChoice>(() => {
+    const c = t?.client ?? initialClient;
+    return c ? { kind: "existing", client: c } : { kind: "new", fullName: "", phone: "" };
+  });
   const [notes, setNotes] = useState("");
-  const [uncertain, setUncertain] = useState<Set<DraftField>>(new Set());
+  // L'heure d'une course retour ou refaite est toujours à vérifier.
+  const [uncertain, setUncertain] = useState<Set<DraftField>>(() => new Set<DraftField>(t ? ["pickupAt"] : []));
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [mode, setMode] = useState<"confirm" | "quote">("confirm");
-  const [partnerId, setPartnerId] = useState("");
+  const [partnerId, setPartnerId] = useState(t?.partnerId && partners.some((p) => p.id === t.partnerId) ? t.partnerId : "");
   const [state, action] = useActionState(createBookingAction, null);
 
   const offeredKinds = Object.keys(offered) as OptionKind[];
@@ -104,7 +111,7 @@ export function NewRideForm({ offered, initialClient, partners = [] }: {
     setOptions(next);
     setChoices(pending);
     setMissing([...new Set(notOffered)]);
-    setClient(matched ? { kind: "existing", client: matched } : { kind: "new", fullName: d.clientName ?? "", phone: d.clientPhone ?? "" });
+    setClient((c) => pickClient(c, matched, d));
     const extra = [d.flightNumber && `Vol ${d.flightNumber}`, d.trainNumber && `Train ${d.trainNumber}`, d.notes].filter(Boolean).join(" · ");
     setNotes(extra);
     // Les adresses collées sont toujours à confirmer en choisissant une suggestion.

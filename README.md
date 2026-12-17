@@ -54,6 +54,11 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Course retour et « Refaire cette course »
+- Sur la fiche d'une course qu'il détient, le chauffeur a deux boutons : « Créer la course retour » (départ et arrivée inversés, heure proposée : aller + 3 h) et « Refaire cette course » (même jour de la semaine et même heure, première semaine au moins 2 h dans le futur).
+- Le formulaire « Nouvelle course » arrive rempli : adresses, passagers, bagages, véhicule, options encore proposées, client, partenaire. L'heure est marquée « À vérifier » ; le prix est recalculé avec la grille du jour ; rien n'est créé avant l'enregistrement.
+- Coller une demande garde le client déjà choisi si le message ne donne ni nom ni téléphone.
+
 ## Suivi de la course par le client
 - Chaque course a un lien secret `/suivi/<jeton>` (24 caractères, généré par la base, non modifiable par le chauffeur). Le client le reçoit après une demande en ligne (bouton « Suivre ma demande ») et dans les messages « Confirmation » et « Je suis en route » que le détenteur envoie depuis la fiche de la course.
 - La page montre l'état de la course (vouvoiement), l'heure, les adresses, le prix, le chauffeur qui roule, son téléphone et, dès l'acceptation, la plaque. Jamais le téléphone ni l'e-mail du client, ni la commission. Page non indexée (`/suivi` exclu dans robots.txt).
