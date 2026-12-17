@@ -66,6 +66,14 @@ export async function findColleagues(driverId: string, q: string): Promise<Colle
   }));
 }
 
+/** Collègues vérifiés avec qui le chauffeur a déjà fait affaire (6 au plus, les plus récents d'abord). */
+export async function recentColleagues(driverId: string): Promise<(Colleague & { rides: number })[]> {
+  const [rows] = await withUser(driverId, (sql) => [sql`SELECT id, display_name, company_name, city, rides FROM app.recent_colleagues()`]);
+  return (rows as { id: string; display_name: string; company_name: string; city: string | null; rides: string | number }[]).map((r) => ({
+    id: r.id, displayName: r.display_name, companyName: r.company_name, city: r.city, rides: Number(r.rides),
+  }));
+}
+
 export async function getShareState(driverId: string, bookingId: string): Promise<ShareState> {
   const [rows] = await withUser(driverId, (sql) => [sql`SELECT * FROM app.booking_share_state(${bookingId})`]);
   const r = (rows as {

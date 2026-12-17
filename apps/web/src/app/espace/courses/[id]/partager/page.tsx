@@ -8,7 +8,7 @@ import { getBooking } from "@/lib/bookings/list";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
-import { getShareState } from "@/lib/sharing/shares";
+import { getShareState, recentColleagues } from "@/lib/sharing/shares";
 import { ShareForm } from "./share-form";
 
 export const metadata: Metadata = { title: "Partager une course" };
@@ -21,7 +21,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   if (!b || !b.isOwner) notFound();
   const [rows] = await withUser(driverId, (sql) => [sql`SELECT status, default_share_commission_bp FROM app.drivers WHERE id = ${driverId}`]);
   const me = (rows as { status: string; default_share_commission_bp: number }[])[0];
-  const state = await getShareState(driverId, id);
+  const [state, recent] = await Promise.all([getShareState(driverId, id), recentColleagues(driverId)]);
   const blocked =
     me?.status !== "verified" ? SHARE_MESSAGES.not_verified : b.status !== "confirmed" || b.source === "share" || state ? SHARE_MESSAGES.not_shareable : null;
   return (
@@ -35,7 +35,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       {blocked ? (
         <p className="rounded-2xl bg-accent-soft p-4">{blocked}</p>
       ) : (
-        <ShareForm bookingId={id} totalCents={b.totalCents} defaultCommission={Math.round(Number(me!.default_share_commission_bp) / 100)} />
+        <ShareForm bookingId={id} totalCents={b.totalCents} defaultCommission={Math.round(Number(me!.default_share_commission_bp) / 100)} recent={recent} />
       )}
     </>
   );

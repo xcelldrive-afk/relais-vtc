@@ -6,7 +6,9 @@ import { FormMessage, SubmitButton } from "@/components/form";
 import type { Colleague } from "@/lib/sharing/shares";
 import { searchColleaguesAction, shareAction } from "./actions";
 
-export function ShareForm({ bookingId, totalCents, defaultCommission }: { bookingId: string; totalCents: number; defaultCommission: number }) {
+export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [] }: {
+  bookingId: string; totalCents: number; defaultCommission: number; recent?: (Colleague & { rides: number })[];
+}) {
   const [state, action] = useActionState(shareAction, null);
   const [target, setTarget] = useState<"network" | "colleague">("network");
   const [q, setQ] = useState("");
@@ -60,6 +62,20 @@ export function ShareForm({ bookingId, totalCents, defaultCommission }: { bookin
             </div>
           ) : (
             <div className="flex flex-col gap-2">
+              {recent.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm font-semibold text-muted">Tes collègues habituels</p>
+                  <div className="flex flex-wrap gap-2">
+                    {recent.map((c) => (
+                      <button key={c.id} type="button" onClick={() => setColleague(c)}
+                        className="min-h-11 rounded-xl border border-line bg-raised px-3 text-left text-sm hover:bg-sunken">
+                        <span className="font-semibold">{c.companyName}</span>
+                        <span className="text-muted"> · {c.rides} course{c.rides > 1 ? "s" : ""}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <label htmlFor="colleague-search" className="text-sm font-semibold text-muted">
                 Nom, société ou ville
               </label>

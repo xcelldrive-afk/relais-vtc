@@ -54,6 +54,9 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Collègues habituels
+- Partager une course > « Un collègue » : les collègues avec qui le chauffeur a déjà travaillé (il leur a confié une course, ou il a pris une des leurs) s'affichent en un geste, avec le nombre de courses. 6 au plus, chauffeurs vérifiés seulement ; la recherche par nom reste disponible.
+
 ## Mes messages
 - `/espace/messages` : le chauffeur réécrit à sa façon les 6 messages clients (Confirmation, En route, Sur place, Retard, Terminée, Pas disponible), en français et en anglais, avec aperçu sur un exemple fictif. « Revenir au texte par défaut » supprime le message personnalisé.
 - Repères autorisés seulement ({salutation}, {heure}, {jour}, {eta}, {lieu}, {vehicule}, {retard}, {suivi}, {pancarte}, {facture}) ; 600 caractères au plus. « Prévenir le client » utilise les messages personnalisés.

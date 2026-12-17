@@ -108,3 +108,11 @@ describe("findColleagues", () => {
     expect(db.calls).toHaveLength(0);
   });
 });
+
+describe("recentColleagues", () => {
+  it("collègues avec qui le chauffeur a déjà fait affaire, nombre de courses", async () => {
+    db.replies.push([[{ id: "c9", display_name: "Wassim", company_name: "Wmn-VTC", city: "Nantes", rides: "3", last_at: "2026-12-17T10:00:00Z" }]]);
+    await expect(s.recentColleagues(A)).resolves.toEqual([{ id: "c9", displayName: "Wassim", companyName: "Wmn-VTC", city: "Nantes", rides: 3 }]);
+    expect(db.calls[0]!.queries[0]!.text).toContain("app.recent_colleagues()");
+  });
+});
