@@ -40,7 +40,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </header>
         {children}
         <footer className="mx-auto mt-24 max-w-6xl border-t border-hairline px-5 py-8 text-sm text-muted">
-          Relais VTC est édité par XCELL Cars and Services, Nantes.
+          <p>Relais VTC est édité par XCELL Cars and Services, Nantes.</p>
+          <nav aria-label="Informations légales" className="mt-2 flex flex-wrap gap-x-4">
+            <Link href="/mentions-legales" className="inline-flex min-h-11 items-center hover:text-ink">
+              Mentions légales
+            </Link>
+            <Link href="/confidentialite" className="inline-flex min-h-11 items-center hover:text-ink">
+              Confidentialité
+            </Link>
+          </nav>
         </footer>
       </body>
     </html>

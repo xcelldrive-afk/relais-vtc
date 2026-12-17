@@ -1,6 +1,7 @@
 "use client";
 
 import { formatEuros, OPTION_LABELS, toParisLocal, type OptionKind } from "@relais/shared";
+import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import { AddressField, type Place } from "@/components/address-field";
 import { Field, FormMessage, SubmitButton } from "@/components/form";
@@ -119,7 +120,10 @@ export function RequestForm({ slug, seats, options }: Props) {
           <FormMessage state={state} />
           <SubmitButton pending="Envoi…">Envoyer ma demande · {formatEuros(priced.totalCents)}</SubmitButton>
           <p className="text-xs text-muted">
-            Vos coordonnées sont transmises à ce chauffeur pour organiser la course, et à personne d&apos;autre. Le chauffeur confirme la course avant de partir. Paiement directement au chauffeur.
+            Vos coordonnées sont transmises à ce chauffeur pour organiser la course, et à personne d&apos;autre. Le chauffeur confirme la course avant de partir. Paiement directement au chauffeur.{" "}
+            <Link href="/confidentialite" className="underline">
+              Politique de confidentialité
+            </Link>
           </p>
         </form>
       )}
