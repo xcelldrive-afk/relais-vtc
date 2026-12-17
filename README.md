@@ -45,6 +45,13 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/espace/notifications` (cloche avec le nombre de non lues) : « Nouvelle course disponible », « Ta course a été prise », validation ou suspension de la fiche. Créées par la base (migration 0004). E-mail « Nouvelle course disponible » envoyé par Brevo si `BREVO_API_KEY` et `NOTIFY_FROM_EMAIL` sont définis ; un échec d'envoi ne bloque jamais le partage.
 - Variables : `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (voir `packages/db/README.md`), `BREVO_API_KEY`, `NOTIFY_FROM_EMAIL`, `NEXT_PUBLIC_SITE_URL`.
 
+## Annuaire public et référencement
+
+- `/chauffeurs` (toutes les villes) et `/chauffeurs/<ville>` (ex. `/chauffeurs/nantes`) : chauffeurs vérifiés, listés et réservables en ligne (grille de prix et ville renseignées), via `app.public_directory()`. Villes regroupées sans tenir compte de la casse ni des accents ; une ville inconnue donne une 404. Chaque fiche : nom, véhicule, prix « à partir de » (minimum de course réel), lien vers la page de réservation. Aucune note ni avis, ni téléphone ni adresse. Données structurées ItemList de TaxiService.
+- Le chauffeur choisit d'apparaître dans l'annuaire (« Mon profil », coché par défaut).
+- `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
+- Lien « Trouver un chauffeur VTC » en bas de chaque page.
+
 ## Administration XCELL
 
 - `/admin` (« Vue d'ensemble ») : chauffeurs à vérifier, vérifiés, suspendus, offres ouvertes ; par mois (fuseau de Paris) : nouveaux chauffeurs, courses, courses terminées, chiffre TTC, courses partagées, frais de plateforme (5 % après frais Stripe, mode test), demandes en ligne, partenaires actifs, courses apportées. Chiffres calculés par `app.admin_overview` (réservée aux administrateurs).

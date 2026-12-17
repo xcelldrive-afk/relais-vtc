@@ -18,7 +18,7 @@ export async function saveProfileAction(_prev: FormState, form: FormData): Promi
   try {
     await saveProfile(driverId, {
       companyName: field(form, "companyName"), city: field(form, "city"), phone: field(form, "phone"),
-      commission: field(form, "commission"), gbpUrl: field(form, "gbpUrl"),
+      commission: field(form, "commission"), gbpUrl: field(form, "gbpUrl"), listed: field(form, "listed"),
     });
   } catch (e) {
     if (e instanceof ProfileEditError) return { error: MESSAGES[e.field] };
@@ -26,5 +26,6 @@ export async function saveProfileAction(_prev: FormState, form: FormData): Promi
   }
   revalidatePath("/espace");
   revalidatePath("/espace/profil");
+  revalidatePath("/chauffeurs", "layout");
   return { info: "Profil enregistré." };
 }

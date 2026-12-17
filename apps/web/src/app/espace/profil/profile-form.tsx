@@ -25,6 +25,16 @@ export function ProfileForm({ values }: { values: Profile }) {
         <Field label="Lien de ta fiche Google" name="gbpUrl" type="url" defaultValue={values.gbpUrl ?? ""}
           hint="Dans Google Maps, ouvre ta fiche puis « Partager » et copie le lien. Il servira pour tes avis et ta page." />
       </section>
+      <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        <h2 className="font-display text-lg font-bold">Annuaire Relais VTC</h2>
+        <label className="flex min-h-11 items-start gap-3">
+          <input type="checkbox" name="listed" defaultChecked={values.listed} className="mt-1 size-5" />
+          <span>
+            Apparaître dans l&apos;annuaire public des chauffeurs de ma ville
+            <span className="block text-sm text-muted">Ton nom, ta ville, ton véhicule et ton prix minimum, avec un lien vers ta page. Jamais ton téléphone ni ton adresse.</span>
+          </span>
+        </label>
+      </section>
       <FormMessage state={state} />
       <SubmitButton pending="Enregistrement…">Enregistrer</SubmitButton>
     </form>

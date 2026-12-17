@@ -12,7 +12,8 @@ beforeEach(() => db.reset());
 
 describe("parseProfile", () => {
   it("nettoie et convertit", () => {
-    expect(parseProfile(ok)).toEqual({ companyName: "XCELL Cars", city: "Nantes", phone: "+33612345678", commissionBp: 1000, gbpUrl: null });
+    expect(parseProfile(ok)).toEqual({ companyName: "XCELL Cars", city: "Nantes", phone: "+33612345678", commissionBp: 1000, gbpUrl: null, listed: false });
+    expect(parseProfile({ ...ok, listed: "on" }).listed).toBe(true);
   });
 
   it("commission décimale avec virgule : 12,5 % → 1250", () => {
@@ -54,7 +55,7 @@ describe("saveProfile", () => {
     const [drivers, profiles] = db.calls[0]!.queries;
     expect(db.calls[0]!.userId).toBe(D);
     expect(drivers!.text).toContain("UPDATE app.drivers");
-    expect(drivers!.values).toEqual(["XCELL Cars", "Nantes", 1000, null, D]);
+    expect(drivers!.values).toEqual(["XCELL Cars", "Nantes", 1000, null, false, D]);
     expect(profiles!.text).toContain("UPDATE app.profiles");
     expect(profiles!.values).toEqual(["+33612345678", D]);
   });
@@ -67,7 +68,7 @@ describe("saveProfile", () => {
 
 describe("getProfile", () => {
   it("lit la fiche, le lien public et le téléphone", async () => {
-    db.replies.push([[{ company_name: "XCELL", city: "Nantes", slug: "xcell-cars", default_share_commission_bp: 1250, gbp_url: null, phone: "+33612345678" }]]);
-    expect(await getProfile(D)).toEqual({ companyName: "XCELL", city: "Nantes", slug: "xcell-cars", commission: "12,5", gbpUrl: null, phone: "+33612345678" });
+    db.replies.push([[{ company_name: "XCELL", city: "Nantes", slug: "xcell-cars", default_share_commission_bp: 1250, gbp_url: null, phone: "+33612345678", listed: true }]]);
+    expect(await getProfile(D)).toEqual({ companyName: "XCELL", city: "Nantes", slug: "xcell-cars", commission: "12,5", gbpUrl: null, phone: "+33612345678", listed: true });
   });
 });
