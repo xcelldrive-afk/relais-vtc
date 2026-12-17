@@ -99,6 +99,8 @@ export type PartnerRide = {
 
 export type PartnerDetail = Omit<PartnerSummary, "rides" | "revenueCents" | "commissionCents"> & {
   contactName: string | null; phone: string | null; email: string | null; notes: string | null;
+  /** Jeton de l'espace partenaire (/partenaire/<jeton>), null si l'accès est fermé. */
+  portalToken: string | null;
   rides: PartnerRide[];
   totals: { rides: number; revenueCents: number; commissionCents: number };
 };
@@ -107,7 +109,7 @@ export async function getPartner(driverId: string, partnerId: string, month: str
   if (!UUID.test(partnerId)) return null;
   const start = `${MONTH.test(month) ? month : "2000-01"}-01`;
   const [partners, rides] = await withUser(driverId, (sql) => [
-    sql`SELECT id, name, kind, code, commission_bp, active, contact_name, phone, email, notes
+    sql`SELECT id, name, kind, code, commission_bp, active, contact_name, phone, email, notes, portal_token
         FROM app.partners WHERE id = ${partnerId} AND owner_driver_id = ${driverId}`,
     sql`SELECT b.id, b.reference, b.pickup_at, b.status, pv.total_cents, b.partner_commission_bp, c.full_name AS client_name
         FROM app.bookings b
@@ -118,7 +120,7 @@ export async function getPartner(driverId: string, partnerId: string, month: str
           AND b.pickup_at <  ((${start}::date + interval '1 month')::timestamp AT TIME ZONE 'Europe/Paris')
         ORDER BY b.pickup_at`,
   ]);
-  type P = { id: string; name: string; kind: PartnerKind; code: string; commission_bp: number; active: boolean; contact_name: string | null; phone: string | null; email: string | null; notes: string | null };
+  type P = { id: string; name: string; kind: PartnerKind; code: string; commission_bp: number; active: boolean; contact_name: string | null; phone: string | null; email: string | null; notes: string | null; portal_token?: string | null };
   const p = (partners as P[])[0];
   if (!p) return null;
   type R = { id: string; reference: string; pickup_at: string | Date; status: string; total_cents: string | number | null; partner_commission_bp: number | null; client_name: string | null };
@@ -133,7 +135,7 @@ export async function getPartner(driverId: string, partnerId: string, month: str
   const done = list.filter((r) => r.completed);
   return {
     id: p.id, name: p.name, kind: p.kind, code: p.code, commissionBp: Number(p.commission_bp), active: p.active,
-    contactName: p.contact_name, phone: p.phone, email: p.email, notes: p.notes, rides: list,
+    contactName: p.contact_name, phone: p.phone, email: p.email, notes: p.notes, portalToken: p.portal_token ?? null, rides: list,
     totals: { rides: done.length, revenueCents: done.reduce((s, r) => s + r.totalCents, 0), commissionCents: done.reduce((s, r) => s + r.commissionCents, 0) },
   };
 }

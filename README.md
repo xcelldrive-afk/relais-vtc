@@ -54,6 +54,11 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Espace partenaire (lien secret)
+- Sur la fiche d'un partenaire, « Créer son lien d'accès » donne une adresse `/partenaire/<jeton>` à lui envoyer. Pas de compte à créer.
+- Le partenaire y voit son lien de réservation et son QR code, ses courses du mois (date, référence, état, montant), sa commission sur les courses terminées, et télécharge son relevé (PDF ou CSV). Jamais le nom ni le téléphone des clients. Page non indexée.
+- « Nouveau lien » rend l'ancien inutilisable ; « Fermer l'accès » le coupe ; un partenaire désactivé ne voit plus rien. Chaque ouverture ou fermeture est journalisée.
+
 ## Course retour et « Refaire cette course »
 - Sur la fiche d'une course qu'il détient, le chauffeur a deux boutons : « Créer la course retour » (départ et arrivée inversés, heure proposée : aller + 3 h) et « Refaire cette course » (même jour de la semaine et même heure, première semaine au moins 2 h dans le futur).
 - Le formulaire « Nouvelle course » arrive rempli : adresses, passagers, bagages, véhicule, options encore proposées, client, partenaire. L'heure est marquée « À vérifier » ; le prix est recalculé avec la grille du jour ; rien n'est créé avant l'enregistrement.

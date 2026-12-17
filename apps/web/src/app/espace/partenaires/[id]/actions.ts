@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field, type FormState } from "@/lib/form-state";
+import { setPortal } from "@/lib/partner-portal";
 import { PartnerInputError, updatePartner } from "@/lib/partners";
 import { PARTNER_MESSAGES } from "../messages";
 
@@ -21,4 +22,14 @@ export async function updatePartnerAction(partnerId: string, _prev: FormState, f
   }
   revalidatePath(`/espace/partenaires/${partnerId}`);
   return { info: "Partenaire enregistré." };
+}
+
+/** Espace partenaire : ouvrir ou renouveler (open=1, nouveau lien) ou fermer (open=0). */
+export async function portalAction(partnerId: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const driverId = await driverIdOrRedirect();
+  const open = field(form, "open") === "1";
+  const token = await setPortal(driverId, partnerId, open);
+  if (open && !token) return { error: "Ce partenaire est introuvable." };
+  revalidatePath(`/espace/partenaires/${partnerId}`);
+  return { info: open ? "Nouveau lien créé. L'ancien lien ne marche plus." : "Accès fermé. Le lien ne marche plus." };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { PartnerFields } from "../partner-fields";
 import { updatePartnerAction } from "./actions";
@@ -23,12 +23,5 @@ export function PartnerForm({ values }: { values: Values }) {
   );
 }
 
-export function CopyLink({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button type="button" className="min-h-11 rounded-xl border border-line bg-raised px-3 text-sm font-semibold"
-      onClick={() => navigator.clipboard?.writeText(url).then(() => setCopied(true), () => setCopied(false))}>
-      {copied ? "Lien copié" : "Copier le lien"}
-    </button>
-  );
-}
+
+export { CopyLink } from "@/components/copy-link";

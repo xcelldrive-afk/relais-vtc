@@ -76,14 +76,14 @@ describe("getPartner", () => {
 
   it("fiche, courses du mois et totaux des courses terminées", async () => {
     db.replies.push([
-      [{ id: P, name: "Hôtel", kind: "hotel", code: "ab12cd34", commission_bp: 1200, active: true, contact_name: null, phone: null, email: null, notes: null }],
+      [{ id: P, name: "Hôtel", kind: "hotel", code: "ab12cd34", commission_bp: 1200, active: true, contact_name: null, phone: null, email: null, notes: null, portal_token: "AbCdEfGhIjKlMnOpQrStUv_-" }],
       [
         { id: B, reference: "RV-1", pickup_at: "2026-12-05T10:00:00Z", status: "completed", total_cents: "7000", partner_commission_bp: 1000, client_name: "Jeanne" },
         { id: "b2", reference: "RV-2", pickup_at: "2026-12-28T10:00:00Z", status: "confirmed", total_cents: "5000", partner_commission_bp: 1000, client_name: null },
       ],
     ]);
     const p = await m.getPartner(D, P, "2026-12");
-    expect(p).toMatchObject({ name: "Hôtel", commissionBp: 1200 });
+    expect(p).toMatchObject({ name: "Hôtel", commissionBp: 1200, portalToken: "AbCdEfGhIjKlMnOpQrStUv_-" });
     expect(p!.rides[0]).toMatchObject({ id: B, totalCents: 7000, commissionBp: 1000, commissionCents: 700, completed: true });
     expect(p!.rides[1]).toMatchObject({ completed: false, commissionCents: 500 });
     expect(p!.totals).toEqual({ rides: 1, revenueCents: 7000, commissionCents: 700 });

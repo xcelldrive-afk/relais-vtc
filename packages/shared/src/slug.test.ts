@@ -21,6 +21,7 @@ describe("liens réservés", () => {
     expect(slugify("Devis", 2)).toBe("devis-vtc-2");
     expect(RESERVED_SLUGS.has("connexion")).toBe(true);
     expect(RESERVED_SLUGS.has("suivi")).toBe(true);
+    expect(RESERVED_SLUGS.has("partenaire")).toBe(true);
     expect(slugify("Goloire Cab")).toBe("goloire-cab");
   });
 });

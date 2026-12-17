@@ -7,9 +7,11 @@ import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { parseMonth, shiftMonth } from "@/lib/documents/list";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { portalUrl } from "@/lib/partner-portal";
 import { getPartner, getPartnerCode, PARTNER_KINDS, partnerLink } from "@/lib/partners";
 import { siteOrigin } from "@/lib/site-origin";
 import { CopyLink, PartnerForm } from "./partner-form";
+import { PortalPanel } from "./portal-panel";
 
 export const metadata: Metadata = { title: "Partenaire" };
 
@@ -27,7 +29,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const current = parseMonth(undefined);
   const [p, code] = await Promise.all([getPartner(driverId, id, month), getPartnerCode(driverId, id)]);
   if (!p || !code) notFound();
-  const link = partnerLink(await siteOrigin(), code.slug, code.code);
+  const origin = await siteOrigin();
+  const link = partnerLink(origin, code.slug, code.code);
   return (
     <>
       <h1 className="font-display text-3xl font-bold">{p.name}</h1>
@@ -53,6 +56,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </div>
         </div>
       </section>
+
+      <PortalPanel partnerId={p.id} name={p.name} url={p.portalToken ? portalUrl(origin, p.portalToken) : null} active={p.active} />
 
       <section aria-labelledby="mois" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">

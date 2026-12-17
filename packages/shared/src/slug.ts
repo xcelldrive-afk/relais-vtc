@@ -2,11 +2,11 @@
  * Lien public d'un chauffeur (/goloire-cab) à partir du nom de sa société.
  * Conforme à la contrainte de app.drivers.slug : ^[a-z0-9]+(-[a-z0-9]+)*$.
  */
-/** Liens qui sont des pages du site (même liste que la contrainte drivers_slug_not_reserved, migrations 0009 et 0015). */
+/** Liens qui sont des pages du site (même liste que la contrainte drivers_slug_not_reserved, migrations 0009, 0015 et 0016). */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "espace", "admin", "devis", "api", "connexion", "inscription", "bienvenue", "simulateur", "auth", "compte", "aide", "contact",
   "mentions-legales", "confidentialite", "cgu", "cgv", "chauffeurs", "chauffeur", "reserver", "reservation", "partenaires", "entreprises",
-  "plateformes", "assistance", "tarifs", "blog", "suivi",
+  "plateformes", "assistance", "tarifs", "blog", "suivi", "partenaire",
 ]);
 
 export function slugify(name: string, n?: number): string {
