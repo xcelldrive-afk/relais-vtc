@@ -1,0 +1,127 @@
+/**
+ * Fichier clients du chauffeur. Un client appartient au chauffeur qui le détient (RLS « own ») :
+ * un collègue ne le voit jamais. Un client n'est pas supprimé : il reste lié à ses courses et factures.
+ */
+import { withUser } from "@/lib/db";
+
+export type ClientField = "fullName" | "phone" | "email" | "notes";
+
+export class ClientInputError extends Error {
+  constructor(public readonly field: ClientField) {
+    super(`Client : ${field}`);
+    this.name = "ClientInputError";
+  }
+}
+
+export type ClientInput = { fullName: string; phone: string | null; email: string | null; company: string | null; notes: string | null };
+
+export type ClientSummary = {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  company: string | null;
+  rides: number;
+  lastRideAt: Date | null;
+};
+
+export type ClientRide = {
+  id: string;
+  reference: string;
+  pickupAt: Date;
+  pickupAddress: string;
+  dropoffAddress: string;
+  status: string;
+  totalCents: number;
+};
+
+export type ClientDetail = ClientSummary & { notes: string | null; history: ClientRide[] };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const clean = (v: string | undefined) => (v ?? "").trim();
+const orNull = (v: string) => (v === "" ? null : v);
+
+export function parseClient(input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes", string>>): ClientInput {
+  const fullName = clean(input.fullName).replace(/\s+/g, " ");
+  if (fullName.length < 2 || fullName.length > 120) throw new ClientInputError("fullName");
+  const phone = clean(input.phone).replace(/[\s.()-]/g, "");
+  if (phone !== "" && !/^\+?[0-9]{6,20}$/.test(phone)) throw new ClientInputError("phone");
+  const email = clean(input.email).toLowerCase();
+  if (email !== "" && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) throw new ClientInputError("email");
+  const company = clean(input.company).replace(/\s+/g, " ").slice(0, 120);
+  const notes = clean(input.notes);
+  if (notes.length > 1000) throw new ClientInputError("notes");
+  return { fullName, phone: orNull(phone), email: orNull(email), company: orNull(company), notes: orNull(notes) };
+}
+
+type SummaryRow = {
+  id: string; full_name: string; phone: string | null; email: string | null; company: string | null;
+  rides: string | number; last_ride_at: string | Date | null; notes?: string | null;
+};
+
+const toSummary = (r: SummaryRow): ClientSummary => ({
+  id: r.id, fullName: r.full_name, phone: r.phone, email: r.email, company: r.company,
+  rides: Number(r.rides), lastRideAt: r.last_ride_at ? new Date(r.last_ride_at) : null,
+});
+
+/** Motif ILIKE pour un texte saisi : % et _ sont du texte, pas des jokers. */
+const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+export async function listClients(driverId: string, search?: string): Promise<ClientSummary[]> {
+  const q = clean(search).slice(0, 80);
+  const pattern = q === "" ? null : likePattern(q);
+  const [rows] = await withUser(driverId, (sql) => [
+    sql`SELECT c.id, c.full_name, c.phone, c.email, c.company,
+               count(b.id) FILTER (WHERE b.status <> 'cancelled') AS rides,
+               max(b.pickup_at) FILTER (WHERE b.status <> 'cancelled') AS last_ride_at
+        FROM app.clients c
+        LEFT JOIN app.bookings b ON b.client_id = c.id
+        WHERE c.owner_driver_id = ${driverId}
+          AND (${pattern}::text IS NULL OR c.full_name ILIKE ${pattern} OR c.phone ILIKE ${pattern} OR c.company ILIKE ${pattern} OR c.email ILIKE ${pattern})
+        GROUP BY c.id
+        ORDER BY last_ride_at DESC NULLS LAST, c.full_name
+        LIMIT 200`,
+  ]);
+  return (rows as SummaryRow[]).map(toSummary);
+}
+
+export async function getClient(driverId: string, clientId: string): Promise<ClientDetail | null> {
+  if (!UUID.test(clientId)) return null;
+  const [clients, rides] = await withUser(driverId, (sql) => [
+    sql`SELECT c.id, c.full_name, c.phone, c.email, c.company, c.notes,
+               (SELECT count(*) FROM app.bookings b WHERE b.client_id = c.id AND b.status <> 'cancelled') AS rides,
+               (SELECT max(b.pickup_at) FROM app.bookings b WHERE b.client_id = c.id AND b.status <> 'cancelled') AS last_ride_at
+        FROM app.clients c WHERE c.id = ${clientId} AND c.owner_driver_id = ${driverId}`,
+    sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents
+        FROM app.bookings b
+        LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
+        WHERE b.client_id = ${clientId} AND b.owner_driver_id = ${driverId}
+        ORDER BY b.pickup_at DESC LIMIT 100`,
+  ]);
+  const c = (clients as SummaryRow[])[0];
+  if (!c) return null;
+  type RideRow = { id: string; reference: string; pickup_at: string | Date; pickup_address: string; dropoff_address: string; status: string; total_cents: string | number | null };
+  return {
+    ...toSummary(c),
+    notes: c.notes ?? null,
+    history: (rides as RideRow[]).map((r) => ({
+      id: r.id, reference: r.reference, pickupAt: new Date(r.pickup_at), pickupAddress: r.pickup_address,
+      dropoffAddress: r.dropoff_address, status: r.status, totalCents: Number(r.total_cents ?? 0),
+    })),
+  };
+}
+
+/** Met à jour un client du chauffeur ; false s'il n'existe pas ou n'est pas à lui. */
+export async function updateClient(
+  driverId: string,
+  clientId: string,
+  input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes", string>>,
+): Promise<boolean> {
+  const c = parseClient(input);
+  if (!UUID.test(clientId)) return false;
+  const [rows] = await withUser(driverId, (sql) => [
+    sql`UPDATE app.clients SET full_name = ${c.fullName}, phone = ${c.phone}, email = ${c.email}, company = ${c.company}, notes = ${c.notes}
+        WHERE id = ${clientId} RETURNING id`,
+  ]);
+  return (rows as unknown[]).length > 0;
+}

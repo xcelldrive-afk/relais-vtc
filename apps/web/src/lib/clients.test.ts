@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createFakeDb } from "@/test-utils/fake-db";
+
+const db = createFakeDb();
+vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
+const { ClientInputError, getClient, listClients, parseClient, updateClient } = await import("./clients");
+
+const D = "11111111-1111-1111-1111-111111111111";
+const C = "22222222-2222-2222-2222-222222222222";
+
+beforeEach(() => db.reset());
+
+describe("parseClient", () => {
+  it("nettoie le téléphone et l'e-mail ; champs vides → null", () => {
+    expect(parseClient({ fullName: "  Jeanne   Martin ", phone: "06 12.34.56.78", email: " Jeanne@Exemple.FR ", company: "", notes: "" })).toEqual({
+      fullName: "Jeanne Martin", phone: "0612345678", email: "jeanne@exemple.fr", company: null, notes: null,
+    });
+  });
+
+  it("garde le + international", () => {
+    expect(parseClient({ fullName: "Ann Lee", phone: "+44 20 7946 0958" }).phone).toBe("+442079460958");
+  });
+
+  it.each([
+    ["fullName", { fullName: "J" }],
+    ["fullName", { fullName: "x".repeat(121) }],
+    ["phone", { phone: "12" }],
+    ["phone", { phone: "06 12 AB 56 78" }],
+    ["email", { email: "pas-un-email" }],
+    ["notes", { notes: "x".repeat(1001) }],
+  ])("refus clair : %s", (f, patch) => {
+    expect(() => parseClient({ fullName: "Jeanne Martin", ...patch })).toThrow(expect.objectContaining({ field: f }));
+  });
+});
+
+describe("listClients", () => {
+  it("lit sous la session du chauffeur et convertit les lignes", async () => {
+    db.replies.push([[{ id: C, full_name: "Jeanne", phone: "06", email: null, company: null, rides: "3", last_ride_at: "2026-12-01T10:00:00Z" }]]);
+    const list = await listClients(D);
+    expect(db.calls[0]!.userId).toBe(D);
+    expect(list).toEqual([{ id: C, fullName: "Jeanne", phone: "06", email: null, company: null, rides: 3, lastRideAt: new Date("2026-12-01T10:00:00Z") }]);
+  });
+
+  it("la recherche échappe % et _ (texte, pas motif)", async () => {
+    await listClients(D, " 50%_off ");
+    expect(db.calls[0]!.queries[0]!.values).toContain("%50\\%\\_off%");
+  });
+
+  it("recherche vide : pas de filtre", async () => {
+    await listClients(D, "   ");
+    expect(db.calls[0]!.queries[0]!.values).toContain(null);
+  });
+});
+
+describe("getClient", () => {
+  it("identifiant mal formé : null sans requête", async () => {
+    expect(await getClient(D, "abc")).toBeNull();
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it("client d'un autre chauffeur (aucune ligne sous RLS) : null", async () => {
+    db.replies.push([[], []]);
+    expect(await getClient(D, C)).toBeNull();
+  });
+
+  it("fiche et historique des courses", async () => {
+    db.replies.push([
+      [{ id: C, full_name: "Jeanne", phone: "06", email: "j@x.fr", company: "ACME", notes: "Siège avant", rides: 1, last_ride_at: "2026-12-01T10:00:00Z" }],
+      [{ id: "b1", reference: "RV-1", pickup_at: "2026-12-01T10:00:00Z", pickup_address: "A", dropoff_address: "B", status: "completed", total_cents: "7000" }],
+    ]);
+    const c = await getClient(D, C);
+    expect(c).toMatchObject({ fullName: "Jeanne", company: "ACME", notes: "Siège avant", rides: 1 });
+    expect(c!.history).toEqual([
+      { id: "b1", reference: "RV-1", pickupAt: new Date("2026-12-01T10:00:00Z"), pickupAddress: "A", dropoffAddress: "B", status: "completed", totalCents: 7000 },
+    ]);
+  });
+});
+
+describe("updateClient", () => {
+  it("met à jour sous RLS ; aucune ligne → false", async () => {
+    db.replies.push([[]]);
+    expect(await updateClient(D, C, { fullName: "Jeanne Martin", phone: "0612345678" })).toBe(false);
+    expect(db.calls[0]!.queries[0]!.text).toContain("UPDATE app.clients");
+    expect(db.calls[0]!.queries[0]!.values).toEqual(["Jeanne Martin", "0612345678", null, null, null, C]);
+  });
+
+  it("ligne mise à jour → true", async () => {
+    db.replies.push([[{ id: C }]]);
+    expect(await updateClient(D, C, { fullName: "Jeanne Martin" })).toBe(true);
+  });
+
+  it("saisie invalide ou id mal formé : aucune requête", async () => {
+    await expect(updateClient(D, C, { fullName: "" })).rejects.toBeInstanceOf(ClientInputError);
+    expect(await updateClient(D, "x", { fullName: "Jeanne" })).toBe(false);
+    expect(db.calls).toHaveLength(0);
+  });
+});
