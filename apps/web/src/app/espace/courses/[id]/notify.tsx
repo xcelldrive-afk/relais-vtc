@@ -2,6 +2,7 @@
 
 import { renderMessage, smsLink, whatsappLink, type MessageLang, type MessageStep } from "@relais/shared";
 import type { Templates } from "@/lib/drivers/messages";
+import Link from "next/link";
 import { useState } from "react";
 
 const STEPS: [MessageStep, string][] = [
@@ -36,7 +37,7 @@ export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, wel
     <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-display text-lg font-bold">Prévenir le client</h2>
-        <a href="/espace/messages" className="min-h-11 content-center text-sm font-semibold text-brand">Mes messages</a>
+        <Link href="/espace/messages" className="min-h-11 content-center text-sm font-semibold text-brand">Mes messages</Link>
       </div>
       <div role="group" aria-label="Message" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {STEPS.map(([id, label]) => (
