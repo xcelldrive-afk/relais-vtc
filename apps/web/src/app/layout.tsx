@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { currentSeoPolicy } from "@/lib/seo-policy";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
@@ -21,9 +22,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="fr">
       <body className="min-h-dvh bg-surface text-ink">
-        <div className="bg-accent-soft text-center text-sm text-ink py-2 px-4">
-          Version de test : aucun paiement réel, aucune course réelle.
-        </div>
+        {!currentSeoPolicy().indexable && (
+          <div className="bg-accent-soft text-center text-sm text-ink py-2 px-4">
+            Version de test : aucun paiement réel, aucune course réelle.
+          </div>
+        )}
         <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
           <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold">
             <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-brand-ink text-sm">R</span>

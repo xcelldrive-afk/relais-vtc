@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
+import { currentSeoPolicy, publicPageMetadata } from "@/lib/seo-policy";
 import { Simulator } from "./simulator";
 
-export const metadata: Metadata = { title: "Simulateur de prix" };
+export const metadata: Metadata = {
+  title: "Simulateur de prix pour chauffeurs VTC",
+  description: "Estimez le prix d’une course VTC avec votre tarif au kilomètre, vos options et votre minimum de course. Aucune réservation n’est enregistrée.",
+  ...publicPageMetadata(currentSeoPolicy(), "/simulateur"),
+};
 
 export default function Page() {
   return (
