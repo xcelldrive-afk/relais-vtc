@@ -29,6 +29,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         {c.rides === 0 ? "Aucune course" : `${c.rides} course${c.rides > 1 ? "s" : ""}`}
         {done.length > 0 ? ` · ${formatEuros(spent)} de courses terminées` : ""}
       </p>
+      <Link href={`/espace/courses/nouvelle?client=${c.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
+        Nouvelle course pour ce client
+      </Link>
       <ClientForm client={c} />
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold">Historique</h2>

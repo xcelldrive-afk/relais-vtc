@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { getClientRef } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getDriverPricing } from "@/lib/drivers/tariffs";
 import { NewRideForm } from "./new-ride-form";
 
 export const metadata: Metadata = { title: "Nouvelle course" };
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
   await connection();
   const id = await driverIdOrRedirect();
   const { tariff, options } = await getDriverPricing(id);
@@ -23,15 +24,17 @@ async function Content() {
       </section>
     );
   }
-  return <NewRideForm offered={options} />;
+  const { client } = await searchParams;
+  const initialClient = client ? await getClientRef(id, client) : null;
+  return <NewRideForm offered={options} initialClient={initialClient} />;
 }
 
-export default function NewRidePage() {
+export default function NewRidePage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Nouvelle course</h1>
       <Suspense fallback={<p className="text-muted">Chargement…</p>}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </main>
   );

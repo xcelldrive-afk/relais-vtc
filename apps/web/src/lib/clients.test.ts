@@ -3,7 +3,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
-const { ClientInputError, getClient, listClients, parseClient, updateClient } = await import("./clients");
+const { ClientInputError, getClient, getClientRef, listClients, parseClient, updateClient } = await import("./clients");
 
 const D = "11111111-1111-1111-1111-111111111111";
 const C = "22222222-2222-2222-2222-222222222222";
@@ -93,5 +93,23 @@ describe("updateClient", () => {
     await expect(updateClient(D, C, { fullName: "" })).rejects.toBeInstanceOf(ClientInputError);
     expect(await updateClient(D, "x", { fullName: "Jeanne" })).toBe(false);
     expect(db.calls).toHaveLength(0);
+  });
+});
+
+describe("getClientRef", () => {
+  it("identifiant mal formé : null sans requête", async () => {
+    expect(await getClientRef(D, "<x>")).toBeNull();
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it("client absent ou d'un autre chauffeur : null", async () => {
+    db.replies.push([[]]);
+    expect(await getClientRef(D, C)).toBeNull();
+    expect(db.calls[0]!.userId).toBe(D);
+  });
+
+  it("client trouvé : id, nom, nombre de courses", async () => {
+    db.replies.push([[{ id: C, full_name: "Jeanne", rides: "4" }]]);
+    expect(await getClientRef(D, C)).toEqual({ id: C, fullName: "Jeanne", rideCount: 4 });
   });
 });

@@ -125,3 +125,14 @@ export async function updateClient(
   ]);
   return (rows as unknown[]).length > 0;
 }
+
+/** Client choisi d'avance pour une nouvelle course (lien « Nouvelle course pour ce client ») ; null s'il n'est pas au chauffeur. */
+export async function getClientRef(driverId: string, clientId: string): Promise<{ id: string; fullName: string; rideCount: number } | null> {
+  if (!UUID.test(clientId)) return null;
+  const [rows] = await withUser(driverId, (sql) => [
+    sql`SELECT c.id, c.full_name, (SELECT count(*) FROM app.bookings b WHERE b.client_id = c.id AND b.status <> 'cancelled') AS rides
+        FROM app.clients c WHERE c.id = ${clientId} AND c.owner_driver_id = ${driverId}`,
+  ]);
+  const r = (rows as { id: string; full_name: string; rides: string | number }[])[0];
+  return r ? { id: r.id, fullName: r.full_name, rideCount: Number(r.rides) } : null;
+}

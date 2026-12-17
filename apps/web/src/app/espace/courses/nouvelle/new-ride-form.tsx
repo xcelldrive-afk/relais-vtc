@@ -37,7 +37,7 @@ function Counter({ label, value, min, max, onChange, warn }: { label: string; va
   );
 }
 
-export function NewRideForm({ offered }: { offered: Partial<Record<OptionKind, number>> }) {
+export function NewRideForm({ offered, initialClient }: { offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null }) {
   const [submissionId] = useState(() => crypto.randomUUID());
   const [version, setVersion] = useState(0);
   const [from, setFrom] = useState<Place | null>(null);
@@ -51,7 +51,7 @@ export function NewRideForm({ offered }: { offered: Partial<Record<OptionKind, n
   const [options, setOptions] = useState<Partial<Record<OptionKind, number>>>({});
   const [choices, setChoices] = useState<OptionKind[][]>([]);
   const [missing, setMissing] = useState<OptionKind[]>([]);
-  const [client, setClient] = useState<ClientChoice>({ kind: "new", fullName: "", phone: "" });
+  const [client, setClient] = useState<ClientChoice>(initialClient ? { kind: "existing", client: initialClient } : { kind: "new", fullName: "", phone: "" });
   const [notes, setNotes] = useState("");
   const [uncertain, setUncertain] = useState<Set<DraftField>>(new Set());
   const [estimate, setEstimate] = useState<Estimate | null>(null);
