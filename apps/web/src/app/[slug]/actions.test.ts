@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`REDIRECT:${u}`); } }));
 vi.mock("@/lib/db", () => ({ sqlOwner: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9" }) }));
 const lib = { estimatePublicRide: vi.fn(), submitPublicRequest: vi.fn() };
 vi.mock("@/lib/public-booking", async (orig) => ({
   ...(await orig<typeof import("@/lib/public-booking")>()),
@@ -30,6 +31,16 @@ describe("estimateAction", () => {
   it("prise en charge trop proche : message au vouvoiement", async () => {
     lib.estimatePublicRide.mockRejectedValue(new PublicBookingError("pickupAt"));
     await expect(estimateAction("goloire-cab", ride)).resolves.toEqual({ error: "Choisissez une date et une heure au moins une heure à l'avance." });
+  });
+});
+
+describe("estimateAction : limite par visiteur", () => {
+  it("au-delà de 30 calculs en 10 minutes : message, plus d'appel au calcul d'itinéraire", async () => {
+    lib.estimatePublicRide.mockResolvedValue({ totalCents: 1, lines: [], distanceM: 1, durationS: 1, routeSource: "google" });
+    for (let i = 0; i < 30; i++) await estimateAction("goloire-cab", ride);
+    const calls = lib.estimatePublicRide.mock.calls.length;
+    await expect(estimateAction("goloire-cab", ride)).resolves.toEqual({ error: "Trop de calculs en peu de temps. Réessayez dans quelques minutes." });
+    expect(lib.estimatePublicRide.mock.calls.length).toBe(calls);
   });
 });
 

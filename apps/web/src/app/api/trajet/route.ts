@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
 import { computeRoute, inFrance, type Route } from "@/lib/route";
 
 export type { Route };
@@ -12,6 +13,9 @@ export async function GET(req: NextRequest) {
   const to = { lon: num(p.get("toLon")), lat: num(p.get("toLat")) };
   if (![from.lon, from.lat, to.lon, to.lat].every(Number.isFinite) || !inFrance(from) || !inFrance(to)) {
     return NextResponse.json({ erreur: "Adresses invalides ou hors de France" }, { status: 400 });
+  }
+  if (!allowRouteEstimate(clientKey(req.headers))) {
+    return NextResponse.json({ erreur: "Trop de calculs en peu de temps. Réessayez dans quelques minutes." }, { status: 429 });
   }
   return NextResponse.json(await computeRoute(from, to));
 }

@@ -1,9 +1,11 @@
 "use server";
 
 import type { QuoteLine } from "@relais/shared";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { field, type FormState } from "@/lib/form-state";
 import { estimatePublicRide, PublicBookingError, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
+import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
 
 const MESSAGES: Record<PublicBookingReason, string> = {
   not_found: "Ce chauffeur ne prend pas de réservation en ligne pour le moment.",
@@ -25,6 +27,7 @@ const MESSAGES: Record<PublicBookingReason, string> = {
 export type EstimateState = { totalCents: number; lines: QuoteLine[]; routeSource: "google" | "estimation" } | { error: string };
 
 export async function estimateAction(slug: string, ride: unknown): Promise<EstimateState> {
+  if (!allowRouteEstimate(clientKey(await headers()))) return { error: "Trop de calculs en peu de temps. Réessayez dans quelques minutes." };
   try {
     const e = await estimatePublicRide(slug, ride);
     return { totalCents: e.totalCents, lines: e.lines, routeSource: e.routeSource };
