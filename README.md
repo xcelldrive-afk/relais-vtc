@@ -54,6 +54,10 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Changer l'heure d'une course
+- Fiche de la course > « Changer l'heure » (détenteur, avant le départ). Le prix ne change pas. Le collègue qui fait la course est prévenu (« Heure modifiée ») ; le client voit la nouvelle heure sur son lien de suivi et reçoit le message « Confirmation » que le chauffeur lui envoie.
+- Refusé pendant une proposition ouverte aux collègues (ils l'ont évaluée à l'ancienne heure), vers une heure passée, ou une fois la course démarrée. Contrôlé par la base ; chaque changement est journalisé.
+
 ## Données personnelles d'un client (RGPD)
 - Fiche client > « Données personnelles » : « Télécharger ses données (JSON) » (droit d'accès : coordonnées, notes, courses) et « Effacer ses données » (droit à l'effacement, case à cocher).
 - L'effacement remplace le nom par « Client effacé » et retire téléphone, e-mail, société, notes, passager, messages et notes des courses, et le nom dans les notifications du chauffeur. Les factures et le détail des courses restent 10 ans (obligation comptable). Refusé tant qu'une course est en cours ou à venir. Journalisé.

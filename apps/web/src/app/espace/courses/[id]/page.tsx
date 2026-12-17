@@ -1,4 +1,4 @@
-import { formatEuros, formatParis, OPTION_LABELS, type OptionKind } from "@relais/shared";
+import { formatEuros, formatParis, OPTION_LABELS, toParisLocal, type OptionKind } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,6 +17,7 @@ import { Notify } from "./notify";
 import { BookingPartner } from "./partner";
 import { FEEDBACK, RideProgress } from "./progress";
 import { QuoteSender } from "./quote";
+import { Reschedule } from "./reschedule";
 import { ClientRequest } from "./request";
 import { cancelShareAction } from "./partager/actions";
 
@@ -99,6 +100,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           <span className="rounded-lg bg-sunken px-2 py-1 text-sm font-semibold">{STATUS_LABELS[b.status] ?? b.status}</span>
         </div>
         <p className="font-display text-2xl font-bold">{formatParis(b.pickupAt)}</p>
+        {b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date() && (
+          <Reschedule bookingId={id} current={toParisLocal(b.pickupAt)} offerOpen={share?.status === "offered"} />
+        )}
         <p>
           <strong>{b.pickupAddress}</strong>
           <br />→ {b.dropoffAddress}

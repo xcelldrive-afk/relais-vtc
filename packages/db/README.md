@@ -42,6 +42,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0016_espace_partenaire | `partners.portal_token` (écrit seulement par `partner_portal_set(partenaire, ouvrir)`, journalisé) ; `public_partner_portal(jeton)` et `public_partner_portal_rides(jeton, mois)` : partenaire actif seulement, courses non annulées, aucune donnée client ; « partenaire » réservé | appliquée le 17/12/2026, test 0016 vert | pas encore |
 | 0017_absences | `app.unavailabilities` (RLS par chauffeur, 3 mois au plus par absence) ; `public_driver_unavailable(lien, heure)` pour la page publique | appliquée le 18/12/2026, test 0017 vert | pas encore |
 | 0018_effacement_client | `client_erase(client)` : nom, téléphone, e-mail, société, notes, passager, messages et notes des courses, nom dans les notifications du chauffeur ; factures et détail des courses gardés ; refus si course en cours ou à venir ; journalisé | appliquée le 18/12/2026, test 0018 vert | pas encore |
+| 0019_changement_heure | déclencheur `bookings_reschedule` : l'heure ne change qu'avant le départ (brouillon, devis, confirmée, acceptée), vers une heure future, hors proposition ouverte ; collègue qui roule prévenu ; `booking.rescheduled` journalisé | appliquée le 18/12/2026, test 0019 vert | pas encore |
 
 ## Connexion (Neon Auth)
 
