@@ -3,7 +3,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
-const { getBooking, listUpcomingBookings } = await import("./list");
+const { getBooking, listBookingsView, listUpcomingBookings, parsePage, parseView } = await import("./list");
 
 const D = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
@@ -93,5 +93,62 @@ describe("getBooking", () => {
   it("sans véhicule : « votre chauffeur »", async () => {
     db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {} }], [], [], []]);
     await expect(getBooking(D, B)).resolves.toMatchObject({ vehicleLabel: "votre chauffeur", passengerName: null, lines: [] });
+  });
+});
+
+describe("parseView et parsePage", () => {
+  it.each([[undefined, "a-venir"], ["a-traiter", "a-traiter"], ["passees", "passees"], ["xx", "a-venir"]])("vue %j → %s", (v, e) => {
+    expect(parseView(v as string | undefined)).toBe(e);
+  });
+  it.each([[undefined, 1], ["0", 1], ["-3", 1], ["abc", 1], ["2", 2], ["2.5", 1], ["9999", 500]])("page %j → %d", (v, e) => {
+    expect(parsePage(v as string | undefined)).toBe(e);
+  });
+});
+
+describe("listBookingsView", () => {
+  const NOW = new Date("2026-12-17T18:00:00Z");
+
+  it("à venir : depuis 6 h avant maintenant, sans annulées, ordre croissant", async () => {
+    db.replies.push([[row]]);
+    const r = await listBookingsView(D, { view: "a-venir" }, NOW);
+    const q = db.calls[0]!.queries[0]!;
+    expect(q.text).toContain("<> 'cancelled'");
+    expect(q.text).toContain("ORDER BY b.pickup_at ASC");
+    expect(q.values).toContain("2026-12-17T12:00:00.000Z");
+    expect(r.items[0]).toMatchObject({ id: B, totalCents: 5800 });
+  });
+
+  it("à traiter : courses du détenteur, demande ou devis, à venir", async () => {
+    db.replies.push([[]]);
+    await listBookingsView(D, { view: "a-traiter" }, NOW);
+    const q = db.calls[0]!.queries[0]!;
+    expect(q.text).toContain("b.status IN ('draft', 'quoted')");
+    expect(q.text).toContain("b.owner_driver_id =");
+    expect(q.values).toContain(NOW.toISOString());
+  });
+
+  it("passées : ordre décroissant, 30 par page, page suivante détectée", async () => {
+    db.replies.push([Array.from({ length: 31 }, (_, i) => ({ ...row, id: `b${i}` }))]);
+    const r = await listBookingsView(D, { view: "passees", page: 2 }, NOW);
+    const q = db.calls[0]!.queries[0]!;
+    expect(q.text).toContain("ORDER BY b.pickup_at DESC");
+    expect(q.values).toEqual(expect.arrayContaining([31, 30]));
+    expect(r.items).toHaveLength(30);
+    expect(r.hasMore).toBe(true);
+  });
+
+  it("recherche : % et _ échappés ; vide : pas de filtre", async () => {
+    db.replies.push([[]]);
+    await listBookingsView(D, { view: "passees", q: " 50%_x " }, NOW);
+    expect(db.calls[0]!.queries[0]!.values).toContain("%50\\%\\_x%");
+    db.replies.push([[]]);
+    await listBookingsView(D, { view: "passees", q: "  " }, NOW);
+    expect(db.calls[1]!.queries[0]!.values).toContain(null);
+  });
+
+  it("collègue : montant net", async () => {
+    db.replies.push([[{ ...row, is_owner: false, share_commission_bp: 1500, total_cents: "7000", client_name: null }]]);
+    const r = await listBookingsView(D, { view: "a-venir" }, NOW);
+    expect(r.items[0]).toMatchObject({ isOwner: false, totalCents: 5495, clientName: null });
   });
 });

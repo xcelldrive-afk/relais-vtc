@@ -86,6 +86,70 @@ export async function listUpcomingBookings(driverId: string, now: Date = new Dat
   return (rows as Row[]).map(toSummary);
 }
 
+export type BookingView = "a-venir" | "a-traiter" | "passees";
+export const PAGE_SIZE = 30;
+
+export const parseView = (v: string | undefined): BookingView => (v === "a-traiter" || v === "passees" ? v : "a-venir");
+
+export function parsePage(v: string | undefined): number {
+  if (!v || !/^\d{1,6}$/.test(v)) return 1;
+  return Math.min(Math.max(Number(v), 1), 500);
+}
+
+const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+/** Courses du chauffeur par vue (à venir, à traiter, passées), avec recherche et pages de 30 pour l'historique. */
+export async function listBookingsView(
+  driverId: string,
+  opts: { view: BookingView; q?: string; page?: number },
+  now: Date = new Date(),
+): Promise<{ items: BookingSummary[]; hasMore: boolean }> {
+  const q = (opts.q ?? "").trim().slice(0, 80);
+  const pattern = q === "" ? null : likePattern(q);
+  const page = Math.max(opts.page ?? 1, 1);
+  const limit = PAGE_SIZE + 1;
+  const offset = (page - 1) * PAGE_SIZE;
+  const nowIso = now.toISOString();
+  const since = new Date(now.getTime() - 6 * 3600_000).toISOString();
+  const [rows] = await withUser(driverId, (sql) => {
+    if (opts.view === "a-traiter") {
+      return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name,
+               true AS is_owner, NULL::integer AS share_commission_bp
+        FROM app.bookings b
+        LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
+        LEFT JOIN app.clients c ON c.id = b.client_id
+        WHERE b.owner_driver_id = ${driverId} AND b.status IN ('draft', 'quoted') AND b.pickup_at > ${nowIso}
+          AND (${pattern}::text IS NULL OR b.reference ILIKE ${pattern} OR c.full_name ILIKE ${pattern} OR b.pickup_address ILIKE ${pattern} OR b.dropoff_address ILIKE ${pattern})
+        ORDER BY b.pickup_at ASC
+        LIMIT ${limit} OFFSET ${offset}`];
+    }
+    if (opts.view === "passees") {
+      return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name,
+               b.owner_driver_id = ${driverId} AS is_owner,
+               (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
+        FROM app.bookings b
+        LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
+        LEFT JOIN app.clients c ON c.id = b.client_id
+        WHERE (b.owner_driver_id = ${driverId} OR b.assigned_driver_id = ${driverId}) AND b.pickup_at < ${nowIso}
+          AND (${pattern}::text IS NULL OR b.reference ILIKE ${pattern} OR c.full_name ILIKE ${pattern} OR b.pickup_address ILIKE ${pattern} OR b.dropoff_address ILIKE ${pattern})
+        ORDER BY b.pickup_at DESC
+        LIMIT ${limit} OFFSET ${offset}`];
+    }
+    return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name,
+               b.owner_driver_id = ${driverId} AS is_owner,
+               (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
+        FROM app.bookings b
+        LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
+        LEFT JOIN app.clients c ON c.id = b.client_id
+        WHERE (b.owner_driver_id = ${driverId} OR b.assigned_driver_id = ${driverId}) AND b.pickup_at >= ${since} AND b.status <> 'cancelled'
+          AND (${pattern}::text IS NULL OR b.reference ILIKE ${pattern} OR c.full_name ILIKE ${pattern} OR b.pickup_address ILIKE ${pattern} OR b.dropoff_address ILIKE ${pattern})
+        ORDER BY b.pickup_at ASC
+        LIMIT ${limit} OFFSET ${offset}`];
+  });
+  const all = (rows as Row[]).map(toSummary);
+  return { items: all.slice(0, PAGE_SIZE), hasMore: all.length > PAGE_SIZE };
+}
+
 export async function getBooking(driverId: string, id: string): Promise<BookingDetail | null> {
   if (!UUID.test(id)) return null;
   const [rows, passenger, options, vehicles] = await withUser(driverId, (sql) => [

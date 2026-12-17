@@ -30,8 +30,8 @@ async function Space() {
   const [offerCount, dash] = await Promise.all([listMyOffers(id).then((o) => o.length).catch(() => 0), getDashboard(id)]);
   const tight = flagTight(dash.today);
   const todo = [
-    dash.pendingRequests > 0 && { href: "/espace/courses", label: `${dash.pendingRequests} demande${dash.pendingRequests > 1 ? "s" : ""} de réservation à confirmer` },
-    dash.openQuotes > 0 && { href: "/espace/courses", label: `${dash.openQuotes} devis en attente de réponse` },
+    dash.pendingRequests > 0 && { href: "/espace/courses?vue=a-traiter", label: `${dash.pendingRequests} demande${dash.pendingRequests > 1 ? "s" : ""} de réservation à confirmer` },
+    dash.openQuotes > 0 && { href: "/espace/courses?vue=a-traiter", label: `${dash.openQuotes} devis en attente de réponse` },
     offerCount > 0 && { href: "/espace/propositions", label: `${offerCount} course${offerCount > 1 ? "s" : ""} proposée${offerCount > 1 ? "s" : ""} par des collègues` },
   ].filter(Boolean) as { href: string; label: string }[];
   const setup = [
