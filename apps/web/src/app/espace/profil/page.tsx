@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { getProfile } from "@/lib/drivers/profile";
+import { ProfileForm } from "./profile-form";
+
+export const metadata: Metadata = { title: "Mon profil" };
+
+async function Content() {
+  await connection();
+  const id = await driverIdOrRedirect();
+  const profile = await getProfile(id);
+  if (!profile) return null;
+  return (
+    <>
+      <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        <p className="text-sm text-muted">Ta page de réservation</p>
+        <p className="font-semibold">/{profile.slug}</p>
+        <a href={`/${profile.slug}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold">
+          Voir ma page
+        </a>
+        <p className="text-xs text-muted">Le lien ne change pas, pour que les liens déjà envoyés à tes clients continuent de marcher. Écris à XCELL pour le modifier.</p>
+      </section>
+      <ProfileForm values={profile} />
+    </>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
+      <h1 className="font-display text-3xl font-bold">Mon profil</h1>
+      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+        <Content />
+      </Suspense>
+    </main>
+  );
+}
