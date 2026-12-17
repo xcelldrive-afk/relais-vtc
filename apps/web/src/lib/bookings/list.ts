@@ -36,7 +36,7 @@ export type BookingDetail = BookingSummary & {
   clientMessage: string | null;
 };
 
-type Row = {
+export type Row = {
   id: string;
   reference: string;
   pickup_at: string | Date;
@@ -49,7 +49,7 @@ type Row = {
   share_commission_bp?: number | null;
 };
 
-const toSummary = (r: Row): BookingSummary => {
+export const toSummary = (r: Row): BookingSummary => {
   const isOwner = r.is_owner !== false;
   const total = Number(r.total_cents ?? 0);
   return {
