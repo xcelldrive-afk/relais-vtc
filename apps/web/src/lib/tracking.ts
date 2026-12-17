@@ -1,0 +1,93 @@
+/**
+ * Suivi de course par le client, sans compte : un lien secret (/suivi/<jeton>) montre l'état de la course,
+ * le chauffeur qui roule et, dès l'acceptation, le véhicule. Annulation en ligne jusqu'à 2 h avant la prise en charge.
+ * Jamais les coordonnées du client ni la commission.
+ */
+import { sqlOwner } from "@/lib/db";
+
+const TOKEN = /^[A-Za-z0-9_-]{24}$/;
+
+export type Tracking = {
+  reference: string;
+  status: string;
+  pickupAt: Date;
+  pickupAddress: string;
+  dropoffAddress: string;
+  totalCents: number | null;
+  ownerCompany: string;
+  driverCompany: string;
+  driverPhone: string | null;
+  vehicleLabel: string | null;
+  plate: string | null;
+  canCancel: boolean;
+};
+
+export class TrackingError extends Error {
+  constructor(public readonly reason: "not_found" | "too_late") {
+    super(`Suivi : ${reason}`);
+    this.name = "TrackingError";
+  }
+}
+
+export function trackingUrl(origin: string, token: string): string {
+  return `${origin.replace(/\/+$/, "")}/suivi/${token}`;
+}
+
+type Row = {
+  reference: string; status: string; pickup_at: string | Date; pickup_address: string; dropoff_address: string;
+  total_cents: string | number | null; owner_company: string; driver_company: string; driver_phone: string | null;
+  vehicle_label: string | null; plate: string | null; can_cancel: boolean;
+};
+
+export async function getTracking(token: string): Promise<Tracking | null> {
+  if (!TOKEN.test(token)) return null;
+  const rows = (await sqlOwner()`SELECT * FROM app.public_tracking(${token})`) as Row[];
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    reference: r.reference,
+    status: r.status,
+    pickupAt: new Date(r.pickup_at),
+    pickupAddress: r.pickup_address,
+    dropoffAddress: r.dropoff_address,
+    totalCents: r.total_cents === null ? null : Number(r.total_cents),
+    ownerCompany: r.owner_company,
+    driverCompany: r.driver_company,
+    driverPhone: r.driver_phone,
+    vehicleLabel: r.vehicle_label,
+    plate: r.plate,
+    canCancel: r.can_cancel,
+  };
+}
+
+export async function cancelByClient(token: string): Promise<string> {
+  if (!TOKEN.test(token)) throw new TrackingError("not_found");
+  try {
+    const rows = (await sqlOwner()`SELECT app.public_cancel_by_client(${token}) AS reference`) as { reference: string }[];
+    return rows[0]!.reference;
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === "P0001") throw new TrackingError("too_late");
+    if (code === "P0002") throw new TrackingError("not_found");
+    throw e;
+  }
+}
+
+const CONFIRMED = { title: "Course confirmée", detail: "Votre chauffeur sera là à l'heure prévue." };
+const STATUS_TEXT: Record<string, { title: string; detail: string }> = {
+  draft: { title: "Demande reçue", detail: "Le chauffeur vous recontacte pour confirmer la course." },
+  quoted: { title: "Devis envoyé", detail: "Le chauffeur attend votre accord." },
+  confirmed: CONFIRMED,
+  accepted: CONFIRMED,
+  en_route: { title: "Votre chauffeur est en route", detail: "Il arrive au point de départ." },
+  arrived: { title: "Votre chauffeur est sur place", detail: "Il vous attend au point de départ." },
+  on_board: { title: "Bon trajet", detail: "Vous êtes à bord." },
+  completed: { title: "Course terminée", detail: "Merci d'avoir voyagé avec nous." },
+  cancelled: { title: "Course annulée", detail: "Cette course n'aura pas lieu." },
+  no_show: { title: "Course close", detail: "Le chauffeur ne vous a pas trouvé au point de départ." },
+};
+
+/** Texte montré au client (vouvoiement). « Acceptée » par un collègue reste « confirmée » pour lui. */
+export function clientStatusText(status: string): { title: string; detail: string } {
+  return STATUS_TEXT[status] ?? { title: "Suivi de la course", detail: "" };
+}

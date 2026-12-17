@@ -47,8 +47,9 @@ export async function submitRequestAction(_prev: FormState, form: FormData): Pro
     return { error: MESSAGES.form };
   }
   let reference: string;
+  let trackingToken: string | null;
   try {
-    ({ reference } = await submitPublicRequest(slug, {
+    ({ reference, trackingToken } = await submitPublicRequest(slug, {
       ...(ride as object),
       clientName: field(form, "clientName"),
       phone: field(form, "phone"),
@@ -62,5 +63,6 @@ export async function submitRequestAction(_prev: FormState, form: FormData): Pro
     if (e instanceof PublicBookingError) return { error: MESSAGES[e.reason] };
     throw e;
   }
-  redirect(`/${encodeURIComponent(slug)}/merci?ref=${encodeURIComponent(reference)}`);
+  const suivi = trackingToken ? `&suivi=${encodeURIComponent(trackingToken)}` : "";
+  redirect(`/${encodeURIComponent(slug)}/merci?ref=${encodeURIComponent(reference)}${suivi}`);
 }

@@ -69,9 +69,11 @@ describe("estimatePublicRide", () => {
 
 describe("submitPublicRequest", () => {
   it("le serveur recalcule le prix (un montant envoyé par le navigateur est ignoré)", async () => {
-    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-2612-000020" }]);
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-2612-000020" }])
+      .mockResolvedValueOnce([{ tracking_token: "AbCdEfGhIjKlMnOpQrStUv_-" }]);
     const r = await submitPublicRequest("goloire-cab", { ...ride, ...contact, totalCents: 1 } as never, now);
-    expect(r).toEqual({ reference: "RV-2612-000020" });
+    expect(r).toEqual({ reference: "RV-2612-000020", trackingToken: "AbCdEfGhIjKlMnOpQrStUv_-" });
+    expect(owner.mock.calls[2]!.slice(1)).toEqual(["b1"]);
     const payload = JSON.parse(owner.mock.calls[1]![1] as string);
     expect(payload).toMatchObject({ slug: "goloire-cab", totalCents: 3239, phone: "+33600000009", clientName: "Mme Durand", message: "Vol AF 123", passengers: 2 });
     expect(payload.pickupAt).toBe("2026-12-18T05:00:00.000Z");

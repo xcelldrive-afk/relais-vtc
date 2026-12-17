@@ -21,7 +21,7 @@ export type MessageContext = {
 
 export const DEFAULT_TEMPLATES: Record<MessageLang, Record<MessageStep, string>> = {
   fr: {
-    confirm: "Bonjour {salutation}, votre course est confirmée pour {heure} à {lieu}. Votre chauffeur : {vehicule}.",
+    confirm: "Bonjour {salutation}, votre course est confirmée pour {heure} à {lieu}. Votre chauffeur : {vehicule}.{suivi}",
     en_route: "Bonjour {salutation}, je suis en route. Arrivée prévue à {eta} à {lieu}.{suivi}",
     arrived: "Je suis sur place à {lieu}, {vehicule}.{pancarte}",
     late: "Bonjour {salutation}, j'aurai environ {retard} minutes de retard à cause de la circulation. Toutes mes excuses.",
@@ -29,7 +29,7 @@ export const DEFAULT_TEMPLATES: Record<MessageLang, Record<MessageStep, string>>
     unavailable: "Bonjour {salutation}, je suis désolé : je ne suis pas disponible pour votre course du {jour} à {heure}. Merci d'avoir pensé à moi.",
   },
   en: {
-    confirm: "Hello {salutation}, your ride is confirmed for {heure} at {lieu}. Your car: {vehicule}.",
+    confirm: "Hello {salutation}, your ride is confirmed for {heure} at {lieu}. Your car: {vehicule}.{suivi}",
     en_route: "Hello {salutation}, I'm on my way. I'll be at {lieu} at {eta}.{suivi}",
     arrived: "I'm here at {lieu}, {vehicule}.{pancarte}",
     late: "Hello {salutation}, I'll be about {retard} minutes late because of traffic. My apologies.",
@@ -40,12 +40,12 @@ export const DEFAULT_TEMPLATES: Record<MessageLang, Record<MessageStep, string>>
 
 const EXTRAS: Record<MessageLang, { suivi: string; pancarte: string; facture: string }> = {
   fr: {
-    suivi: " Suivez-moi ici : {url}",
+    suivi: " Suivez votre course ici : {url}",
     pancarte: " Je vous attends avec une pancarte à votre nom.",
     facture: " Votre facture est ici : {url}.",
   },
   en: {
-    suivi: " Track me here: {url}",
+    suivi: " Track your ride here: {url}",
     pancarte: " I'm waiting with a sign with your name.",
     facture: " Your invoice: {url}.",
   },

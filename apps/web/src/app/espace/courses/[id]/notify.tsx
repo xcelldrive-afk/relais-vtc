@@ -12,10 +12,10 @@ const STEPS: [MessageStep, string][] = [
   ["unavailable", "Je ne suis pas disponible"],
 ];
 
-type Props = { phone: string | null; name: string; pickupAddress: string; pickupAt: string; vehicleLabel: string; welcomeSign: boolean };
+type Props = { phone: string | null; name: string; pickupAddress: string; pickupAt: string; vehicleLabel: string; welcomeSign: boolean; trackingUrl: string | null };
 
 /** Prévenir le client depuis son propre téléphone (WhatsApp ou SMS), message déjà écrit. */
-export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, welcomeSign }: Props) {
+export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, welcomeSign, trackingUrl }: Props) {
   const [step, setStep] = useState<MessageStep>("confirm");
   const [lang, setLang] = useState<MessageLang>("fr");
   const [delay, setDelay] = useState(10);
@@ -27,6 +27,7 @@ export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, wel
     vehicleLabel,
     delayMin: delay,
     welcomeSign,
+    trackingUrl: trackingUrl ?? undefined,
   });
   const pill = (on: boolean) => `min-h-11 rounded-xl border px-3 font-semibold ${on ? "border-brand bg-brand-soft" : "border-line bg-raised"}`;
 
@@ -60,6 +61,12 @@ export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, wel
         </div>
       </div>
       <p className="rounded-xl bg-brand-soft p-3">{text}</p>
+      {trackingUrl && (
+        <p className="text-xs text-muted">
+          Le lien de suivi permet au client de voir l&apos;état de sa course et de l&apos;annuler gratuitement jusqu&apos;à 2 h avant.{" "}
+          <a href={trackingUrl} target="_blank" rel="noreferrer" className="underline">Voir ce que voit le client</a>
+        </p>
+      )}
       {phone ? (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <a href={whatsappLink(phone, text)} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">

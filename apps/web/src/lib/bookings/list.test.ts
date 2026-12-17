@@ -85,6 +85,14 @@ describe("getBooking", () => {
     await expect(getBooking(D, B)).resolves.toMatchObject({ partner: null });
   });
 
+  it("jeton de suivi du client : détenteur seulement", async () => {
+    const base = { ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, tracking_token: "AbCdEfGhIjKlMnOpQrStUv_-" };
+    db.replies.push([[{ ...base, owner_driver_id: D }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ trackingToken: "AbCdEfGhIjKlMnOpQrStUv_-" });
+    db.replies.push([[{ ...base, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
+    await expect(getBooking(D, B)).resolves.toMatchObject({ trackingToken: null });
+  });
+
   it("course pas encore prise : assignedToMe faux", async () => {
     db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: D, assigned_driver_id: null }], [], [], []]);
     await expect(getBooking(D, B)).resolves.toMatchObject({ isOwner: true, assignedToMe: false });

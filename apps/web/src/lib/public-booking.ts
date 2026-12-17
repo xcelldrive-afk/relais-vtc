@@ -132,7 +132,7 @@ const contactInput = z.object({
 export type PublicContactInput = z.input<typeof contactInput>;
 
 /** Demande du client : contrôles anti-robot, prix recalculé, course « brouillon » créée par la base. */
-export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date()): Promise<{ reference: string }> {
+export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date()): Promise<{ reference: string; trackingToken: string | null }> {
   const raw = input as Record<string, unknown>;
   if (typeof raw.website === "string" && raw.website.trim() !== "") throw new PublicBookingError("bot");
   const started = Number(raw.startedAt ?? 0);
@@ -179,5 +179,8 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
     if (err.code === "P0001" && /Option/.test(err.message ?? "")) throw new PublicBookingError("options");
     throw e;
   }
-  return { reference: rows[0]!.reference };
+  const { booking_id, reference } = rows[0]!;
+  // Lien de suivi du client (/suivi/<jeton>) : lu après coup, la demande est déjà enregistrée.
+  const t = (await sqlOwner()`SELECT tracking_token FROM app.bookings WHERE id = ${booking_id}`) as { tracking_token: string }[] | undefined;
+  return { reference, trackingToken: t?.[0]?.tracking_token ?? null };
 }

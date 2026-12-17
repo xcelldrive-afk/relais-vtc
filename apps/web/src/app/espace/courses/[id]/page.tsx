@@ -11,6 +11,8 @@ import { getBookingQuote } from "@/lib/quotes/quotes";
 import { getRideClosing } from "@/lib/rides/progress";
 import { listPartnerChoices } from "@/lib/partners";
 import { getShareState } from "@/lib/sharing/shares";
+import { siteOrigin } from "@/lib/site-origin";
+import { trackingUrl } from "@/lib/tracking";
 import { Notify } from "./notify";
 import { BookingPartner } from "./partner";
 import { FEEDBACK, RideProgress } from "./progress";
@@ -36,6 +38,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
+  const clientLink = b.trackingToken ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
   return (
     <>
       {suivi && FEEDBACK[suivi] && (
@@ -157,6 +160,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         pickupAt={b.pickupAt.toISOString()}
         vehicleLabel={b.vehicleLabel}
         welcomeSign={Boolean(b.options.welcome_sign)}
+        trackingUrl={clientLink}
       />
     </>
   );

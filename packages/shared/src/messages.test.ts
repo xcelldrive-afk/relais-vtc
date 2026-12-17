@@ -14,16 +14,24 @@ const ctx: MessageContext = {
 describe("renderMessage", () => {
   it("en route, en français, avec suivi", () =>
     expect(renderMessage("en_route", "fr", ctx)).toBe(
-      "Bonjour Madame Durand, je suis en route. Arrivée prévue à 14:25 à la gare de Nantes, sortie Sud. Suivez-moi ici : https://relais.vtc/s/8F2K",
+      "Bonjour Madame Durand, je suis en route. Arrivée prévue à 14:25 à la gare de Nantes, sortie Sud. Suivez votre course ici : https://relais.vtc/s/8F2K",
     ));
 
   it("sans lien de suivi, la phrase disparaît", () =>
-    expect(renderMessage("en_route", "fr", { ...ctx, trackingUrl: undefined })).not.toContain("Suivez-moi"));
+    expect(renderMessage("en_route", "fr", { ...ctx, trackingUrl: undefined })).not.toContain("Suivez"));
 
-  it("confirmation", () =>
+  it("confirmation, avec le lien de suivi", () =>
     expect(renderMessage("confirm", "fr", ctx)).toBe(
+      "Bonjour Madame Durand, votre course est confirmée pour 14:30 à la gare de Nantes, sortie Sud. Votre chauffeur : Peugeot 508 noire. Suivez votre course ici : https://relais.vtc/s/8F2K",
+    ));
+
+  it("confirmation sans lien : inchangée", () =>
+    expect(renderMessage("confirm", "fr", { ...ctx, trackingUrl: undefined })).toBe(
       "Bonjour Madame Durand, votre course est confirmée pour 14:30 à la gare de Nantes, sortie Sud. Votre chauffeur : Peugeot 508 noire.",
     ));
+
+  it("confirmation en anglais, avec le lien", () =>
+    expect(renderMessage("confirm", "en", ctx)).toContain("Your car: Peugeot 508 noire. Track your ride here: https://relais.vtc/s/8F2K"));
 
   it("sur place, avec pancarte", () =>
     expect(renderMessage("arrived", "fr", { ...ctx, welcomeSign: true })).toBe(

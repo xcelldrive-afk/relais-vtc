@@ -4,7 +4,7 @@ import { robotsRules, sitemapEntries } from "./seo";
 describe("robotsRules", () => {
   it("espaces privés interdits, plan du site déclaré", () => {
     const r = robotsRules("https://relais.example");
-    expect(r.rules).toEqual([{ userAgent: "*", allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue"] }]);
+    expect(r.rules).toEqual([{ userAgent: "*", allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi"] }]);
     expect(r.sitemap).toBe("https://relais.example/sitemap.xml");
   });
 });

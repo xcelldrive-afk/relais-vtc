@@ -38,6 +38,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0012_admin_vue_ensemble | valeur de notification `account_update` (hors transaction) ; `app.admin_overview(date)` ; `app.driver_slug_history`, `app.admin_set_driver_slug` (ancien lien redirigé et réservé, chauffeur prévenu, journal `driver.slug`), `app.public_slug_redirect` (serveur seulement) ; `admin_list_drivers` renvoie le lien | appliquée le 17/12/2026, test 0012 vert | pas encore |
 | 0013_annuaire | `drivers.listed` (oui par défaut, modifiable par le chauffeur) ; `app.public_directory()` (serveur seulement : vérifiés, listés, avec ville et grille) ; le lien public n'est plus modifiable directement par le chauffeur (`REVOKE UPDATE (slug)`) | appliquée le 17/12/2026, test 0013 vert | pas encore |
 | 0014_photos_vehicule | `public_driver` et `public_directory` renvoient `vehicle_photo` (première clé de `vehicles.photo_keys`) ; 6 photos au plus par véhicule (`vehicles_photo_keys_max`) | appliquée le 17/12/2026, test 0014 vert | pas encore |
+| 0015_suivi_client | `bookings.tracking_token` (24 caractères, unique, généré par la base) ; `public_tracking(jeton)` et `public_cancel_by_client(jeton)` (annulation jusqu'à 2 h avant, offres retirées, détenteur prévenu, journal) ; « suivi » réservé ; le collègue lit « Le client a annulé » | appliquée le 17/12/2026, test 0015 vert | pas encore |
 
 ## Connexion (Neon Auth)
 

@@ -54,6 +54,12 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Suivi de la course par le client
+- Chaque course a un lien secret `/suivi/<jeton>` (24 caractères, généré par la base, non modifiable par le chauffeur). Le client le reçoit après une demande en ligne (bouton « Suivre ma demande ») et dans les messages « Confirmation » et « Je suis en route » que le détenteur envoie depuis la fiche de la course.
+- La page montre l'état de la course (vouvoiement), l'heure, les adresses, le prix, le chauffeur qui roule, son téléphone et, dès l'acceptation, la plaque. Jamais le téléphone ni l'e-mail du client, ni la commission. Page non indexée (`/suivi` exclu dans robots.txt).
+- Annulation gratuite en ligne jusqu'à 2 h avant la prise en charge : offres ouvertes retirées, détenteur prévenu (« Course annulée par le client »), collègue prévenu, action journalisée. Ensuite, le client appelle le chauffeur.
+- Seul le détenteur de la course voit le lien de suivi dans son espace.
+
 ## Administration XCELL
 
 - `/admin` (« Vue d'ensemble ») : chauffeurs à vérifier, vérifiés, suspendus, offres ouvertes ; par mois (fuseau de Paris) : nouveaux chauffeurs, courses, courses terminées, chiffre TTC, courses partagées, frais de plateforme (5 % après frais Stripe, mode test), demandes en ligne, partenaires actifs, courses apportées. Chiffres calculés par `app.admin_overview` (réservée aux administrateurs).
