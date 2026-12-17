@@ -5,7 +5,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS, timeLabel } from "@/lib/booking-labels";
 import { flagTight, listWeekRides, parseWeek, weekDays, type AgendaRide } from "@/lib/bookings/agenda";
+import { getFeedState } from "@/lib/calendar/feed";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { FeedPanel } from "./feed-panel";
 
 export const metadata: Metadata = { title: "Mon agenda" };
 
@@ -21,7 +23,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
   const monday = parseWeek((await searchParams).semaine);
   const today = toParisLocal(new Date()).slice(0, 10);
   const days = weekDays(monday);
-  const rides = await listWeekRides(id, monday);
+  const [rides, feed] = await Promise.all([listWeekRides(id, monday), getFeedState(id)]);
   const tight = flagTight(rides);
   const byDay = new Map<string, AgendaRide[]>(days.map((d) => [d, []]));
   for (const r of rides) byDay.get(toParisLocal(r.pickupAt).slice(0, 10))?.push(r);
@@ -81,6 +83,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
           );
         })}
       </div>
+      <FeedPanel state={feed ? { createdAt: feed.createdAt.toISOString(), lastReadAt: feed.lastReadAt?.toISOString() ?? null } : null} />
     </>
   );
 }
