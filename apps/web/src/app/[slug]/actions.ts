@@ -22,6 +22,7 @@ const MESSAGES: Record<PublicBookingReason, string> = {
   bot: "La demande n'a pas pu être envoyée. Patientez quelques secondes et réessayez.",
   too_many: "Vous avez déjà envoyé plusieurs demandes aujourd'hui. Le chauffeur vous recontacte.",
   form: "Indiquez le départ et l'arrivée.",
+  unavailable: "Le chauffeur n'est pas disponible à cette date. Choisissez une autre date ou un autre chauffeur.",
 };
 
 export type EstimateState = { totalCents: number; lines: QuoteLine[]; routeSource: "google" | "estimation" } | { error: string };

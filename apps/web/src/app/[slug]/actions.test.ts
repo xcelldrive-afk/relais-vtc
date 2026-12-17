@@ -28,6 +28,11 @@ describe("estimateAction", () => {
     await expect(estimateAction("goloire-cab", ride)).resolves.toEqual({ totalCents: 3239, lines: [], routeSource: "google" });
   });
 
+  it("chauffeur absent à cette date : message au vouvoiement", async () => {
+    lib.estimatePublicRide.mockRejectedValue(new PublicBookingError("unavailable"));
+    await expect(estimateAction("goloire-cab", ride)).resolves.toEqual({ error: "Le chauffeur n'est pas disponible à cette date. Choisissez une autre date ou un autre chauffeur." });
+  });
+
   it("prise en charge trop proche : message au vouvoiement", async () => {
     lib.estimatePublicRide.mockRejectedValue(new PublicBookingError("pickupAt"));
     await expect(estimateAction("goloire-cab", ride)).resolves.toEqual({ error: "Choisissez une date et une heure au moins une heure à l'avance." });

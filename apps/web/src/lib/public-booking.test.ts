@@ -65,28 +65,35 @@ describe("estimatePublicRide", () => {
     owner.mockResolvedValue([]);
     await expect(estimatePublicRide("inconnu", ride, now)).rejects.toMatchObject({ reason: "not_found" });
   });
+
+  it("chauffeur absent à cette date : unavailable, sans calcul d'itinéraire", async () => {
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: true }]);
+    await expect(estimatePublicRide("goloire-cab", ride, now)).rejects.toMatchObject({ reason: "unavailable" });
+    expect(owner.mock.calls[1]!.slice(1)).toEqual(["goloire-cab", "2026-12-18T05:00:00.000Z"]);
+    expect(computeRoute).not.toHaveBeenCalled();
+  });
 });
 
 describe("submitPublicRequest", () => {
   it("le serveur recalcule le prix (un montant envoyé par le navigateur est ignoré)", async () => {
-    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-2612-000020" }])
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-2612-000020" }])
       .mockResolvedValueOnce([{ tracking_token: "AbCdEfGhIjKlMnOpQrStUv_-" }]);
     const r = await submitPublicRequest("goloire-cab", { ...ride, ...contact, totalCents: 1 } as never, now);
     expect(r).toEqual({ reference: "RV-2612-000020", trackingToken: "AbCdEfGhIjKlMnOpQrStUv_-" });
-    expect(owner.mock.calls[2]!.slice(1)).toEqual(["b1"]);
-    const payload = JSON.parse(owner.mock.calls[1]![1] as string);
+    expect(owner.mock.calls[3]!.slice(1)).toEqual(["b1"]);
+    const payload = JSON.parse(owner.mock.calls[2]![1] as string);
     expect(payload).toMatchObject({ slug: "goloire-cab", totalCents: 3239, phone: "+33600000009", clientName: "Mme Durand", message: "Vol AF 123", passengers: 2 });
     expect(payload.pickupAt).toBe("2026-12-18T05:00:00.000Z");
   });
 
   it("code partenaire normalisé et transmis ; code mal formé : pas de partenaire", async () => {
-    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-1" }]);
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-1" }]);
     await submitPublicRequest("goloire-cab", { ...ride, ...contact, partnerCode: " AB12CD34 " }, now);
-    expect(JSON.parse(owner.mock.calls[1]![1] as string).partnerCode).toBe("ab12cd34");
+    expect(JSON.parse(owner.mock.calls[2]![1] as string).partnerCode).toBe("ab12cd34");
     owner.mockReset();
-    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ booking_id: "b2", reference: "RV-2" }]);
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockResolvedValueOnce([{ booking_id: "b2", reference: "RV-2" }]);
     await submitPublicRequest("goloire-cab", { ...ride, ...contact, partnerCode: "'; DROP" }, now);
-    expect(JSON.parse(owner.mock.calls[1]![1] as string)).not.toHaveProperty("partnerCode");
+    expect(JSON.parse(owner.mock.calls[2]![1] as string)).not.toHaveProperty("partnerCode");
   });
 
   it("champ piège rempli (robot) : refus sans création", async () => {
@@ -108,7 +115,7 @@ describe("submitPublicRequest", () => {
   });
 
   it("limite atteinte côté base : too_many", async () => {
-    owner.mockResolvedValueOnce([driverRow]).mockRejectedValueOnce(Object.assign(new Error("Trop de demandes"), { code: "P0001" }));
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockRejectedValueOnce(Object.assign(new Error("Trop de demandes"), { code: "P0001" }));
     await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact }, now)).rejects.toMatchObject({ reason: "too_many" });
   });
 });

@@ -10,7 +10,7 @@ import { computeRoute, inFrance } from "@/lib/route";
 
 export type PublicBookingReason =
   | "not_found" | "pickup" | "dropoff" | "pickupAt" | "passengers" | "luggage" | "options"
-  | "clientName" | "phone" | "email" | "message" | "bot" | "too_many" | "form";
+  | "clientName" | "phone" | "email" | "message" | "bot" | "too_many" | "form" | "unavailable";
 
 export class PublicBookingError extends Error {
   constructor(public readonly reason: PublicBookingReason) {
@@ -115,9 +115,17 @@ async function driverOrThrow(slug: string): Promise<PublicDriver> {
 }
 
 /** Prix fixe affiché au client avant l'envoi. */
+/** Le chauffeur a déclaré une absence à cette heure-là (congés, indisponibilité). */
+async function assertAvailable(slug: string, at: Date): Promise<void> {
+  const rows = (await sqlOwner()`SELECT app.public_driver_unavailable(${slug}, ${at.toISOString()}::timestamptz) AS unavailable`) as { unavailable?: boolean }[];
+  if (rows[0]?.unavailable === true) throw new PublicBookingError("unavailable");
+}
+
 export async function estimatePublicRide(slug: string, input: unknown, now: Date = new Date()): Promise<PublicEstimate> {
   const driver = await driverOrThrow(slug);
-  return price(driver, parseRide(input, driver, now));
+  const ride = parseRide(input, driver, now);
+  await assertAvailable(driver.slug, ride.pickupAt);
+  return price(driver, ride);
 }
 
 const contactInput = z.object({
@@ -147,6 +155,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
 
   const driver = await driverOrThrow(slug);
   const ride = parseRide(input, driver, now);
+  await assertAvailable(driver.slug, ride.pickupAt);
   const est = await price(driver, ride);
   const payload = {
     slug: driver.slug,

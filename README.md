@@ -54,6 +54,11 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Absences du chauffeur
+- « Mon agenda » > « Mes absences » : premier et dernier jour (jours entiers, heure de Paris), motif facultatif visible du chauffeur seul. 3 mois au plus par absence ; « Retirer » pour l'annuler.
+- Pendant une absence, la page de réservation refuse l'estimation et la demande (« Le chauffeur n'est pas disponible à cette date »), contrôle fait sur le serveur. Le motif n'est jamais montré au client.
+- L'agenda marque les jours d'absence. Le chauffeur peut toujours créer une course lui-même.
+
 ## Espace partenaire (lien secret)
 - Sur la fiche d'un partenaire, « Créer son lien d'accès » donne une adresse `/partenaire/<jeton>` à lui envoyer. Pas de compte à créer.
 - Le partenaire y voit son lien de réservation et son QR code, ses courses du mois (date, référence, état, montant), sa commission sur les courses terminées, et télécharge son relevé (PDF ou CSV). Jamais le nom ni le téléphone des clients. Page non indexée.

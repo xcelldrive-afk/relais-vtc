@@ -6,7 +6,9 @@ import { Suspense } from "react";
 import { STATUS_LABELS, timeLabel } from "@/lib/booking-labels";
 import { flagTight, listWeekRides, parseWeek, weekDays, type AgendaRide } from "@/lib/bookings/agenda";
 import { getFeedState } from "@/lib/calendar/feed";
+import { listAbsences } from "@/lib/drivers/absences";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { AbsencesPanel } from "./absences-panel";
 import { FeedPanel } from "./feed-panel";
 
 export const metadata: Metadata = { title: "Mon agenda" };
@@ -23,7 +25,8 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
   const monday = parseWeek((await searchParams).semaine);
   const today = toParisLocal(new Date()).slice(0, 10);
   const days = weekDays(monday);
-  const [rides, feed] = await Promise.all([listWeekRides(id, monday), getFeedState(id)]);
+  const [rides, feed, absences] = await Promise.all([listWeekRides(id, monday), getFeedState(id), listAbsences(id)]);
+  const absentOn = (d: string) => absences.find((a) => a.firstDay <= d && d <= a.lastDay);
   const tight = flagTight(rides);
   const byDay = new Map<string, AgendaRide[]>(days.map((d) => [d, []]));
   for (const r of rides) byDay.get(toParisLocal(r.pickupAt).slice(0, 10))?.push(r);
@@ -49,13 +52,17 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
       <div className="flex flex-col gap-4">
         {days.map((d) => {
           const items = byDay.get(d)!;
+          const away = absentOn(d);
           return (
             <section key={d} aria-labelledby={`j-${d}`} className="flex flex-col gap-2">
               <h2 id={`j-${d}`} className={`font-display text-lg font-bold first-letter:uppercase ${d === today ? "text-brand" : ""}`}>
                 {dayTitle(d)}{d === today ? " · aujourd'hui" : ""}
               </h2>
+              {away && (
+                <p className="rounded-xl bg-accent-soft px-3 py-2 text-sm font-semibold">Absent{away.label ? ` · ${away.label}` : ""} : pas de réservation en ligne</p>
+              )}
               {items.length === 0 ? (
-                <p className="text-sm text-muted">Libre</p>
+                away ? null : <p className="text-sm text-muted">Libre</p>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {items.map((r) => (
@@ -83,6 +90,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
           );
         })}
       </div>
+      <AbsencesPanel items={absences.map((a) => ({ id: a.id, firstDay: a.firstDay, lastDay: a.lastDay, label: a.label }))} today={today} />
       <FeedPanel state={feed ? { createdAt: feed.createdAt.toISOString(), lastReadAt: feed.lastReadAt?.toISOString() ?? null } : null} />
     </>
   );
