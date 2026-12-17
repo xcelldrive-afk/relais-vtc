@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getPublicDriver } from "@/lib/public-booking";
+
+export const metadata: Metadata = { title: "Demande envoyée", robots: { index: false } };
+export const dynamic = "force-dynamic";
+
+export default async function ThanksPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ref?: string }> }) {
+  const [{ slug }, { ref }] = await Promise.all([params, searchParams]);
+  const d = await getPublicDriver(slug);
+  if (!d) notFound();
+  const reference = ref && /^RV-\d{4}-\d{6}$/.test(ref) ? ref : null;
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-10">
+      <h1 className="font-display text-3xl font-bold">Demande envoyée</h1>
+      <p className="rounded-2xl bg-brand-soft p-4">
+        {d.company} a bien reçu votre demande{reference ? <> (référence <strong>{reference}</strong>)</> : null}. Le chauffeur vous contacte pour confirmer la course.
+      </p>
+      <p className="text-sm text-muted">La course n&apos;est réservée qu&apos;après la confirmation du chauffeur.</p>
+      <Link href={`/${d.slug}`} className="flex min-h-11 items-center font-semibold text-brand">
+        Faire une autre demande
+      </Link>
+    </main>
+  );
+}

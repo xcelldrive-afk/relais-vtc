@@ -1,0 +1,160 @@
+/**
+ * Page de réservation publique d'un chauffeur : profil, estimation et demande du client (sans compte).
+ * Le serveur recalcule toujours le prix avec la grille du chauffeur ; la base fige le prix et crée une course « brouillon ».
+ */
+import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine } from "@relais/shared";
+import { z } from "zod";
+import { sqlOwner } from "@/lib/db";
+import { computeRoute, inFrance } from "@/lib/route";
+
+export type PublicBookingReason =
+  | "not_found" | "pickup" | "dropoff" | "pickupAt" | "passengers" | "luggage" | "options"
+  | "clientName" | "phone" | "email" | "message" | "bot" | "too_many" | "form";
+
+export class PublicBookingError extends Error {
+  constructor(public readonly reason: PublicBookingReason) {
+    super(`Réservation : ${reason}`);
+    this.name = "PublicBookingError";
+  }
+}
+
+export type PublicDriver = {
+  slug: string;
+  company: string;
+  city: string | null;
+  vehicleLabel: string | null;
+  vehicleCategory: string | null;
+  seats: number | null;
+  tariff: { baseCents: number; perKmCents: number; perMinCents: number; minimumCents: number };
+  options: Partial<Record<OptionKind, number>>;
+};
+
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const MIN_LEAD_MS = 60 * 60 * 1000;
+const MIN_FILL_MS = 3000;
+
+export async function getPublicDriver(slug: string): Promise<PublicDriver | null> {
+  const s = slug.toLowerCase();
+  if (!SLUG.test(s) || s.length > 60 || RESERVED_SLUGS.has(s)) return null;
+  const rows = (await sqlOwner()`SELECT * FROM app.public_driver(${s})`) as {
+    slug: string; company_name: string; city: string | null; vehicle_label: string | null; vehicle_category: string | null; seats: number | null;
+    tariff: PublicDriver["tariff"]; options: Partial<Record<OptionKind, number>> | null;
+  }[];
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    slug: r.slug, company: r.company_name, city: r.city, vehicleLabel: r.vehicle_label, vehicleCategory: r.vehicle_category,
+    seats: r.seats === null ? null : Number(r.seats), tariff: r.tariff, options: r.options ?? {},
+  };
+}
+
+const place = z.object({ label: z.string().trim().min(3).max(200), lon: z.number().finite(), lat: z.number().finite() });
+const rideInput = z.object({
+  pickup: place,
+  dropoff: place,
+  pickupAt: z.string(),
+  passengers: z.coerce.number().int().min(1).max(8),
+  luggage: z.coerce.number().int().min(0).max(10),
+  options: z.record(z.string(), z.coerce.number().int().min(1).max(3)).default({}),
+});
+export type PublicRideInput = z.input<typeof rideInput>;
+
+export type PublicEstimate = { totalCents: number; lines: QuoteLine[]; distanceM: number; durationS: number; routeSource: "google" | "estimation" };
+
+function parseRide(input: unknown, driver: PublicDriver, now: Date) {
+  const parsed = rideInput.safeParse(input);
+  if (!parsed.success) {
+    const f = parsed.error.issues[0]?.path[0];
+    throw new PublicBookingError(f === "pickup" || f === "dropoff" || f === "passengers" || f === "luggage" || f === "options" ? f : "form");
+  }
+  const r = parsed.data;
+  if (!inFrance(r.pickup)) throw new PublicBookingError("pickup");
+  if (!inFrance(r.dropoff)) throw new PublicBookingError("dropoff");
+  const pickupAt = parisLocalToUtc(r.pickupAt);
+  if (!pickupAt || pickupAt.getTime() < now.getTime() + MIN_LEAD_MS) throw new PublicBookingError("pickupAt");
+  if (driver.seats !== null && r.passengers > driver.seats) throw new PublicBookingError("passengers");
+  for (const k of Object.keys(r.options)) if (!(k in driver.options)) throw new PublicBookingError("options");
+  return { ...r, pickupAt, options: r.options as Partial<Record<OptionKind, number>> };
+}
+
+async function price(driver: PublicDriver, ride: ReturnType<typeof parseRide>): Promise<PublicEstimate> {
+  const route = await computeRoute(ride.pickup, ride.dropoff);
+  try {
+    const q = quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: driver.tariff, options: ride.options, optionPrices: driver.options });
+    return { totalCents: q.totalCents, lines: q.lines, distanceM: route.distanceM, durationS: route.durationS, routeSource: route.source };
+  } catch (e) {
+    if (e instanceof OptionUnavailableError) throw new PublicBookingError("options");
+    throw e;
+  }
+}
+
+async function driverOrThrow(slug: string): Promise<PublicDriver> {
+  const d = await getPublicDriver(slug);
+  if (!d) throw new PublicBookingError("not_found");
+  return d;
+}
+
+/** Prix fixe affiché au client avant l'envoi. */
+export async function estimatePublicRide(slug: string, input: unknown, now: Date = new Date()): Promise<PublicEstimate> {
+  const driver = await driverOrThrow(slug);
+  return price(driver, parseRide(input, driver, now));
+}
+
+const contactInput = z.object({
+  clientName: z.string().trim().min(2).max(80),
+  phone: z.string().trim().max(30),
+  email: z.union([z.literal(""), z.string().trim().email().max(120)]).default(""),
+  message: z.string().trim().max(500).default(""),
+  website: z.string().default(""),
+  startedAt: z.string().default("0"),
+});
+export type PublicContactInput = z.input<typeof contactInput>;
+
+/** Demande du client : contrôles anti-robot, prix recalculé, course « brouillon » créée par la base. */
+export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date()): Promise<{ reference: string }> {
+  const raw = input as Record<string, unknown>;
+  if (typeof raw.website === "string" && raw.website.trim() !== "") throw new PublicBookingError("bot");
+  const started = Number(raw.startedAt ?? 0);
+  if (!Number.isFinite(started) || now.getTime() - started < MIN_FILL_MS) throw new PublicBookingError("bot");
+  const c = contactInput.safeParse(input);
+  if (!c.success) {
+    const f = c.error.issues[0]?.path[0];
+    throw new PublicBookingError(f === "clientName" || f === "email" || f === "message" ? f : "phone");
+  }
+  const phone = normalizePhone(c.data.phone);
+  if (!phone) throw new PublicBookingError("phone");
+
+  const driver = await driverOrThrow(slug);
+  const ride = parseRide(input, driver, now);
+  const est = await price(driver, ride);
+  const payload = {
+    slug: driver.slug,
+    clientName: c.data.clientName,
+    phone,
+    email: c.data.email,
+    message: c.data.message,
+    pickupLabel: ride.pickup.label, pickupLon: ride.pickup.lon, pickupLat: ride.pickup.lat,
+    dropoffLabel: ride.dropoff.label, dropoffLon: ride.dropoff.lon, dropoffLat: ride.dropoff.lat,
+    pickupAt: ride.pickupAt.toISOString(),
+    passengers: ride.passengers,
+    luggage: ride.luggage,
+    vehicleCategory: driver.vehicleCategory,
+    options: ride.options,
+    totalCents: est.totalCents,
+    distanceM: est.distanceM,
+    durationS: est.durationS,
+    breakdown: { lines: est.lines, routeSource: est.routeSource, channel: "page publique" },
+  };
+  let rows: { booking_id: string; reference: string }[];
+  try {
+    rows = (await sqlOwner()`SELECT * FROM app.public_booking_request(${JSON.stringify(payload)}::jsonb)`) as typeof rows;
+  } catch (e) {
+    const err = e as { code?: string; message?: string };
+    if (err.code === "P0002") throw new PublicBookingError("not_found");
+    if (err.code === "P0001" && /Trop de demandes/.test(err.message ?? "")) throw new PublicBookingError("too_many");
+    if (err.code === "P0001" && /Délai/.test(err.message ?? "")) throw new PublicBookingError("pickupAt");
+    if (err.code === "P0001" && /Option/.test(err.message ?? "")) throw new PublicBookingError("options");
+    throw e;
+  }
+  return { reference: rows[0]!.reference };
+}

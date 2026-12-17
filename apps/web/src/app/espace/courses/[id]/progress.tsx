@@ -1,4 +1,5 @@
 import { formatEuros } from "@relais/shared";
+import Link from "next/link";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
 import { advanceRideAction, cancelRideAction, takeRideAction } from "./progress-actions";
@@ -115,7 +116,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
           )}
           {closing.documents.some((d) => d.testMode) && (
             <p className="text-xs text-muted">
-              Mode test : aucun paiement réel, documents sans valeur comptable. Tes informations de facturation se règlent dans <a href="/espace/facturation" className="font-semibold text-brand underline">Ma facturation</a>.
+              Mode test : aucun paiement réel, documents sans valeur comptable. Tes informations de facturation se règlent dans <Link href="/espace/facturation" className="font-semibold text-brand underline">Ma facturation</Link>.
             </p>
           )}
         </div>

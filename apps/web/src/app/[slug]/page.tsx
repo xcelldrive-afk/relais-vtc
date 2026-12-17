@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { getPublicDriver } from "@/lib/public-booking";
+import { RequestForm } from "./request-form";
+
+export const dynamic = "force-dynamic";
+
+const load = cache((slug: string) => getPublicDriver(slug));
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const d = await load(slug);
+  if (!d) return { title: "Chauffeur introuvable", robots: { index: false } };
+  const where = d.city ? ` à ${d.city}` : "";
+  return {
+    title: `${d.company} — chauffeur VTC${where}, réservation en ligne`,
+    description: `Réservez votre course avec ${d.company}, chauffeur VTC${where}. Prix fixe affiché avant l'envoi de votre demande.`,
+    alternates: { canonical: `/${d.slug}` },
+  };
+}
+
+export default async function DriverPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const d = await load(slug);
+  if (!d) notFound();
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "TaxiService",
+    name: d.company,
+    provider: { "@type": "LocalBusiness", name: d.company, ...(d.city ? { address: { "@type": "PostalAddress", addressLocality: d.city, addressCountry: "FR" } } : {}) },
+    ...(d.city ? { areaServed: d.city } : {}),
+  };
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pb-12 pt-4">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <header className="flex flex-col gap-1 rounded-2xl bg-ink p-5 text-surface">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand-soft">Chauffeur VTC{d.city ? ` · ${d.city}` : ""}</p>
+        <h1 className="font-display text-3xl font-bold">{d.company}</h1>
+        {d.vehicleLabel && (
+          <p className="text-sm opacity-80">
+            {d.vehicleLabel}
+            {d.seats ? ` · ${d.seats} places` : ""}
+          </p>
+        )}
+      </header>
+      <RequestForm slug={d.slug} seats={d.seats} options={d.options} />
+    </main>
+  );
+}
