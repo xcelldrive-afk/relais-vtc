@@ -5,6 +5,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCurrentUser, NoDriverProfileError, NotSignedInError, requireDriverId } from "@/lib/auth";
 import { withUser } from "@/lib/db";
+import { formatEuros } from "@relais/shared";
+import { timeLabel } from "@/lib/booking-labels";
+import { flagTight } from "@/lib/bookings/agenda";
+import { getDashboard } from "@/lib/dashboard";
 import { listMyOffers } from "@/lib/sharing/shares";
 import { signOutAction } from "./actions";
 
@@ -23,7 +27,19 @@ async function Space() {
     throw e;
   }
   const user = await getCurrentUser();
-  const offerCount = await listMyOffers(id).then((o) => o.length).catch(() => 0);
+  const [offerCount, dash] = await Promise.all([listMyOffers(id).then((o) => o.length).catch(() => 0), getDashboard(id)]);
+  const tight = flagTight(dash.today);
+  const todo = [
+    dash.pendingRequests > 0 && { href: "/espace/courses", label: `${dash.pendingRequests} demande${dash.pendingRequests > 1 ? "s" : ""} de réservation à confirmer` },
+    dash.openQuotes > 0 && { href: "/espace/courses", label: `${dash.openQuotes} devis en attente de réponse` },
+    offerCount > 0 && { href: "/espace/propositions", label: `${offerCount} course${offerCount > 1 ? "s" : ""} proposée${offerCount > 1 ? "s" : ""} par des collègues` },
+  ].filter(Boolean) as { href: string; label: string }[];
+  const setup = [
+    !dash.setup.tariff && { href: "/espace/tarifs", label: "Renseigne tes tarifs (prix de tes courses et de ta page)" },
+    !dash.setup.billing && { href: "/espace/facturation", label: "Complète ta facturation (adresse, SIRET, registre VTC, TVA)" },
+    !dash.setup.vehicle && { href: "/espace/facturation", label: "Ajoute ton véhicule et son immatriculation" },
+    !dash.setup.feed && { href: "/espace/agenda", label: "Relie ton agenda à ton téléphone ou à Google Agenda" },
+  ].filter(Boolean) as { href: string; label: string }[];
   const [rows] = await withUser(id, (sql) => [sql`SELECT slug, company_name, city, status FROM app.drivers WHERE id = ${id}`]);
   const driver = (rows as Driver[])[0]!;
   return (
@@ -45,6 +61,68 @@ async function Space() {
           Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span>
         </p>
       </section>
+      <section aria-labelledby="aujourdhui" className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="aujourdhui" className="font-display text-xl font-bold">Aujourd&apos;hui</h2>
+          <Link href="/espace/agenda" className="min-h-11 content-center text-sm font-semibold text-brand">Mon agenda →</Link>
+        </div>
+        {dash.today.length === 0 ? (
+          <p className="rounded-2xl bg-raised p-4 text-muted">Rien de prévu aujourd&apos;hui.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {dash.today.map((r) => (
+              <li key={r.id}>
+                <Link href={`/espace/courses/${r.id}`} className={`flex items-center gap-4 rounded-2xl bg-raised p-4 hover:bg-sunken ${tight.has(r.id) ? "ring-2 ring-accent" : ""}`}>
+                  <span className="font-display text-xl font-bold tabular-nums">{timeLabel(r.pickupAt)}</span>
+                  <span className="flex min-w-0 grow flex-col">
+                    <span className="truncate font-semibold">{r.isOwner ? (r.clientName ?? "Client") : "Course d'un collègue"}</span>
+                    <span className="truncate text-sm text-muted">{r.pickupAddress} → {r.dropoffAddress}</span>
+                    {tight.has(r.id) && <span className="text-xs font-semibold">Enchaînement serré</span>}
+                  </span>
+                  <span className="font-semibold tabular-nums">{formatEuros(r.totalCents)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {todo.length > 0 && (
+        <section aria-labelledby="a-traiter" className="flex flex-col gap-2">
+          <h2 id="a-traiter" className="font-display text-xl font-bold">À traiter</h2>
+          <ul className="flex flex-col gap-2">
+            {todo.map((t) => (
+              <li key={t.label}>
+                <Link href={t.href} className="flex min-h-12 items-center justify-between gap-2 rounded-2xl bg-accent-soft px-4 font-semibold">
+                  {t.label} <span aria-hidden>→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <section aria-labelledby="ce-mois" className="grid grid-cols-2 gap-2">
+        <h2 id="ce-mois" className="col-span-2 font-display text-xl font-bold">Ce mois-ci</h2>
+        <div className="rounded-2xl bg-raised p-4">
+          <p className="text-sm text-muted">Courses terminées</p>
+          <p className="font-display text-2xl font-bold tabular-nums">{dash.month.rides}</p>
+        </div>
+        <Link href="/espace/documents" className="rounded-2xl bg-raised p-4 hover:bg-sunken">
+          <p className="text-sm text-muted">Facturé (TTC)</p>
+          <p className="font-display text-2xl font-bold tabular-nums">{formatEuros(dash.month.invoicedCents)}</p>
+        </Link>
+      </section>
+      {setup.length > 0 && (
+        <section aria-labelledby="demarrer" className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+          <h2 id="demarrer" className="font-display text-lg font-bold">Pour bien démarrer</h2>
+          <ul className="flex flex-col gap-1">
+            {setup.map((t) => (
+              <li key={t.label}>
+                <Link href={t.href} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-brand underline">{t.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <nav aria-label="Mon espace" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Link href="/espace/courses/nouvelle" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
           Nouvelle course
