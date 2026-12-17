@@ -54,6 +54,10 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Mes chiffres
+- `/espace/chiffres` (lien depuis l'accueil) : le mois en cours (courses terminées, facturé, gagné en partageant, dû aux partenaires, avec l'écart sur le mois précédent), un histogramme du facturé sur 12 mois et le tableau détaillé avec le total sur 12 mois.
+- Facturé = les factures émises par le chauffeur ; partage = sa commission sur les courses confiées, après frais de carte et 5 % de plateforme ; partenaires = commissions figées des courses apportées. Mois à l'heure de Paris.
+
 ## Absences du chauffeur
 - « Mon agenda » > « Mes absences » : premier et dernier jour (jours entiers, heure de Paris), motif facultatif visible du chauffeur seul. 3 mois au plus par absence ; « Retirer » pour l'annuler.
 - Pendant une absence, la page de réservation refuse l'estimation et la demande (« Le chauffeur n'est pas disponible à cette date »), contrôle fait sur le serveur. Le motif n'est jamais montré au client.

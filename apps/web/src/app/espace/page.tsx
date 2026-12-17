@@ -101,7 +101,10 @@ async function Space() {
         </section>
       )}
       <section aria-labelledby="ce-mois" className="grid grid-cols-2 gap-2">
-        <h2 id="ce-mois" className="col-span-2 font-display text-xl font-bold">Ce mois-ci</h2>
+        <div className="col-span-2 flex items-center justify-between">
+          <h2 id="ce-mois" className="font-display text-xl font-bold">Ce mois-ci</h2>
+          <Link href="/espace/chiffres" className="min-h-11 content-center text-sm font-semibold text-brand">Mes chiffres →</Link>
+        </div>
         <div className="rounded-2xl bg-raised p-4">
           <p className="text-sm text-muted">Courses terminées</p>
           <p className="font-display text-2xl font-bold tabular-nums">{dash.month.rides}</p>
@@ -141,6 +144,9 @@ async function Space() {
         </Link>
         <Link href="/espace/documents" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Mes documents
+        </Link>
+        <Link href="/espace/chiffres" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+          Mes chiffres
         </Link>
         <Link href="/espace/partenaires" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Mes partenaires
