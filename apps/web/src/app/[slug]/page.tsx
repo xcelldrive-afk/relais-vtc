@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
+import { hubPrefill } from "@/lib/hub-prefill";
 import { normalizePartnerCode } from "@/lib/partners";
 import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
 import { RequestForm } from "./request-form";
@@ -21,10 +22,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[] }> }) {
+export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[]; vers?: string | string[]; depuis?: string | string[] }> }) {
   const { slug } = await params;
   const d = await load(slug);
-  const raw = (await searchParams).p;
+  const sp = await searchParams;
+  const raw = sp.p;
+  const prefill = hubPrefill(sp);
   if (!d) {
     // Ancien lien d'un chauffeur : redirection permanente vers son lien actuel (le code partenaire suit).
     const to = await getSlugRedirect(slug);
@@ -61,7 +64,8 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
           Recommandé par <strong>{partner}</strong>
         </p>
       )}
-      <RequestForm slug={d.slug} seats={d.seats} options={d.options} partnerCode={partner ? code : null} />
+      <RequestForm slug={d.slug} seats={d.seats} options={d.options} partnerCode={partner ? code : null}
+        initialFrom={prefill.from} initialTo={prefill.to} />
     </main>
   );
 }

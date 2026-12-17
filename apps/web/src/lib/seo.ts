@@ -1,4 +1,5 @@
 /** Plan du site et robots.txt : pages publiques seulement, adresses absolues. */
+import { hubsOfCity } from "@relais/shared";
 import type { MetadataRoute } from "next";
 import { citySlug, groupByCity, type DirectoryEntry } from "@/lib/directory";
 
@@ -24,9 +25,10 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/mentions-legales`, changeFrequency: "yearly", priority: 0.1 },
     { url: `${o}/confidentialite`, changeFrequency: "yearly", priority: 0.1 },
   ];
-  const cities = groupByCity(drivers).map((c) => ({
-    url: `${o}/chauffeurs/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8,
-  }));
+  const cities = groupByCity(drivers).flatMap((c) => [
+    { url: `${o}/chauffeurs/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8 },
+    ...hubsOfCity(c.slug).map((h) => ({ url: `${o}/chauffeurs/${c.slug}/${h.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
+  ]);
   const pages = drivers
     .filter((d) => citySlug(d.city))
     .map((d) => ({ url: `${o}/${d.slug}`, lastModified: d.since, changeFrequency: "weekly" as const, priority: 0.7 }));

@@ -48,6 +48,7 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 ## Annuaire public et référencement
 
 - `/chauffeurs` (toutes les villes) et `/chauffeurs/<ville>` (ex. `/chauffeurs/nantes`) : chauffeurs vérifiés, listés et réservables en ligne (grille de prix et ville renseignées), via `app.public_directory()`. Villes regroupées sans tenir compte de la casse ni des accents ; une ville inconnue donne une 404. Chaque fiche : nom, véhicule, prix « à partir de » (minimum de course réel), lien vers la page de réservation. Aucune note ni avis, ni téléphone ni adresse. Données structurées ItemList de TaxiService.
+- Pages aéroports et gares : `/chauffeurs/<ville>/<lieu>` (ex. `/chauffeurs/nantes/aeroport-nantes-atlantique`, `/chauffeurs/nantes/gare-de-nantes`), liste vérifiée dans `packages/shared/src/hubs.ts` (Nantes, Paris, Lyon, Bordeaux, Toulouse, Marseille, Nice). Une page n'existe que si sa ville a un chauffeur dans l'annuaire. Boutons « Aller à l'aéroport » / « Partir de l'aéroport » : la page du chauffeur s'ouvre avec le lieu déjà rempli (`?vers=<lieu>` ou `?depuis=<lieu>`). Aucune distance ni prix inventé.
 - Le chauffeur choisit d'apparaître dans l'annuaire (« Mon profil », coché par défaut).
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.

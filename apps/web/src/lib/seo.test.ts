@@ -21,7 +21,9 @@ describe("sitemapEntries", () => {
       "https://relais.example/chauffeurs/nantes", "https://relais.example/chauffeurs/reze",
       "https://relais.example/xcell-cars", "https://relais.example/r-vtc",
       "https://relais.example/mentions-legales", "https://relais.example/confidentialite",
+      "https://relais.example/chauffeurs/nantes/aeroport-nantes-atlantique", "https://relais.example/chauffeurs/nantes/gare-de-nantes",
     ]));
+    expect(urls.some((u) => u.includes("lyon"))).toBe(false);
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin"))).toBe(false);
   });
 });

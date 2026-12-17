@@ -1,4 +1,4 @@
-import { formatEuros } from "@relais/shared";
+import { formatEuros, hubsOfCity } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -60,6 +60,20 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
           </li>
         ))}
       </ul>
+      {hubsOfCity(city.slug).length > 0 && (
+        <section aria-labelledby="lieux" className="flex flex-col gap-2">
+          <h2 id="lieux" className="font-display text-lg font-bold">Aéroport et gare</h2>
+          <ul className="flex flex-wrap gap-2">
+            {hubsOfCity(city.slug).map((h) => (
+              <li key={h.slug}>
+                <Link href={`/chauffeurs/${city.slug}/${h.slug}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 text-sm font-semibold">
+                  VTC {h.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="text-xs text-muted">Le prix « à partir de » est le minimum de course fixé par chaque chauffeur ; le prix de votre trajet est calculé sur sa page.</p>
     </main>
   );
