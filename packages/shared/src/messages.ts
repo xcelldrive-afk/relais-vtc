@@ -38,6 +38,35 @@ export const DEFAULT_TEMPLATES: Record<MessageLang, Record<MessageStep, string>>
   },
 };
 
+/** Repères utilisables dans un message personnalisé, avec leur explication pour le chauffeur. */
+export const MESSAGE_PLACEHOLDERS = {
+  salutation: "Madame Durand",
+  heure: "heure de prise en charge",
+  jour: "jour de la course",
+  eta: "heure d'arrivée prévue",
+  lieu: "adresse de départ",
+  vehicule: "ton véhicule",
+  retard: "minutes de retard",
+  suivi: "phrase avec le lien de suivi",
+  pancarte: "phrase sur la pancarte",
+  facture: "phrase avec le lien de la facture",
+} as const;
+
+export const MESSAGE_STEPS: readonly MessageStep[] = ["confirm", "en_route", "arrived", "late", "done", "unavailable"];
+export const TEMPLATE_MAX = 600;
+
+export type TemplateCheck = { ok: true; body: string } | { ok: false; reason: "empty" | "too_long" | "unknown"; detail?: string };
+
+export function validateTemplate(input: string): TemplateCheck {
+  const body = input.trim();
+  if (body === "") return { ok: false, reason: "empty" };
+  if (body.length > TEMPLATE_MAX) return { ok: false, reason: "too_long" };
+  for (const m of body.matchAll(/\{(\w+)\}/g)) {
+    if (!(m[1]! in MESSAGE_PLACEHOLDERS)) return { ok: false, reason: "unknown", detail: m[0] };
+  }
+  return { ok: true, body };
+}
+
 const EXTRAS: Record<MessageLang, { suivi: string; pancarte: string; facture: string }> = {
   fr: {
     suivi: " Suivez votre course ici : {url}",

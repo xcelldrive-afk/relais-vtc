@@ -88,3 +88,34 @@ describe("message « indisponible »", () => {
     );
   });
 });
+
+describe("validateTemplate (messages personnalisés)", () => {
+  it("accepte les repères connus et nettoie les espaces", async () => {
+    const { validateTemplate } = await import("./messages");
+    expect(validateTemplate("  Bonjour {salutation}, rendez-vous à {heure} devant {lieu}. Signé Mehdi  ")).toEqual({
+      ok: true, body: "Bonjour {salutation}, rendez-vous à {heure} devant {lieu}. Signé Mehdi",
+    });
+  });
+
+  it("refuse un repère inconnu, en le nommant", async () => {
+    const { validateTemplate } = await import("./messages");
+    expect(validateTemplate("Bonjour {prenom}")).toEqual({ ok: false, reason: "unknown", detail: "{prenom}" });
+  });
+
+  it("refuse un texte vide ou trop long (600 caractères au plus)", async () => {
+    const { validateTemplate } = await import("./messages");
+    expect(validateTemplate("   ")).toEqual({ ok: false, reason: "empty" });
+    expect(validateTemplate("x".repeat(601))).toEqual({ ok: false, reason: "too_long" });
+  });
+
+  it("le message personnalisé est utilisé à la place du texte par défaut", () => {
+    expect(renderMessage("confirm", "fr", { ...ctx, trackingUrl: undefined }, { confirm: "C'est noté {salutation}, {heure} à {lieu}." })).toBe(
+      "C'est noté Madame Durand, 14:30 à la gare de Nantes, sortie Sud.",
+    );
+  });
+
+  it("liste des repères disponibles", async () => {
+    const { MESSAGE_PLACEHOLDERS } = await import("./messages");
+    expect(Object.keys(MESSAGE_PLACEHOLDERS)).toEqual(["salutation", "heure", "jour", "eta", "lieu", "vehicule", "retard", "suivi", "pancarte", "facture"]);
+  });
+});
