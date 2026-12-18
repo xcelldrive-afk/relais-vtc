@@ -10,3 +10,4 @@ export * from "./france";
 export * from "./hubs";
 export * from "./platforms";
 export * from "./prospecting";
+export * from "./social-posts";

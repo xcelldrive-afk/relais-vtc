@@ -54,6 +54,9 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Publications de la semaine
+- `/espace/publications` : 4 publications (cette semaine et les 3 suivantes) pour les réseaux sociaux ou la fiche Google, avec la société, la ville, le véhicule s'il est renseigné et le lien de la page. Six thèmes qui tournent d'une semaine à l'autre (gare et aéroport, prix connu avant de réserver, soirées, déplacements professionnels, suivi de course, présentation). Bouton Copier. Aucune note ni aucun prix inventé.
+
 ## D'où viennent mes courses
 - « Mes chiffres » : tableau des courses terminées sur 12 mois par origine (Mes clients, Ma page de réservation, QR code des cartes de visite, Partenaires apporteurs, Plateformes, Courses de collègues), avec le nombre et le montant.
 - Le QR code des cartes de visite pointe vers la page avec `?o=qr` ; la demande garde l'origine « qr » (colonne `bookings.channel`, migration 0028). Le lien imprimé en clair reste sans paramètre.
