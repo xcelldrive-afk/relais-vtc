@@ -40,6 +40,14 @@ describe("renderMessage", () => {
 
   it("retard", () => expect(renderMessage("late", "fr", { ...ctx, delayMin: 10 })).toContain("environ 10 minutes de retard"));
 
+  it("course terminée avec demande d'avis", () =>
+    expect(renderMessage("done", "fr", { ...ctx, civility: "Mme", reviewUrl: "https://g.page/r/xcell/review" })).toBe(
+      "Merci pour votre confiance, Madame Durand. Votre avis m'aide beaucoup : https://g.page/r/xcell/review À bientôt !",
+    ));
+  it("demande d'avis en anglais", () =>
+    expect(renderMessage("done", "en", { ...ctx, civility: null, reviewUrl: "https://g.page/r/x" })).toBe(
+      "Thank you for riding with me, Durand. Your review helps me a lot: https://g.page/r/x See you soon!",
+    ));
   it("course terminée avec facture", () =>
     expect(renderMessage("done", "fr", { ...ctx, civility: "M.", invoiceUrl: "https://relais.vtc/f/1" })).toBe(
       "Merci pour votre confiance, Monsieur Durand. Votre facture est ici : https://relais.vtc/f/1. À bientôt !",
@@ -116,6 +124,6 @@ describe("validateTemplate (messages personnalisés)", () => {
 
   it("liste des repères disponibles", async () => {
     const { MESSAGE_PLACEHOLDERS } = await import("./messages");
-    expect(Object.keys(MESSAGE_PLACEHOLDERS)).toEqual(["salutation", "heure", "jour", "eta", "lieu", "vehicule", "retard", "suivi", "pancarte", "facture"]);
+    expect(Object.keys(MESSAGE_PLACEHOLDERS)).toEqual(["salutation", "heure", "jour", "eta", "lieu", "vehicule", "retard", "suivi", "pancarte", "facture", "avis"]);
   });
 });

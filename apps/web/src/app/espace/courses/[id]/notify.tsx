@@ -14,11 +14,11 @@ const STEPS: [MessageStep, string][] = [
   ["unavailable", "Je ne suis pas disponible"],
 ];
 
-type Props = { phone: string | null; name: string; pickupAddress: string; pickupAt: string; vehicleLabel: string; welcomeSign: boolean; trackingUrl: string | null; templates?: Templates };
+type Props = { phone: string | null; name: string; pickupAddress: string; pickupAt: string; vehicleLabel: string; welcomeSign: boolean; trackingUrl: string | null; reviewUrl?: string | null; initialStep?: MessageStep; templates?: Templates };
 
 /** Prévenir le client depuis son propre téléphone (WhatsApp ou SMS), message déjà écrit. */
-export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, welcomeSign, trackingUrl, templates }: Props) {
-  const [step, setStep] = useState<MessageStep>("confirm");
+export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, welcomeSign, trackingUrl, reviewUrl, initialStep = "confirm", templates }: Props) {
+  const [step, setStep] = useState<MessageStep>(initialStep);
   const [lang, setLang] = useState<MessageLang>("fr");
   const [delay, setDelay] = useState(10);
   const text = renderMessage(step, lang, {
@@ -30,6 +30,7 @@ export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, wel
     delayMin: delay,
     welcomeSign,
     trackingUrl: trackingUrl ?? undefined,
+    reviewUrl: reviewUrl ?? undefined,
   }, templates?.[lang]);
   const pill = (on: boolean) => `min-h-11 rounded-xl border px-3 font-semibold ${on ? "border-brand bg-brand-soft" : "border-line bg-raised"}`;
 

@@ -41,3 +41,9 @@ export async function getPublicReviews(slug: string): Promise<{ reviews: PublicR
   const reviews = rows.map((r) => ({ rating: Number(r.rating), comment: r.comment, name: r.display_name, createdAt: new Date(r.created_at) }));
   return { reviews, summary: summarize(reviews) };
 }
+
+/** Lien de demande d'avis dans le message de fin de course : fiche Google d'abord, sinon avis vérifié ; rien pour une course de plateforme. */
+export function reviewLink(input: { gbpUrl: string | null; trackingUrl: string | null; fromPlatform: boolean }): string | null {
+  if (input.fromPlatform) return null;
+  return input.gbpUrl ?? input.trackingUrl ?? null;
+}

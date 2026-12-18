@@ -4,7 +4,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 const db = createFakeDb();
 const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a), sqlOwner: () => owner }));
-const { getPublicReviews, listMyReviews, setShowReviews, summarize } = await import("./reviews");
+const { getPublicReviews, listMyReviews, reviewLink, setShowReviews, summarize } = await import("./reviews");
 
 const D = "11111111-1111-1111-1111-111111111111";
 beforeEach(() => { db.reset(); owner.mockReset(); });
@@ -47,4 +47,14 @@ describe("getPublicReviews", () => {
     await expect(getPublicReviews("../x")).resolves.toEqual({ reviews: [], summary: null });
     expect(owner).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("reviewLink", () => {
+  it("fiche Google du chauffeur en priorité", () =>
+    expect(reviewLink({ gbpUrl: "https://g.page/r/xcell", trackingUrl: "https://relais/suivi/t", fromPlatform: false })).toBe("https://g.page/r/xcell"));
+  it("sans fiche Google : l'avis vérifié depuis le lien de suivi", () =>
+    expect(reviewLink({ gbpUrl: null, trackingUrl: "https://relais/suivi/t", fromPlatform: false })).toBe("https://relais/suivi/t"));
+  it("course de plateforme : pas de demande d'avis (passager de la plateforme)", () =>
+    expect(reviewLink({ gbpUrl: "https://g.page/r/xcell", trackingUrl: null, fromPlatform: true })).toBeNull());
+  it("rien à proposer", () => expect(reviewLink({ gbpUrl: null, trackingUrl: null, fromPlatform: false })).toBeNull());
 });

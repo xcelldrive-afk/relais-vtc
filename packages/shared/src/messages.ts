@@ -15,6 +15,8 @@ export type MessageContext = {
   vehicleLabel: string;
   trackingUrl?: string;
   invoiceUrl?: string;
+  /** Lien pour laisser un avis (fiche Google du chauffeur ou avis vérifié). */
+  reviewUrl?: string;
   delayMin?: number;
   welcomeSign?: boolean;
 };
@@ -25,7 +27,7 @@ export const DEFAULT_TEMPLATES: Record<MessageLang, Record<MessageStep, string>>
     en_route: "Bonjour {salutation}, je suis en route. Arrivée prévue à {eta} à {lieu}.{suivi}",
     arrived: "Je suis sur place à {lieu}, {vehicule}.{pancarte}",
     late: "Bonjour {salutation}, j'aurai environ {retard} minutes de retard à cause de la circulation. Toutes mes excuses.",
-    done: "Merci pour votre confiance, {salutation}.{facture} À bientôt !",
+    done: "Merci pour votre confiance, {salutation}.{facture}{avis} À bientôt !",
     unavailable: "Bonjour {salutation}, je suis désolé : je ne suis pas disponible pour votre course du {jour} à {heure}. Merci d'avoir pensé à moi.",
   },
   en: {
@@ -33,7 +35,7 @@ export const DEFAULT_TEMPLATES: Record<MessageLang, Record<MessageStep, string>>
     en_route: "Hello {salutation}, I'm on my way. I'll be at {lieu} at {eta}.{suivi}",
     arrived: "I'm here at {lieu}, {vehicule}.{pancarte}",
     late: "Hello {salutation}, I'll be about {retard} minutes late because of traffic. My apologies.",
-    done: "Thank you for riding with me, {salutation}.{facture} See you soon!",
+    done: "Thank you for riding with me, {salutation}.{facture}{avis} See you soon!",
     unavailable: "Hello {salutation}, I'm sorry: I'm not available for your ride on {jour} at {heure}. Thank you for thinking of me.",
   },
 };
@@ -50,6 +52,7 @@ export const MESSAGE_PLACEHOLDERS = {
   suivi: "phrase avec le lien de suivi",
   pancarte: "phrase sur la pancarte",
   facture: "phrase avec le lien de la facture",
+  avis: "phrase avec le lien pour laisser un avis",
 } as const;
 
 export const MESSAGE_STEPS: readonly MessageStep[] = ["confirm", "en_route", "arrived", "late", "done", "unavailable"];
@@ -67,16 +70,18 @@ export function validateTemplate(input: string): TemplateCheck {
   return { ok: true, body };
 }
 
-const EXTRAS: Record<MessageLang, { suivi: string; pancarte: string; facture: string }> = {
+const EXTRAS: Record<MessageLang, { suivi: string; pancarte: string; facture: string; avis: string }> = {
   fr: {
     suivi: " Suivez votre course ici : {url}",
     pancarte: " Je vous attends avec une pancarte à votre nom.",
     facture: " Votre facture est ici : {url}.",
+    avis: " Votre avis m'aide beaucoup : {url}",
   },
   en: {
     suivi: " Track your ride here: {url}",
     pancarte: " I'm waiting with a sign with your name.",
     facture: " Your invoice: {url}.",
+    avis: " Your review helps me a lot: {url}",
   },
 };
 
@@ -122,6 +127,7 @@ export function renderMessage(
     suivi: ctx.trackingUrl ? extras.suivi.replace("{url}", ctx.trackingUrl) : "",
     pancarte: ctx.welcomeSign ? extras.pancarte : "",
     facture: ctx.invoiceUrl ? extras.facture.replace("{url}", ctx.invoiceUrl) : "",
+    avis: ctx.reviewUrl ? extras.avis.replace("{url}", ctx.reviewUrl) : "",
   };
   const template = custom?.[step] ?? DEFAULT_TEMPLATES[lang][step];
   return template.replace(/\{(\w+)\}/g, (all, name: string) => vars[name] ?? all);

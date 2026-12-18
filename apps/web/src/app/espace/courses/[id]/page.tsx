@@ -7,6 +7,8 @@ import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { getBooking } from "@/lib/bookings/list";
 import { getTemplates } from "@/lib/drivers/messages";
+import { getProfile } from "@/lib/drivers/profile";
+import { reviewLink } from "@/lib/reviews";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
 import { getRideClosing } from "@/lib/rides/progress";
@@ -44,6 +46,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
   const taker = b.isOwner && share?.status === "accepted" ? await getTakerReliability(driverId, id) : null;
+  const gbpUrl = b.isOwner ? ((await getProfile(driverId))?.gbpUrl ?? null) : null;
   // Course de plateforme : pas de lien de suivi (le passager annule ou modifie sur la plateforme).
   const fromPlatform = b.source === "platform" && b.platform !== undefined;
   const clientLink = b.trackingToken && !fromPlatform ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
@@ -198,6 +201,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         vehicleLabel={b.vehicleLabel}
         welcomeSign={Boolean(b.options.welcome_sign)}
         trackingUrl={clientLink}
+        reviewUrl={b.isOwner ? reviewLink({ gbpUrl, trackingUrl: clientLink, fromPlatform }) : null}
+        initialStep={b.status === "completed" ? "done" : "confirm"}
         templates={templates}
       />
       {fromPlatform && b.isOwner && (
