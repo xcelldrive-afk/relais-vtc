@@ -81,3 +81,55 @@ export async function getMonthlyStats(driverId: string, now: Date = new Date()):
     (invoices as { month: string; cents: string | number }[]).map((i) => ({ month: i.month, cents: Number(i.cents) })),
   );
 }
+
+export type Origin = { key: "own" | "page" | "qr" | "partner" | "platform" | "colleague"; label: string; rides: number; cents: number };
+const ORIGIN_LABELS: [Origin["key"], string][] = [
+  ["own", "Mes clients"],
+  ["page", "Ma page de réservation"],
+  ["qr", "QR code (cartes de visite)"],
+  ["partner", "Partenaires apporteurs"],
+  ["platform", "Plateformes"],
+  ["colleague", "Courses de collègues"],
+];
+
+/** D'où viennent mes courses terminées : mes clients, ma page, mes partenaires, les plateformes, les collègues. */
+export function buildOrigins(
+  me: string,
+  rows: { ownerId: string; source: string; channel?: string | null; fromPartner: boolean; totalCents: number }[],
+): Origin[] {
+  const acc = new Map<Origin["key"], { rides: number; cents: number }>();
+  for (const r of rows) {
+    const key: Origin["key"] =
+      r.ownerId !== me
+        ? "colleague"
+        : r.fromPartner
+          ? "partner"
+          : r.source === "platform"
+            ? "platform"
+            : r.channel === "qr"
+              ? "qr"
+              : r.channel === "page" || r.source === "public"
+                ? "page"
+                : "own";
+    const a = acc.get(key) ?? { rides: 0, cents: 0 };
+    a.rides += 1;
+    a.cents += r.totalCents;
+    acc.set(key, a);
+  }
+  return ORIGIN_LABELS.filter(([k]) => acc.has(k)).map(([key, label]) => ({ key, label, ...acc.get(key)! }));
+}
+
+export async function getOrigins(driverId: string, now: Date = new Date()): Promise<Origin[]> {
+  const from = `${lastMonths(now)[0]}-01`;
+  const [rows] = await withUser(driverId, (sql) => [
+    sql`SELECT b.owner_driver_id, b.source, b.channel, b.partner_id IS NOT NULL AS from_partner, pv.total_cents
+        FROM app.bookings b LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
+        WHERE (b.owner_driver_id = ${driverId} OR b.assigned_driver_id = ${driverId}) AND b.status = 'completed'
+          AND b.pickup_at >= (${from}::date::timestamp AT TIME ZONE 'Europe/Paris')`,
+  ]);
+  type R = { owner_driver_id: string; source: string; channel: string | null; from_partner: boolean; total_cents: string | number | null };
+  return buildOrigins(
+    driverId,
+    (rows as R[]).map((r) => ({ ownerId: r.owner_driver_id, source: r.source, channel: r.channel, fromPartner: r.from_partner, totalCents: Number(r.total_cents ?? 0) })),
+  );
+}

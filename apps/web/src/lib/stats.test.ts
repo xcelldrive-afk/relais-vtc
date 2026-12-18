@@ -3,7 +3,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
-const { buildMonthlyStats, getMonthlyStats, lastMonths } = await import("./stats");
+const { buildMonthlyStats, buildOrigins, getMonthlyStats, getOrigins, lastMonths } = await import("./stats");
 
 const ME = "11111111-1111-1111-1111-111111111111";
 const COL = "22222222-2222-2222-2222-222222222222";
@@ -70,5 +70,42 @@ describe("getMonthlyStats", () => {
     expect(q[0]!.text).toContain("status = 'completed'");
     expect(q[0]!.values).toContain("2026-01-01");
     expect(q[1]!.text).toContain("kind = 'facture'");
+  });
+});
+
+describe("buildOrigins", () => {
+  const me = "me";
+  it("répartit mes courses terminées par origine, dans un ordre fixe, sans origine vide", () => {
+    const rows = [
+      { ownerId: me, source: "own", fromPartner: false, totalCents: 5000 },
+      { ownerId: me, source: "own", fromPartner: false, totalCents: 3000 },
+      { ownerId: me, source: "own", channel: "page", fromPartner: false, totalCents: 4000 },
+      { ownerId: me, source: "own", channel: "qr", fromPartner: false, totalCents: 3500 },
+      { ownerId: me, source: "public", fromPartner: true, totalCents: 6000 },
+      { ownerId: me, source: "platform", fromPartner: false, totalCents: 4250 },
+      { ownerId: "autre", source: "own", fromPartner: false, totalCents: 7000 },
+    ];
+    expect(buildOrigins(me, rows)).toEqual([
+      { key: "own", label: "Mes clients", rides: 2, cents: 8000 },
+      { key: "page", label: "Ma page de réservation", rides: 1, cents: 4000 },
+      { key: "qr", label: "QR code (cartes de visite)", rides: 1, cents: 3500 },
+      { key: "partner", label: "Partenaires apporteurs", rides: 1, cents: 6000 },
+      { key: "platform", label: "Plateformes", rides: 1, cents: 4250 },
+      { key: "colleague", label: "Courses de collègues", rides: 1, cents: 7000 },
+    ]);
+  });
+  it("aucune course : liste vide", () => expect(buildOrigins(me, [])).toEqual([]));
+});
+
+describe("getOrigins", () => {
+  beforeEach(() => db.reset());
+  it("lit les courses terminées des 12 derniers mois, roulées ou détenues", async () => {
+    db.replies.push([[{ owner_driver_id: "d1", source: "own", channel: "page", from_partner: false, total_cents: "4000" }]]);
+    await expect(getOrigins("d1", new Date("2026-12-18T10:00:00Z"))).resolves.toEqual([{ key: "page", label: "Ma page de réservation", rides: 1, cents: 4000 }]);
+    const q = db.calls[0]!.queries[0]!;
+    expect(q.text).toContain("b.status = 'completed'");
+    expect(q.text).toContain("partner_id IS NOT NULL");
+    expect(q.text).toContain("b.channel");
+    expect(q.values).toContain("2026-01-01");
   });
 });

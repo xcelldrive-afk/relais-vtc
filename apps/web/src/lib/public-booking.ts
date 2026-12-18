@@ -136,6 +136,8 @@ const contactInput = z.object({
   website: z.string().default(""),
   startedAt: z.string().default("0"),
   partnerCode: z.string().optional(),
+  /** « qr » quand le client vient du QR code des cartes de visite ; toute autre valeur vaut « page ». */
+  channel: z.string().optional(),
 });
 export type PublicContactInput = z.input<typeof contactInput>;
 
@@ -176,6 +178,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
     breakdown: { lines: est.lines, routeSource: est.routeSource, channel: "page publique" },
     // Absent du JSON si le code est mal formé : la demande part sans partenaire.
     partnerCode: normalizePartnerCode(c.data.partnerCode) ?? undefined,
+    channel: c.data.channel === "qr" ? "qr" : "page",
   };
   let rows: { booking_id: string; reference: string }[];
   try {

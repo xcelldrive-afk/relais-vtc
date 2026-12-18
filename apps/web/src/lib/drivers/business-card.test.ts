@@ -13,6 +13,7 @@ describe("businessCard", () => {
       subtitle: "Chauffeur privé VTC · Nantes",
       phone: "06 12 34 56 78",
       url: "https://relais-vtc.fr/xcell-cars",
+      qrUrl: "https://relais-vtc.fr/xcell-cars?o=qr",
       urlLabel: "relais-vtc.fr/xcell-cars",
     });
   });

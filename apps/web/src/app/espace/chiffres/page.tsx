@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { MonthBars } from "@/components/month-bars";
 import { getReliability, reliabilityLabel } from "@/lib/sharing/reliability";
-import { getMonthlyStats } from "@/lib/stats";
+import { getMonthlyStats, getOrigins } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "Mes chiffres" };
 
@@ -21,7 +21,7 @@ function Delta({ now, before }: { now: number; before: number }) {
 async function Content() {
   await connection();
   const id = await driverIdOrRedirect();
-  const [stats, reliability] = await Promise.all([getMonthlyStats(id), getReliability(id, [id])]);
+  const [stats, reliability, origins] = await Promise.all([getMonthlyStats(id), getReliability(id, [id]), getOrigins(id)]);
   const mine = reliability.get(id);
   const cur = stats[stats.length - 1]!;
   const prev = stats[stats.length - 2]!;
@@ -93,6 +93,30 @@ async function Content() {
           </table>
         </div>
       </section>
+      {origins.length > 0 && (
+        <section aria-labelledby="origines" className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+          <h2 id="origines" className="font-semibold">D&apos;où viennent mes courses (12 derniers mois)</h2>
+          <table className="w-full text-sm">
+            <thead className="text-left text-muted">
+              <tr>
+                <th className="py-1 font-semibold">Origine</th>
+                <th className="py-1 text-right font-semibold">Courses</th>
+                <th className="py-1 text-right font-semibold">Montant</th>
+              </tr>
+            </thead>
+            <tbody>
+              {origins.map((o) => (
+                <tr key={o.key} className="border-t border-hairline">
+                  <td className="py-2">{o.label}</td>
+                  <td className="py-2 text-right tabular-nums">{o.rides}</td>
+                  <td className="py-2 text-right tabular-nums">{formatEuros(o.cents)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-xs text-muted">Courses terminées. Montant : prix de la course (pour une plateforme, ce qu&apos;elle te verse).</p>
+        </section>
+      )}
       {mine && (
         <section aria-labelledby="fiabilite" className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
           <h2 id="fiabilite" className="font-semibold">Ma fiabilité (12 derniers mois)</h2>

@@ -17,7 +17,7 @@ export async function GET() {
   const p = await getProfile(driverId);
   if (!p) return new Response("Fiche introuvable.", { status: 404, headers: { "cache-control": "no-store" } });
   const card = businessCard(p, await siteOrigin());
-  return new Response(await partnerQrSvg(card.url), {
+  return new Response(await partnerQrSvg(card.qrUrl), {
     headers: {
       "content-type": "image/svg+xml; charset=utf-8",
       "cache-control": "private, no-store",

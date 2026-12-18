@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[]; vers?: string | string[]; depuis?: string | string[] }> }) {
+export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[]; o?: string | string[]; vers?: string | string[]; depuis?: string | string[] }> }) {
   const { slug } = await params;
   const d = await load(slug);
   const sp = await searchParams;
@@ -71,7 +71,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
           Recommandé par <strong>{partner}</strong>
         </p>
       )}
-      <RequestForm slug={d.slug} seats={d.seats} options={d.options} partnerCode={partner ? code : null}
+      <RequestForm slug={d.slug} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
         initialFrom={prefill.from} initialTo={prefill.to} />
       {reviews.summary && (
         <section aria-labelledby="avis" className="flex flex-col gap-3">

@@ -9,13 +9,13 @@ import { Stepper } from "@/components/stepper";
 import { estimateAction, submitRequestAction, type EstimateState } from "./actions";
 
 type Props = {
-  slug: string; seats: number | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null;
+  slug: string; seats: number | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
   /** Aéroport ou gare déjà choisi depuis une page de l'annuaire. */
   initialFrom?: Place | null; initialTo?: Place | null;
 };
 
 /** Demande de réservation (vouvoiement) : trajet, prix fixe affiché, puis coordonnées. */
-export function RequestForm({ slug, seats, options, partnerCode, initialFrom = null, initialTo = null }: Props) {
+export function RequestForm({ slug, seats, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null }: Props) {
   const [from, setFrom] = useState<Place | null>(initialFrom);
   const [to, setTo] = useState<Place | null>(initialTo);
   const [pickupAt, setPickupAt] = useState("");
@@ -109,6 +109,7 @@ export function RequestForm({ slug, seats, options, partnerCode, initialFrom = n
           <input type="hidden" name="ride" value={JSON.stringify(ride)} />
           <input type="hidden" name="startedAt" value={startedAt} />
           {partnerCode && <input type="hidden" name="partnerCode" value={partnerCode} />}
+          {fromQr && <input type="hidden" name="channel" value="qr" />}
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
             <label>
               Site web

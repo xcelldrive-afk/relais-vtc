@@ -96,6 +96,16 @@ describe("submitPublicRequest", () => {
     expect(JSON.parse(owner.mock.calls[2]![1] as string)).not.toHaveProperty("partnerCode");
   });
 
+  it("origine : QR code transmis, sinon page", async () => {
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-1" }]);
+    await submitPublicRequest("goloire-cab", { ...ride, ...contact, channel: "qr" }, now);
+    expect(JSON.parse(owner.mock.calls[2]![1] as string).channel).toBe("qr");
+    owner.mockReset();
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockResolvedValueOnce([{ booking_id: "b2", reference: "RV-2" }]);
+    await submitPublicRequest("goloire-cab", { ...ride, ...contact, channel: "pirate" }, now);
+    expect(JSON.parse(owner.mock.calls[2]![1] as string).channel).toBe("page");
+  });
+
   it("champ piège rempli (robot) : refus sans création", async () => {
     owner.mockResolvedValue([driverRow]);
     await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact, website: "http://spam" }, now)).rejects.toMatchObject({ reason: "bot" });

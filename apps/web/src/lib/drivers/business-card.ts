@@ -9,13 +9,15 @@ export function displayPhone(e164: string): string {
 export function businessCard(
   p: { companyName: string; city: string | null; phone: string | null; slug: string },
   origin: string,
-): { title: string; subtitle: string; phone: string | null; url: string; urlLabel: string } {
+): { title: string; subtitle: string; phone: string | null; url: string; qrUrl: string; urlLabel: string } {
   const url = `${origin.replace(/\/+$/, "")}/${p.slug}`;
   return {
     title: p.companyName,
     subtitle: p.city ? `Chauffeur privé VTC · ${p.city}` : "Chauffeur privé VTC",
     phone: p.phone ? displayPhone(p.phone) : null,
     url,
+    // Le QR code ajoute « ?o=qr » : les demandes venues des cartes sont comptées à part.
+    qrUrl: `${url}?o=qr`,
     urlLabel: url.replace(/^https?:\/\//, ""),
   };
 }

@@ -17,7 +17,7 @@ async function Content() {
   const p = await getProfile(id);
   if (!p) return <p className="text-muted">Complète d&apos;abord ta fiche.</p>;
   const card = businessCard(p, await siteOrigin());
-  const qr = await partnerQrSvg(card.url);
+  const qr = await partnerQrSvg(card.qrUrl);
   return (
     <>
       <div className="flex flex-col gap-2 print:hidden">

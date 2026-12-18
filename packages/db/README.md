@@ -51,6 +51,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0025_courses_plateformes | `bookings.platform` (enum `ride_platform`) et `platform_ref` (une fois par plateforme et par chauffeur, figés) ; le chauffeur peut créer l'origine `platform` (politique `owner_insert`) ; `close_ride` sans facture de transport du détenteur pour une course de plateforme (sous-traitance gardée si partagée) | appliquée le 18/12/2026, test 0025 vert | pas encore |
 | 0026_desistement_fiabilite | `shares.withdrawn_at`, `withdrawn_late`, `withdraw_reason` ; `withdraw_share` (le collègue rend une course acceptée avant l'heure ; tardif à moins de 24 h ; notification au détenteur, journal) ; `driver_reliability` (12 mois : prises, faites, rendues, tardives, retards de plus de 10 min ; chauffeurs vérifiés seulement) | appliquée le 18/12/2026, test 0026 vert | pas encore |
 | 0027_prospects | `app.prospects` (RLS : les miens ; suppression libre) ; `prospect_contacted` (premier contact, relance 1, relance 2, puis refus) ; `prospect_list` avec `next_followup_at` (J+5 puis J+14 depuis le premier contact ; rien après un non ou un partenariat) | appliquée le 18/12/2026, test 0027 vert | pas encore |
+| 0028_origine_reservation | `bookings.channel` (`page` ou `qr`, non modifiable par le chauffeur ; demandes déjà reçues marquées `page` d'après le journal) ; `public_booking_request` enregistre l'origine | appliquée le 18/12/2026, test 0028 vert | pas encore |
 
 ## Connexion (Neon Auth)
 
