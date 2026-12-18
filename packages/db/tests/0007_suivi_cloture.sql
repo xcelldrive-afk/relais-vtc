@@ -12,6 +12,8 @@ DECLARE
 BEGIN
   INSERT INTO app.profiles (id, display_name, role) VALUES (a, 'A (test)', 'driver'), (b, 'B (test)', 'driver');
   INSERT INTO app.drivers (id, slug, company_name, status) VALUES (a, 'test-a', 'Société A', 'verified'), (b, 'test-b', 'Société B', 'verified');
+  -- Depuis 0008 : taux de TVA selon le régime du détenteur (inconnu = pas de taux figé)
+  UPDATE app.drivers SET vat_regime = 'assujetti' WHERE id = a;
 
   SET LOCAL ROLE app_user;
   PERFORM set_config('app.user_id', a::text, true);
