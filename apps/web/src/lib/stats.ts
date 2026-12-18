@@ -82,13 +82,14 @@ export async function getMonthlyStats(driverId: string, now: Date = new Date()):
   );
 }
 
-export type Origin = { key: "own" | "page" | "qr" | "partner" | "platform" | "colleague"; label: string; rides: number; cents: number };
+export type Origin = { key: "own" | "page" | "qr" | "partner" | "platform" | "assistance" | "colleague"; label: string; rides: number; cents: number };
 const ORIGIN_LABELS: [Origin["key"], string][] = [
   ["own", "Mes clients"],
   ["page", "Ma page de réservation"],
   ["qr", "QR code (cartes de visite)"],
   ["partner", "Partenaires apporteurs"],
   ["platform", "Plateformes"],
+  ["assistance", "Sociétés d'assistance"],
   ["colleague", "Courses de collègues"],
 ];
 
@@ -106,6 +107,8 @@ export function buildOrigins(
           ? "partner"
           : r.source === "platform"
             ? "platform"
+            : r.source === "assistance"
+              ? "assistance"
             : r.channel === "qr"
               ? "qr"
               : r.channel === "page" || r.source === "public"

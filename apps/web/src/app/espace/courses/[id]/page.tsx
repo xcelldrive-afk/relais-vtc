@@ -28,13 +28,13 @@ import { Withdraw } from "./withdraw";
 
 export const metadata: Metadata = { title: "Course" };
 
-type Search = { deja?: string; nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string; serie?: string };
+type Search = { deja?: string; mission?: string; nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string; serie?: string };
 
 async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   await connection();
   const driverId = await driverIdOrRedirect();
   const { id } = await params;
-  const { deja, nouvelle, partagee, acceptee, suivi, serie } = await searchParams;
+  const { deja, mission, nouvelle, partagee, acceptee, suivi, serie } = await searchParams;
   const seriesCount = Number(serie);
   const b = await getBooking(driverId, id);
   if (!b) notFound();
@@ -49,12 +49,19 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const gbpUrl = b.isOwner ? ((await getProfile(driverId))?.gbpUrl ?? null) : null;
   // Course de plateforme : pas de lien de suivi (le passager annule ou modifie sur la plateforme).
   const fromPlatform = b.source === "platform" && b.platform !== undefined;
-  const clientLink = b.trackingToken && !fromPlatform ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
+  // Mission d'assistance : pas de lien de suivi pour l'instant (le bénéficiaire ne doit pas pouvoir l'annuler lui-même).
+  const isMission = b.source === "assistance";
+  const clientLink = b.trackingToken && !fromPlatform && !isMission ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
   return (
     <>
       {suivi && FEEDBACK[suivi] && (
         <p role="status" className={`rounded-2xl p-4 font-semibold ${["annulee", "confirmee", "refusee"].includes(suivi) ? "bg-brand-soft" : "bg-accent-soft"}`}>
           {FEEDBACK[suivi]}
+        </p>
+      )}
+      {mission && (
+        <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
+          Mission enregistrée. Fais-la toi-même, ou partage-la au réseau avec la marge XCELL comme commission.
         </p>
       )}
       {deja && (
@@ -134,7 +141,14 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           {b.passengers} passager{b.passengers > 1 ? "s" : ""} · {b.luggage} bagage{b.luggage > 1 ? "s" : ""}
           {options.length > 0 && ` · ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
         </p>
-        {fromPlatform && b.platform ? (
+        {isMission ? (
+          <p className="text-sm">
+            Mission d&apos;assistance
+            {b.assistanceCompany && <> : <strong>{b.assistanceCompany}</strong></>}
+            {b.fileNumber && ` · dossier ${b.fileNumber}`}
+            {b.passengerName && ` · bénéficiaire : ${b.passengerName}`}
+          </p>
+        ) : fromPlatform && b.platform ? (
           <p className="text-sm">
             Plateforme : <strong>{platformLabel(b.platform)}</strong>
             {b.platformRef && ` · réf. ${b.platformRef}`}
@@ -205,12 +219,19 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         initialStep={b.status === "completed" ? "done" : "confirm"}
         templates={templates}
       />
+      {isMission && !b.isOwner && b.status === "completed" && (
+        <p className="text-sm text-muted">
+          {b.assistancePaidOn
+            ? `L'assisteur a payé le ${b.assistancePaidOn.slice(8, 10)}/${b.assistancePaidOn.slice(5, 7)} : ta part est due.`
+            : "Ta part est versée quand l'assisteur a payé la mission (paiement sur facture, souvent plusieurs semaines après)."}
+        </p>
+      )}
       {fromPlatform && b.isOwner && (
         <p className="text-sm text-muted">
           Pas de facture au passager : la plateforme le facture. Ta facture à la plateforme dépend de ton contrat avec elle.
         </p>
       )}
-      {b.isOwner && !fromPlatform && (
+      {b.isOwner && !fromPlatform && !isMission && (
         <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Link href={`/espace/courses/nouvelle?depuis=${id}&type=retour`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
             Créer la course retour

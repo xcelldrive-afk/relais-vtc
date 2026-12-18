@@ -36,12 +36,30 @@ describe("courses de plateforme", () => {
     expect(s).toMatchObject({ clientName: null, platform: "welcome_pickups" });
     expect(db.calls[0]!.queries[0]!.text).toContain("b.platform");
   });
+  it("liste : mission d'assistance avec son dossier", async () => {
+    db.replies.push([[{ ...row, client_name: null, file_number: "DOS-123" }]]);
+    const [s] = await listUpcomingBookings(D, new Date("2026-12-16T13:00:00Z"));
+    expect(s).toMatchObject({ fileNumber: "DOS-123" });
+    expect(db.calls[0]!.queries[0]!.text).toContain("b.file_number");
+  });
+  it("fiche : mission d'assistance (assisteur, dossier, paiement)", async () => {
+    db.replies.push([
+      [{ ...row, client_name: null, source: "assistance", file_number: "DOS-123", assistance_company: "Assisteur Fictif", assistance_paid_on: "2026-12-17", passengers: 1, luggage: 0, driver_notes: null, owner_driver_id: D, breakdown: {} }],
+      [{ full_name: "M. Bénéficiaire", phone: null }],
+      [],
+      [],
+    ]);
+    const d = await getBooking(D, B);
+    expect(d).toMatchObject({ source: "assistance", fileNumber: "DOS-123", assistanceCompany: "Assisteur Fictif", assistancePaidOn: "2026-12-17" });
+    expect(db.calls[0]!.queries[0]!.text).toContain("LEFT JOIN app.assistance_companies");
+  });
   it("vues : la plateforme est lue partout", async () => {
     for (const view of ["a-venir", "a-traiter", "passees"] as const) {
       db.reset();
       db.replies.push([[]]);
       await listBookingsView(D, { view }, new Date("2026-12-16T13:00:00Z"));
       expect(db.calls[0]!.queries[0]!.text).toContain("b.platform");
+      expect(db.calls[0]!.queries[0]!.text).toContain("b.file_number");
     }
   });
   it("fiche : plateforme et référence", async () => {

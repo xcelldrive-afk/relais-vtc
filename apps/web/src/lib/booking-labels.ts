@@ -24,7 +24,8 @@ export function dayLabel(d: Date, now: Date = new Date()): string {
 export const timeLabel = (d: Date) => toParisLocal(d).slice(11);
 
 /** Titre d'une course dans les listes : client du fichier, plateforme, ou course d'un collègue. */
-export function rideTitle(b: { isOwner: boolean; clientName: string | null; platform?: RidePlatform }): string {
+export function rideTitle(b: { isOwner: boolean; clientName: string | null; platform?: RidePlatform; fileNumber?: string }): string {
   if (!b.isOwner) return "Course d'un collègue";
+  if (b.fileNumber) return `Mission d'assistance · dossier ${b.fileNumber}`;
   return b.clientName ?? (b.platform ? platformLabel(b.platform) : "Client");
 }

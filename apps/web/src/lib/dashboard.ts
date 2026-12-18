@@ -21,7 +21,7 @@ export async function getDashboard(driverId: string, now: Date = new Date()): Pr
   const nowIso = now.toISOString();
   const [today, counts, month, setup] = await withUser(driverId, (sql) => [
     sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, pv.duration_s,
-               c.full_name AS client_name, b.platform, b.owner_driver_id = ${driverId} AS is_owner,
+               c.full_name AS client_name, b.platform, b.file_number, b.owner_driver_id = ${driverId} AS is_owner,
                (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id

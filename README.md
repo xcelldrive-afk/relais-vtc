@@ -54,6 +54,12 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Sociétés d'assistance (premier volet)
+- Administration > Assistance (`/admin/assistance`) : fiche par assisteur (délai de paiement, marge XCELL de 5 à 20 %, frais acceptés, e-mail, notes sur la grille et les plafonds) ; liste des missions avec l'état du paiement (à faire, en attente, en retard, payée) et le total en attente.
+- « Nouvelle mission » : assisteur, numéro de dossier (une seule fois par assisteur), montant accordé, bénéficiaire (nom, téléphone facultatif ; aucune donnée de santé), adresses, heure, notes. La mission entre dans les courses de l'administrateur, confirmée ; il la fait ou la partage au réseau (commission = marge de l'assisteur).
+- À la fin : facture de transport adressée à « assisteur · dossier N » ; le collègue qui a roulé facture la sous-traitance à XCELL. « Noter le paiement » : le collègue est prévenu que sa part est due (aucun virement réel en mode test). La fiche de course montre la mission (et, pour le collègue, si l'assisteur a payé).
+- Pas de lien de suivi pour une mission pour l'instant. Plus tard : mode urgence (proposition aux chauffeurs les plus proches et alerte si personne n'accepte), dépassements avec accord de l'assisteur, SMS au bénéficiaire.
+
 ## Publications de la semaine
 - `/espace/publications` : 4 publications (cette semaine et les 3 suivantes) pour les réseaux sociaux ou la fiche Google, avec la société, la ville, le véhicule s'il est renseigné et le lien de la page. Six thèmes qui tournent d'une semaine à l'autre (gare et aéroport, prix connu avant de réserver, soirées, déplacements professionnels, suivi de course, présentation). Bouton Copier. Aucune note ni aucun prix inventé.
 

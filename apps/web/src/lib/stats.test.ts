@@ -83,6 +83,7 @@ describe("buildOrigins", () => {
       { ownerId: me, source: "own", channel: "qr", fromPartner: false, totalCents: 3500 },
       { ownerId: me, source: "public", fromPartner: true, totalCents: 6000 },
       { ownerId: me, source: "platform", fromPartner: false, totalCents: 4250 },
+      { ownerId: me, source: "assistance", fromPartner: false, totalCents: 8000 },
       { ownerId: "autre", source: "own", fromPartner: false, totalCents: 7000 },
     ];
     expect(buildOrigins(me, rows)).toEqual([
@@ -91,6 +92,7 @@ describe("buildOrigins", () => {
       { key: "qr", label: "QR code (cartes de visite)", rides: 1, cents: 3500 },
       { key: "partner", label: "Partenaires apporteurs", rides: 1, cents: 6000 },
       { key: "platform", label: "Plateformes", rides: 1, cents: 4250 },
+      { key: "assistance", label: "Sociétés d'assistance", rides: 1, cents: 8000 },
       { key: "colleague", label: "Courses de collègues", rides: 1, cents: 7000 },
     ]);
   });
