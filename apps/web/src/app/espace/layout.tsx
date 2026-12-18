@@ -5,7 +5,7 @@ import { Bell } from "@/components/bell";
 export default function SpaceLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-5 pt-2">
+      <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-5 pt-2 print:hidden">
         <Link href="/espace" className="min-h-11 content-center font-semibold text-brand">
           Mon espace
         </Link>

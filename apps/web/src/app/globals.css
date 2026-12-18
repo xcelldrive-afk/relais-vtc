@@ -54,3 +54,14 @@ h3 {
   outline: 3px solid var(--brand);
   outline-offset: 2px;
 }
+
+/* Impression (cartes de visite, relevés) : A4, marges fines, fond blanc. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body {
+    background: #fff;
+  }
+}

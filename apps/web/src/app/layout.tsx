@@ -26,7 +26,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <div className="bg-accent-soft text-center text-sm text-ink py-2 px-4">
           Version de test : aucun paiement réel, aucune course réelle.
         </div>
-        <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+        <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 print:hidden">
           <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold">
             <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-brand-ink text-sm">R</span>
             Relais VTC
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </nav>
         </header>
         {children}
-        <footer className="mx-auto mt-24 max-w-6xl border-t border-hairline px-5 py-8 text-sm text-muted">
+        <footer className="mx-auto mt-24 max-w-6xl border-t border-hairline px-5 py-8 text-sm text-muted print:hidden">
           <p>Relais VTC est édité par XCELL Cars and Services, Nantes.</p>
           <nav aria-label="Informations légales" className="mt-2 flex flex-wrap gap-x-4">
             <Link href="/chauffeurs" className="inline-flex min-h-11 items-center hover:text-ink">
