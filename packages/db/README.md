@@ -45,6 +45,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0019_changement_heure | déclencheur `bookings_reschedule` : l'heure ne change qu'avant le départ (brouillon, devis, confirmée, acceptée), vers une heure future, hors proposition ouverte ; collègue qui roule prévenu ; `booking.rescheduled` journalisé | appliquée le 18/12/2026, test 0019 vert | pas encore |
 | 0020_messages_personnalises | `app.message_templates` (chauffeur, langue fr/en, étape, texte de 600 caractères au plus ; RLS par chauffeur) | appliquée le 18/12/2026, test 0020 vert | pas encore |
 | 0021_collegues_recents | `recent_colleagues()` : chauffeurs vérifiés avec qui le chauffeur connecté a déjà partagé une course (dans un sens ou l'autre), 6 au plus | appliquée le 18/12/2026, test 0021 vert | pas encore |
+| 0022_documents_chauffeur | `app.driver_documents` (7 types de pièces, PDF/JPEG/PNG, date de fin, statut) : dépôt et retrait par le chauffeur (pas d'une pièce validée), lecture par lui et par XCELL ; `admin_review_document` (motif obligatoire pour un refus, notification, journal) | appliquée le 18/12/2026, test 0022 vert | pas encore |
 
 ## Connexion (Neon Auth)
 

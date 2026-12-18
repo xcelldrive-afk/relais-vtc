@@ -1,0 +1,108 @@
+/**
+ * Pièces justificatives du chauffeur (carte VTC, permis, registre VTC, assurance RC, Kbis, carte grise, contrôle technique).
+ * PDF, JPEG ou PNG reconnus à leur contenu, 4 Mo au plus, dans le stockage privé sous « documents-chauffeur/<chauffeur>/ ».
+ * Lecture par adresse signée de 5 minutes, seulement si la base laisse voir la pièce (le chauffeur, ou XCELL).
+ * La validation est faite par XCELL (app.admin_review_document, migration 0022).
+ */
+import { randomUUID } from "node:crypto";
+import { toParisLocal } from "@relais/shared";
+import { withUser } from "@/lib/db";
+import { deleteObject, putObject, signedUrl, storageConfigured } from "@/lib/storage";
+import { DOC_KINDS, type DocKind } from "@/lib/drivers/document-kinds";
+
+export const MAX_DOC_BYTES = 4 * 1024 * 1024;
+export type DocStatus = "submitted" | "approved" | "rejected";
+export type DocState = DocStatus | "expiring" | "expired";
+
+export class DriverDocError extends Error {
+  constructor(public readonly reason: "storage_off" | "kind" | "type" | "size" | "expires" | "not_found") {
+    super(`Pièce : ${reason}`);
+    this.name = "DriverDocError";
+  }
+}
+
+export type DriverDoc = {
+  id: string; kind: DocKind; mime: string; expiresOn: string | null; status: DocStatus; note: string | null; uploadedAt: Date; state: DocState;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const starts = (b: Uint8Array, sig: number[]) => sig.every((v, i) => b[i] === v);
+
+export function detectDocType(b: Uint8Array): { mime: string; ext: string } | null {
+  if (b.length >= 5 && starts(b, [0x25, 0x50, 0x44, 0x46, 0x2d])) return { mime: "application/pdf", ext: "pdf" };
+  if (b.length >= 3 && starts(b, [0xff, 0xd8, 0xff])) return { mime: "image/jpeg", ext: "jpg" };
+  if (b.length >= 8 && starts(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { mime: "image/png", ext: "png" };
+  return null;
+}
+
+/** État affiché : une pièce validée qui expire dans 30 jours ou moins est « à renouveler », une date passée « expirée ». */
+export function docState(d: { status: DocStatus; expiresOn: string | null }, now: Date = new Date()): DocState {
+  if (d.status !== "approved" || !d.expiresOn) return d.status;
+  const today = toParisLocal(now).slice(0, 10);
+  if (d.expiresOn < today) return "expired";
+  const soon = toParisLocal(new Date(now.getTime() + 30 * 86_400_000)).slice(0, 10);
+  return d.expiresOn <= soon ? "expiring" : "approved";
+}
+
+const isKind = (v: string): v is DocKind => v in DOC_KINDS;
+
+export async function addDocument(driverId: string, input: { kind: string; expiresOn: string; bytes: Uint8Array }, now: Date = new Date()): Promise<string> {
+  if (!isKind(input.kind)) throw new DriverDocError("kind");
+  const expires = input.expiresOn.trim();
+  if (expires !== "" && (!DAY.test(expires) || expires < toParisLocal(now).slice(0, 10))) throw new DriverDocError("expires");
+  if (input.bytes.length > MAX_DOC_BYTES) throw new DriverDocError("size");
+  const type = detectDocType(input.bytes);
+  if (!type) throw new DriverDocError("type");
+  if (!storageConfigured()) throw new DriverDocError("storage_off");
+  const id = randomUUID();
+  const key = `documents-chauffeur/${driverId}/${id}.${type.ext}`;
+  await putObject(key, input.bytes, type.mime);
+  try {
+    await withUser(driverId, (sql) => [
+      sql`INSERT INTO app.driver_documents (driver_id, kind, storage_key, mime, expires_on)
+          VALUES (${driverId}, ${input.kind}, ${key}, ${type.mime}, ${expires === "" ? null : expires})`,
+    ]);
+  } catch (e) {
+    await deleteObject(key).catch(() => undefined);
+    throw e;
+  }
+  return id;
+}
+
+export async function removeDocument(driverId: string, docId: string): Promise<void> {
+  if (!UUID.test(docId)) throw new DriverDocError("not_found");
+  const [rows] = await withUser(driverId, (sql) => [
+    sql`DELETE FROM app.driver_documents WHERE id = ${docId} AND driver_id = ${driverId} RETURNING storage_key`,
+  ]);
+  const r = (rows as { storage_key: string }[])[0];
+  if (!r) throw new DriverDocError("not_found");
+  if (storageConfigured()) await deleteObject(r.storage_key).catch(() => undefined);
+}
+
+/** Adresse de lecture (5 minutes) si l'utilisateur connecté a le droit de voir la pièce ; sinon null. */
+export async function documentUrl(userId: string, docId: string): Promise<string | null> {
+  if (!UUID.test(docId) || !storageConfigured()) return null;
+  const [rows] = await withUser(userId, (sql) => [sql`SELECT storage_key FROM app.driver_documents WHERE id = ${docId}`]);
+  const r = (rows as { storage_key: string }[])[0];
+  return r ? signedUrl(r.storage_key, 300) : null;
+}
+
+type Row = { id: string; kind: DocKind; mime: string; expires_on: string | Date | null; status: DocStatus; review_note: string | null; uploaded_at: string | Date };
+
+const toDay = (v: string | Date | null) => (v === null ? null : typeof v === "string" ? v.slice(0, 10) : v.toISOString().slice(0, 10));
+
+/** Dernière pièce de chaque type d'un chauffeur (lisible par lui, ou par XCELL). */
+export async function listDocuments(userId: string, now: Date = new Date(), driverId: string = userId): Promise<DriverDoc[]> {
+  const [rows] = await withUser(userId, (sql) => [
+    sql`SELECT DISTINCT ON (kind) id, kind, mime, expires_on, status, review_note, uploaded_at
+        FROM app.driver_documents WHERE driver_id = ${driverId} ORDER BY kind, uploaded_at DESC`,
+  ]);
+  return (rows as Row[]).map((r) => {
+    const d = { status: r.status, expiresOn: toDay(r.expires_on) };
+    return {
+      id: r.id, kind: r.kind, mime: r.mime, expiresOn: d.expiresOn, status: r.status, note: r.review_note,
+      uploadedAt: new Date(r.uploaded_at), state: docState(d, now),
+    };
+  });
+}

@@ -101,6 +101,28 @@ export async function getAdminTrend(adminId: string, now: Date = new Date()): Pr
   });
 }
 
+export class ReviewError extends Error {
+  constructor(public readonly reason: "note" | "not_found") {
+    super(`Relecture : ${reason}`);
+    this.name = "ReviewError";
+  }
+}
+
+/** Valide ou refuse une pièce justificative ; un refus exige un motif (300 caractères au plus). */
+export async function reviewDocument(adminId: string, docId: string, approve: boolean, note: string): Promise<void> {
+  const n = note.trim();
+  if ((!approve && n === "") || n.length > 300) throw new ReviewError("note");
+  if (!UUID.test(docId)) throw new ReviewError("not_found");
+  try {
+    await withUser(adminId, (sql) => [sql`SELECT app.admin_review_document(${docId}::uuid, ${approve}, ${n === "" ? null : n})`]);
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === "P0002") throw new ReviewError("not_found");
+    if (code === "22023") throw new ReviewError("note");
+    throw e;
+  }
+}
+
 export class SlugChangeError extends Error {
   constructor(public readonly reason: "invalid" | "reserved" | "taken" | "not_found") {
     super(`Lien public : ${reason}`);

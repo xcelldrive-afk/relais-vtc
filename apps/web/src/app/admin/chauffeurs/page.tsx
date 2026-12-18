@@ -61,6 +61,9 @@ function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null
         <dt className="text-muted">Inscrit le</dt><dd>{date(d.createdAt)}</dd>
         <dt className="text-muted">Lien public</dt><dd className="break-all">/{d.slug}</dd>
       </dl>
+      <Link href={`/admin/chauffeurs/${d.id}/pieces`} className="flex min-h-11 items-center self-start rounded-xl border border-line px-3 text-sm font-semibold">
+        Pièces justificatives
+      </Link>
       <details className="rounded-xl border border-line p-3">
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">Changer le lien public</summary>
         <form action={setDriverSlugAction} className="flex flex-col gap-2 pt-2">

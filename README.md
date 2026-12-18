@@ -54,6 +54,11 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Pièces justificatives
+- `/espace/pieces` : carte professionnelle VTC, permis, inscription au registre VTC, assurance RC pro, Kbis, carte grise, contrôle technique. PDF, JPEG ou PNG (reconnus à leur contenu), 4 Mo au plus, date de fin de validité facultative. États : à envoyer, en vérification, validée, refusée (avec motif), à renouveler (30 jours), expirée.
+- Fichiers dans le stockage privé (`documents-chauffeur/<chauffeur>/…`), ouverts par une adresse signée de 5 minutes, seulement par le chauffeur et par XCELL (`/espace/pieces/<id>`).
+- `/admin/chauffeurs/<id>/pieces` : XCELL ouvre chaque pièce, la valide ou la refuse avec un motif ; le chauffeur est prévenu ; chaque décision est journalisée.
+
 ## Collègues habituels
 - Partager une course > « Un collègue » : les collègues avec qui le chauffeur a déjà travaillé (il leur a confié une course, ou il a pris une des leurs) s'affichent en un geste, avec le nombre de courses. 6 au plus, chauffeurs vérifiés seulement ; la recherche par nom reste disponible.
 

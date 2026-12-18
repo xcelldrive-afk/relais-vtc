@@ -126,6 +126,25 @@ describe("getAdminTrend", () => {
   });
 });
 
+describe("reviewDocument", () => {
+  it("valide ou refuse par la fonction de la base", async () => {
+    await m.reviewDocument(ADMIN, DRIVER, true, "");
+    expect(db.calls[0]!.queries[0]!.text).toContain("app.admin_review_document(");
+    expect(db.calls[0]!.queries[0]!.values).toEqual([DRIVER, true, null]);
+  });
+
+  it("refus sans motif : erreur sans requête ; motif trop long refusé", async () => {
+    await expect(m.reviewDocument(ADMIN, DRIVER, false, "  ")).rejects.toMatchObject({ reason: "note" });
+    await expect(m.reviewDocument(ADMIN, DRIVER, false, "x".repeat(301))).rejects.toMatchObject({ reason: "note" });
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it("pièce introuvable : not_found", async () => {
+    db.replies.push(Object.assign(new Error("x"), { code: "P0002" }));
+    await expect(m.reviewDocument(ADMIN, DRIVER, true, "")).rejects.toMatchObject({ reason: "not_found" });
+  });
+});
+
 describe("setDriverSlug", () => {
   it("nouveau lien renvoyé par la base", async () => {
     db.replies.push([[{ slug: "xcell-nantes" }]]);
