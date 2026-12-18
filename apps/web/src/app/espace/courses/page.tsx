@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { dayLabel, STATUS_LABELS, timeLabel } from "@/lib/booking-labels";
+import { dayLabel, STATUS_LABELS, timeLabel, rideTitle } from "@/lib/booking-labels";
 import { listBookingsView, parsePage, parseView, type BookingSummary, type BookingView } from "@/lib/bookings/list";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 
@@ -33,7 +33,7 @@ function Ride({ b, withDate }: { b: BookingSummary; withDate: boolean }) {
         {withDate && <span className="text-xs text-muted">{new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "2-digit" }).format(b.pickupAt)}</span>}
       </span>
       <span className="flex min-w-0 grow flex-col">
-        <span className="truncate font-semibold">{b.isOwner ? (b.clientName ?? "Client") : "Course d'un collègue"}</span>
+        <span className="truncate font-semibold">{rideTitle(b)}</span>
         <span className="truncate text-sm text-muted">{b.pickupAddress} → {b.dropoffAddress}</span>
       </span>
       <span className="flex flex-col items-end">
@@ -107,6 +107,9 @@ export default function RidesPage({ searchParams }: { searchParams: Promise<Sear
           Nouvelle course
         </Link>
       </div>
+      <Link href="/espace/courses/plateforme" className="-mt-3 self-end text-sm font-semibold text-brand underline">
+        Ajouter une course d&apos;une plateforme
+      </Link>
       <Suspense fallback={<p className="text-muted">Chargement…</p>}>
         <List searchParams={searchParams} />
       </Suspense>

@@ -8,3 +8,4 @@ export * from "./paris-time";
 export * from "./invoice";
 export * from "./france";
 export * from "./hubs";
+export * from "./platforms";

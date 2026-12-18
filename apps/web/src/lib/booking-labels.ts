@@ -1,4 +1,4 @@
-import { toParisLocal } from "@relais/shared";
+import { platformLabel, toParisLocal, type RidePlatform } from "@relais/shared";
 
 export const STATUS_LABELS: Record<string, string> = {
   draft: "Demande à confirmer",
@@ -22,3 +22,9 @@ export function dayLabel(d: Date, now: Date = new Date()): string {
 }
 
 export const timeLabel = (d: Date) => toParisLocal(d).slice(11);
+
+/** Titre d'une course dans les listes : client du fichier, plateforme, ou course d'un collègue. */
+export function rideTitle(b: { isOwner: boolean; clientName: string | null; platform?: RidePlatform }): string {
+  if (!b.isOwner) return "Course d'un collègue";
+  return b.clientName ?? (b.platform ? platformLabel(b.platform) : "Client");
+}

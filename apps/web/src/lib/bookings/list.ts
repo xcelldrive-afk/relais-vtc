@@ -1,7 +1,7 @@
 /**
  * Courses du chauffeur (détenues ou roulées), lues sous RLS.
  */
-import type { OptionKind, QuoteLine } from "@relais/shared";
+import type { OptionKind, QuoteLine, RidePlatform } from "@relais/shared";
 import { withUser } from "@/lib/db";
 import { netForColleague } from "@/lib/sharing/shares";
 
@@ -16,6 +16,8 @@ export type BookingSummary = {
   totalCents: number;
   clientName: string | null;
   isOwner: boolean;
+  /** Course reçue d'un compte de plateforme du chauffeur (absent sinon). */
+  platform?: RidePlatform;
 };
 
 export type BookingDetail = BookingSummary & {
@@ -38,6 +40,8 @@ export type BookingDetail = BookingSummary & {
   partner: { id: string; name: string; commissionBp: number } | null;
   /** Jeton du lien de suivi envoyé au client (/suivi/<jeton>), détenteur seulement. */
   trackingToken: string | null;
+  /** Référence de la plateforme (course de plateforme seulement). */
+  platformRef: string | null;
 };
 
 export type Row = {
@@ -51,6 +55,7 @@ export type Row = {
   client_name: string | null;
   is_owner?: boolean;
   share_commission_bp?: number | null;
+  platform?: RidePlatform | null;
 };
 
 export const toSummary = (r: Row): BookingSummary => {
@@ -66,6 +71,7 @@ export const toSummary = (r: Row): BookingSummary => {
     totalCents: isOwner || !r.share_commission_bp ? total : netForColleague(total, Number(r.share_commission_bp)),
     clientName: r.client_name,
     isOwner,
+    ...(r.platform ? { platform: r.platform } : {}),
   };
 };
 
@@ -74,7 +80,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function listUpcomingBookings(driverId: string, now: Date = new Date()): Promise<BookingSummary[]> {
   const since = new Date(now.getTime() - 6 * 3600_000).toISOString();
   const [rows] = await withUser(driverId, (sql) => [
-    sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name,
+    sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name, b.platform,
                b.owner_driver_id = ${driverId} AS is_owner,
                (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
         FROM app.bookings b
@@ -115,7 +121,7 @@ export async function listBookingsView(
   const since = new Date(now.getTime() - 6 * 3600_000).toISOString();
   const [rows] = await withUser(driverId, (sql) => {
     if (opts.view === "a-traiter") {
-      return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name,
+      return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name, b.platform,
                true AS is_owner, NULL::integer AS share_commission_bp
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
@@ -126,7 +132,7 @@ export async function listBookingsView(
         LIMIT ${limit} OFFSET ${offset}`];
     }
     if (opts.view === "passees") {
-      return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name,
+      return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name, b.platform,
                b.owner_driver_id = ${driverId} AS is_owner,
                (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
         FROM app.bookings b
@@ -137,7 +143,7 @@ export async function listBookingsView(
         ORDER BY b.pickup_at DESC
         LIMIT ${limit} OFFSET ${offset}`];
     }
-    return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name,
+    return [sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, c.full_name AS client_name, b.platform,
                b.owner_driver_id = ${driverId} AS is_owner,
                (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
         FROM app.bookings b
@@ -158,7 +164,7 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
     sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, b.passengers, b.luggage, b.driver_notes,
                b.source, b.owner_driver_id, b.assigned_driver_id, b.client_message, b.partner_id, b.partner_commission_bp, b.tracking_token,
                (SELECT pa.name FROM app.partners pa WHERE pa.id = b.partner_id) AS partner_name,
-               pv.total_cents, pv.breakdown, c.full_name AS client_name
+               pv.total_cents, pv.breakdown, c.full_name AS client_name, b.platform, b.platform_ref
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
         LEFT JOIN app.clients c ON c.id = b.client_id
@@ -167,7 +173,7 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
     sql`SELECT kind, quantity FROM app.booking_options WHERE booking_id = ${id}`,
     sql`SELECT make, model FROM app.vehicles WHERE driver_id = ${driverId} AND is_active ORDER BY created_at LIMIT 1`,
   ]);
-  const r = (rows as (Row & { passengers: number; luggage: number; driver_notes: string | null; source: string; owner_driver_id: string; assigned_driver_id?: string | null; client_message?: string | null; partner_id?: string | null; partner_name?: string | null; partner_commission_bp?: number | null; tracking_token?: string | null; breakdown: { lines?: QuoteLine[] } | null })[])[0];
+  const r = (rows as (Row & { passengers: number; luggage: number; driver_notes: string | null; source: string; owner_driver_id: string; assigned_driver_id?: string | null; client_message?: string | null; partner_id?: string | null; partner_name?: string | null; partner_commission_bp?: number | null; tracking_token?: string | null; platform_ref?: string | null; breakdown: { lines?: QuoteLine[] } | null })[])[0];
   if (!r) return null;
   const p = (passenger as { full_name: string; phone: string | null }[])[0];
   const v = (vehicles as { make: string; model: string }[])[0];
@@ -192,5 +198,6 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
         ? { id: r.partner_id, name: r.partner_name, commissionBp: Number(r.partner_commission_bp) }
         : null,
     trackingToken: r.owner_driver_id === driverId ? (r.tracking_token ?? null) : null,
+    platformRef: r.platform_ref ?? null,
   };
 }

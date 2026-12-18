@@ -29,6 +29,33 @@ describe("listUpcomingBookings", () => {
   });
 });
 
+describe("courses de plateforme", () => {
+  it("liste : la plateforme est indiquée (pas de client dans le fichier)", async () => {
+    db.replies.push([[{ ...row, client_name: null, platform: "welcome_pickups" }]]);
+    const [s] = await listUpcomingBookings(D, new Date("2026-12-16T13:00:00Z"));
+    expect(s).toMatchObject({ clientName: null, platform: "welcome_pickups" });
+    expect(db.calls[0]!.queries[0]!.text).toContain("b.platform");
+  });
+  it("vues : la plateforme est lue partout", async () => {
+    for (const view of ["a-venir", "a-traiter", "passees"] as const) {
+      db.reset();
+      db.replies.push([[]]);
+      await listBookingsView(D, { view }, new Date("2026-12-16T13:00:00Z"));
+      expect(db.calls[0]!.queries[0]!.text).toContain("b.platform");
+    }
+  });
+  it("fiche : plateforme et référence", async () => {
+    db.replies.push([
+      [{ ...row, client_name: null, platform: "booking_taxi", platform_ref: "BT-4471", passengers: 1, luggage: 0, driver_notes: null, source: "platform", owner_driver_id: D, breakdown: { source: "platform" } }],
+      [{ full_name: "John Smith", phone: null }],
+      [],
+      [],
+    ]);
+    const d = await getBooking(D, B);
+    expect(d).toMatchObject({ source: "platform", platform: "booking_taxi", platformRef: "BT-4471", passengerName: "John Smith", lines: [] });
+  });
+});
+
 describe("listUpcomingBookings : course roulée pour un collègue", () => {
   it("montre le net du chauffeur, jamais le prix payé par le client du collègue", async () => {
     db.replies.push([[{ ...row, total_cents: "7000", is_owner: false, share_commission_bp: 1500, client_name: null }]]);

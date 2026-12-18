@@ -54,6 +54,12 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Courses des plateformes
+- `/espace/courses/plateforme` (« Course d'une plateforme », lien sur l'accueil et dans Mes courses) : course reçue du compte du chauffeur sur Booking.com Taxi, Transferz, Welcome Pickups, Transfeero, GetTransfer, Mozio, Jayride, HolidayTaxis ou une autre plateforme. Référence de la plateforme, montant qu'elle verse au chauffeur (repris tel quel, jamais recalculé avec la grille), trajet, date, passager (nom, téléphone facultatif), notes. « Coller une demande » pré-remplit le formulaire ; les extras vont dans les notes.
+- Course confirmée tout de suite ; le passager n'entre pas dans le fichier clients. Une même référence ne s'enregistre qu'une fois par plateforme : un second envoi ouvre la course existante.
+- La course entre dans l'agenda, le tableau de bord et les listes (titre : nom de la plateforme). Pas de lien de suivi ni de course retour : le passager passe par la plateforme. Pas de facture au passager ; à la clôture, le registre est écrit (mode test). Partage possible, avec un rappel de vérifier le contrat de la plateforme ; le collègue facture la sous-traitance au détenteur.
+- Plus tard : import automatique des e-mails de confirmation, puis API (Booking.com Taxi en premier), avec le compte fournisseur XCELL.
+
 ## Avis vérifiés
 - Après une course terminée, le client note la course depuis son lien de suivi : 1 à 5 étoiles, commentaire et nom affiché facultatifs, une seule fois, dans les 30 jours. L'avis va au chauffeur qui a roulé, qui est prévenu.
 - `/espace/avis` : moyenne, liste ; « Publier mes avis sur ma page » (désactivé par défaut). Publiés : tous les avis non masqués, du plus récent au plus ancien, avec la mention « Avis vérifiés ». Le chauffeur ne peut ni modifier ni supprimer un avis.

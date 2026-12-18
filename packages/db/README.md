@@ -48,6 +48,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0022_documents_chauffeur | `app.driver_documents` (7 types de pièces, PDF/JPEG/PNG, date de fin, statut) : dépôt et retrait par le chauffeur (pas d'une pièce validée), lecture par lui et par XCELL ; `admin_review_document` (motif obligatoire pour un refus, notification, journal) | appliquée le 18/12/2026, test 0022 vert | pas encore |
 | 0023_rappels_quotidiens | `send_daily_reminders(maintenant)` : « Demain : N courses » au chauffeur qui roule, pièces validées qui expirent (30 jours, 7 jours, expirée) ; `app.reminders_sent` évite les doublons ; serveur seulement | appliquée le 18/12/2026, test 0023 vert | pas encore |
 | 0024_avis_verifies | `app.reviews` (une par course, au chauffeur qui a roulé, ni modifiable ni supprimable par lui) ; `public_submit_review` (course terminée, 30 jours) ; `public_tracking` dit si un avis est possible ; `drivers.show_reviews` ; `public_driver_reviews` (tous les avis non masqués) ; `admin_hide_review` (motif, journal) | appliquée le 18/12/2026, test 0024 vert | pas encore |
+| 0025_courses_plateformes | `bookings.platform` (enum `ride_platform`) et `platform_ref` (une fois par plateforme et par chauffeur, figés) ; le chauffeur peut créer l'origine `platform` (politique `owner_insert`) ; `close_ride` sans facture de transport du détenteur pour une course de plateforme (sous-traitance gardée si partagée) | appliquée le 18/12/2026, test 0025 vert | pas encore |
 
 ## Connexion (Neon Auth)
 

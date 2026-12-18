@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { STATUS_LABELS, timeLabel } from "@/lib/booking-labels";
+import { rideTitle, STATUS_LABELS, timeLabel } from "@/lib/booking-labels";
 import { flagTight, listWeekRides, parseWeek, weekDays, type AgendaRide } from "@/lib/bookings/agenda";
 import { getFeedState } from "@/lib/calendar/feed";
 import { listAbsences } from "@/lib/drivers/absences";
@@ -73,7 +73,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
                           <span className="text-xs text-muted">{minutes(r.durationS) ? `${minutes(r.durationS)} min` : "durée ?"}</span>
                         </span>
                         <span className="flex min-w-0 grow flex-col">
-                          <span className="truncate font-semibold">{r.isOwner ? (r.clientName ?? "Client") : "Course d'un collègue"}</span>
+                          <span className="truncate font-semibold">{rideTitle(r)}</span>
                           <span className="truncate text-sm text-muted">{r.pickupAddress} → {r.dropoffAddress}</span>
                           {tight.has(r.id) && <span className="text-xs font-semibold text-ink">Enchaînement serré</span>}
                         </span>

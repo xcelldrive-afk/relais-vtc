@@ -32,6 +32,12 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           {b.pickupAddress} → {b.dropoffAddress}
         </p>
       </section>
+      {!blocked && b.source === "platform" && (
+        <p className="rounded-2xl bg-accent-soft p-4 text-sm">
+          Course d&apos;une plateforme : vérifie que ton contrat avec elle te permet de la confier à un collègue. La plateforme te paie ; tu
+          reverses sa part au collègue.
+        </p>
+      )}
       {blocked ? (
         <p className="rounded-2xl bg-accent-soft p-4">{blocked}</p>
       ) : (

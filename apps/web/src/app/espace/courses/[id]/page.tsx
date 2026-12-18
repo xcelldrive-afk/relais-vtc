@@ -1,4 +1,4 @@
-import { formatEuros, formatParis, OPTION_LABELS, toParisLocal, type OptionKind } from "@relais/shared";
+import { formatEuros, formatParis, OPTION_LABELS, platformLabel, toParisLocal, type OptionKind } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,13 +24,13 @@ import { cancelShareAction } from "./partager/actions";
 
 export const metadata: Metadata = { title: "Course" };
 
-type Search = { nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string; serie?: string };
+type Search = { deja?: string; nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string; serie?: string };
 
 async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   await connection();
   const driverId = await driverIdOrRedirect();
   const { id } = await params;
-  const { nouvelle, partagee, acceptee, suivi, serie } = await searchParams;
+  const { deja, nouvelle, partagee, acceptee, suivi, serie } = await searchParams;
   const seriesCount = Number(serie);
   const b = await getBooking(driverId, id);
   if (!b) notFound();
@@ -41,7 +41,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
-  const clientLink = b.trackingToken ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
+  // Course de plateforme : pas de lien de suivi (le passager annule ou modifie sur la plateforme).
+  const fromPlatform = b.source === "platform" && b.platform !== undefined;
+  const clientLink = b.trackingToken && !fromPlatform ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
   return (
     <>
       {suivi && FEEDBACK[suivi] && (
@@ -49,11 +51,18 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           {FEEDBACK[suivi]}
         </p>
       )}
+      {deja && (
+        <p role="status" className="rounded-2xl bg-accent-soft p-4 font-semibold">
+          Cette référence était déjà enregistrée : voici la course.
+        </p>
+      )}
       {nouvelle && (
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
           {b.status === "quoted"
             ? `Course enregistrée en devis : ${formatEuros(b.totalCents)}. Crée le lien et envoie-le au client.`
-            : Number.isInteger(seriesCount) && seriesCount > 1
+            : fromPlatform
+              ? `Course enregistrée. Montant de la plateforme : ${formatEuros(b.totalCents)}.`
+              : Number.isInteger(seriesCount) && seriesCount > 1
               ? `${seriesCount} courses enregistrées, une par semaine à partir de celle-ci. Retrouve-les dans Mes courses.`
               : `Course enregistrée. Prix figé : ${formatEuros(b.totalCents)}.`}
         </p>
@@ -115,10 +124,18 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           {b.passengers} passager{b.passengers > 1 ? "s" : ""} · {b.luggage} bagage{b.luggage > 1 ? "s" : ""}
           {options.length > 0 && ` · ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
         </p>
-        <p className="text-sm">
-          Client : <strong>{b.clientName ?? (b.isOwner ? "—" : "client de ton collègue")}</strong>
-          {b.passengerName && b.passengerName !== b.clientName && ` · passager : ${b.passengerName}`}
-        </p>
+        {fromPlatform && b.platform ? (
+          <p className="text-sm">
+            Plateforme : <strong>{platformLabel(b.platform)}</strong>
+            {b.platformRef && ` · réf. ${b.platformRef}`}
+            {b.passengerName && ` · passager : ${b.passengerName}`}
+          </p>
+        ) : (
+          <p className="text-sm">
+            Client : <strong>{b.clientName ?? (b.isOwner ? "—" : "client de ton collègue")}</strong>
+            {b.passengerName && b.passengerName !== b.clientName && ` · passager : ${b.passengerName}`}
+          </p>
+        )}
         {b.notes && <p className="rounded-xl bg-sunken p-3 text-sm">{b.notes}</p>}
         {b.isOwner && <div className="mt-2 border-t border-hairline pt-2">
           {b.lines.map((l) => (
@@ -128,7 +145,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             </p>
           ))}
           <p className="flex justify-between font-bold">
-            <span>Total</span>
+            <span>{fromPlatform ? "Montant versé par la plateforme" : "Total"}</span>
             <span className="tabular-nums">{formatEuros(b.totalCents)}</span>
           </p>
         </div>}
@@ -171,7 +188,12 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         trackingUrl={clientLink}
         templates={templates}
       />
-      {b.isOwner && (
+      {fromPlatform && b.isOwner && (
+        <p className="text-sm text-muted">
+          Pas de facture au passager : la plateforme le facture. Ta facture à la plateforme dépend de ton contrat avec elle.
+        </p>
+      )}
+      {b.isOwner && !fromPlatform && (
         <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Link href={`/espace/courses/nouvelle?depuis=${id}&type=retour`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
             Créer la course retour

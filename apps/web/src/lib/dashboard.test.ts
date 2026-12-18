@@ -22,6 +22,7 @@ describe("getDashboard", () => {
     expect(today!.values).toContain("2026-12-17");
     expect(today!.text).toContain("Europe/Paris");
     expect(today!.text).toContain("<> 'cancelled'");
+    expect(today!.text).toContain("b.platform");
     expect(month!.values).toContain("2026-12-01");
   });
 

@@ -51,6 +51,7 @@ describe("listWeekRides", () => {
     expect(q.text).toContain("Europe/Paris");
     expect(q.text).toContain("<> 'cancelled'");
     expect(q.values).toContain("2026-12-14");
+    expect(q.text).toContain("b.platform");
   });
 
   it("durée figée et montant net pour le collègue qui roule", async () => {

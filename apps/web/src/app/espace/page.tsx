@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { getCurrentUser, NoDriverProfileError, NotSignedInError, requireDriverId } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 import { formatEuros } from "@relais/shared";
-import { timeLabel } from "@/lib/booking-labels";
+import { timeLabel, rideTitle } from "@/lib/booking-labels";
 import { flagTight } from "@/lib/bookings/agenda";
 import { getDashboard } from "@/lib/dashboard";
 import { listMyOffers } from "@/lib/sharing/shares";
@@ -75,7 +75,7 @@ async function Space() {
                 <Link href={`/espace/courses/${r.id}`} className={`flex items-center gap-4 rounded-2xl bg-raised p-4 hover:bg-sunken ${tight.has(r.id) ? "ring-2 ring-accent" : ""}`}>
                   <span className="font-display text-xl font-bold tabular-nums">{timeLabel(r.pickupAt)}</span>
                   <span className="flex min-w-0 grow flex-col">
-                    <span className="truncate font-semibold">{r.isOwner ? (r.clientName ?? "Client") : "Course d'un collègue"}</span>
+                    <span className="truncate font-semibold">{rideTitle(r)}</span>
                     <span className="truncate text-sm text-muted">{r.pickupAddress} → {r.dropoffAddress}</span>
                     {tight.has(r.id) && <span className="text-xs font-semibold">Enchaînement serré</span>}
                   </span>
@@ -129,6 +129,9 @@ async function Space() {
       <nav aria-label="Mon espace" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Link href="/espace/courses/nouvelle" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
           Nouvelle course
+        </Link>
+        <Link href="/espace/courses/plateforme" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+          Course d&apos;une plateforme
         </Link>
         <Link href="/espace/courses" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Mes courses
