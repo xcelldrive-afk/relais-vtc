@@ -9,6 +9,7 @@ import { formatEuros } from "@relais/shared";
 import { timeLabel, rideTitle } from "@/lib/booking-labels";
 import { flagTight } from "@/lib/bookings/agenda";
 import { getDashboard } from "@/lib/dashboard";
+import { countDueFollowups } from "@/lib/prospects";
 import { listMyOffers } from "@/lib/sharing/shares";
 import { signOutAction } from "./actions";
 
@@ -27,12 +28,17 @@ async function Space() {
     throw e;
   }
   const user = await getCurrentUser();
-  const [offerCount, dash] = await Promise.all([listMyOffers(id).then((o) => o.length).catch(() => 0), getDashboard(id)]);
+  const [offerCount, dash, followups] = await Promise.all([
+    listMyOffers(id).then((o) => o.length).catch(() => 0),
+    getDashboard(id),
+    countDueFollowups(id).catch(() => 0),
+  ]);
   const tight = flagTight(dash.today);
   const todo = [
     dash.pendingRequests > 0 && { href: "/espace/courses?vue=a-traiter", label: `${dash.pendingRequests} demande${dash.pendingRequests > 1 ? "s" : ""} de réservation à confirmer` },
     dash.openQuotes > 0 && { href: "/espace/courses?vue=a-traiter", label: `${dash.openQuotes} devis en attente de réponse` },
     offerCount > 0 && { href: "/espace/propositions", label: `${offerCount} course${offerCount > 1 ? "s" : ""} proposée${offerCount > 1 ? "s" : ""} par des collègues` },
+    followups > 0 && { href: "/espace/prospects", label: `${followups} relance${followups > 1 ? "s" : ""} de prospect à faire` },
   ].filter(Boolean) as { href: string; label: string }[];
   const setup = [
     !dash.setup.tariff && { href: "/espace/tarifs", label: "Renseigne tes tarifs (prix de tes courses et de ta page)" },
@@ -156,6 +162,9 @@ async function Space() {
         </Link>
         <Link href="/espace/carte" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Cartes de visite et QR code
+        </Link>
+        <Link href="/espace/prospects" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+          Prospects et relances
         </Link>
         <Link href="/espace/pieces" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Mes pièces

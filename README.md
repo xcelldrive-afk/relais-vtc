@@ -54,6 +54,11 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Prospects et relances
+- `/espace/prospects` (« Prospects et relances ») : hôtels, conciergeries, entreprises, agences, restaurants… avec contact, téléphone, e-mail et notes. Relances dues en tête ; le tableau de bord les compte.
+- Fiche d'un prospect : message prêt (premier contact, relance à 5 jours, dernière relance à 14 jours) adapté au type d'établissement, avec la société, la ville et le lien de la page du chauffeur ; boutons Copier, E-mail, WhatsApp, SMS ; script d'appel ; « J'ai fait le premier contact / cette relance » fixe la prochaine date. Statut « A dit non » ou « Partenaire » : plus aucune relance. Suppression à tout moment.
+- Textes au vouvoiement, sans promesse invérifiable. Plus tard : réécriture personnalisée de chaque message (avec la clé d'IA).
+
 ## Cartes de visite et demande d'avis
 - `/espace/carte` (« Cartes de visite et QR code ») : planche de 8 cartes 85 × 55 mm à imprimer (société, ville, téléphone, lien court et QR code vers la page de réservation) ; `/espace/carte/qr` télécharge le QR code en SVG. L'en-tête et le pied de page du site disparaissent à l'impression.
 - Message « Course terminée » (Prévenir le client, proposé d'office sur une course terminée) : repère `{avis}`, avec le lien de la fiche Google du chauffeur s'il l'a renseignée (Mon profil), sinon le lien d'avis vérifié de Relais VTC. Envoyé à tous les clients, sans tri. Rien pour une course de plateforme ni pour un collègue.

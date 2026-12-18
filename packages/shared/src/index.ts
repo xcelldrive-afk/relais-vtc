@@ -9,3 +9,4 @@ export * from "./invoice";
 export * from "./france";
 export * from "./hubs";
 export * from "./platforms";
+export * from "./prospecting";
