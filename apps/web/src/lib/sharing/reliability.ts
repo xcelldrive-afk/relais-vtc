@@ -21,7 +21,9 @@ const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : 
 /** « 6 courses faites pour des collègues · 1 désistement · 2 retards » ; « Nouveau sur le réseau » sans historique. */
 export function reliabilityLabel(r: Reliability): string {
   if (r.taken === 0) return "Nouveau sur le réseau";
-  const parts = [plural(r.completed, "course faite", "courses faites") + " pour des collègues"];
+  const parts = [
+    r.completed === 0 ? "Aucune course terminée pour des collègues pour l'instant" : plural(r.completed, "course faite", "courses faites") + " pour des collègues",
+  ];
   if (r.withdrawn === 0) parts.push("aucun désistement");
   else parts.push(plural(r.withdrawn, "désistement", "désistements") + (r.lateWithdrawn > 0 ? ` dont ${plural(r.lateWithdrawn, "tardif", "tardifs")}` : ""));
   if (r.lateArrivals > 0) parts.push(plural(r.lateArrivals, "retard", "retards"));

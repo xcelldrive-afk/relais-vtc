@@ -17,6 +17,8 @@ beforeEach(() => db.reset());
 
 describe("reliabilityLabel", () => {
   it("aucune course prise : nouveau", () => expect(reliabilityLabel(zero)).toBe("Nouveau sur le réseau"));
+  it("course prise mais pas encore faite", () =>
+    expect(reliabilityLabel({ ...zero, taken: 1 })).toBe("Aucune course terminée pour des collègues pour l'instant · aucun désistement"));
   it("courses faites, aucun incident", () =>
     expect(reliabilityLabel({ ...zero, taken: 8, completed: 8 })).toBe("8 courses faites pour des collègues · aucun désistement"));
   it("singulier, désistements dont tardifs, retards", () =>
