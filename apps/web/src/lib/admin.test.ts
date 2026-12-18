@@ -112,6 +112,20 @@ describe("getAdminOverview", () => {
   });
 });
 
+describe("getAdminTrend", () => {
+  it("12 derniers mois en une transaction, du plus ancien au plus récent", async () => {
+    db.replies.push(Array.from({ length: 12 }, (_, i) => [{ rides_completed: i, revenue_cents: String(i * 1000), platform_cents: String(i * 10), new_drivers: 1, public_requests: 2 }]));
+    const t = await m.getAdminTrend(ADMIN, new Date("2026-12-18T09:00:00Z"));
+    expect(db.calls).toHaveLength(1);
+    expect(db.calls[0]!.queries.map((q) => q.values[0])).toEqual([
+      "2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01",
+      "2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01",
+    ]);
+    expect(t[0]).toEqual({ month: "2026-01", ridesCompleted: 0, revenueCents: 0, platformCents: 0, newDrivers: 1, publicRequests: 2 });
+    expect(t[11]).toEqual({ month: "2026-12", ridesCompleted: 11, revenueCents: 11000, platformCents: 110, newDrivers: 1, publicRequests: 2 });
+  });
+});
+
 describe("setDriverSlug", () => {
   it("nouveau lien renvoyé par la base", async () => {
     db.replies.push([[{ slug: "xcell-nantes" }]]);

@@ -4,43 +4,17 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
-import { getMonthlyStats, type MonthStats } from "@/lib/stats";
+import { MonthBars } from "@/components/month-bars";
+import { getMonthlyStats } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "Mes chiffres" };
 
-const monthShort = (m: string) => new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`)).replace(".", "");
 const monthLong = (m: string) => new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`));
 
 function Delta({ now, before }: { now: number; before: number }) {
   if (before === 0 || now === before) return null;
   const pct = Math.round(((now - before) / before) * 100);
   return <span className="text-sm text-muted">{pct > 0 ? `+${pct}` : pct} % sur le mois précédent</span>;
-}
-
-/** Histogramme du facturé par mois : une seule série, barres fines ancrées à la base, valeur au survol, tableau en dessous. */
-function InvoicedChart({ stats }: { stats: MonthStats[] }) {
-  const max = Math.max(...stats.map((s) => s.invoicedCents), 1);
-  return (
-    <figure className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
-      <figcaption className="font-display text-lg font-bold">Facturé par mois (TTC)</figcaption>
-      <div className="relative flex h-44 items-end gap-0.5 border-b border-hairline" role="img" aria-label="Montant facturé sur les 12 derniers mois ; le détail est dans le tableau ci-dessous.">
-        {stats.map((s, i) => {
-          const h = s.invoicedCents === 0 ? 0 : Math.max(2, Math.round((s.invoicedCents / max) * 100));
-          return (
-            <div key={s.month} className="group relative flex h-full flex-1 items-end justify-center" tabIndex={0} aria-label={`${monthLong(s.month)} : ${formatEuros(s.invoicedCents)}`}>
-              <div className={`w-full max-w-6 rounded-t ${i === stats.length - 1 ? "bg-brand" : "bg-brand/70"}`} style={{ height: `${h}%` }} />
-              <span className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-xs text-surface group-hover:block group-focus:block">
-                {monthLong(s.month)} · {formatEuros(s.invoicedCents)} · {s.ridesDriven} course{s.ridesDriven > 1 ? "s" : ""}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex gap-0.5 text-center text-[11px] text-muted" aria-hidden="true">
-        {stats.map((s) => <span key={s.month} className="flex-1 first-letter:uppercase">{monthShort(s.month)}</span>)}
-      </div>
-    </figure>
-  );
 }
 
 async function Content() {
@@ -79,7 +53,9 @@ async function Content() {
         </div>
       </section>
 
-      <InvoicedChart stats={stats} />
+      <MonthBars title="Facturé par mois (TTC)" items={stats.map((s) => ({
+        month: s.month, value: s.invoicedCents, label: `${formatEuros(s.invoicedCents)} · ${s.ridesDriven} course${s.ridesDriven > 1 ? "s" : ""}`,
+      }))} />
 
       <section aria-labelledby="detail" className="flex flex-col gap-2">
         <h2 id="detail" className="font-display text-lg font-bold">Détail des 12 derniers mois</h2>

@@ -4,6 +4,7 @@
  */
 import { NotSignedInError, getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
+import { lastMonths } from "@/lib/stats";
 
 export class NotAdminError extends Error {
   constructor() {
@@ -85,6 +86,19 @@ export async function getAdminOverview(adminId: string, month: string): Promise<
     platformCents: n("platform_cents"), publicRequests: n("public_requests"), openOffers: n("open_offers"),
     partnersActive: n("partners_active"), partnerRides: n("partner_rides"),
   };
+}
+
+export type AdminMonth = { month: string; ridesCompleted: number; revenueCents: number; platformCents: number; newDrivers: number; publicRequests: number };
+
+/** Les 12 derniers mois du réseau (mêmes règles que la vue d'ensemble), en une transaction. */
+export async function getAdminTrend(adminId: string, now: Date = new Date()): Promise<AdminMonth[]> {
+  const months = lastMonths(now);
+  const results = await withUser(adminId, (sql) => months.map((m) => sql`SELECT * FROM app.admin_overview(${`${m}-01`}::date)`));
+  return months.map((month, i) => {
+    const r = ((results[i] as Record<string, string | number>[])[0]) ?? {};
+    const n = (k: string) => Number(r[k] ?? 0);
+    return { month, ridesCompleted: n("rides_completed"), revenueCents: n("revenue_cents"), platformCents: n("platform_cents"), newDrivers: n("new_drivers"), publicRequests: n("public_requests") };
+  });
 }
 
 export class SlugChangeError extends Error {

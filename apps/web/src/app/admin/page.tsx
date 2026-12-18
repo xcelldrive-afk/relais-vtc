@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { getAdminOverview } from "@/lib/admin";
+import { MonthBars } from "@/components/month-bars";
+import { getAdminOverview, getAdminTrend } from "@/lib/admin";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { parseMonth, shiftMonth } from "@/lib/documents/list";
 
@@ -27,7 +28,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
   const adminId = await adminIdOrNotFound();
   const month = parseMonth((await searchParams).mois);
   const current = parseMonth(undefined);
-  const o = await getAdminOverview(adminId, month);
+  const [o, trend] = await Promise.all([getAdminOverview(adminId, month), getAdminTrend(adminId)]);
   return (
     <>
       <section aria-labelledby="reseau" className="flex flex-col gap-2">
@@ -57,6 +58,40 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
           <Tile label="Demandes en ligne" value={o.publicRequests} hint="pages de réservation des chauffeurs" />
           <Tile label="Partenaires actifs" value={o.partnersActive} />
           <Tile label="Courses apportées terminées" value={o.partnerRides} />
+        </div>
+      </section>
+      <MonthBars title="Courses terminées par mois" items={trend.map((t) => ({
+        month: t.month, value: t.ridesCompleted, label: `${t.ridesCompleted} course${t.ridesCompleted > 1 ? "s" : ""} · ${formatEuros(t.revenueCents)}`,
+      }))} />
+      <section aria-labelledby="douze" className="flex flex-col gap-2">
+        <h2 id="douze" className="font-display text-lg font-bold">12 derniers mois</h2>
+        <div className="overflow-x-auto rounded-2xl bg-raised">
+          <table className="w-full text-sm tabular-nums">
+            <thead className="text-left text-muted">
+              <tr>
+                <th scope="col" className="p-3 font-semibold">Mois</th>
+                <th scope="col" className="p-3 text-right font-semibold">Courses</th>
+                <th scope="col" className="p-3 text-right font-semibold">Chiffre TTC</th>
+                <th scope="col" className="p-3 text-right font-semibold">Plateforme</th>
+                <th scope="col" className="p-3 text-right font-semibold">Chauffeurs</th>
+                <th scope="col" className="p-3 text-right font-semibold">Demandes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...trend].reverse().map((t) => (
+                <tr key={t.month} className="border-t border-hairline">
+                  <th scope="row" className="p-3 text-left font-normal first-letter:uppercase">
+                    <Link href={`/admin?mois=${t.month}`} className="underline">{monthLabel(t.month)}</Link>
+                  </th>
+                  <td className="p-3 text-right">{t.ridesCompleted}</td>
+                  <td className="p-3 text-right">{formatEuros(t.revenueCents)}</td>
+                  <td className="p-3 text-right">{formatEuros(t.platformCents)}</td>
+                  <td className="p-3 text-right">+{t.newDrivers}</td>
+                  <td className="p-3 text-right">{t.publicRequests}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
       <p className="text-xs text-muted">Aucun paiement réel n&apos;est encaissé tant que la validation juridique n&apos;est pas faite : les montants sont calculés, pas versés.</p>
