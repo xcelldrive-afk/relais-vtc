@@ -67,6 +67,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
   const [uncertain, setUncertain] = useState<Set<DraftField>>(() => new Set<DraftField>(t ? ["pickupAt"] : []));
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [mode, setMode] = useState<"confirm" | "quote">("confirm");
+  const [repeat, setRepeat] = useState(0);
   const [partnerId, setPartnerId] = useState(t?.partnerId && partners.some((p) => p.id === t.partnerId) ? t.partnerId : "");
   const [state, action] = useActionState(createBookingAction, null);
 
@@ -134,8 +135,9 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
         notes: notes || undefined,
         mode,
         partnerId: partnerId || undefined,
+        repeatWeeks: mode === "confirm" ? repeat : 0,
       }),
-    [submissionId, from, to, pickupAt, passengers, luggage, vehicle, options, client, notes, mode, partnerId],
+    [submissionId, from, to, pickupAt, passengers, luggage, vehicle, options, client, notes, mode, partnerId, repeat],
   );
 
   const canSave = Boolean(from && to && estimate && !("error" in estimate) && choices.length === 0);
@@ -344,9 +346,23 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           ))}
         </fieldset>
 
+        {mode === "confirm" && (
+          <label className="flex flex-col gap-1.5 rounded-2xl bg-raised p-4">
+            <span className="font-semibold">Client régulier : répéter chaque semaine</span>
+            <select value={repeat} onChange={(e) => setRepeat(Number(e.target.value))}
+              className="min-h-11 rounded-xl border border-line bg-raised px-3 text-base outline-none focus:border-brand">
+              <option value={0}>Non, une seule course</option>
+              {Array.from({ length: 11 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>Oui, {n + 1} courses en tout ({n} semaine{n > 1 ? "s" : ""} de plus)</option>
+              ))}
+            </select>
+            <span className="text-xs text-muted">Même jour, même heure, chaque semaine. Chaque course a son prix figé et sa propre fiche.</span>
+          </label>
+        )}
+
         <FormMessage state={state} />
         {canSave ? (
-          <SubmitButton pending="Enregistrement…">{mode === "quote" ? "Enregistrer et préparer le devis" : "Enregistrer la course"}</SubmitButton>
+          <SubmitButton pending="Enregistrement…">{mode === "quote" ? "Enregistrer et préparer le devis" : repeat > 0 ? `Enregistrer les ${repeat + 1} courses` : "Enregistrer la course"}</SubmitButton>
         ) : (
           <button type="button" disabled className="min-h-12 rounded-xl bg-brand px-4 text-base font-bold text-brand-ink opacity-50">
             {mode === "quote" ? "Enregistrer et préparer le devis" : "Enregistrer la course"}

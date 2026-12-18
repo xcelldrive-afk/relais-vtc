@@ -24,13 +24,14 @@ import { cancelShareAction } from "./partager/actions";
 
 export const metadata: Metadata = { title: "Course" };
 
-type Search = { nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string };
+type Search = { nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string; serie?: string };
 
 async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   await connection();
   const driverId = await driverIdOrRedirect();
   const { id } = await params;
-  const { nouvelle, partagee, acceptee, suivi } = await searchParams;
+  const { nouvelle, partagee, acceptee, suivi, serie } = await searchParams;
+  const seriesCount = Number(serie);
   const b = await getBooking(driverId, id);
   if (!b) notFound();
   const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
@@ -52,7 +53,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
           {b.status === "quoted"
             ? `Course enregistrée en devis : ${formatEuros(b.totalCents)}. Crée le lien et envoie-le au client.`
-            : `Course enregistrée. Prix figé : ${formatEuros(b.totalCents)}.`}
+            : Number.isInteger(seriesCount) && seriesCount > 1
+              ? `${seriesCount} courses enregistrées, une par semaine à partir de celle-ci. Retrouve-les dans Mes courses.`
+              : `Course enregistrée. Prix figé : ${formatEuros(b.totalCents)}.`}
         </p>
       )}
       {partagee && (

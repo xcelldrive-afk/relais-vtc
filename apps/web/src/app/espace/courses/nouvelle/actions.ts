@@ -2,7 +2,8 @@
 
 import { OPTION_LABELS, OptionUnavailableError, type OptionKind, type QuoteLine } from "@relais/shared";
 import { redirect } from "next/navigation";
-import { BookingInputError, createBooking } from "@/lib/bookings/create-booking";
+import { BookingInputError } from "@/lib/bookings/create-booking";
+import { createSeries } from "@/lib/bookings/series";
 import { NoTariffError, priceRide } from "@/lib/bookings/price";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import type { FormState } from "@/lib/form-state";
@@ -38,6 +39,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   luggage: "De 0 à 12 bagages.",
   notes: "Notes : 500 caractères au plus.",
   partner: "Ce partenaire est désactivé ou n'est pas à toi.",
+  repeatWeeks: "Répétition : de 0 à 11 semaines de plus.",
 };
 
 export async function createBookingAction(_prev: FormState, form: FormData): Promise<FormState> {
@@ -49,12 +51,13 @@ export async function createBookingAction(_prev: FormState, form: FormData): Pro
     return { error: "Vérifie le formulaire." };
   }
   let bookingId: string;
+  let count: number;
   try {
-    ({ bookingId } = await createBooking(driverId, payload));
+    ({ first: bookingId, count } = await createSeries(driverId, payload));
   } catch (e) {
     if (e instanceof BookingInputError) return { error: FIELD_MESSAGES[e.field] ?? "Vérifie le formulaire." };
     if (e instanceof NoTariffError) return { error: NO_TARIFF };
     throw e;
   }
-  redirect(`/espace/courses/${bookingId}?nouvelle=1`);
+  redirect(`/espace/courses/${bookingId}?nouvelle=1${count > 1 ? `&serie=${count}` : ""}`);
 }

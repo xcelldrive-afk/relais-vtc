@@ -69,6 +69,19 @@ describe("createBookingAction", () => {
     expect(createBooking).toHaveBeenCalledWith("d1", { any: 1 });
   });
 
+  it("répétée 3 semaines de plus : 4 courses, retour sur la première avec le nombre", async () => {
+    createBooking.mockResolvedValue({ bookingId: "b1", reference: "RV-1", totalCents: 5800 });
+    const { withUser } = await import("@/lib/db");
+    vi.mocked(withUser).mockResolvedValueOnce([[{ client_id: "c1" }]] as never);
+    await expect(createBookingAction(null, payloadForm({ submissionId: "5b1d7c1e-3f0a-4c1e-9d6a-2b3c4d5e6f70", pickupAt: "2027-03-22T08:00", repeatWeeks: 3 })))
+      .rejects.toThrow("REDIRECT:/espace/courses/b1?nouvelle=1&serie=4");
+    expect(createBooking).toHaveBeenCalledTimes(4);
+  });
+
+  it("répétition invalide : message", async () => {
+    await expect(createBookingAction(null, payloadForm({ repeatWeeks: 40 }))).resolves.toEqual({ error: "Répétition : de 0 à 11 semaines de plus." });
+  });
+
   it("heure passée : message", async () => {
     createBooking.mockRejectedValue(new BookingInputError("pickupAt"));
     await expect(createBookingAction(null, payloadForm({}))).resolves.toEqual({ error: "Cette heure est déjà passée." });

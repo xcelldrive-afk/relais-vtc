@@ -97,6 +97,7 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - Le formulaire « Nouvelle course » arrive rempli : adresses, passagers, bagages, véhicule, options encore proposées, client, partenaire. L'heure est marquée « À vérifier » ; le prix est recalculé avec la grille du jour ; rien n'est créé avant l'enregistrement.
 - Coller une demande garde le client déjà choisi si le message ne donne ni nom ni téléphone.
 
+- Client régulier : à la création d'une course confirmée, « Répéter chaque semaine » crée jusqu'à 12 courses (même jour, même heure de Paris). Chaque course a son prix figé, sa référence, sa fiche et son lien de suivi ; renvoyer le formulaire ne crée pas de doublon.
 ## Suivi de la course par le client
 - Chaque course a un lien secret `/suivi/<jeton>` (24 caractères, généré par la base, non modifiable par le chauffeur). Le client le reçoit après une demande en ligne (bouton « Suivre ma demande ») et dans les messages « Confirmation » et « Je suis en route » que le détenteur envoie depuis la fiche de la course.
 - La page montre l'état de la course (vouvoiement), l'heure, les adresses, le prix, le chauffeur qui roule, son téléphone et, dès l'acceptation, la plaque. Jamais le téléphone ni l'e-mail du client, ni la commission. Page non indexée (`/suivi` exclu dans robots.txt).

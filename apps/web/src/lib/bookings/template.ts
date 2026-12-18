@@ -32,7 +32,7 @@ export function parseTemplateKind(v: string | undefined): TemplateKind | null {
 }
 
 /** Ajoute des jours au calendrier de Paris (l'heure affichée ne bouge pas au changement d'heure). */
-function addParisDays(local: string, days: number): string {
+export function addParisDays(local: string, days: number): string {
   const [date, time] = local.split("T") as [string, string];
   const [y, m, d] = date.split("-").map(Number) as [number, number, number];
   const next = new Date(Date.UTC(y, m - 1, d + days));
