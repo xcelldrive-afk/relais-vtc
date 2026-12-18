@@ -5,6 +5,7 @@ import { hubPrefill } from "@/lib/hub-prefill";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { normalizePartnerCode } from "@/lib/partners";
 import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
+import { getPublicReviews } from "@/lib/reviews";
 import { RequestForm } from "./request-form";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   }
   const code = normalizePartnerCode(Array.isArray(raw) ? raw[0] : raw);
   const partner = code ? await getPublicPartner(d.slug, code) : null;
-  const photo = await photoUrl(d.photoKey).catch(() => null);
+  const [photo, reviews] = await Promise.all([photoUrl(d.photoKey).catch(() => null), getPublicReviews(d.slug)]);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "TaxiService",
@@ -72,6 +73,31 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
       )}
       <RequestForm slug={d.slug} seats={d.seats} options={d.options} partnerCode={partner ? code : null}
         initialFrom={prefill.from} initialTo={prefill.to} />
+      {reviews.summary && (
+        <section aria-labelledby="avis" className="flex flex-col gap-3">
+          <h2 id="avis" className="font-display text-xl font-bold">
+            Avis clients · {String(reviews.summary.average).replace(".", ",")} / 5 ({reviews.summary.count})
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {reviews.reviews.map((r, i) => (
+              <li key={i} className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span aria-label={`${r.rating} sur 5`} className="text-accent">{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
+                  <span className="text-xs text-muted">
+                    {new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric" }).format(r.createdAt)}
+                  </span>
+                </div>
+                {r.comment && <p>{r.comment}</p>}
+                <p className="text-sm text-muted">{r.name ?? "Client"}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted">
+            Avis vérifiés : seuls les clients ayant fait une course avec ce chauffeur peuvent donner un avis, une fois, dans les 30 jours. Tous les avis sont
+            publiés, du plus récent au plus ancien, sans contrepartie. XCELL peut retirer un avis illicite.
+          </p>
+        </section>
+      )}
     </main>
   );
 }

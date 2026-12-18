@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { dayLabel, timeLabel } from "@/lib/booking-labels";
 import { clientStatusText, getTracking } from "@/lib/tracking";
 import { CancelForm } from "./cancel-form";
+import { ReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -49,6 +50,8 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
       )}
 
       {t.canCancel && <CancelForm token={token} />}
+      {t.canReview && <ReviewForm token={token} driver={t.driverCompany} />}
+      {t.reviewed && <p className="rounded-2xl bg-brand-soft p-4 font-semibold">Merci pour votre avis.</p>}
       <p className="text-xs text-muted">Gardez ce lien : il vous permet de suivre la course jusqu&apos;à son arrivée. Rechargez la page pour voir l&apos;état à jour.</p>
     </main>
   );

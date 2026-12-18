@@ -145,6 +145,22 @@ describe("reviewDocument", () => {
   });
 });
 
+describe("listRecentReviews / hideReview", () => {
+  it("derniers avis du réseau avec le chauffeur", async () => {
+    db.replies.push([[{ id: "r1", rating: 1, comment: "x", display_name: null, created_at: "2026-12-10T10:00:00Z", reference: "RV-1", company_name: "Wmn-VTC", hidden_at: null, hidden_reason: null }]]);
+    await expect(m.listRecentReviews(ADMIN)).resolves.toEqual([
+      { id: "r1", rating: 1, comment: "x", name: null, createdAt: new Date("2026-12-10T10:00:00Z"), reference: "RV-1", driver: "Wmn-VTC", hidden: null },
+    ]);
+  });
+
+  it("masque avec motif ; sans motif : refus sans requête", async () => {
+    await m.hideReview(ADMIN, DRIVER, "Propos injurieux");
+    expect(db.calls[0]!.queries[0]!.values).toEqual([DRIVER, "Propos injurieux"]);
+    await expect(m.hideReview(ADMIN, DRIVER, " ")).rejects.toMatchObject({ reason: "note" });
+    expect(db.calls).toHaveLength(1);
+  });
+});
+
 describe("setDriverSlug", () => {
   it("nouveau lien renvoyé par la base", async () => {
     db.replies.push([[{ slug: "xcell-nantes" }]]);

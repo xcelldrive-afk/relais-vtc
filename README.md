@@ -54,6 +54,11 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Avis vérifiés
+- Après une course terminée, le client note la course depuis son lien de suivi : 1 à 5 étoiles, commentaire et nom affiché facultatifs, une seule fois, dans les 30 jours. L'avis va au chauffeur qui a roulé, qui est prévenu.
+- `/espace/avis` : moyenne, liste ; « Publier mes avis sur ma page » (désactivé par défaut). Publiés : tous les avis non masqués, du plus récent au plus ancien, avec la mention « Avis vérifiés ». Le chauffeur ne peut ni modifier ni supprimer un avis.
+- `/admin/avis` : XCELL masque un avis illicite avec un motif journalisé. À faire valider (obligations d'information sur les avis en ligne) avant la mise en production.
+
 ## Rappels du soir
 - Tâche planifiée Vercel (`vercel.json`) chaque jour à 17:00 UTC (18 h l'hiver, 19 h l'été à Paris) : `/api/cron/rappels`. Notifications dans l'appli : « Demain : N courses · première prise en charge à HH:MM » au chauffeur qui roule ; « Pièce à renouveler » à 30 et 7 jours, « Pièce expirée » le jour même.
 - Protégée par `CRON_SECRET` (variable sensible Vercel, aperçus et production) ; sans clé, la route est fermée (503). Relancer ne crée pas de doublon. Les tâches planifiées ne tournent qu'en production.

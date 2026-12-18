@@ -13,6 +13,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="flex items-center gap-2">
           <Link href="/admin" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Vue d&apos;ensemble</Link>
           <Link href="/admin/chauffeurs" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Chauffeurs</Link>
+          <Link href="/admin/avis" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Avis</Link>
           <Suspense fallback={null}>
             <Bell />
           </Suspense>

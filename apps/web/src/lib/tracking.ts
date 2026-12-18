@@ -20,6 +20,9 @@ export type Tracking = {
   vehicleLabel: string | null;
   plate: string | null;
   canCancel: boolean;
+  /** Course terminée depuis moins de 30 jours et pas encore notée. */
+  canReview: boolean;
+  reviewed: boolean;
 };
 
 export class TrackingError extends Error {
@@ -36,7 +39,7 @@ export function trackingUrl(origin: string, token: string): string {
 type Row = {
   reference: string; status: string; pickup_at: string | Date; pickup_address: string; dropoff_address: string;
   total_cents: string | number | null; owner_company: string; driver_company: string; driver_phone: string | null;
-  vehicle_label: string | null; plate: string | null; can_cancel: boolean;
+  vehicle_label: string | null; plate: string | null; can_cancel: boolean; can_review?: boolean; reviewed?: boolean;
 };
 
 export async function getTracking(token: string): Promise<Tracking | null> {
@@ -57,6 +60,8 @@ export async function getTracking(token: string): Promise<Tracking | null> {
     vehicleLabel: r.vehicle_label,
     plate: r.plate,
     canCancel: r.can_cancel,
+    canReview: r.can_review === true,
+    reviewed: r.reviewed === true,
   };
 }
 
@@ -90,4 +95,30 @@ const STATUS_TEXT: Record<string, { title: string; detail: string }> = {
 /** Texte montré au client (vouvoiement). « Acceptée » par un collègue reste « confirmée » pour lui. */
 export function clientStatusText(status: string): { title: string; detail: string } {
   return STATUS_TEXT[status] ?? { title: "Suivi de la course", detail: "" };
+}
+
+export class ReviewInputError extends Error {
+  constructor(public readonly reason: "rating" | "comment" | "name" | "not_found" | "closed" | "already") {
+    super(`Avis : ${reason}`);
+    this.name = "ReviewInputError";
+  }
+}
+
+/** Avis vérifié du client (après la course, une fois, dans les 30 jours ; contrôlé par la base, migration 0024). */
+export async function submitReview(token: string, input: { rating: number; comment: string; name: string }): Promise<void> {
+  if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) throw new ReviewInputError("rating");
+  const comment = input.comment.trim();
+  const name = input.name.trim();
+  if (comment.length > 500) throw new ReviewInputError("comment");
+  if (name.length > 40) throw new ReviewInputError("name");
+  if (!TOKEN.test(token)) throw new ReviewInputError("not_found");
+  try {
+    await sqlOwner()`SELECT app.public_submit_review(${token}, ${input.rating}, ${comment}, ${name})`;
+  } catch (e) {
+    const code = (e as { code?: string }).code;
+    if (code === "P0001") throw new ReviewInputError("closed");
+    if (code === "23505") throw new ReviewInputError("already");
+    if (code === "P0002") throw new ReviewInputError("not_found");
+    throw e;
+  }
 }

@@ -123,6 +123,34 @@ export async function reviewDocument(adminId: string, docId: string, approve: bo
   }
 }
 
+export type AdminReview = { id: string; rating: number; comment: string | null; name: string | null; createdAt: Date; reference: string; driver: string; hidden: string | null };
+
+export async function listRecentReviews(adminId: string): Promise<AdminReview[]> {
+  const [rows] = await withUser(adminId, (sql) => [
+    sql`SELECT r.id, r.rating, r.comment, r.display_name, r.created_at, b.reference, d.company_name, r.hidden_at, r.hidden_reason
+        FROM app.reviews r JOIN app.bookings b ON b.id = r.booking_id JOIN app.drivers d ON d.id = r.driver_id
+        ORDER BY r.created_at DESC LIMIT 100`,
+  ]);
+  type R = { id: string; rating: number; comment: string | null; display_name: string | null; created_at: string | Date; reference: string; company_name: string; hidden_at: string | null; hidden_reason: string | null };
+  return (rows as R[]).map((r) => ({
+    id: r.id, rating: Number(r.rating), comment: r.comment, name: r.display_name, createdAt: new Date(r.created_at), reference: r.reference,
+    driver: r.company_name, hidden: r.hidden_at ? (r.hidden_reason ?? "Masqué") : null,
+  }));
+}
+
+/** Masque un avis illicite (injure, données personnelles…) ; motif obligatoire, journalisé. */
+export async function hideReview(adminId: string, reviewId: string, reason: string): Promise<void> {
+  const r = reason.trim();
+  if (r === "" || r.length > 200) throw new ReviewError("note");
+  if (!UUID.test(reviewId)) throw new ReviewError("not_found");
+  try {
+    await withUser(adminId, (sql) => [sql`SELECT app.admin_hide_review(${reviewId}::uuid, ${r})`]);
+  } catch (e) {
+    if ((e as { code?: string }).code === "P0002") throw new ReviewError("not_found");
+    throw e;
+  }
+}
+
 export class SlugChangeError extends Error {
   constructor(public readonly reason: "invalid" | "reserved" | "taken" | "not_found") {
     super(`Lien public : ${reason}`);

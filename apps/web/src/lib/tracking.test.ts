@@ -29,12 +29,12 @@ describe("getTracking", () => {
     owner.mockResolvedValueOnce([{
       reference: "RV-2612-000001", status: "accepted", pickup_at: "2026-12-20T08:00:00Z", pickup_address: "Gare", dropoff_address: "Aéroport",
       total_cents: "7000", owner_company: "XCELL", driver_company: "WMN VTC", driver_phone: "+33600000002", vehicle_label: "Skoda Superb",
-      plate: "BB-456-BB", can_cancel: true,
+      plate: "BB-456-BB", can_cancel: true, can_review: false, reviewed: false,
     }]);
     expect(await getTracking(TOKEN)).toEqual({
       reference: "RV-2612-000001", status: "accepted", pickupAt: new Date("2026-12-20T08:00:00Z"), pickupAddress: "Gare", dropoffAddress: "Aéroport",
       totalCents: 7000, ownerCompany: "XCELL", driverCompany: "WMN VTC", driverPhone: "+33600000002", vehicleLabel: "Skoda Superb",
-      plate: "BB-456-BB", canCancel: true,
+      plate: "BB-456-BB", canCancel: true, canReview: false, reviewed: false,
     });
   });
 });
@@ -75,5 +75,34 @@ describe("clientStatusText", () => {
 
   it("état inconnu : texte neutre", () => {
     expect(clientStatusText("autre")).toEqual({ title: "Suivi de la course", detail: "" });
+  });
+});
+
+describe("submitReview", () => {
+  it("note de 1 à 5, commentaire et nom facultatifs, nettoyés", async () => {
+    const { submitReview } = await import("./tracking");
+    owner.mockResolvedValueOnce([]);
+    await submitReview(TOKEN, { rating: 5, comment: "  Parfait  ", name: " Mme D. " });
+    expect(owner.mock.calls[0]!.slice(1)).toEqual([TOKEN, 5, "Parfait", "Mme D."]);
+  });
+
+  it.each([
+    [{ rating: 0, comment: "", name: "" }, "rating"],
+    [{ rating: 6, comment: "", name: "" }, "rating"],
+    [{ rating: 4, comment: "x".repeat(501), name: "" }, "comment"],
+    [{ rating: 4, comment: "", name: "x".repeat(41) }, "name"],
+  ])("refus %#", async (input, reason) => {
+    const { submitReview } = await import("./tracking");
+    await expect(submitReview(TOKEN, input)).rejects.toMatchObject({ reason });
+    expect(owner).not.toHaveBeenCalled();
+  });
+
+  it("course pas terminée ou trop ancienne : closed ; déjà noté : already ; inconnue : not_found", async () => {
+    const { submitReview } = await import("./tracking");
+    owner.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "P0001" }));
+    await expect(submitReview(TOKEN, { rating: 4, comment: "", name: "" })).rejects.toMatchObject({ reason: "closed" });
+    owner.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "23505" }));
+    await expect(submitReview(TOKEN, { rating: 4, comment: "", name: "" })).rejects.toMatchObject({ reason: "already" });
+    await expect(submitReview("x", { rating: 4, comment: "", name: "" })).rejects.toMatchObject({ reason: "not_found" });
   });
 });
