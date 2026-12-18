@@ -20,6 +20,13 @@ const now = new Date("2026-12-18T09:00:00Z");
 
 beforeEach(() => { db.reset(); storage.configured = true; storage.put.mockReset().mockResolvedValue(undefined); storage.del.mockReset().mockResolvedValue(undefined); });
 
+describe("MAX_DOC_BYTES", () => {
+  it("sous la limite d'envoi du serveur (4 Mo, en-têtes du formulaire compris)", () => {
+    expect(m.MAX_DOC_BYTES).toBe(4_000_000);
+    expect(m.MAX_DOC_BYTES).toBeLessThan(4 * 1024 * 1024 - 64 * 1024);
+  });
+});
+
 describe("detectDocType", () => {
   it("PDF, JPEG, PNG reconnus à leur contenu ; le reste refusé", () => {
     expect(m.detectDocType(pdf)).toEqual({ mime: "application/pdf", ext: "pdf" });

@@ -9,3 +9,6 @@ export const DOC_KINDS = {
   controle_technique: "Contrôle technique",
 } as const;
 export type DocKind = keyof typeof DOC_KINDS;
+
+// Sous la limite d'envoi des actions serveur (4 Mo, next.config.ts), avec de la marge pour le reste du formulaire.
+export const MAX_DOC_BYTES = 4_000_000;

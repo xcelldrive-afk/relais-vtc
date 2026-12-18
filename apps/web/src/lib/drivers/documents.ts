@@ -8,9 +8,9 @@ import { randomUUID } from "node:crypto";
 import { toParisLocal } from "@relais/shared";
 import { withUser } from "@/lib/db";
 import { deleteObject, putObject, signedUrl, storageConfigured } from "@/lib/storage";
-import { DOC_KINDS, type DocKind } from "@/lib/drivers/document-kinds";
+import { DOC_KINDS, MAX_DOC_BYTES, type DocKind } from "@/lib/drivers/document-kinds";
 
-export const MAX_DOC_BYTES = 4 * 1024 * 1024;
+export { MAX_DOC_BYTES } from "@/lib/drivers/document-kinds";
 export type DocStatus = "submitted" | "approved" | "rejected";
 export type DocState = DocStatus | "expiring" | "expired";
 
