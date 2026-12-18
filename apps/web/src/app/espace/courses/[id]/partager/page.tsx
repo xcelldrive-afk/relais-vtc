@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { getBooking } from "@/lib/bookings/list";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { getReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { getShareState, recentColleagues } from "@/lib/sharing/shares";
 import { ShareForm } from "./share-form";
@@ -21,7 +22,12 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
   if (!b || !b.isOwner) notFound();
   const [rows] = await withUser(driverId, (sql) => [sql`SELECT status, default_share_commission_bp FROM app.drivers WHERE id = ${driverId}`]);
   const me = (rows as { status: string; default_share_commission_bp: number }[])[0];
-  const [state, recent] = await Promise.all([getShareState(driverId, id), recentColleagues(driverId)]);
+  const [state, colleagues] = await Promise.all([getShareState(driverId, id), recentColleagues(driverId)]);
+  const reliability = await getReliability(driverId, colleagues.map((c) => c.id));
+  const recent = colleagues.map((c) => {
+    const r = reliability.get(c.id);
+    return r ? { ...c, reliability: reliabilityLabel(r) } : c;
+  });
   const blocked =
     me?.status !== "verified" ? SHARE_MESSAGES.not_verified : b.status !== "confirmed" || b.source === "share" || state ? SHARE_MESSAGES.not_shareable : null;
   return (

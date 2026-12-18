@@ -11,6 +11,7 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
 import { getRideClosing } from "@/lib/rides/progress";
 import { listPartnerChoices } from "@/lib/partners";
+import { getTakerReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { getShareState } from "@/lib/sharing/shares";
 import { siteOrigin } from "@/lib/site-origin";
 import { trackingUrl } from "@/lib/tracking";
@@ -21,6 +22,7 @@ import { QuoteSender } from "./quote";
 import { Reschedule } from "./reschedule";
 import { ClientRequest } from "./request";
 import { cancelShareAction } from "./partager/actions";
+import { Withdraw } from "./withdraw";
 
 export const metadata: Metadata = { title: "Course" };
 
@@ -41,6 +43,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
+  const taker = b.isOwner && share?.status === "accepted" ? await getTakerReliability(driverId, id) : null;
   // Course de plateforme : pas de lien de suivi (le passager annule ou modifie sur la plateforme).
   const fromPlatform = b.source === "platform" && b.platform !== undefined;
   const clientLink = b.trackingToken && !fromPlatform ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
@@ -100,12 +103,16 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {b.isOwner && share?.status === "accepted" && (
         <p className="rounded-2xl bg-brand-soft p-4">
           Prise par <strong>{share.acceptedByCompany}</strong> · ta commission {share.commissionBp / 100} %
+          {taker && <span className="mt-1 block text-sm">Fiabilité sur 12 mois : {reliabilityLabel(taker)}</span>}
         </p>
       )}
       {!b.isOwner && share && (
         <p className="rounded-2xl bg-brand-soft p-4">
           Course partagée par <strong>{share.fromCompany}</strong> · tu touches <strong>{formatEuros(share.netCents)}</strong>
         </p>
+      )}
+      {!b.isOwner && b.assignedToMe && b.status === "accepted" && b.pickupAt > new Date() && (
+        <Withdraw bookingId={id} late={b.pickupAt.getTime() - Date.now() < 24 * 3600_000} />
       )}
       <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
         <div className="flex items-center justify-between">
@@ -177,6 +184,11 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           pickupAt={b.pickupAt.toISOString()}
           openUntil={openUntil}
         />
+      )}
+      {(b.assignedToMe || (b.isOwner && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (
+        <Link href={`/espace/courses/${id}/pancarte`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
+          Pancarte d&apos;accueil (nom du passager en grand)
+        </Link>
       )}
       <Notify
         phone={b.passengerPhone}

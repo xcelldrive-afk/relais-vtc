@@ -9,7 +9,7 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 
 export const metadata: Metadata = { title: "Mes courses" };
 
-type Search = { vue?: string; q?: string; page?: string };
+type Search = { vue?: string; q?: string; page?: string; rendue?: string };
 
 const TABS: [BookingView, string][] = [["a-venir", "À venir"], ["a-traiter", "À traiter"], ["passees", "Passées"]];
 const EMPTY: Record<BookingView, string> = {
@@ -54,6 +54,11 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
   const { items, hasMore } = await listBookingsView(id, { view, q, page });
   return (
     <>
+      {sp.rendue && (
+        <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
+          Course rendue : ton collègue est prévenu.{sp.rendue === "tardive" && " Elle est dans moins de 24 h, appelle-le aussi."}
+        </p>
+      )}
       <nav aria-label="Vues" className="grid grid-cols-3 gap-1 rounded-2xl bg-sunken p-1">
         {TABS.map(([v, label]) => (
           <Link key={v} href={href(v, q)} aria-current={v === view ? "page" : undefined}

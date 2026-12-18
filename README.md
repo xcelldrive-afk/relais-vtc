@@ -54,6 +54,13 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Pancarte d'accueil
+- Sur la fiche d'une course (détenteur, ou collègue qui la fait ; avant l'arrivée du passager) : « Pancarte d'accueil » ouvre `/espace/courses/<id>/pancarte`. Nom du passager en très grand, sur fond blanc, taille adaptée à sa longueur ; en dessous, la société du détenteur (ou le nom de la plateforme). L'écran reste allumé si le navigateur le permet. Le collègue ne voit le nom qu'après avoir accepté la course.
+
+## Désistement et fiabilité
+- Un collègue qui a pris une course peut la rendre tant qu'il n'est pas parti et que l'heure n'est pas passée (« Je ne peux plus faire cette course », motif facultatif, case à cocher). La course redevient confirmée chez le détenteur, sans chauffeur ; il reçoit « Course rendue par … » (« Urgent : … » à moins de 24 h) et peut la refaire ou la repartager. Aucune pénalité d'argent.
+- Fiabilité sur 12 mois, en faits : courses faites pour des collègues, désistements (dont tardifs), retards (arrivée plus de 10 min après l'heure). Affichée sous « Tes collègues habituels » au partage, sur la fiche quand un collègue a pris la course, et dans « Mes chiffres » pour soi. Lisible des seuls chauffeurs vérifiés.
+
 ## Courses des plateformes
 - `/espace/courses/plateforme` (« Course d'une plateforme », lien sur l'accueil et dans Mes courses) : course reçue du compte du chauffeur sur Booking.com Taxi, Transferz, Welcome Pickups, Transfeero, GetTransfer, Mozio, Jayride, HolidayTaxis ou une autre plateforme. Référence de la plateforme, montant qu'elle verse au chauffeur (repris tel quel, jamais recalculé avec la grille), trajet, date, passager (nom, téléphone facultatif), notes. « Coller une demande » pré-remplit le formulaire ; les extras vont dans les notes.
 - Course confirmée tout de suite ; le passager n'entre pas dans le fichier clients. Une même référence ne s'enregistre qu'une fois par plateforme : un second envoi ouvre la course existante.

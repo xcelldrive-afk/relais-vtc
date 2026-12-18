@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { MonthBars } from "@/components/month-bars";
+import { getReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { getMonthlyStats } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "Mes chiffres" };
@@ -20,7 +21,8 @@ function Delta({ now, before }: { now: number; before: number }) {
 async function Content() {
   await connection();
   const id = await driverIdOrRedirect();
-  const stats = await getMonthlyStats(id);
+  const [stats, reliability] = await Promise.all([getMonthlyStats(id), getReliability(id, [id])]);
+  const mine = reliability.get(id);
   const cur = stats[stats.length - 1]!;
   const prev = stats[stats.length - 2]!;
   const year = stats.reduce((a, s) => ({
@@ -91,6 +93,16 @@ async function Content() {
           </table>
         </div>
       </section>
+      {mine && (
+        <section aria-labelledby="fiabilite" className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+          <h2 id="fiabilite" className="font-semibold">Ma fiabilité (12 derniers mois)</h2>
+          <p>{reliabilityLabel(mine)}</p>
+          <p className="text-xs text-muted">
+            Ce que tes collègues voient quand ils te confient une course : courses prises et faites, désistements (tardif : moins de 24 h avant)
+            et arrivées plus de 10 min après l&apos;heure.
+          </p>
+        </section>
+      )}
       <p className="text-xs text-muted">
         Courses terminées que tu as roulées. Facturé : tes factures (transport et sous-traitance). Partage : ta commission sur les courses confiées à un collègue, après frais de carte et frais de plateforme. Partenaires : commissions dues sur tes courses apportées. Version de test : aucun encaissement réel.
       </p>

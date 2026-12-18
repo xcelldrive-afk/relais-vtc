@@ -7,7 +7,7 @@ import type { Colleague } from "@/lib/sharing/shares";
 import { searchColleaguesAction, shareAction } from "./actions";
 
 export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [] }: {
-  bookingId: string; totalCents: number; defaultCommission: number; recent?: (Colleague & { rides: number })[];
+  bookingId: string; totalCents: number; defaultCommission: number; recent?: (Colleague & { rides: number; reliability?: string })[];
 }) {
   const [state, action] = useActionState(shareAction, null);
   const [target, setTarget] = useState<"network" | "colleague">("network");
@@ -70,7 +70,8 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
                       <button key={c.id} type="button" onClick={() => setColleague(c)}
                         className="min-h-11 rounded-xl border border-line bg-raised px-3 text-left text-sm hover:bg-sunken">
                         <span className="font-semibold">{c.companyName}</span>
-                        <span className="text-muted"> · {c.rides} course{c.rides > 1 ? "s" : ""}</span>
+                        <span className="text-muted"> · {c.rides} course{c.rides > 1 ? "s" : ""} ensemble</span>
+                        {c.reliability && <span className="block text-xs text-muted">{c.reliability}</span>}
                       </button>
                     ))}
                   </div>
