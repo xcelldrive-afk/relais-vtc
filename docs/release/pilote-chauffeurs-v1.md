@@ -1,0 +1,20 @@
+# Pilote web Relais VTC, première version pour les chauffeurs
+
+La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #11 sur la base de Claude. Elle ne modifie pas sa branche et n’est pas à fusionner avant la validation du pilote. Aucun lancement iOS/Android.
+
+## Conditions avant de déclencher le déploiement
+
+1. Confirmer le projet Vercel et choisir un aperçu **Preview** avec protection de déploiement. Ne pas promouvoir en production ni changer le domaine existant. L’auto-déploiement de cette branche est désactivé : préparer et déclencher l’aperçu explicitement, après les contrôles ci-dessous.
+2. Confirmer ou créer une branche Neon **sans données clients**, avec Neon Auth isolé. Pour un branchement de schéma seul, préparer les quelques profils fictifs nécessaires. Vérifier dans Neon que les connexions SQL et Auth correspondent bien à cette branche et pas à la branche de production. Les migrations 0032 et 0033 doivent être appliquées **sur cette base de test uniquement**, après vérification des versions précédentes.
+3. Mettre les valeurs suivantes uniquement dans l’aperçu isolé : `RELAIS_PILOT=1`, `RELAIS_PILOT_DB_HOST`, `RELAIS_PILOT_DB_NAME`, `RELAIS_PILOT_AUTH_URL`, `DATABASE_URL`, `NEON_AUTH_BASE_URL` et un `NEON_AUTH_COOKIE_SECRET` dédié (32 caractères au moins). Si `DATABASE_URL_UNPOOLED` est utilisé, il doit correspondre à la même base. Le build bloque si ces valeurs ne concordent pas. Ne jamais copier d’URL contenant un mot de passe dans le dépôt ou le chat.
+4. Ne pas renseigner de clés Stripe, Brevo ou `CRON_SECRET` dans le pilote. Pas de stockage d’identité réel ; si un stockage est exploité, vérifier qu’il s’agit d’un seau de test, puis renseigner `RELAIS_PILOT_STORAGE_BUCKET` avec son nom. Si des variables communes à production et Preview sont héritées, employer un environnement ou projet d’aperçu isolé, sans supprimer ni modifier les paramètres de production.
+5. Les intégrations Google Routes, Anthropic et Mistral sont facultatives pour ce premier pilote. En l’absence de clé de test approuvée, vérifier le repli estimatif et la saisie manuelle. Ne pas copier de messages, de vocaux, de justificatifs ni de coordonnées réels.
+6. Sur l’URL protégée et non indexable, vérifier l’inscription chauffeur, la connexion, la création d’une course fictive, la liste « À traiter », puis le suivi passager. Tester l’accès admin avec un compte distinct et confirmer qu’un chauffeur ne peut pas accéder à cet espace. Vérifier l’absence de sortie e-mail, de paiement, et l’antidoublon avec deux envois.
+7. Vérifier le numéro de version affiché sur l’aperçu. Copier seulement le lien protégé du pilote et le transmettre d’abord à Mehdi, pour qu’il choisisse deux chauffeurs testeurs. Ne pas contacter de chauffeurs sans demande explicite.
+
+## Parcours à donner aux testeurs
+
+- Crée ton compte pilote et ouvre ton espace chauffeur.
+- Crée un trajet fictif **Gare de Nantes → Aéroport Nantes Atlantique**. Utilise uniquement des coordonnées fictives et ne téléverse aucun justificatif réel.
+- Vérifie l’affichage du prix, l’état de la course, l’agenda et la liste « À traiter ».
+- Utilise **Un problème ? Une idée ? Dis-le-nous**. Indique l’écran, ce que tu as fait et le résultat attendu ; ne joins pas de données clients.

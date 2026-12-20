@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { assertDriverPilotConfig } from "./src/lib/pilot-config";
+
+assertDriverPilotConfig(process.env);
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@relais/shared"],

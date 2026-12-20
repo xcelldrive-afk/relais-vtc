@@ -6,6 +6,7 @@ import "@fontsource/inter/600.css";
 import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/700.css";
 import "./globals.css";
+import { isDriverPilot } from "@/lib/pilot-config";
 
 export const metadata: Metadata = {
   title: { default: "Relais VTC — transferts à Nantes et espace chauffeur", template: "%s · Relais VTC" },
@@ -20,11 +21,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#F4F3EF" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const pilot = isDriverPilot(process.env);
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA ?? "";
+  const revision = /^[a-f0-9]{7,40}$/.test(sha) ? sha.slice(0, 7) : null;
   return (
     <html lang="fr">
       <body className="min-h-dvh bg-surface text-ink">
         <div className="bg-accent-soft text-center text-sm text-ink py-2 px-4">
-          Version de test : aucun paiement réel, aucune course réelle.
+          {pilot ? "Pilote chauffeurs · Trajets fictifs uniquement. Aucun paiement réel." : "Version de test : aucun paiement réel, aucune course réelle."}
+          {pilot && revision && <> · Version {revision}</>}
         </div>
         <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 print:hidden">
           <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold">

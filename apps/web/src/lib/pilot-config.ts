@@ -1,0 +1,56 @@
+/** Garde-fou du pilote : une préversion ne reçoit jamais les paramètres réels par défaut. */
+export const PILOT_BRANCH = "release/pilote-chauffeurs-v1";
+type Env = Record<string, string | undefined>;
+const clean = (v?: string) => v?.trim() ?? "";
+
+export function isDriverPilot(env: Env): boolean {
+  return env.VERCEL_GIT_COMMIT_REF === PILOT_BRANCH || env.RELAIS_PILOT === "1";
+}
+
+function url(value: string) {
+  try { return new URL(value); } catch { return null; }
+}
+
+const withoutPooler = (host: string) => host.toLowerCase().replace(/-pooler(?=\.)/, "");
+
+export function assertDriverPilotConfig(env: Env) {
+  if (!isDriverPilot(env)) return;
+  const errors: string[] = [];
+  if (env.VERCEL_ENV !== "preview") errors.push("VERCEL_ENV");
+
+  const expectedDb = withoutPooler(clean(env.RELAIS_PILOT_DB_HOST));
+  const expectedName = clean(env.RELAIS_PILOT_DB_NAME);
+  const expectedAuth = url(clean(env.RELAIS_PILOT_AUTH_URL));
+  if (!/^ep-[a-z0-9-]+(?:\.[a-z0-9-]+)*\.neon\.tech$/.test(expectedDb)) errors.push("RELAIS_PILOT_DB_HOST");
+  if (!expectedName) errors.push("RELAIS_PILOT_DB_NAME");
+  if (!expectedAuth || expectedAuth.protocol !== "https:" || !expectedAuth.hostname.endsWith(".neon.tech")
+      || !!expectedAuth.username || !!expectedAuth.password || !!expectedAuth.search || !!expectedAuth.hash) {
+    errors.push("RELAIS_PILOT_AUTH_URL");
+  }
+
+  for (const key of ["DATABASE_URL", "DATABASE_URL_UNPOOLED"] as const) {
+    const candidate = clean(env[key]);
+    if (key === "DATABASE_URL_UNPOOLED" && !candidate) continue;
+    const db = url(candidate);
+    if (!db || !["postgres:", "postgresql:"].includes(db.protocol)
+        || withoutPooler(db.hostname) !== expectedDb || db.pathname !== `/${encodeURIComponent(expectedName)}`) {
+      errors.push(key);
+    }
+  }
+
+  const auth = url(clean(env.NEON_AUTH_BASE_URL));
+  if (!auth || auth.href.replace(/\/$/, "") !== expectedAuth?.href.replace(/\/$/, "")) errors.push("NEON_AUTH_BASE_URL");
+  if (clean(env.NEON_AUTH_COOKIE_SECRET).length < 32) errors.push("NEON_AUTH_COOKIE_SECRET");
+
+  for (const key of ["BREVO_API_KEY", "CRON_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"] as const) {
+    if (clean(env[key])) errors.push(key);
+  }
+
+  if (clean(env.NEON_STORAGE_ACCESS_KEY_ID) || clean(env.NEON_STORAGE_SECRET_ACCESS_KEY)) {
+    if (!clean(env.RELAIS_PILOT_STORAGE_BUCKET) || clean(env.NEON_STORAGE_BUCKET) !== clean(env.RELAIS_PILOT_STORAGE_BUCKET)) {
+      errors.push("NEON_STORAGE_BUCKET");
+    }
+  }
+
+  if (errors.length) throw new Error(`Préversion chauffeurs bloquée : configuration à vérifier (${errors.join(", ")}).`);
+}
