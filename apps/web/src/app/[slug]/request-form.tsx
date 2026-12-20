@@ -2,11 +2,12 @@
 
 import { formatEuros, OPTION_LABELS, toParisLocal, type OptionKind } from "@relais/shared";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { AddressField, type Place } from "@/components/address-field";
 import { Field, FormMessage, SubmitButton } from "@/components/form";
 import { Stepper } from "@/components/stepper";
-import { estimateAction, submitRequestAction, type EstimateState } from "./actions";
+import { estimateAction, submitRequestAction, type EstimateState, type RequestState } from "./actions";
 
 type Props = {
   slug: string; seats: number | null; vehicle?: string | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
@@ -24,7 +25,19 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
   const [chosen, setChosen] = useState<Partial<Record<OptionKind, number>>>({});
   const [result, setResult] = useState<{ key: string; value: EstimateState } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [state, submit, sending] = useActionState(submitRequestAction, null);
+  const router = useRouter();
+  const requestId = useRef<string | null>(null);
+  const [state, submit, sending] = useActionState(async (previous: RequestState, form: FormData): Promise<RequestState> => {
+    try {
+      requestId.current ??= crypto.randomUUID();
+      form.set("requestId", requestId.current);
+      return await submitRequestAction(previous, form);
+    } catch {
+      return { ...previous, error: "L’envoi n’a pas pu être vérifié. Réessayez sans quitter cette page : la même demande ne sera pas créée deux fois." };
+    }
+  }, null);
+  const confirmationHref = state?.confirmationHref;
+  useEffect(() => { if (confirmationHref) router.replace(confirmationHref); }, [confirmationHref, router]);
   const [contact, setContact] = useState({ clientName: "", phone: "", email: "", flight: "", message: "" });
   const [reviewKey, setReviewKey] = useState<string | null>(null);
   const review = useRef<HTMLHeadingElement>(null);
@@ -112,7 +125,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         </section>
       )}
       {showReview && priced && ride && (
-        <form action={submit} className="flex flex-col gap-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
+        <form action={submit} aria-busy={sending} className="flex flex-col gap-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
             <h2 ref={review} tabIndex={-1} className="text-xl font-bold">Vérifiez votre trajet</h2>
             <button disabled={sending} type="button" className="min-h-11 text-sm font-semibold text-brand underline" onClick={() => setReviewKey(null)}>Modifier le trajet</button>
@@ -149,22 +162,24 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
             <label>Site web<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
           </div>
-          <Field label="Nom" name="clientName" autoComplete="name" required maxLength={80} value={contact.clientName} onChange={(e) => updateContact("clientName", e.target.value)} />
-          <Field label="Téléphone" name="phone" type="tel" autoComplete="tel" required maxLength={30} value={contact.phone} onChange={(e) => updateContact("phone", e.target.value)} />
-          <Field label="E-mail (facultatif)" name="email" type="email" autoComplete="email" maxLength={120} value={contact.email} onChange={(e) => updateContact("email", e.target.value)} />
+          <Field disabled={sending || !!confirmationHref} label="Nom" name="clientName" autoComplete="name" required maxLength={80} value={contact.clientName} onChange={(e) => updateContact("clientName", e.target.value)} />
+          <Field disabled={sending || !!confirmationHref} label="Téléphone" name="phone" type="tel" autoComplete="tel" required maxLength={30} value={contact.phone} onChange={(e) => updateContact("phone", e.target.value)} />
+          <Field disabled={sending || !!confirmationHref} label="E-mail (facultatif)" name="email" type="email" autoComplete="email" maxLength={120} value={contact.email} onChange={(e) => updateContact("email", e.target.value)} />
           {airportPickup && (
-            <Field label="Numéro de vol (facultatif)" name="flight" maxLength={20} value={contact.flight}
+            <Field disabled={sending || !!confirmationHref} label="Numéro de vol (facultatif)" name="flight" maxLength={20} value={contact.flight}
               onChange={(e) => updateContact("flight", e.target.value)} hint="Il aide le chauffeur à préparer le rendez-vous à l’arrivée." />
           )}
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">Précisions (facultatif)</span>
-            <textarea name="message" maxLength={460} rows={2} placeholder="Point de rendez-vous, bagages volumineux…" value={contact.message}
+            <textarea disabled={sending || !!confirmationHref} name="message" maxLength={460} rows={2} placeholder="Point de rendez-vous, bagages volumineux…" value={contact.message}
               onChange={(e) => updateContact("message", e.target.value)} className={`${inputClass} py-2`} />
           </label>
           <FormMessage state={state} />
           <p className="text-sm text-muted">Aucun paiement maintenant. Votre course n’est réservée qu’après confirmation du chauffeur. <Link href="/confidentialite" className="underline">Confidentialité</Link></p>
           <div className="sticky bottom-2 z-20 grid rounded-2xl bg-raised p-1 shadow-lg">
-            <SubmitButton pending="Envoi…">{updated ? "Accepter ce prix et envoyer" : "Envoyer ma demande"} · {formatEuros(priced.totalCents)}</SubmitButton>
+            {confirmationHref ? (
+              <Link href={confirmationHref} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Voir ma demande</Link>
+            ) : <SubmitButton pending="Envoi…">{updated ? "Accepter ce prix et envoyer" : "Envoyer ma demande"} · {formatEuros(priced.totalCents)}</SubmitButton>}
           </div>
         </form>
       )}

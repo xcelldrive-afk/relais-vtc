@@ -2,6 +2,7 @@
  * Page de réservation publique d'un chauffeur : profil, estimation et demande du client (sans compte).
  * Le serveur recalcule toujours le prix avec la grille du chauffeur ; la base fige le prix et crée une course « brouillon ».
  */
+import { createHash } from "node:crypto";
 import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine } from "@relais/shared";
 import { z } from "zod";
 import { sqlOwner } from "@/lib/db";
@@ -10,7 +11,7 @@ import { computeRoute, inFrance } from "@/lib/route";
 
 export type PublicBookingReason =
   | "not_found" | "pickup" | "dropoff" | "pickupAt" | "passengers" | "luggage" | "options"
-  | "clientName" | "phone" | "email" | "message" | "bot" | "too_many" | "form" | "unavailable";
+  | "clientName" | "phone" | "email" | "message" | "bot" | "too_many" | "form" | "unavailable" | "request_invalid" | "request_reused";
 
 export class PublicBookingError extends Error {
   constructor(public readonly reason: PublicBookingReason) {
@@ -136,6 +137,7 @@ export async function estimatePublicRide(slug: string, input: unknown, now: Date
 }
 
 const contactInput = z.object({
+  requestId: z.string().optional(),
   displayedQuote: z.object({ totalCents: z.number().int().nonnegative(), routeSource: z.enum(["google", "estimation"]) }).optional(),
   clientName: z.string().trim().min(2).max(80),
   phone: z.string().trim().max(30),
@@ -148,6 +150,21 @@ const contactInput = z.object({
   channel: z.string().optional(),
 });
 export type PublicContactInput = z.input<typeof contactInput>;
+
+export const isPublicRequestId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
+
+type ReceiptRow = { reference: string; tracking_token: string | null };
+const toReceipt = (row: ReceiptRow) => ({ reference: row.reference, trackingToken: row.tracking_token });
+
+function bookingWriteError(e: unknown): never {
+  const err = e as { code?: string; message?: string };
+  if (err.code === "P4090") throw new PublicBookingError("request_reused");
+  if (err.code === "P0002") throw new PublicBookingError("not_found");
+  if (err.code === "P0001" && /Trop de demandes/.test(err.message ?? "")) throw new PublicBookingError("too_many");
+  if (err.code === "P0001" && /Délai/.test(err.message ?? "")) throw new PublicBookingError("pickupAt");
+  if (err.code === "P0001" && /Option/.test(err.message ?? "")) throw new PublicBookingError("options");
+  throw e;
+}
 
 /** Demande du client : contrôles anti-robot, prix recalculé, course « brouillon » créée par la base. */
 export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date()): Promise<{ reference: string; trackingToken: string | null }> {
@@ -162,6 +179,29 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   }
   const phone = normalizePhone(c.data.phone);
   if (!phone) throw new PublicBookingError("phone");
+
+  const requestId = c.data.requestId;
+  let fingerprint: string | null = null;
+  const partnerCode = normalizePartnerCode(c.data.partnerCode);
+  const channel = c.data.channel === "qr" ? "qr" : "page";
+  if (requestId !== undefined) {
+    if (!isPublicRequestId(requestId)) throw new PublicBookingError("request_invalid");
+    const parsed = rideInput.safeParse(input);
+    if (parsed.success) {
+      // Ne pas inclure le prix recalculé : après validation SQL on doit pouvoir retrouver le reçu, même si le tarif a évolué.
+      const options = Object.entries(parsed.data.options).sort(([a], [b]) => a.localeCompare(b, "en"));
+      fingerprint = createHash("sha256").update(JSON.stringify([
+        slug.trim().toLowerCase(), { ...parsed.data, options }, c.data.clientName, phone,
+        c.data.email, c.data.message, partnerCode, channel,
+      ])).digest("hex");
+      try {
+        const previous = (await sqlOwner()`SELECT * FROM app.public_booking_replay(${requestId}::uuid, ${fingerprint}::text)`) as ReceiptRow[];
+        if (previous[0]) return toReceipt(previous[0]);
+      } catch (e) {
+        bookingWriteError(e);
+      }
+    }
+  }
 
   const driver = await driverOrThrow(slug);
   const ride = parseRide(input, driver, now);
@@ -188,19 +228,25 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
     durationS: est.durationS,
     breakdown: { lines: est.lines, routeSource: est.routeSource, channel: "page publique" },
     // Absent du JSON si le code est mal formé : la demande part sans partenaire.
-    partnerCode: normalizePartnerCode(c.data.partnerCode) ?? undefined,
-    channel: c.data.channel === "qr" ? "qr" : "page",
+    partnerCode: partnerCode ?? undefined,
+    channel,
   };
+  if (requestId && fingerprint) {
+    try {
+      const once = (await sqlOwner()`SELECT * FROM app.public_booking_request_once(${requestId}::uuid, ${fingerprint}::text, ${JSON.stringify(payload)}::jsonb)`) as ReceiptRow[];
+      if (once[0]) return toReceipt(once[0]);
+      throw new Error("Reçu de réservation indisponible");
+    } catch (e) {
+      bookingWriteError(e);
+    }
+  }
+
+  // Compatibilité pour les appels serveur qui n'utilisent pas le formulaire web.
   let rows: { booking_id: string; reference: string }[];
   try {
     rows = (await sqlOwner()`SELECT * FROM app.public_booking_request(${JSON.stringify(payload)}::jsonb)`) as typeof rows;
   } catch (e) {
-    const err = e as { code?: string; message?: string };
-    if (err.code === "P0002") throw new PublicBookingError("not_found");
-    if (err.code === "P0001" && /Trop de demandes/.test(err.message ?? "")) throw new PublicBookingError("too_many");
-    if (err.code === "P0001" && /Délai/.test(err.message ?? "")) throw new PublicBookingError("pickupAt");
-    if (err.code === "P0001" && /Option/.test(err.message ?? "")) throw new PublicBookingError("options");
-    throw e;
+    bookingWriteError(e);
   }
   const { booking_id, reference } = rows[0]!;
   // Lien de suivi du client (/suivi/<jeton>) : lu après coup, la demande est déjà enregistrée.
