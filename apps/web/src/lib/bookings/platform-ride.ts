@@ -79,7 +79,7 @@ export async function createPlatformRide(
   // Distance et durée servent à l'agenda (enchaînements serrés) ; une panne ne bloque pas l'enregistrement.
   let route: Route | null = null;
   try {
-    route = await computeRoute(input.pickup, input.dropoff);
+    route = await computeRoute(input.pickup, input.dropoff, undefined, pickupAt);
   } catch {
     route = null;
   }

@@ -106,7 +106,7 @@ function parseRide(input: unknown, driver: PublicDriver, now: Date) {
 }
 
 async function price(driver: PublicDriver, ride: ReturnType<typeof parseRide>): Promise<PublicEstimate> {
-  const route = await computeRoute(ride.pickup, ride.dropoff);
+  const route = await computeRoute(ride.pickup, ride.dropoff, undefined, ride.pickupAt);
   try {
     const q = quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: driver.tariff, options: ride.options, optionPrices: driver.options });
     return { totalCents: q.totalCents, lines: q.lines, distanceM: route.distanceM, durationS: route.durationS, routeSource: route.source };

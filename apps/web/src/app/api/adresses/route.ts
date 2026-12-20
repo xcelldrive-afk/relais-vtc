@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
   url.searchParams.set("index", "address,poi");
 
   try {
-    const res = await fetch(url, { headers: { accept: "application/json" }, next: { revalidate: 3600 } });
+    const res = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(3500), cache: "no-store" });
     if (!res.ok) throw new Error(`Géocodage : HTTP ${res.status}`);
     const data = (await res.json()) as { features?: Feature[] };
     const seen = new Set<string>();
@@ -43,8 +43,8 @@ export async function GET(req: NextRequest) {
       places.push({ label, lon: c[0], lat: c[1], kind: p._type === "poi" ? "poi" : "address" });
     }
     return NextResponse.json({ places: places.slice(0, 5) });
-  } catch (error) {
-    console.error("Recherche d'adresses indisponible", error);
+  } catch {
+    console.error("[adresses] géocodage IGN indisponible");
     return NextResponse.json({ places: [], erreur: "Recherche d'adresses momentanément indisponible" }, { status: 502 });
   }
 }

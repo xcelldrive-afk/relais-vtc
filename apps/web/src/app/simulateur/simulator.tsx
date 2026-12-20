@@ -176,7 +176,7 @@ export function Simulator() {
           )}
           {route?.source === "estimation" && (
             <p className="mt-6 rounded-lg bg-white/10 p-3 text-xs text-white/80">
-              Distance estimée à vol d&apos;oiseau. Le calcul par la route, trafic compris, arrivera avec la clé Google Maps.
+              Distance estimée à vol d&apos;oiseau. Le calcul par la route est indisponible ; le prix affiché est indicatif.
             </p>
           )}
         </div>

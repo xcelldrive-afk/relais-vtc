@@ -37,7 +37,7 @@ export async function extractDraft(input: IntakeInput, now: Date, client: Messag
   let reply: Anthropic.Message;
   try {
     reply = (await client.messages.create({
-      model: INTAKE_MODEL,
+      model: process.env.ANTHROPIC_INTAKE_MODEL?.trim() || INTAKE_MODEL,
       max_tokens: 1024,
       system: buildSystemPrompt(now),
       tools: [
@@ -49,7 +49,7 @@ export async function extractDraft(input: IntakeInput, now: Date, client: Messag
       ],
       tool_choice: { type: "tool", name: TOOL_NAME },
       messages: [{ role: "user", content }],
-    }, { timeout: 20_000 })) as Anthropic.Message;
+    }, { timeout: 20_000, maxRetries: 0 })) as Anthropic.Message;
   } catch {
     throw new IntakeUnavailableError();
   }
