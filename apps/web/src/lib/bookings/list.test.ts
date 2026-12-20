@@ -3,7 +3,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
-const { getBooking, listBookingsView, listUpcomingBookings, parsePage, parseView } = await import("./list");
+const { getBooking, listBookingsView, listUpcomingBookings, parsePage, parseView, parseBookingQueue } = await import("./list");
 
 const D = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
@@ -120,6 +120,14 @@ describe("getBooking", () => {
     await expect(getBooking(D, B)).resolves.toMatchObject({ clientMessage: "Vol AF 123" });
   });
 
+  it("l’origine web du dossier reste réservée au détenteur dans le détail", async () => {
+    const base = { ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, channel: "page" };
+    db.replies.push([[{ ...base, owner_driver_id: D }], [], [], []]);
+    expect(await getBooking(D, B)).toMatchObject({ channel: "page" });
+    db.replies.push([[{ ...base, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
+    expect(await getBooking(D, B)).not.toHaveProperty("channel");
+  });
+
   it("partenaire apporteur : visible du détenteur seulement", async () => {
     const base = { ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, partner_id: "p1", partner_name: "Hôtel du Port", partner_commission_bp: 1000 };
     db.replies.push([[{ ...base, owner_driver_id: D }], [], [], []]);
@@ -161,13 +169,14 @@ describe("parseView et parsePage", () => {
 describe("listBookingsView", () => {
   const NOW = new Date("2026-12-17T18:00:00Z");
 
-  it("à venir : depuis 6 h avant maintenant, sans annulées, ordre croissant", async () => {
+  it("à venir : seulement confirmées à venir ou trajets en cours", async () => {
     db.replies.push([[row]]);
     const r = await listBookingsView(D, { view: "a-venir" }, NOW);
     const q = db.calls[0]!.queries[0]!;
-    expect(q.text).toContain("<> 'cancelled'");
+    expect(q.text).toContain("b.status IN ('confirmed', 'accepted')");
+    expect(q.text).toContain("b.status IN ('en_route', 'arrived', 'on_board')");
     expect(q.text).toContain("ORDER BY b.pickup_at ASC");
-    expect(q.values).toContain("2026-12-17T12:00:00.000Z");
+    expect(q.values).toContain(NOW.toISOString());
     expect(r.items[0]).toMatchObject({ id: B, totalCents: 5800 });
   });
 
@@ -178,6 +187,21 @@ describe("listBookingsView", () => {
     expect(q.text).toContain("b.status IN ('draft', 'quoted')");
     expect(q.text).toContain("b.owner_driver_id =");
     expect(q.values).toContain(NOW.toISOString());
+  });
+
+  it.each(["web", "devis", "brouillons"] as const)("filtre les demandes du chauffeur (%s) avant la pagination", async (queue) => {
+    db.replies.push([[{ ...row, channel: "qr", status: "draft" }]]);
+    const r = await listBookingsView(D, { view: "a-traiter", queue }, NOW);
+    const q = db.calls[0]!.queries[0]!;
+    expect(db.calls[0]!.userId).toBe(D);
+    expect(q.text).toContain("b.channel IN ('page','qr')");
+    expect(q.text).toContain("ORDER BY CASE");
+    expect(q.values).toContain(queue);
+    expect(r.items[0]?.channel).toBe("qr");
+  });
+
+  it.each([undefined, "autre", ["web"]])("prend tous les types pour un filtre non reconnu (%j)", (filter) => {
+    expect(parseBookingQueue(filter)).toBe("tout");
   });
 
   it("passées : ordre décroissant, 30 par page, page suivante détectée", async () => {

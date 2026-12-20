@@ -11,6 +11,7 @@ export type Dashboard = {
   today: AgendaRide[];
   nextRide: BookingSummary | null;
   pendingRequests: number;
+  webRequests: number;
   openQuotes: number;
   month: { rides: number; invoicedCents: number };
   setup: { tariff: boolean; billing: boolean; vehicle: boolean; feed: boolean };
@@ -32,9 +33,11 @@ export async function getDashboard(driverId: string, now: Date = new Date()): Pr
           AND b.pickup_at >= (${day}::date::timestamp AT TIME ZONE 'Europe/Paris')
           AND b.pickup_at <  ((${day}::date + 1)::timestamp AT TIME ZONE 'Europe/Paris')
         ORDER BY b.pickup_at LIMIT 50`,
-    sql`SELECT count(*) FILTER (WHERE b.status = 'draft') AS pending, count(*) FILTER (WHERE b.status = 'quoted') AS quotes
+    sql`SELECT count(*) FILTER (WHERE b.status = 'draft') AS pending,
+               count(*) FILTER (WHERE b.status = 'draft' AND b.channel IN ('page','qr')) AS pending_web,
+               count(*) FILTER (WHERE b.status = 'quoted') AS quotes
         FROM app.bookings b
-        WHERE b.owner_driver_id = ${driverId} AND b.pickup_at > ${nowIso}`,
+        WHERE b.owner_driver_id = ${driverId} AND b.status IN ('draft','quoted') AND b.pickup_at > ${nowIso}`,
     sql`SELECT
           (SELECT count(*) FROM app.bookings b
             WHERE COALESCE(b.assigned_driver_id, b.owner_driver_id) = ${driverId} AND b.status = 'completed'
@@ -61,7 +64,7 @@ export async function getDashboard(driverId: string, now: Date = new Date()): Pr
         ORDER BY CASE WHEN b.status IN ('en_route', 'arrived', 'on_board') THEN 0 ELSE 1 END, b.pickup_at, b.id
         LIMIT 1`,
   ]);
-  const c = (counts as { pending: string | number; quotes: string | number }[])[0];
+  const c = (counts as { pending: string | number; pending_web?: string | number; quotes: string | number }[])[0];
   const m = (month as { rides: string | number; invoiced: string | number | null }[])[0];
   const s = (setup as Dashboard["setup"][])[0];
   const nextRow = (next as Row[] | undefined)?.[0];
@@ -72,6 +75,7 @@ export async function getDashboard(driverId: string, now: Date = new Date()): Pr
       durationS: r.duration_s === null || r.duration_s === undefined ? null : Number(r.duration_s),
     })),
     pendingRequests: Number(c?.pending ?? 0),
+    webRequests: Number(c?.pending_web ?? 0),
     openQuotes: Number(c?.quotes ?? 0),
     month: { rides: Number(m?.rides ?? 0), invoicedCents: Number(m?.invoiced ?? 0) },
     setup: { tariff: !!s?.tariff, billing: !!s?.billing, vehicle: !!s?.vehicle, feed: !!s?.feed },

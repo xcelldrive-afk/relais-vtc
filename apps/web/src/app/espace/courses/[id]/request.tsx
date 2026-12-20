@@ -1,13 +1,16 @@
 import { confirmRequestAction, refuseRequestAction } from "./request-actions";
 
-/** Demande d'un client arrivée par la page de réservation : confirmer, chiffrer en devis (bloc Devis) ou refuser. */
-export function ClientRequest({ bookingId, message }: { bookingId: string; message: string | null }) {
+/** Un brouillon n’est pas encore une réservation confirmée. */
+export function ClientRequest({ bookingId, message, channel }: { bookingId: string; message: string | null; channel?: "page" | "qr" }) {
+  const title = channel === "qr" ? "Demande passager par QR code" : channel === "page" ? "Demande passager en ligne" : "Course à confirmer";
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-accent bg-accent-soft p-4" aria-labelledby="demande-titre">
       <h2 id="demande-titre" className="font-display text-lg font-bold">
-        Demande d&apos;un client
+        {title}
       </h2>
-      <p className="text-sm">Ce client a réservé depuis ta page. Le prix affiché lui a été montré avant l&apos;envoi. Confirme si tu es disponible.</p>
+      <p className="text-sm">{channel
+        ? "Le passager a envoyé une demande. La course n’est pas encore réservée. Vérifie le trajet et ta disponibilité avant de confirmer."
+        : "Cette course est encore en brouillon. Vérifie le trajet et ta disponibilité avant de confirmer."}</p>
       {message && (
         <blockquote className="rounded-xl bg-raised p-3 text-sm">
           <span className="font-semibold">Son message :</span> {message}

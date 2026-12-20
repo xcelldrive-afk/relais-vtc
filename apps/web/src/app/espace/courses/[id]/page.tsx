@@ -179,11 +179,13 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
+        <ClientRequest bookingId={id} message={b.clientMessage} channel={b.channel} />
+      )}
       {b.isOwner && (
         <BookingPartner bookingId={id} current={b.partner} choices={partnerChoices}
           closed={["completed", "no_show", "cancelled"].includes(b.status)} />
       )}
-      {b.isOwner && b.status === "draft" && <ClientRequest bookingId={id} message={b.clientMessage} />}
       <RideProgress
         bookingId={id}
         status={b.status}

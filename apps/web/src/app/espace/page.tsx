@@ -34,9 +34,11 @@ async function Space() {
     countDueFollowups(id).catch(() => 0),
   ]);
   const tight = flagTight(dash.today);
+  const otherDrafts = Math.max(0, dash.pendingRequests - dash.webRequests);
   const todo = [
-    dash.pendingRequests > 0 && { href: "/espace/courses?vue=a-traiter", label: `${dash.pendingRequests} demande${dash.pendingRequests > 1 ? "s" : ""} de réservation à confirmer` },
-    dash.openQuotes > 0 && { href: "/espace/courses?vue=a-traiter", label: `${dash.openQuotes} devis en attente de réponse` },
+    dash.webRequests > 0 && { href: "/espace/courses?vue=a-traiter&filtre=web", label: `${dash.webRequests} demande${dash.webRequests > 1 ? "s" : ""} web à traiter` },
+    otherDrafts > 0 && { href: "/espace/courses?vue=a-traiter&filtre=brouillons", label: `${otherDrafts} autre${otherDrafts > 1 ? "s" : ""} brouillon${otherDrafts > 1 ? "s" : ""}` },
+    dash.openQuotes > 0 && { href: "/espace/courses?vue=a-traiter&filtre=devis", label: `${dash.openQuotes} devis en attente de réponse` },
     offerCount > 0 && { href: "/espace/propositions", label: `${offerCount} course${offerCount > 1 ? "s" : ""} proposée${offerCount > 1 ? "s" : ""} par des collègues` },
     followups > 0 && { href: "/espace/prospects", label: `${followups} relance${followups > 1 ? "s" : ""} de prospect à faire` },
   ].filter(Boolean) as { href: string; label: string }[];

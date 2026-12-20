@@ -4,12 +4,23 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { dayLabel, STATUS_LABELS, timeLabel, rideTitle } from "@/lib/booking-labels";
-import { listBookingsView, parsePage, parseView, type BookingSummary, type BookingView } from "@/lib/bookings/list";
+import { listBookingsView, parseBookingQueue, parsePage, parseView, type BookingQueue, type BookingSummary, type BookingView } from "@/lib/bookings/list";
+import { bookingQueueHref, requestTiming } from "@/lib/bookings/queue";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 
 export const metadata: Metadata = { title: "Mes courses" };
 
-type Search = { vue?: string; q?: string; page?: string; rendue?: string };
+type Param = string | string[];
+type Search = { vue?: Param; q?: Param; page?: Param; rendue?: Param; filtre?: Param };
+const scalar = (p?: Param) => typeof p === "string" ? p : undefined;
+
+const QUEUES: [BookingQueue, string][] = [["tout", "Tout"], ["web", "Demandes web"], ["devis", "Devis envoyés"], ["brouillons", "Autres brouillons"]];
+const QUEUE_EMPTY: Record<BookingQueue, string> = {
+  tout: "Rien à traiter : pas de demande à confirmer ni de devis en attente.",
+  web: "Aucune nouvelle demande web ou QR à traiter.",
+  devis: "Aucun devis envoyé en attente de réponse.",
+  brouillons: "Aucun autre brouillon à traiter.",
+};
 
 const TABS: [BookingView, string][] = [["a-venir", "À venir"], ["a-traiter", "À traiter"], ["passees", "Passées"]];
 const EMPTY: Record<BookingView, string> = {
@@ -18,14 +29,11 @@ const EMPTY: Record<BookingView, string> = {
   passees: "Aucune course passée.",
 };
 
-const href = (view: BookingView, q: string, page = 1) => {
-  const p = new URLSearchParams({ vue: view });
-  if (q) p.set("q", q);
-  if (page > 1) p.set("page", String(page));
-  return `/espace/courses?${p}`;
-};
-
-function Ride({ b, withDate }: { b: BookingSummary; withDate: boolean }) {
+function Ride({ b, withDate, now }: { b: BookingSummary; withDate: boolean; now: Date }) {
+  const pending = b.status === "draft" || b.status === "quoted";
+  const timing = requestTiming(b.pickupAt, now);
+  const close = pending && b.status === "draft" && !!b.channel && timing === "proche";
+  const label = pending && timing === "passée" ? "Prise en charge passée" : STATUS_LABELS[b.status] ?? b.status;
   return (
     <Link href={`/espace/courses/${b.id}`} className="flex items-center gap-4 rounded-2xl bg-raised p-4 hover:bg-sunken">
       <span className="flex flex-col">
@@ -34,11 +42,13 @@ function Ride({ b, withDate }: { b: BookingSummary; withDate: boolean }) {
       </span>
       <span className="flex min-w-0 grow flex-col">
         <span className="truncate font-semibold">{rideTitle(b)}</span>
+        {b.channel && <span className="w-fit rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">{b.channel === "qr" ? "QR code" : "Demande web"}</span>}
+        {close && <span className="w-fit rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-ink">Départ dans les 2 h</span>}
         <span className="truncate text-sm text-muted">{b.pickupAddress} → {b.dropoffAddress}</span>
       </span>
       <span className="flex flex-col items-end">
         <span className="font-semibold tabular-nums">{formatEuros(b.totalCents)}</span>
-        <span className="text-xs text-muted">{STATUS_LABELS[b.status] ?? b.status}</span>
+        <span className="text-xs text-muted">{label}</span>
       </span>
     </Link>
   );
@@ -48,10 +58,12 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   const id = await driverIdOrRedirect();
   const sp = await searchParams;
-  const view = parseView(sp.vue);
-  const q = (sp.q ?? "").trim().slice(0, 80);
-  const page = parsePage(sp.page);
-  const { items, hasMore } = await listBookingsView(id, { view, q, page });
+  const view = parseView(scalar(sp.vue));
+  const queue = view === "a-traiter" ? parseBookingQueue(sp.filtre) : "tout";
+  const q = (scalar(sp.q) ?? "").trim().slice(0, 80);
+  const page = parsePage(scalar(sp.page));
+  const now = new Date();
+  const { items, hasMore } = await listBookingsView(id, { view, queue, q, page }, now);
   return (
     <>
       {sp.rendue && (
@@ -61,24 +73,35 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
       )}
       <nav aria-label="Vues" className="grid grid-cols-3 gap-1 rounded-2xl bg-sunken p-1">
         {TABS.map(([v, label]) => (
-          <Link key={v} href={href(v, q)} aria-current={v === view ? "page" : undefined}
+          <Link key={v} href={bookingQueueHref(v, v === view ? queue : "tout", q)} aria-current={v === view ? "page" : undefined}
             className={`flex min-h-11 items-center justify-center rounded-xl text-sm font-semibold ${v === view ? "bg-raised text-ink shadow-sm" : "text-muted"}`}>
             {label}
           </Link>
         ))}
       </nav>
+      {view === "a-traiter" && (
+        <nav aria-label="Type de demandes" className="flex flex-wrap gap-2">
+          {QUEUES.map(([key, label]) => (
+            <Link key={key} href={bookingQueueHref(view, key, q)} aria-current={key === queue ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-semibold ${key === queue ? "border-brand bg-brand-soft text-brand" : "border-line bg-raised text-ink"}`}>
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
       <form role="search" className="flex gap-2">
         <input type="hidden" name="vue" value={view} />
+        {queue !== "tout" && <input type="hidden" name="filtre" value={queue} />}
         <label htmlFor="q" className="sr-only">Rechercher une course</label>
         <input id="q" name="q" type="search" defaultValue={q} placeholder="Référence, client, adresse…" maxLength={80}
-          className="min-h-11 grow rounded-xl border border-line bg-raised px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft" />
+          className="min-h-11 min-w-0 grow rounded-xl border border-line bg-raised px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft" />
         <button type="submit" className="min-h-11 rounded-xl bg-brand px-4 font-bold text-brand-ink">Rechercher</button>
       </form>
       {items.length === 0 ? (
-        <p className="rounded-2xl bg-raised p-5 text-muted">{q ? "Aucune course ne correspond à ta recherche." : EMPTY[view]}</p>
-      ) : view === "passees" ? (
+        <p className="rounded-2xl bg-raised p-5 text-muted">{q ? "Aucune course ne correspond à ta recherche." : view === "a-traiter" ? QUEUE_EMPTY[queue] : EMPTY[view]}</p>
+      ) : view !== "a-venir" ? (
         <ul className="flex flex-col gap-2">
-          {items.map((b) => <li key={b.id}><Ride b={b} withDate /></li>)}
+          {items.map((b) => <li key={b.id}><Ride b={b} withDate now={now} /></li>)}
         </ul>
       ) : (
         <div className="flex flex-col gap-5">
@@ -86,7 +109,7 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
             <section key={day} className="flex flex-col gap-2">
               <h2 className="font-display text-lg font-bold first-letter:uppercase">{day}</h2>
               <ul className="flex flex-col gap-2">
-                {list.map((b) => <li key={b.id}><Ride b={b} withDate={false} /></li>)}
+                {list.map((b) => <li key={b.id}><Ride b={b} withDate={false} now={now} /></li>)}
               </ul>
             </section>
           ))}
@@ -94,9 +117,9 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
       )}
       {(page > 1 || hasMore) && (
         <nav aria-label="Pages" className="flex items-center justify-between">
-          {page > 1 ? <Link href={href(view, q, page - 1)} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">← Plus récentes</Link> : <span />}
+          {page > 1 ? <Link href={bookingQueueHref(view, queue, q, page - 1)} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">← Page précédente</Link> : <span />}
           <span className="text-sm text-muted">Page {page}</span>
-          {hasMore ? <Link href={href(view, q, page + 1)} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Plus anciennes →</Link> : <span />}
+          {hasMore ? <Link href={bookingQueueHref(view, queue, q, page + 1)} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Page suivante →</Link> : <span />}
         </nav>
       )}
     </>
