@@ -45,9 +45,21 @@ describe("getDashboard", () => {
   it("chauffeur tout neuf : zéros et tout à faire", async () => {
     db.replies.push(empty());
     expect(await getDashboard(D, NOW)).toEqual({
-      today: [], pendingRequests: 0, openQuotes: 0, month: { rides: 0, invoicedCents: 0 },
+      today: [], nextRide: null, pendingRequests: 0, openQuotes: 0, month: { rides: 0, invoicedCents: 0 },
       setup: { tariff: false, billing: false, vehicle: false, feed: false },
     });
+  });
+
+  it("sélectionne la prochaine course à effectuer, même après aujourd’hui, sous la session du chauffeur", async () => {
+    const row = { id: "b2", reference: "RV-2", pickup_at: "2026-12-18T07:00:00Z", pickup_address: "Gare", dropoff_address: "Aéroport", status: "accepted", total_cents: "5000", client_name: null, is_owner: false, share_commission_bp: null };
+    db.replies.push([...empty(), [row]]);
+    const d = await getDashboard(D, NOW);
+    expect(d.nextRide).toMatchObject({ id: "b2", pickupAt: new Date(row.pickup_at) });
+    const query = db.calls[0]!.queries[4]!;
+    expect(query.text).toContain("COALESCE(b.assigned_driver_id, b.owner_driver_id)");
+    expect(query.text).toContain("CASE WHEN");
+    expect(query.text).toContain("LIMIT 1");
+    expect(query.values).toContain(D);
   });
 
   it("convertit les lignes", async () => {

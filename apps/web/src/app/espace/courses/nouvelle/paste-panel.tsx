@@ -36,7 +36,7 @@ export function PastePanel({ onDraft }: { onDraft: (draft: RideDraft, client: Ma
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section id="coller-demande" className="flex scroll-mt-5 flex-col gap-3 rounded-2xl bg-raised p-4">
       <h2 className="font-display text-lg font-bold">Coller une demande</h2>
       <p className="text-sm text-muted">Le texte et les captures sont analysés par Anthropic. Les vocaux sont transcrits par Mistral puis analysés par Anthropic. Ne transmets que les éléments utiles à la course.</p>
       <label htmlFor="paste" className="sr-only">

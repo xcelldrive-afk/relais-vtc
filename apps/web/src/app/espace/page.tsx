@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { getCurrentUser, NoDriverProfileError, NotSignedInError, requireDriverId } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 import { formatEuros } from "@relais/shared";
-import { timeLabel, rideTitle } from "@/lib/booking-labels";
+import { dayLabel, timeLabel, rideTitle, STATUS_LABELS } from "@/lib/booking-labels";
 import { flagTight } from "@/lib/bookings/agenda";
 import { getDashboard } from "@/lib/dashboard";
 import { countDueFollowups } from "@/lib/prospects";
@@ -57,15 +57,38 @@ async function Space() {
       {driver.status === "suspended" && (
         <p className="rounded-2xl bg-accent-soft p-4 text-ink">Ton compte est suspendu. Contacte XCELL pour en savoir plus.</p>
       )}
-      <section className="flex flex-col gap-1 rounded-2xl bg-raised p-5">
-        <p className="text-sm text-muted">Ta société</p>
-        <p className="text-lg font-semibold">
-          {driver.company_name}
-          {driver.city ? ` · ${driver.city}` : ""}
-        </p>
-        <p className="text-sm text-muted">
-          Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span>
-        </p>
+      <section aria-labelledby="prochaine" className="rounded-3xl bg-ink p-5 text-surface sm:p-7">
+        <p className="text-sm font-semibold text-brand-soft">{driver.company_name}{driver.city ? ` · ${driver.city}` : ""}</p>
+        <h2 id="prochaine" className="mt-1 text-2xl font-bold">
+          {dash.nextRide && ["en_route", "arrived", "on_board"].includes(dash.nextRide.status) ? "Course en cours" : "Prochaine course"}
+        </h2>
+        {dash.nextRide ? (
+          <div className="mt-3 grid gap-2">
+            <p className="text-sm text-brand-soft">{dayLabel(dash.nextRide.pickupAt)} à {timeLabel(dash.nextRide.pickupAt)} · {STATUS_LABELS[dash.nextRide.status]}</p>
+            <p className="font-semibold">{dash.nextRide.pickupAddress} → {dash.nextRide.dropoffAddress}</p>
+            <Link href={`/espace/courses/${dash.nextRide.id}`} className="mt-2 inline-flex min-h-12 w-fit items-center rounded-xl bg-brand-soft px-4 font-bold text-ink">Ouvrir la course</Link>
+          </div>
+        ) : <p className="mt-2 text-brand-soft">Aucune course confirmée à effectuer pour le moment.</p>}
+      </section>
+      <div className="flex flex-wrap gap-2.5">
+        <Link href="/espace/courses/nouvelle" className="inline-flex min-h-12 items-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Nouvelle course</Link>
+        <Link href="/espace/courses/nouvelle#coller-demande" className="inline-flex min-h-12 items-center rounded-xl border border-line bg-raised px-4 font-semibold">Coller une demande</Link>
+      </div>
+      <section aria-labelledby="a-traiter" className="flex flex-col gap-2">
+        <h2 id="a-traiter" className="font-display text-xl font-bold">À traiter</h2>
+        {todo.length === 0 ? (
+          <p className="rounded-2xl bg-raised p-4 text-muted">Rien à traiter pour le moment.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {todo.map((t) => (
+              <li key={t.label}>
+                <Link href={t.href} className="flex min-h-12 items-center justify-between gap-2 rounded-2xl bg-accent-soft px-4 font-semibold">
+                  {t.label} <span aria-hidden>→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <section aria-labelledby="aujourdhui" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
@@ -92,20 +115,6 @@ async function Space() {
           </ul>
         )}
       </section>
-      {todo.length > 0 && (
-        <section aria-labelledby="a-traiter" className="flex flex-col gap-2">
-          <h2 id="a-traiter" className="font-display text-xl font-bold">À traiter</h2>
-          <ul className="flex flex-col gap-2">
-            {todo.map((t) => (
-              <li key={t.label}>
-                <Link href={t.href} className="flex min-h-12 items-center justify-between gap-2 rounded-2xl bg-accent-soft px-4 font-semibold">
-                  {t.label} <span aria-hidden>→</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <section aria-labelledby="ce-mois" className="grid grid-cols-2 gap-2">
         <div className="col-span-2 flex items-center justify-between">
           <h2 id="ce-mois" className="font-display text-xl font-bold">Ce mois-ci</h2>
@@ -132,62 +141,40 @@ async function Space() {
           </ul>
         </section>
       )}
-      <nav aria-label="Mon espace" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Link href="/espace/courses/nouvelle" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
-          Nouvelle course
-        </Link>
-        <Link href="/espace/courses/plateforme" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Course d&apos;une plateforme
-        </Link>
-        <Link href="/espace/courses" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes courses
-        </Link>
-        <Link href="/espace/agenda" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mon agenda
-        </Link>
-        <Link href="/espace/clients" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes clients
-        </Link>
-        <Link href="/espace/tarifs" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes tarifs
-        </Link>
-        <Link href="/espace/documents" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes documents
-        </Link>
-        <Link href="/espace/chiffres" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes chiffres
-        </Link>
-        <Link href="/espace/messages" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes messages
-        </Link>
-        <Link href="/espace/carte" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Cartes de visite et QR code
-        </Link>
-        <Link href="/espace/prospects" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Prospects et relances
-        </Link>
-        <Link href="/espace/publications" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Publications de la semaine
-        </Link>
-        <Link href="/espace/pieces" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes pièces
-        </Link>
-        <Link href="/espace/avis" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes avis
-        </Link>
-        <Link href="/espace/partenaires" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mes partenaires
-        </Link>
-        <Link href="/espace/profil" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Mon profil
-        </Link>
-        <Link href="/espace/facturation" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Ma facturation
-        </Link>
-        <Link href="/espace/propositions" className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Courses proposées{offerCount > 0 ? ` (${offerCount})` : ""}
-        </Link>
-      </nav>
+      <section id="outils" aria-labelledby="outils-titre" className="grid scroll-mt-5 gap-3">
+        <h2 id="outils-titre" className="text-xl font-bold">Tous mes outils</h2>
+        <p className="text-sm text-muted">Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span></p>
+        <details className="rounded-2xl border border-hairline bg-raised px-4">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">Courses et clients</summary>
+          <nav aria-label="Courses et clients" className="grid gap-1.5 pb-3 sm:grid-cols-2">
+            <Link href="/espace/courses/plateforme" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Importer une course de plateforme</Link>
+            <Link href="/espace/propositions" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Courses proposées{offerCount > 0 ? ` (${offerCount})` : ""}</Link>
+            <Link href="/espace/clients" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes clients</Link>
+            <Link href="/espace/messages" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes messages</Link>
+          </nav>
+        </details>
+        <details className="rounded-2xl border border-hairline bg-raised px-4">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">Activité et facturation</summary>
+          <nav aria-label="Activité et facturation" className="grid gap-1.5 pb-3 sm:grid-cols-2">
+            <Link href="/espace/tarifs" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes tarifs</Link>
+            <Link href="/espace/documents" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes documents</Link>
+            <Link href="/espace/chiffres" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes chiffres</Link>
+            <Link href="/espace/facturation" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Ma facturation</Link>
+            <Link href="/espace/pieces" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes pièces</Link>
+          </nav>
+        </details>
+        <details className="rounded-2xl border border-hairline bg-raised px-4">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">Développement et profil</summary>
+          <nav aria-label="Développement et profil" className="grid gap-1.5 pb-3 sm:grid-cols-2">
+            <Link href="/espace/partenaires" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes partenaires</Link>
+            <Link href="/espace/prospects" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Prospects et relances</Link>
+            <Link href="/espace/publications" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Publications de la semaine</Link>
+            <Link href="/espace/carte" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Cartes et QR code</Link>
+            <Link href="/espace/avis" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes avis</Link>
+            <Link href="/espace/profil" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mon profil</Link>
+          </nav>
+        </details>
+      </section>
       <details className="rounded-2xl bg-raised p-4 text-sm">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">Mettre Relais VTC sur ton téléphone</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted">

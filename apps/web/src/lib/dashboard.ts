@@ -4,11 +4,12 @@
  */
 import { toParisLocal } from "@relais/shared";
 import type { AgendaRide } from "@/lib/bookings/agenda";
-import { toSummary, type Row } from "@/lib/bookings/list";
+import { toSummary, type BookingSummary, type Row } from "@/lib/bookings/list";
 import { withUser } from "@/lib/db";
 
 export type Dashboard = {
   today: AgendaRide[];
+  nextRide: BookingSummary | null;
   pendingRequests: number;
   openQuotes: number;
   month: { rides: number; invoicedCents: number };
@@ -19,7 +20,7 @@ export async function getDashboard(driverId: string, now: Date = new Date()): Pr
   const day = toParisLocal(now).slice(0, 10);
   const monthStart = `${day.slice(0, 7)}-01`;
   const nowIso = now.toISOString();
-  const [today, counts, month, setup] = await withUser(driverId, (sql) => [
+  const [today, counts, month, setup, next] = await withUser(driverId, (sql) => [
     sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, pv.duration_s,
                c.full_name AS client_name, b.platform, b.file_number, b.owner_driver_id = ${driverId} AS is_owner,
                (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
@@ -49,11 +50,23 @@ export async function getDashboard(driverId: string, now: Date = new Date()): Pr
                     AND d.vat_regime IS NOT NULL AND d.vtc_registry IS NOT NULL AND (d.vat_regime = 'franchise' OR d.vat_number IS NOT NULL)) AS billing,
           EXISTS (SELECT 1 FROM app.vehicles v WHERE v.driver_id = ${driverId} AND v.is_active AND v.plate IS NOT NULL) AS vehicle,
           EXISTS (SELECT 1 FROM app.calendar_feed_state()) AS feed`,
+    sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents,
+               NULL AS client_name, b.platform, b.file_number, b.owner_driver_id = ${driverId} AS is_owner,
+               (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
+        FROM app.bookings b
+        LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
+        WHERE COALESCE(b.assigned_driver_id, b.owner_driver_id) = ${driverId}
+          AND (b.status IN ('en_route', 'arrived', 'on_board')
+               OR (b.status IN ('confirmed', 'accepted') AND b.pickup_at >= ${nowIso}))
+        ORDER BY CASE WHEN b.status IN ('en_route', 'arrived', 'on_board') THEN 0 ELSE 1 END, b.pickup_at, b.id
+        LIMIT 1`,
   ]);
   const c = (counts as { pending: string | number; quotes: string | number }[])[0];
   const m = (month as { rides: string | number; invoiced: string | number | null }[])[0];
   const s = (setup as Dashboard["setup"][])[0];
+  const nextRow = (next as Row[] | undefined)?.[0];
   return {
+    nextRide: nextRow ? toSummary(nextRow) : null,
     today: (today as (Row & { duration_s: number | string | null })[]).map((r) => ({
       ...toSummary(r),
       durationS: r.duration_s === null || r.duration_s === undefined ? null : Number(r.duration_s),
