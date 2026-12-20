@@ -26,8 +26,8 @@ describe("sécurité de déploiement du pilote chauffeurs", () => {
     expect(() => assertDriverPilotConfig({ ...env, VERCEL_ENV: "production" })).toThrow("VERCEL_ENV");
   });
 
-  it("bloque aussi le déploiement de la branche de correctif sans configuration pilote", () => {
-    const branch = { VERCEL_GIT_COMMIT_REF: "fix/pilote-retours-auth", VERCEL_ENV: "production" };
+  it.each(["fix/pilote-retours-auth", "ux/pilote-guidage-chauffeur"])("bloque aussi le déploiement de %s sans configuration pilote", (ref) => {
+    const branch = { VERCEL_GIT_COMMIT_REF: ref, VERCEL_ENV: "production" };
     expect(isDriverPilot(branch)).toBe(true);
     expect(() => assertDriverPilotConfig(branch)).toThrow("VERCEL_ENV");
   });

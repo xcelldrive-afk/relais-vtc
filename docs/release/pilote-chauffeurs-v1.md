@@ -26,3 +26,9 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 - Crée un trajet fictif **Gare de Nantes → Aéroport Nantes Atlantique**. Utilise uniquement des coordonnées fictives et ne téléverse aucun justificatif réel.
 - Vérifie l’affichage du prix, l’état de la course, l’agenda et la liste « À traiter ».
 - Utilise **Un problème ? Une idée ? Dis-le-nous**. Indique l’écran, ce que tu as fait et le résultat attendu ; ne joins pas de données clients.
+
+## Vérifier le guidage sur téléphone
+
+- Sur la course fictive, choisis « Je fais la course ». Le chauffeur affecté voit ensuite « GPS vers la prise en charge ». Ouvre-le à l'arrêt et vérifie que Google Maps propose la gare, puis reviens à Relais VTC.
+- Passe par « Je pars », « Je suis arrivé », puis « Client à bord ». Le bouton doit maintenant ouvrir l'aéroport. Après « Course terminée », il disparaît.
+- Sur une course prise par un collègue, le chauffeur détenteur n'a pas le bouton ; le collègue affecté l'a. Aucun nom, téléphone, lien de suivi ou numéro de course n'est prérempli dans Google Maps.

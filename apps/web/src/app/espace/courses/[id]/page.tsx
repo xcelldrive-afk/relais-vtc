@@ -11,6 +11,7 @@ import { getProfile } from "@/lib/drivers/profile";
 import { reviewLink } from "@/lib/reviews";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
+import { rideNavigation } from "@/lib/rides/navigation";
 import { getRideClosing } from "@/lib/rides/progress";
 import { listPartnerChoices } from "@/lib/partners";
 import { getTakerReliability, reliabilityLabel } from "@/lib/sharing/reliability";
@@ -38,6 +39,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const seriesCount = Number(serie);
   const b = await getBooking(driverId, id);
   if (!b) notFound();
+  const navigation = rideNavigation(b);
   const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
@@ -137,6 +139,18 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           <strong>{b.pickupAddress}</strong>
           <br />→ {b.dropoffAddress}
         </p>
+        {navigation && (
+          <div className="mb-1 flex flex-col gap-1">
+            <a href={navigation.href} target="_blank" rel="noopener noreferrer"
+              aria-describedby="gps-information"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-brand px-4 font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+              {navigation.label}
+            </a>
+            <p id="gps-information" className="text-xs text-muted">
+              Ouvre Google Maps séparément avec cette adresse. À utiliser à l&apos;arrêt.
+            </p>
+          </div>
+        )}
         <p className="text-sm text-muted">
           {b.passengers} passager{b.passengers > 1 ? "s" : ""} · {b.luggage} bagage{b.luggage > 1 ? "s" : ""}
           {options.length > 0 && ` · ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
