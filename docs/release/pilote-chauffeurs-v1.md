@@ -22,6 +22,7 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 ## Parcours à donner aux testeurs
 
 - Crée ton compte pilote et ouvre ton espace chauffeur.
+- Ouvre **Nouvelle course**. Si tu n’as pas encore de grille, renseigne uniquement des tarifs de test : l’application revient à la course après l’enregistrement.
 - Crée un trajet fictif **Gare de Nantes → Aéroport Nantes Atlantique**. Utilise uniquement des coordonnées fictives et ne téléverse aucun justificatif réel.
 - Vérifie l’affichage du prix, l’état de la course, l’agenda et la liste « À traiter ».
 - Utilise **Un problème ? Une idée ? Dis-le-nous**. Indique l’écran, ce que tu as fait et le résultat attendu ; ne joins pas de données clients.

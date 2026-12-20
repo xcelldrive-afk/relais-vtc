@@ -1,6 +1,8 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { OPTION_LABELS, type OptionKind } from "@relais/shared";
+import { continueRideHref, parseRideContinuation } from "@/lib/bookings/tariff-continuation";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { EDITABLE_OPTIONS, saveDriverPricing, TariffsInputError, type TariffsInput } from "@/lib/drivers/tariffs";
 import { field, type FormState } from "@/lib/form-state";
@@ -31,5 +33,12 @@ export async function saveTariffsAction(_prev: FormState, form: FormData): Promi
     }
     throw e;
   }
+  const continuation = parseRideContinuation({
+    suite: field(form, "suite"),
+    client: field(form, "client"),
+    depuis: field(form, "depuis"),
+    type: field(form, "type"),
+  });
+  if (continuation) redirect(continueRideHref(continuation));
   return { info: "Tarifs enregistrés." };
 }
