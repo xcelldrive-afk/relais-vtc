@@ -6,6 +6,10 @@ export const PASSWORD_MIN = 10;
 
 export function authErrorMessage(code: string | undefined): string {
   const c = (code ?? "").toUpperCase();
+  if (c === "INVALID_ORIGIN" || c === "INVALID_CALLBACK_URL")
+    return "La connexion n’est pas disponible depuis cette adresse. Ouvre le lien Relais VTC qui t’a été transmis.";
+  if (c === "AUTH_UNAVAILABLE")
+    return "Le service de connexion est momentanément indisponible. Réessaie dans un instant.";
   if (c.startsWith("NETWORK_")) return "Connexion impossible pour le moment. Réessaie dans un instant.";
   if (c.includes("ALREADY_EXISTS") || c === "EMAIL_EXISTS") return "Un compte existe déjà avec cet e-mail. Connecte-toi.";
   if (c === "INVALID_EMAIL_OR_PASSWORD" || c === "INVALID_CREDENTIALS" || c === "INVALID_PASSWORD")

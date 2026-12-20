@@ -107,6 +107,33 @@ describe("connexion", () => {
   });
 });
 
+describe("indisponibilité du parcours chauffeur", () => {
+  const retryMessage = { error: "Le service de connexion est momentanément indisponible. Réessaie dans un instant." };
+  const secrets = { email: "private-fixture@example.com", password: "SecretFixture42", code: "867530" };
+
+  it("explique un domaine non configuré sans exposer la réponse de Neon", async () => {
+    auth.signUp.email.mockResolvedValueOnce({ error: { code: "INVALID_ORIGIN", message: "provider details" } });
+    await expect(signUpAction(null, form({ name: "Chauffeur Test", ...secrets }))).resolves.toEqual({
+      error: "La connexion n’est pas disponible depuis cette adresse. Ouvre le lien Relais VTC qui t’a été transmis.",
+    });
+  });
+
+  it("précise quoi faire quand le service de connexion ne répond pas", async () => {
+    auth.signIn.email.mockRejectedValueOnce(new Error(secrets.password));
+    await expect(signInAction(null, form(secrets))).resolves.toEqual(retryMessage);
+  });
+
+  it("conserve l’écran de vérification si le fournisseur échoue", async () => {
+    auth.emailOtp.verifyEmail.mockRejectedValueOnce(new Error(secrets.code));
+    await expect(verifyCodeAction(null, form(secrets))).resolves.toEqual(retryMessage);
+  });
+
+  it("ne prétend pas avoir renvoyé un code si le fournisseur échoue", async () => {
+    auth.emailOtp.sendVerificationOtp.mockRejectedValueOnce(new Error(secrets.email));
+    await expect(resendCodeAction(null, form(secrets))).resolves.toEqual(retryMessage);
+  });
+});
+
 describe("fiche", () => {
   it("sans session : redirige vers /connexion", async () => {
     getCurrentUser.mockResolvedValue(null);

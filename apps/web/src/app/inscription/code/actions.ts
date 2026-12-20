@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { authErrorMessage, errorCode } from "@/lib/auth-messages";
+import { authFormErrorCode } from "@/lib/auth-form-request";
+import { authErrorMessage } from "@/lib/auth-messages";
 import { field, type FormState } from "@/lib/form-state";
 import { getAuth } from "@/lib/neon-auth";
 
@@ -16,14 +17,14 @@ export async function verifyCodeAction(_prev: FormState, form: FormData): Promis
   const email = field(form, "email").toLowerCase();
   const otp = field(form, "code").replace(/\s/g, "");
   if (!/^\d{6}$/.test(otp)) return { error: "Le code fait 6 chiffres." };
-  const { error } = await otpApi().verifyEmail({ email, otp });
-  if (error) return { error: authErrorMessage(errorCode(error)) };
+  const code = await authFormErrorCode(() => otpApi().verifyEmail({ email, otp }));
+  if (code) return { error: authErrorMessage(code) };
   redirect("/bienvenue");
 }
 
 export async function resendCodeAction(_prev: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").toLowerCase();
-  const { error } = await otpApi().sendVerificationOtp({ email, type: "email-verification" });
-  if (error) return { error: authErrorMessage(errorCode(error)) };
+  const code = await authFormErrorCode(() => otpApi().sendVerificationOtp({ email, type: "email-verification" }));
+  if (code) return { error: authErrorMessage(code) };
   return { info: `Nouveau code envoyé à ${email}.` };
 }

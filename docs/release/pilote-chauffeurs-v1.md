@@ -12,6 +12,12 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 6. Sur l’URL protégée et non indexable, vérifier l’inscription chauffeur, la connexion, la création d’une course fictive, la liste « À traiter », puis le suivi passager. Tester l’accès admin avec un compte distinct et confirmer qu’un chauffeur ne peut pas accéder à cet espace. Vérifier l’absence de sortie e-mail, de paiement, et l’antidoublon avec deux envois.
 7. Vérifier le numéro de version affiché sur l’aperçu. Copier seulement le lien protégé du pilote et le transmettre d’abord à Mehdi, pour qu’il choisisse deux chauffeurs testeurs. Ne pas contacter de chauffeurs sans demande explicite.
 
+## Vérifier l’accès chauffeur sur une nouvelle préversion
+
+- Dans **Neon → Projet relais-vtc-pilote → Settings → Better Auth → Domains**, ajouter l’origine exacte de l’URL effectivement remise aux testeurs (schéma HTTPS, sans chemin ni joker). Ne pas modifier le projet ou la liste de domaines de production.
+- Un refus `INVALID_ORIGIN` est une configuration du pilote, pas un problème de mot de passe. Après correction, une tentative avec un compte fictif inexistant doit être refusée pour identifiants invalides, pas pour origine invalide.
+- L’accès Vercel et l’accès chauffeur sont distincts. Vérifier la réception du code sur une boîte de test autorisée, la confirmation, la fiche chauffeur, puis la reconnexion avant d’inviter le groupe. Une page qui s’affiche ne valide pas ces étapes.
+
 ## Parcours à donner aux testeurs
 
 - Crée ton compte pilote et ouvre ton espace chauffeur.
