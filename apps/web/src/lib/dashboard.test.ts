@@ -45,7 +45,7 @@ describe("getDashboard", () => {
   it("chauffeur tout neuf : zéros et tout à faire", async () => {
     db.replies.push(empty());
     expect(await getDashboard(D, NOW)).toEqual({
-      today: [], nextRide: null, pendingRequests: 0, openQuotes: 0, month: { rides: 0, invoicedCents: 0 },
+      today: [], nextRide: null, pendingRequests: 0, webRequests: 0, openQuotes: 0, month: { rides: 0, invoicedCents: 0 },
       setup: { tariff: false, billing: false, vehicle: false, feed: false },
     });
   });
@@ -66,13 +66,13 @@ describe("getDashboard", () => {
     db.replies.push([
       [{ id: "b1", reference: "RV-1", pickup_at: "2026-12-17T22:30:00Z", pickup_address: "A", dropoff_address: "B", status: "confirmed",
          total_cents: "7000", client_name: "Jeanne", is_owner: true, share_commission_bp: null, duration_s: 900 }],
-      [{ pending: "2", quotes: "1" }],
+      [{ pending: "2", pending_web: "1", quotes: "1" }],
       [{ rides: "5", invoiced: "35000" }],
       [{ tariff: true, billing: true, vehicle: true, feed: false }],
     ]);
     const d = await getDashboard(D, NOW);
     expect(d.today).toHaveLength(1);
     expect(d.today[0]).toMatchObject({ id: "b1", totalCents: 7000, durationS: 900 });
-    expect(d).toMatchObject({ pendingRequests: 2, openQuotes: 1, month: { rides: 5, invoicedCents: 35000 }, setup: { tariff: true, feed: false } });
+    expect(d).toMatchObject({ pendingRequests: 2, webRequests: 1, openQuotes: 1, month: { rides: 5, invoicedCents: 35000 }, setup: { tariff: true, feed: false } });
   });
 });
