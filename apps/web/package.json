@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "integrations:check": "node scripts/check-integrations.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

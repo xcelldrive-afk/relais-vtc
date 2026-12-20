@@ -22,7 +22,7 @@ pnpm install
 pnpm test
 ```
 
-Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
+Copier `.env.example` en `apps/web/.env.local`. Aucune clé réelle dans le dépôt. Voir [intégrations et mise en service](docs/integrations/pilote-nantes.md).
 
 ## Espace chauffeur
 

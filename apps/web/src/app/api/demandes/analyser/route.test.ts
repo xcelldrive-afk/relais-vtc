@@ -14,6 +14,8 @@ vi.mock("@/lib/intake/extract", async (orig) => ({
 }));
 const transcribeAudio = vi.fn();
 vi.mock("@/lib/intake/transcribe", () => ({ transcribeAudio: (...a: unknown[]) => transcribeAudio(...a) }));
+const allowIntake = vi.fn();
+vi.mock("@/lib/rate-limit", () => ({ allowIntake: (...args: unknown[]) => allowIntake(...args) }));
 const findClientByPhone = vi.fn();
 vi.mock("@/lib/intake/match-client", () => ({ findClientByPhone: (...a: unknown[]) => findClientByPhone(...a) }));
 
@@ -34,6 +36,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("ANTHROPIC_API_KEY", "cle-de-test");
   requireDriverId.mockResolvedValue(ID);
+  allowIntake.mockReturnValue(true);
   extractDraft.mockResolvedValue(draft);
   findClientByPhone.mockResolvedValue({ id: "c1", fullName: "Sophie Leroy", rideCount: 3 });
 });
@@ -111,6 +114,20 @@ describe("POST /api/demandes/analyser", () => {
   it("clé d'IA absente : 502", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
     expect((await post({ text: "Demain 6h" })).status).toBe(502);
+  });
+
+  it("ne dépense pas de transcription si Anthropic est non configuré", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", " ");
+    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(502);
+    expect(transcribeAudio).not.toHaveBeenCalled();
+  });
+
+  it("limite les appels par chauffeur avant d'envoyer un vocal à un fournisseur", async () => {
+    allowIntake.mockReturnValue(false);
+    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(429);
+    expect(allowIntake).toHaveBeenCalledWith(ID);
+    expect(transcribeAudio).not.toHaveBeenCalled();
+    expect(extractDraft).not.toHaveBeenCalled();
   });
 
   it("ne crée jamais de course (aucun accès direct à la base)", async () => {
