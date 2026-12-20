@@ -54,6 +54,10 @@ Copier `.env.example` en `.env.local`. Aucune clé réelle dans le dépôt.
 - `/sitemap.xml` (accueil, simulateur, annuaire, villes, pages des chauffeurs, pages légales) et `/robots.txt` (interdit `/espace`, `/admin`, `/api`, `/devis`, `/bienvenue`). Adresse publique : `NEXT_PUBLIC_SITE_URL` (sinon l'adresse Vercel du déploiement).
 - Lien « Trouver un chauffeur VTC » en bas de chaque page.
 
+## Retours des testeurs
+- En bas de chaque page de l'espace : « Un problème ? Une idée ? Dis-le-nous » ouvre `/espace/retour` avec la page en cours. Type (problème, idée, question) et message ; le testeur retrouve ses messages et les réponses de XCELL.
+- Administration > Retours (`/admin/retours`) : nouveaux en tête, auteur, page, date ; « Marquer traité » avec une réponse courte (l'auteur est prévenu). Chaque nouveau retour notifie les administrateurs.
+
 ## Sociétés d'assistance (premier volet)
 - Administration > Assistance (`/admin/assistance`) : fiche par assisteur (délai de paiement, marge XCELL de 5 à 20 %, frais acceptés, e-mail, notes sur la grille et les plafonds) ; liste des missions avec l'état du paiement (à faire, en attente, en retard, payée) et le total en attente.
 - « Nouvelle mission » : assisteur, numéro de dossier (une seule fois par assisteur), montant accordé, bénéficiaire (nom, téléphone facultatif ; aucune donnée de santé), adresses, heure, notes. La mission entre dans les courses de l'administrateur, confirmée ; il la fait ou la partage au réseau (commission = marge de l'assisteur).

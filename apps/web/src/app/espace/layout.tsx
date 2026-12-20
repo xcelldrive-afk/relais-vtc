@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bell } from "@/components/bell";
+import { FeedbackLink } from "@/components/feedback-link";
 
 export default function SpaceLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -14,6 +15,7 @@ export default function SpaceLayout({ children }: { children: React.ReactNode })
         </Suspense>
       </div>
       {children}
+      <FeedbackLink />
     </>
   );
 }

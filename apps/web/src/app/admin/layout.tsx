@@ -15,6 +15,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Link href="/admin/chauffeurs" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Chauffeurs</Link>
           <Link href="/admin/avis" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Avis</Link>
           <Link href="/admin/assistance" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Assistance</Link>
+          <Link href="/admin/retours" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold hover:bg-sunken">Retours</Link>
           <Suspense fallback={null}>
             <Bell />
           </Suspense>

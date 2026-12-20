@@ -53,6 +53,8 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0027_prospects | `app.prospects` (RLS : les miens ; suppression libre) ; `prospect_contacted` (premier contact, relance 1, relance 2, puis refus) ; `prospect_list` avec `next_followup_at` (J+5 puis J+14 depuis le premier contact ; rien après un non ou un partenariat) | appliquée le 18/12/2026, test 0027 vert | pas encore |
 | 0028_origine_reservation | `bookings.channel` (`page` ou `qr`, non modifiable par le chauffeur ; demandes déjà reçues marquées `page` d'après le journal) ; `public_booking_request` enregistre l'origine | appliquée le 18/12/2026, test 0028 vert | pas encore |
 | 0029_missions_assistance | `app.assistance_companies` (XCELL seulement) ; `bookings.assistance_company_id`, `file_number` (un dossier une fois par assisteur), `assistance_paid_on` ; `admin_create_mission` (mission confirmée détenue par le compte chauffeur de l'administrateur) ; `admin_mark_mission_paid` (chauffeur qui a roulé prévenu) ; `admin_list_missions` (échéance = fin de course + délai de paiement) ; `close_ride` : facture adressée à « assisteur · dossier N » | appliquée le 18/12/2026, test 0029 vert | pas encore |
+| 0030_retours_testeurs | `app.feedback` (auteur seul, ou XCELL ; insertion des seuls champs auteur, type, page, message) ; administrateurs prévenus ; `admin_handle_feedback` (réponse, auteur prévenu) | appliquée le 20/12/2026, test 0030 vert | pas encore |
+| 0031_retours_liste | `admin_list_feedback` (XCELL : retours avec le nom de l'auteur) | appliquée le 20/12/2026, test 0031 vert | pas encore |
 
 ## Connexion (Neon Auth)
 
