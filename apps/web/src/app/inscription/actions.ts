@@ -1,10 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { sendVerificationCode } from "@/lib/auth-email-otp";
 import { authFormErrorCode } from "@/lib/auth-form-request";
 import { authErrorMessage, PASSWORD_MIN } from "@/lib/auth-messages";
 import { field, type FormState } from "@/lib/form-state";
 import { getAuth } from "@/lib/neon-auth";
+import { isDriverPilot } from "@/lib/pilot-config";
 
 export async function signUpAction(_prev: FormState, form: FormData): Promise<FormState> {
   const name = field(form, "name");
@@ -16,5 +18,7 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
 
   const code = await authFormErrorCode(() => getAuth().signUp.email({ name, email, password }));
   if (code) return { error: authErrorMessage(code) };
-  redirect(`/inscription/code?email=${encodeURIComponent(email)}`);
+  // Le projet Neon isolé du pilote ne déclenche pas d’e-mail à la création.
+  const deliveryError = isDriverPilot(process.env) ? await sendVerificationCode(email) : null;
+  redirect(`/inscription/code?email=${encodeURIComponent(email)}${deliveryError ? "&envoi=relance" : ""}`);
 }

@@ -16,6 +16,7 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 
 - Dans **Neon → Projet relais-vtc-pilote → Settings → Better Auth → Domains**, ajouter l’origine exacte de l’URL effectivement remise aux testeurs (schéma HTTPS, sans chemin ni joker). Ne pas modifier le projet ou la liste de domaines de production.
 - Un refus `INVALID_ORIGIN` est une configuration du pilote, pas un problème de mot de passe. Après correction, une tentative avec un compte fictif inexistant doit être refusée pour identifiants invalides, pas pour origine invalide.
+- Sur le pilote, l’application demande à Neon d’envoyer le premier code après création du compte. Garder l’envoi fournisseur automatique désactivé sur le projet isolé pour éviter un double envoi.
 - L’accès Vercel et l’accès chauffeur sont distincts. Vérifier la réception du code sur une boîte de test autorisée, la confirmation, la fiche chauffeur, puis la reconnexion avant d’inviter le groupe. Une page qui s’affiche ne valide pas ces étapes.
 
 ## Parcours à donner aux testeurs

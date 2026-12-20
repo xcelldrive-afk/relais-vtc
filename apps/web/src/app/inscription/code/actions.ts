@@ -1,17 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { otpApi, sendVerificationCode } from "@/lib/auth-email-otp";
 import { authFormErrorCode } from "@/lib/auth-form-request";
 import { authErrorMessage } from "@/lib/auth-messages";
 import { field, type FormState } from "@/lib/form-state";
-import { getAuth } from "@/lib/neon-auth";
-
-// Méthodes du module « code par e-mail » : présentes à l'exécution (doc Neon Auth), mais non typées par le SDK 0.9.
-type OtpApi = {
-  verifyEmail(a: { email: string; otp: string }): Promise<{ error?: unknown }>;
-  sendVerificationOtp(a: { email: string; type: "email-verification" }): Promise<{ error?: unknown }>;
-};
-const otpApi = () => (getAuth() as unknown as { emailOtp: OtpApi }).emailOtp;
 
 export async function verifyCodeAction(_prev: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").toLowerCase();
@@ -24,7 +17,7 @@ export async function verifyCodeAction(_prev: FormState, form: FormData): Promis
 
 export async function resendCodeAction(_prev: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").toLowerCase();
-  const code = await authFormErrorCode(() => otpApi().sendVerificationOtp({ email, type: "email-verification" }));
+  const code = await sendVerificationCode(email);
   if (code) return { error: authErrorMessage(code) };
   return { info: `Nouveau code envoyé à ${email}.` };
 }

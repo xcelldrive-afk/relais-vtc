@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = {
   signUp: { email: vi.fn() },
@@ -33,15 +33,41 @@ const form = (o: Record<string, string>) => {
 };
 const user = { id: "11111111-1111-1111-1111-111111111111", name: "Mehdi Test", email: "a@b.fr", emailVerified: true };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("RELAIS_PILOT", "1");
+});
+afterEach(() => vi.unstubAllEnvs());
 
 describe("inscription", () => {
-  it("réussie : redirige vers le code avec l'e-mail", async () => {
-    auth.signUp.email.mockResolvedValue({ data: {}, error: null });
-    await expect(signUpAction(null, form({ name: "Mehdi Test", email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
+  it("réussie : envoie le premier code puis ouvre l’écran de confirmation", async () => {
+    auth.signUp.email.mockResolvedValueOnce({ data: {}, error: null });
+    auth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({ data: {}, error: null });
+    await expect(signUpAction(null, form({ name: "Chauffeur Test", email: " TEST@example.com ", password: "motdepasse10" }))).rejects.toThrow(
+      "REDIRECT:/inscription/code?email=test%40example.com",
+    );
+    expect(auth.emailOtp.sendVerificationOtp).toHaveBeenCalledTimes(1);
+    expect(auth.emailOtp.sendVerificationOtp).toHaveBeenCalledWith({ email: "test@example.com", type: "email-verification" });
+    expect(auth.signUp.email.mock.invocationCallOrder[0]).toBeLessThan(auth.emailOtp.sendVerificationOtp.mock.invocationCallOrder[0]!);
+  });
+
+  it("compte ouvert, envoi indisponible : propose le renvoi sans recréer le compte", async () => {
+    auth.signUp.email.mockResolvedValueOnce({ data: {}, error: null });
+    auth.emailOtp.sendVerificationOtp.mockRejectedValueOnce(new Error("provider unavailable"));
+    await expect(signUpAction(null, form({ name: "Chauffeur Test", email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
+      "REDIRECT:/inscription/code?email=a%40b.fr&envoi=relance",
+    );
+    expect(auth.signUp.email).toHaveBeenCalledTimes(1);
+  });
+
+  it("hors pilote : ne change pas la politique d’envoi existante", async () => {
+    vi.stubEnv("RELAIS_PILOT", "0");
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
+    auth.signUp.email.mockResolvedValueOnce({ data: {}, error: null });
+    await expect(signUpAction(null, form({ name: "Chauffeur Test", email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
       "REDIRECT:/inscription/code?email=a%40b.fr",
     );
-    expect(auth.signUp.email).toHaveBeenCalledWith({ name: "Mehdi Test", email: "a@b.fr", password: "motdepasse10" });
+    expect(auth.emailOtp.sendVerificationOtp).not.toHaveBeenCalled();
   });
 
   it("mot de passe de 9 caractères refusé avant tout appel", async () => {
