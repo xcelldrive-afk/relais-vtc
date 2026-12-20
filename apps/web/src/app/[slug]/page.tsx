@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const where = d.city ? ` à ${d.city}` : "";
   return {
     title: `${d.company} — chauffeur VTC${where}, réservation en ligne`,
-    description: `Réservez votre course avec ${d.company}, chauffeur VTC${where}. Prix fixe affiché avant l'envoi de votre demande.`,
+    description: `Réservez votre course avec ${d.company}, chauffeur VTC${where}. Prix du trajet affiché avant l'envoi de votre demande. Confirmation par le chauffeur.`,
     alternates: { canonical: `/${d.slug}` },
   };
 }
@@ -71,7 +71,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
           Recommandé par <strong>{partner}</strong>
         </p>
       )}
-      <RequestForm slug={d.slug} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
+      <RequestForm slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
         initialFrom={prefill.from} initialTo={prefill.to} />
       {reviews.summary && (
         <section aria-labelledby="avis" className="flex flex-col gap-3">

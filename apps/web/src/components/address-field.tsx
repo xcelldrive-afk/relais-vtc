@@ -33,6 +33,7 @@ export function AddressField({
     const q = text.trim();
     if (q.length < 3) {
       setPlaces([]);
+      setError(null);
       return;
     }
     const t = setTimeout(async () => {
@@ -70,6 +71,8 @@ export function AddressField({
         aria-expanded={open && places.length > 0}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
+        aria-activedescendant={open && places[active] ? `${id}-option-${active}` : undefined}
+        aria-describedby={error ? `${id}-erreur` : undefined}
         autoComplete="off"
         value={text}
         placeholder="Adresse, gare, aéroport…"
@@ -94,7 +97,7 @@ export function AddressField({
         }}
         className={`min-h-12 w-full rounded-xl border bg-raised px-4 text-base outline-none focus:border-brand ${warning ? "border-accent" : "border-line"}`}
       />
-      {error && <p className="mt-1 text-sm text-accent">{error}</p>}
+      {error && <p id={`${id}-erreur`} role="status" className="mt-1 rounded-lg bg-accent-soft px-2 py-1 text-sm text-ink">{error}</p>}
       {open && places.length > 0 && (
         <ul
           id={`${id}-list`}
@@ -104,6 +107,7 @@ export function AddressField({
           {places.map((p, i) => (
             <li
               key={p.label}
+              id={`${id}-option-${i}`}
               role="option"
               aria-selected={i === active}
               onMouseDown={(e) => {

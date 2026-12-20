@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "ux/pilote-passager-nantes": false } },
   "crons": [{ "path": "/api/cron/rappels", "schedule": "0 17 * * *" }]
 }

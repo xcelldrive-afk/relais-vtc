@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getCity } from "@/lib/directory";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { publicOrigin } from "@/lib/seo";
+import { NantesEmpty } from "../../nantes-empty";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
 export const dynamic = "force-dynamic";
@@ -32,7 +33,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function HubPage({ params }: { params: Params }) {
   const r = await load(params);
-  if (!r) notFound();
+  if (!r) {
+    const { ville, lieu } = await params;
+    const hub = hubBySlug(lieu);
+    if (ville === "nantes" && hub?.citySlug === ville) return <NantesEmpty place={hub.name} />;
+    notFound();
+  }
   const { hub, city } = r;
   const origin = publicOrigin();
   const photos = await Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null)));

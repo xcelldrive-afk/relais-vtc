@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { nantesEntry } from "@/lib/passenger-journey";
 
 const pillars = [
   {
@@ -19,60 +20,62 @@ const steps = [
   ["Tu crées la course", "Le simulateur calcule le prix avec tes tarifs et tes options."],
   ["Tu la partages", "À un collègue précis ou à tout ton réseau. Il voit le trajet, pas ton fichier clients."],
   ["Il accepte et roule", "Le client suit la course. Tu restes informé à chaque étape."],
-  ["L'argent est réparti", "Ta commission arrive sur ton compte, les factures sont prêtes."],
+  ["Tu retrouves les montants", "Consulte la répartition prévue et les documents de la course."],
 ];
 
 export default function Home() {
   return (
     <main className="mx-auto max-w-6xl px-5">
-      <section className="grid items-center gap-10 pt-8 pb-16 md:grid-cols-[1.15fr_1fr] md:pt-16">
+      <section className="grid items-center gap-8 pb-12 pt-5 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pb-20 md:pt-12" aria-labelledby="titre-passager">
         <div>
-          <p className="mb-4 inline-block rounded-full bg-brand-soft px-3 py-1 text-sm font-medium text-brand">
-            Pour les chauffeurs VTC indépendants
+          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand">
+            <span aria-hidden className="size-2 rounded-full bg-brand" /> Transferts sur réservation · Nantes
           </p>
-          <h1 className="text-4xl font-bold leading-[1.05] md:text-6xl">
-            Une course que tu ne peux pas faire ne doit plus être perdue.
+          <h1 id="titre-passager" className="max-w-[13ch] text-[clamp(2.4rem,7vw,5rem)] font-bold leading-[0.98]">
+            Votre chauffeur, à l’heure de votre départ.
           </h1>
-          <p className="mt-6 max-w-xl text-lg text-muted">
-            Relais VTC réunit ton activité au même endroit et te permet de partager tes courses entre collègues,
-            avec une commission pour toi.
+          <p className="mt-4 max-w-md text-base leading-relaxed text-muted md:text-lg">
+            Pour l’aéroport, la gare ou une autre adresse, choisissez un chauffeur et consultez le prix avant d’envoyer votre demande.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/simulateur"
-              className="inline-flex min-h-12 items-center rounded-xl bg-brand px-6 font-semibold text-brand-ink hover:opacity-90"
-            >
-              Essayer le simulateur de prix
-            </Link>
-            <a
-              href="#comment"
-              className="inline-flex min-h-12 items-center rounded-xl border border-line bg-raised px-6 font-semibold hover:bg-sunken"
-            >
-              Comment ça marche
-            </a>
+          <div className="mt-6 hidden flex-wrap gap-2 text-sm text-muted md:flex">
+            <span className="rounded-full border border-line px-3 py-1">Chauffeurs vérifiés</span>
+            <span className="rounded-full border border-line px-3 py-1">Sans compte passager</span>
           </div>
         </div>
 
-        <div className="rounded-3xl border border-hairline bg-raised p-6 shadow-[0_20px_60px_-30px_rgba(18,24,29,0.35)]">
-          <div className="flex items-center justify-between text-sm text-muted">
-            <span>Course partagée</span>
-            <span className="rounded-full bg-accent-soft px-2.5 py-1 font-medium text-ink">Commission 15 %</span>
+        <div className="rounded-[1.75rem] bg-ink p-5 text-surface shadow-[0_22px_48px_-32px_rgba(18,24,29,0.8)] sm:p-7">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-brand-soft">Votre trajet</p>
+              <h2 className="mt-1 text-2xl font-bold">Où allez-vous ?</h2>
+            </div>
+            <svg aria-hidden="true" viewBox="0 0 56 48" className="h-10 w-12 shrink-0 text-brand-soft" fill="none">
+              <path d="M8 37h15c7 0 10-5 10-11s4-12 11-12h5" stroke="currentColor" strokeWidth="2" strokeDasharray="3 4" strokeLinecap="round" />
+              <circle cx="8" cy="37" r="4" fill="currentColor" /><circle cx="49" cy="14" r="4" fill="currentColor" />
+            </svg>
           </div>
-          <p className="mt-4 font-display text-2xl font-bold">Gare de Nantes → Aéroport</p>
-          <p className="text-muted">Exemple de répartition pour une course à 70 €</p>
-          <dl className="mt-6 divide-y divide-hairline text-[15px]">
-            {[
-              ["Chauffeur qui roule", "54,95 €"],
-              ["Toi, qui as partagé", "10,31 €"],
-              ["Frais de plateforme (5 %)", "3,44 €"],
-              ["Frais de carte bancaire", "1,30 €"],
-            ].map(([k, v]) => (
-              <div key={k} className="flex justify-between py-3">
-                <dt className="text-muted">{k}</dt>
-                <dd className="font-semibold tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <div className="mt-5 grid gap-2.5">
+            <Link href={nantesEntry("aeroport")} className="flex min-h-12 items-center justify-between gap-2 rounded-xl bg-brand-soft px-4 py-2.5 font-semibold text-ink transition-colors hover:bg-white motion-reduce:transition-none">
+              Aéroport Nantes Atlantique <span aria-hidden>→</span>
+            </Link>
+            <Link href={nantesEntry("gare")} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-white/30 px-4 py-2.5 font-semibold transition-colors hover:bg-white/10 motion-reduce:transition-none">
+              Gare de Nantes <span aria-hidden>→</span>
+            </Link>
+            <Link href={nantesEntry("adresse")} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-white/30 px-4 py-2.5 font-semibold transition-colors hover:bg-white/10 motion-reduce:transition-none">
+              Autre adresse à Nantes <span aria-hidden>→</span>
+            </Link>
+          </div>
+          <p className="mt-4 text-sm text-brand-soft">Le chauffeur confirme votre course après réception de la demande.</p>
+        </div>
+      </section>
+
+      <section id="chauffeurs" aria-labelledby="titre-chauffeur" className="mb-5 scroll-mt-6 rounded-[1.75rem] border border-line bg-raised p-5 sm:p-8">
+        <p className="text-sm font-semibold text-brand">Pour les chauffeurs VTC</p>
+        <h2 id="titre-chauffeur" className="mt-2 text-2xl font-bold sm:text-3xl">Garde la main sur tes courses.</h2>
+        <p className="mt-2 max-w-xl text-muted">Gère tes demandes, ton agenda et tes factures. Si tu ne peux pas rouler, propose la course à un collègue.</p>
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          <Link href="/connexion" className="inline-flex min-h-12 items-center rounded-xl bg-brand px-4 font-semibold text-brand-ink">Espace chauffeur</Link>
+          <Link href="/simulateur" className="inline-flex min-h-12 items-center rounded-xl border border-line px-4 font-semibold">Simulateur de tarifs pro</Link>
         </div>
       </section>
 

@@ -15,6 +15,7 @@ export default async function ThanksPage({ params, searchParams }: { params: Pro
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-10">
       <h1 className="font-display text-3xl font-bold">Demande envoyée</h1>
+      <p className="w-fit rounded-full bg-accent-soft px-3 py-1 text-sm font-semibold text-ink">En attente de confirmation du chauffeur</p>
       <p className="rounded-2xl bg-brand-soft p-4">
         {d.company} a bien reçu votre demande{reference ? <> (référence <strong>{reference}</strong>)</> : null}. Le chauffeur vous contacte pour confirmer la course.
       </p>
