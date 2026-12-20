@@ -34,7 +34,10 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
       <section aria-labelledby="priorites" className="rounded-3xl bg-ink p-5 text-surface sm:p-7">
         <p className="text-sm font-semibold text-brand-soft">Opérations</p>
         <h2 id="priorites" className="mt-1 text-2xl font-bold">À traiter en priorité</h2>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <Link href="/admin/reservations" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
+            Suivre les réservations web <span className="text-sm font-normal">De la demande à la course</span>
+          </Link>
           <Link href="/admin/chauffeurs?statut=pending" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
             Vérifier les chauffeurs <span className="text-sm font-normal">{o.driversPending} en attente</span>
           </Link>
@@ -67,7 +70,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
           <Tile label="Chiffre des courses terminées" value={formatEuros(o.revenueCents)} hint="TTC, tous chauffeurs" />
           <Tile label="Courses partagées terminées" value={o.sharedCompleted} />
           <Tile label="Frais de plateforme" value={formatEuros(o.platformCents)} hint="5 % après frais Stripe · mode test" />
-          <Tile label="Demandes en ligne" value={o.publicRequests} hint="Demandes reçues, pas des courses confirmées" />
+          <Tile label="Demandes en ligne" value={o.publicRequests} href="/admin/reservations" hint="Demandes reçues, pas des courses confirmées" />
           <Tile label="Partenaires actifs" value={o.partnersActive} />
           <Tile label="Courses apportées terminées" value={o.partnerRides} />
         </div>

@@ -4,7 +4,7 @@ import { ADMIN_LINKS, DRIVER_LINKS, workspaceLinkActive } from "./workspace-navi
 describe("navigation web des espaces", () => {
   it("garde les raccourcis chauffeur et admin séparés", () => {
     expect(DRIVER_LINKS.map((l) => l.href)).toEqual(["/espace", "/espace/courses", "/espace/agenda"]);
-    expect(ADMIN_LINKS.map((l) => l.href)).toEqual(["/admin", "/admin/chauffeurs", "/admin/assistance", "/admin/avis", "/admin/retours"]);
+    expect(ADMIN_LINKS.map((l) => l.href)).toEqual(["/admin", "/admin/reservations", "/admin/chauffeurs", "/admin/assistance", "/admin/avis", "/admin/retours"]);
   });
   it.each([
     ["/admin", "/admin", true],
