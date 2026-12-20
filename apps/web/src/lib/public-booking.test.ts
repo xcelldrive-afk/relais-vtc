@@ -19,7 +19,7 @@ const ride = {
   luggage: 1,
   options: { child_seat: 1 },
 };
-const contact = { clientName: "Mme Durand", phone: "06 00 00 00 09", email: "", message: "Vol AF 123", website: "", startedAt: String(now.getTime() - 60_000) };
+const contact = { displayedQuote: { totalCents: 3239, routeSource: "google" as const }, clientName: "Mme Durand", phone: "06 00 00 00 09", email: "", message: "Vol AF 123", website: "", startedAt: String(now.getTime() - 60_000) };
 
 beforeEach(() => {
   owner.mockReset();
@@ -75,6 +75,17 @@ describe("estimatePublicRide", () => {
 });
 
 describe("submitPublicRequest", () => {
+  it.each([
+    { totalCents: 2999, routeSource: "google" },
+    { totalCents: 3239, routeSource: "estimation" },
+    undefined,
+  ])("exige un nouvel accord avant insertion si le prix affiché diffère (%j)", async (displayedQuote) => {
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]);
+    await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact, displayedQuote } as never, now))
+      .rejects.toMatchObject({ quote: { totalCents: 3239, routeSource: "google" } });
+    expect(owner).toHaveBeenCalledTimes(2);
+  });
+
   it("le serveur recalcule le prix (un montant envoyé par le navigateur est ignoré)", async () => {
     owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-2612-000020" }])
       .mockResolvedValueOnce([{ tracking_token: "AbCdEfGhIjKlMnOpQrStUv_-" }]);

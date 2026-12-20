@@ -4,7 +4,7 @@ import type { QuoteLine } from "@relais/shared";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { field, type FormState } from "@/lib/form-state";
-import { estimatePublicRide, PublicBookingError, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
+import { estimatePublicRide, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
 import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
 
 const MESSAGES: Record<PublicBookingReason, string> = {
@@ -38,30 +38,45 @@ export async function estimateAction(slug: string, ride: unknown): Promise<Estim
   }
 }
 
-export async function submitRequestAction(_prev: FormState, form: FormData): Promise<FormState> {
+export type RequestState = ({ quoteUpdate?: Exclude<EstimateState, { error: string }>; rideKey?: string } & NonNullable<FormState>) | null;
+
+export async function submitRequestAction(_prev: RequestState, form: FormData): Promise<RequestState> {
+  const rideKey = field(form, "ride");
   const slug = field(form, "slug");
   let ride: Record<string, unknown>;
   try {
-    ride = JSON.parse(field(form, "ride")) as Record<string, unknown>;
+    ride = JSON.parse(rideKey) as Record<string, unknown>;
     if (!ride || typeof ride !== "object") throw new Error();
   } catch {
     return { error: MESSAGES.form };
   }
+  const rawTotal = field(form, "displayedTotal");
+  const source = field(form, "displayedRouteSource");
+  const displayedQuote = /^\d{1,12}$/.test(rawTotal) && (source === "google" || source === "estimation")
+    ? { totalCents: Number(rawTotal), routeSource: source }
+    : undefined;
+  const flight = field(form, "flight").slice(0, 20);
+  const message = [flight ? `Vol : ${flight}` : "", field(form, "message")].filter(Boolean).join(" · ");
   let reference: string;
   let trackingToken: string | null;
   try {
     ({ reference, trackingToken } = await submitPublicRequest(slug, {
       ...(ride as object),
+      displayedQuote,
       clientName: field(form, "clientName"),
       phone: field(form, "phone"),
       email: field(form, "email"),
-      message: field(form, "message"),
+      message,
       website: field(form, "website"),
       startedAt: field(form, "startedAt"),
       partnerCode: field(form, "partnerCode"),
       channel: field(form, "channel"),
     } as Parameters<typeof submitPublicRequest>[1]));
   } catch (e) {
+    if (e instanceof PublicQuoteChanged) {
+      const { totalCents, lines, routeSource } = e.quote;
+      return { quoteUpdate: { totalCents, lines, routeSource }, rideKey };
+    }
     if (e instanceof PublicBookingError) return { error: MESSAGES[e.reason] };
     throw e;
   }

@@ -10,6 +10,8 @@ type FieldProps = {
   autoComplete?: string;
   required?: boolean;
   defaultValue?: string;
+  value?: string;
+  onChange?: React.ChangeEventHandler<HTMLInputElement>;
   hint?: string;
   inputMode?: "text" | "numeric" | "email" | "tel";
   minLength?: number;

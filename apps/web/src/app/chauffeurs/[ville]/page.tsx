@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getCity } from "@/lib/directory";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { publicOrigin } from "@/lib/seo";
+import { NantesEmpty } from "../nantes-empty";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
 export const dynamic = "force-dynamic";
@@ -23,7 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ ville: st
 
 export default async function CityPage({ params }: { params: Promise<{ ville: string }> }) {
   const city = await getCity((await params).ville);
-  if (!city) notFound();
+  if (!city) {
+    if ((await params).ville === "nantes") return <NantesEmpty />;
+    notFound();
+  }
   const photos = await Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null)));
   const jsonLd = {
     "@context": "https://schema.org",

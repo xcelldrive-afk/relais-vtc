@@ -8,9 +8,9 @@ import "@fontsource/space-grotesk/700.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Relais VTC — l'entraide entre chauffeurs VTC", template: "%s · Relais VTC" },
+  title: { default: "Relais VTC — transferts à Nantes et espace chauffeur", template: "%s · Relais VTC" },
   description:
-    "Ton espace de chauffeur VTC à ton nom, le partage de courses entre collègues avec commission, et des partenaires qui t'apportent des clients.",
+    "Demandez un transfert VTC à Nantes, vers l’aéroport, la gare ou une autre adresse. Espace chauffeur et partage de courses entre collègues.",
   // Version de test : rien n'est indexé tant que le service n'est pas ouvert.
   robots: { index: false, follow: false },
   // Installée sur l'écran d'accueil d'un iPhone : plein écran, nom court.
@@ -32,11 +32,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             Relais VTC
           </Link>
           <nav className="flex items-center gap-2 text-sm font-medium">
-            <Link href="/simulateur" className="rounded-lg px-3 py-2.5 hover:bg-sunken">
-              Simulateur
+            <Link href="/chauffeurs" className="rounded-lg px-2.5 py-2.5 hover:bg-sunken sm:px-3">
+              Réserver
             </Link>
-            <Link href="/connexion" className="rounded-lg px-3 py-2.5 hover:bg-sunken">
-              Connexion
+            <Link href="/connexion" className="rounded-lg px-2.5 py-2.5 hover:bg-sunken sm:px-3">
+              Espace pro
             </Link>
           </nav>
         </header>

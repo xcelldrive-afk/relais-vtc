@@ -81,6 +81,14 @@ export type PublicRideInput = z.input<typeof rideInput>;
 
 export type PublicEstimate = { totalCents: number; lines: QuoteLine[]; distanceM: number; durationS: number; routeSource: "google" | "estimation" };
 
+/** Le prix affiché est une condition d'accord, jamais le montant utilisé pour la facture. */
+export class PublicQuoteChanged extends Error {
+  constructor(public readonly quote: PublicEstimate) {
+    super("Le prix affiché ne correspond plus au prix calculé.");
+    this.name = "PublicQuoteChanged";
+  }
+}
+
 function parseRide(input: unknown, driver: PublicDriver, now: Date) {
   const parsed = rideInput.safeParse(input);
   if (!parsed.success) {
@@ -114,7 +122,6 @@ async function driverOrThrow(slug: string): Promise<PublicDriver> {
   return d;
 }
 
-/** Prix fixe affiché au client avant l'envoi. */
 /** Le chauffeur a déclaré une absence à cette heure-là (congés, indisponibilité). */
 async function assertAvailable(slug: string, at: Date): Promise<void> {
   const rows = (await sqlOwner()`SELECT app.public_driver_unavailable(${slug}, ${at.toISOString()}::timestamptz) AS unavailable`) as { unavailable?: boolean }[];
@@ -129,6 +136,7 @@ export async function estimatePublicRide(slug: string, input: unknown, now: Date
 }
 
 const contactInput = z.object({
+  displayedQuote: z.object({ totalCents: z.number().int().nonnegative(), routeSource: z.enum(["google", "estimation"]) }).optional(),
   clientName: z.string().trim().min(2).max(80),
   phone: z.string().trim().max(30),
   email: z.union([z.literal(""), z.string().trim().email().max(120)]).default(""),
@@ -159,6 +167,9 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   const ride = parseRide(input, driver, now);
   await assertAvailable(driver.slug, ride.pickupAt);
   const est = await price(driver, ride);
+  if (c.data.displayedQuote?.totalCents !== est.totalCents || c.data.displayedQuote.routeSource !== est.routeSource) {
+    throw new PublicQuoteChanged(est);
+  }
   const payload = {
     slug: driver.slug,
     clientName: c.data.clientName,
