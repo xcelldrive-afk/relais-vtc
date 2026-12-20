@@ -75,6 +75,42 @@ describe("estimatePublicRide", () => {
 });
 
 describe("submitPublicRequest", () => {
+  const requestId = "9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3";
+  it("restitue le même reçu avant d'interroger le chauffeur, le tarif ou Google", async () => {
+    owner.mockResolvedValueOnce([{ reference: "RV-2612-000020", tracking_token: "TEST_TOKEN" }]);
+    const r = await submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId } as never, now);
+    expect(r).toEqual({ reference: "RV-2612-000020", trackingToken: "TEST_TOKEN" });
+    expect(owner).toHaveBeenCalledTimes(1);
+    expect(String(owner.mock.calls[0]![0])).toContain("app.public_booking_replay");
+    expect(owner.mock.calls[0]?.[1]).toBe(requestId);
+    expect(owner.mock.calls[0]?.[2]).toMatch(/^[a-f0-9]{64}$/);
+    expect(computeRoute).not.toHaveBeenCalled();
+  });
+
+  it("crée la réservation une seule fois via le wrapper transactionnel", async () => {
+    owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }])
+      .mockResolvedValueOnce([{ reference: "RV-2612-000020", tracking_token: "TEST_TOKEN" }]);
+    const r = await submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId } as never, now);
+    expect(r.reference).toBe("RV-2612-000020");
+    expect(String(owner.mock.calls[3]![0])).toContain("app.public_booking_request_once");
+    expect(owner.mock.calls[3]?.[2]).toBe(owner.mock.calls[0]?.[2]);
+    expect(owner).toHaveBeenCalledTimes(4);
+  });
+
+  it("un formulaire réutilisé avec d'autres coordonnées ne renvoie ni nouvelle course ni reçu", async () => {
+    owner.mockRejectedValueOnce(Object.assign(new Error("Conflit de tentative"), { code: "P4090" }));
+    await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId } as never, now))
+      .rejects.toMatchObject({ reason: "request_reused" });
+    expect(owner).toHaveBeenCalledTimes(1);
+    expect(computeRoute).not.toHaveBeenCalled();
+  });
+
+  it("refuse un identifiant de tentative mal formé avant accès à la base", async () => {
+    await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId: "trop-court" } as never, now))
+      .rejects.toMatchObject({ reason: "request_invalid" });
+    expect(owner).not.toHaveBeenCalled();
+  });
+
   it.each([
     { totalCents: 2999, routeSource: "google" },
     { totalCents: 3239, routeSource: "estimation" },

@@ -9,6 +9,7 @@ type FieldProps = {
   type?: string;
   autoComplete?: string;
   required?: boolean;
+  disabled?: boolean;
   defaultValue?: string;
   value?: string;
   onChange?: React.ChangeEventHandler<HTMLInputElement>;

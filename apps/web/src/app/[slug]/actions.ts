@@ -2,9 +2,8 @@
 
 import type { QuoteLine } from "@relais/shared";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { field, type FormState } from "@/lib/form-state";
-import { estimatePublicRide, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
+import { estimatePublicRide, isPublicRequestId, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
 import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
 
 const MESSAGES: Record<PublicBookingReason, string> = {
@@ -22,6 +21,8 @@ const MESSAGES: Record<PublicBookingReason, string> = {
   bot: "La demande n'a pas pu être envoyée. Patientez quelques secondes et réessayez.",
   too_many: "Vous avez déjà envoyé plusieurs demandes aujourd'hui. Le chauffeur vous recontacte.",
   form: "Indiquez le départ et l'arrivée.",
+  request_invalid: "Rechargez la page avant de réessayer.",
+  request_reused: "Une demande a déjà été faite depuis ce formulaire avec d’autres informations. Pour une nouvelle demande, rechargez la page.",
   unavailable: "Le chauffeur n'est pas disponible à cette date. Choisissez une autre date ou un autre chauffeur.",
 };
 
@@ -38,7 +39,7 @@ export async function estimateAction(slug: string, ride: unknown): Promise<Estim
   }
 }
 
-export type RequestState = ({ quoteUpdate?: Exclude<EstimateState, { error: string }>; rideKey?: string } & NonNullable<FormState>) | null;
+export type RequestState = ({ confirmationHref?: string; quoteUpdate?: Exclude<EstimateState, { error: string }>; rideKey?: string } & NonNullable<FormState>) | null;
 
 export async function submitRequestAction(_prev: RequestState, form: FormData): Promise<RequestState> {
   const rideKey = field(form, "ride");
@@ -50,6 +51,8 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
   } catch {
     return { error: MESSAGES.form };
   }
+  const requestId = field(form, "requestId");
+  if (!isPublicRequestId(requestId)) return { error: MESSAGES.request_invalid };
   const rawTotal = field(form, "displayedTotal");
   const source = field(form, "displayedRouteSource");
   const displayedQuote = /^\d{1,12}$/.test(rawTotal) && (source === "google" || source === "estimation")
@@ -63,6 +66,7 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     ({ reference, trackingToken } = await submitPublicRequest(slug, {
       ...(ride as object),
       displayedQuote,
+      requestId,
       clientName: field(form, "clientName"),
       phone: field(form, "phone"),
       email: field(form, "email"),
@@ -81,5 +85,5 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     throw e;
   }
   const suivi = trackingToken ? `&suivi=${encodeURIComponent(trackingToken)}` : "";
-  redirect(`/${encodeURIComponent(slug)}/merci?ref=${encodeURIComponent(reference)}${suivi}`);
+  return { confirmationHref: `/${encodeURIComponent(slug)}/merci?ref=${encodeURIComponent(reference)}${suivi}` };
 }

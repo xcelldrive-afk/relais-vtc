@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ redirect: (u: string) => { throw new Error(`REDIRECT:${u}`); } }));
 vi.mock("@/lib/db", () => ({ sqlOwner: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9" }) }));
 const lib = { estimatePublicRide: vi.fn(), submitPublicRequest: vi.fn() };
@@ -50,17 +49,18 @@ describe("estimateAction : limite par visiteur", () => {
 });
 
 describe("submitRequestAction", () => {
+  const requestId = "9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3";
   it("succès : page de confirmation avec la référence", async () => {
     lib.submitPublicRequest.mockResolvedValue({ reference: "RV-2612-000020", trackingToken: "AbCdEfGhIjKlMnOpQrStUv_-" });
-    await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride), clientName: "Mme Durand", phone: "0600000009", partnerCode: "ab12cd34", channel: "qr" }))).rejects.toThrow(
-      "REDIRECT:/goloire-cab/merci?ref=RV-2612-000020&suivi=AbCdEfGhIjKlMnOpQrStUv_-",
-    );
-    expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab", expect.objectContaining({ clientName: "Mme Durand", phone: "0600000009", pickupAt: "2026-12-18T06:00", partnerCode: "ab12cd34", channel: "qr" }));
+    await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride), requestId, clientName: "Mme Durand", phone: "0600000009", partnerCode: "ab12cd34", channel: "qr" }))).resolves.toEqual({
+      confirmationHref: "/goloire-cab/merci?ref=RV-2612-000020&suivi=AbCdEfGhIjKlMnOpQrStUv_-",
+    });
+    expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab", expect.objectContaining({ requestId, clientName: "Mme Durand", phone: "0600000009", pickupAt: "2026-12-18T06:00", partnerCode: "ab12cd34", channel: "qr" }));
   });
 
   it("robot : message neutre, rien n'est créé", async () => {
     lib.submitPublicRequest.mockRejectedValue(new PublicBookingError("bot"));
-    await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride) }))).resolves.toEqual({
+    await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride), requestId }))).resolves.toEqual({
       error: "La demande n'a pas pu être envoyée. Patientez quelques secondes et réessayez.",
     });
   });

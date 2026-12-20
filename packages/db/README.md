@@ -56,6 +56,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0030_retours_testeurs | `app.feedback` (auteur seul, ou XCELL ; insertion des seuls champs auteur, type, page, message) ; administrateurs prévenus ; `admin_handle_feedback` (réponse, auteur prévenu) | appliquée le 20/12/2026, test 0030 vert | pas encore |
 | 0031_retours_liste | `admin_list_feedback` (XCELL : retours avec le nom de l'auteur) | appliquée le 20/12/2026, test 0031 vert | pas encore |
 | 0032_admin_reservations_web | Vue admin des demandes passager en lecture seule, filtres et pagination, index partiel | non appliquée | non appliquée |
+| 0033_demande_passager_unique | Identifiant de tentative et reçu transactionnel, réservés au serveur | non appliquée | non appliquée |
 
 ## Connexion (Neon Auth)
 
