@@ -31,6 +31,18 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
   const [o, trend] = await Promise.all([getAdminOverview(adminId, month), getAdminTrend(adminId)]);
   return (
     <>
+      <section aria-labelledby="priorites" className="rounded-3xl bg-ink p-5 text-surface sm:p-7">
+        <p className="text-sm font-semibold text-brand-soft">Opérations</p>
+        <h2 id="priorites" className="mt-1 text-2xl font-bold">À traiter en priorité</h2>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Link href="/admin/chauffeurs?statut=pending" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
+            Vérifier les chauffeurs <span className="text-sm font-normal">{o.driversPending} en attente</span>
+          </Link>
+          <Link href="/admin/assistance" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Missions d’assistance</Link>
+          <Link href="/admin/retours" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Retours des testeurs</Link>
+          <Link href="/admin/avis" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Avis des passagers</Link>
+        </div>
+      </section>
       <section aria-labelledby="reseau" className="flex flex-col gap-2">
         <h2 id="reseau" className="font-display text-xl font-bold">Réseau, aujourd&apos;hui</h2>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -42,10 +54,10 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
       </section>
       <section aria-labelledby="mois" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <Link href={`/admin?mois=${shiftMonth(month, -1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">←</Link>
+          <Link href={`/admin?mois=${shiftMonth(month, -1)}`} aria-label="Mois précédent" className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">←</Link>
           <h2 id="mois" className="font-display text-xl font-bold first-letter:uppercase">{monthLabel(month)}</h2>
           {month < current ? (
-            <Link href={`/admin?mois=${shiftMonth(month, 1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">→</Link>
+            <Link href={`/admin?mois=${shiftMonth(month, 1)}`} aria-label="Mois suivant" className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">→</Link>
           ) : <span className="min-w-11" />}
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -55,7 +67,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
           <Tile label="Chiffre des courses terminées" value={formatEuros(o.revenueCents)} hint="TTC, tous chauffeurs" />
           <Tile label="Courses partagées terminées" value={o.sharedCompleted} />
           <Tile label="Frais de plateforme" value={formatEuros(o.platformCents)} hint="5 % après frais Stripe · mode test" />
-          <Tile label="Demandes en ligne" value={o.publicRequests} hint="pages de réservation des chauffeurs" />
+          <Tile label="Demandes en ligne" value={o.publicRequests} hint="Demandes reçues, pas des courses confirmées" />
           <Tile label="Partenaires actifs" value={o.partnersActive} />
           <Tile label="Courses apportées terminées" value={o.partnerRides} />
         </div>
@@ -101,8 +113,8 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
 
 export default function AdminHome({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-6">
-      <h1 className="font-display text-3xl font-bold">Vue d&apos;ensemble</h1>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-5 py-6">
+      <h1 className="font-display text-3xl font-bold">Pilotage du réseau</h1>
       <Suspense fallback={<p className="text-muted">Chargement…</p>}>
         <Overview searchParams={searchParams} />
       </Suspense>
