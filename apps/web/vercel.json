@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "ux/pilote-passager-nantes": false, "integration/routes-anthropic": false, "web/espaces-chauffeur-admin": false } },
+  "git": { "deploymentEnabled": { "ux/pilote-passager-nantes": false, "integration/routes-anthropic": false, "web/espaces-chauffeur-admin": false, "web/suivi-reservations-admin": false } },
   "crons": [{ "path": "/api/cron/rappels", "schedule": "0 17 * * *" }]
 }

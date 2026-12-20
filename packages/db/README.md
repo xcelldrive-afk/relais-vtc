@@ -55,6 +55,7 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0029_missions_assistance | `app.assistance_companies` (XCELL seulement) ; `bookings.assistance_company_id`, `file_number` (un dossier une fois par assisteur), `assistance_paid_on` ; `admin_create_mission` (mission confirmée détenue par le compte chauffeur de l'administrateur) ; `admin_mark_mission_paid` (chauffeur qui a roulé prévenu) ; `admin_list_missions` (échéance = fin de course + délai de paiement) ; `close_ride` : facture adressée à « assisteur · dossier N » | appliquée le 18/12/2026, test 0029 vert | pas encore |
 | 0030_retours_testeurs | `app.feedback` (auteur seul, ou XCELL ; insertion des seuls champs auteur, type, page, message) ; administrateurs prévenus ; `admin_handle_feedback` (réponse, auteur prévenu) | appliquée le 20/12/2026, test 0030 vert | pas encore |
 | 0031_retours_liste | `admin_list_feedback` (XCELL : retours avec le nom de l'auteur) | appliquée le 20/12/2026, test 0031 vert | pas encore |
+| 0032_admin_reservations_web | Vue admin des demandes passager en lecture seule, filtres et pagination, index partiel | non appliquée | non appliquée |
 
 ## Connexion (Neon Auth)
 
