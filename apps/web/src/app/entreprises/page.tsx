@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { z } from "zod";
@@ -39,7 +40,7 @@ export default async function BusinessPage() {
         <section className="grid gap-3 rounded-xl border border-line bg-raised p-4">
           <h2 className="text-xl font-bold">Tes entreprises</h2>
           {access.memberships.length ? <ul className="grid gap-2">
-            {access.memberships.map((m) => <li key={m.id} className="rounded-xl bg-sunken p-3"><strong>{m.name}</strong> · {m.role === "manager" ? "Référent" : "Réservant"}</li>)}
+            {access.memberships.map((m) => <li key={m.id} className="rounded-xl bg-sunken p-3"><strong>{m.name}</strong> · {m.role === "manager" ? "Référent" : "Réservant"}<Link className="mt-1 block text-sm font-bold text-brand hover:underline" href={`/entreprises/${m.id}/centres-de-couts`}>Centres de coûts de {m.name}</Link></li>)}
           </ul> : <p>Aucune entreprise rattachée.</p>}
           {access.reference ? <>
             <p className="text-sm text-muted">Transmets cette référence à l’administration Relais VTC pour demander un rattachement. Elle ne donne aucun accès à elle seule.</p>

@@ -61,3 +61,6 @@ Dans **Administration → Suivre le dispatch**, afficher les départs confirmés
 
 ### Comptes entreprises en pilote
 Un utilisateur connecté avec e-mail vérifié ouvre **Espace entreprise** (depuis l’écran de bienvenue, sans fiche chauffeur, ou depuis son profil) et génère sa référence. Cette référence ne donne aucun droit à elle seule. Dans **Administration → Comptes entreprises**, un administrateur crée l’entreprise avec un premier référent puis utilise la référence du compte approuvé pour ajouter ou retirer un accès. Un membre ne voit que ses entreprises et son propre rôle. Aucun envoi, réservation ou paiement n’est déclenché. Les droits de réservation, les centres de coûts et la facturation viennent ensuite.
+
+### Centres de coûts du pilote
+Après migration 0043, depuis **Espace entreprise → Centres de coûts**, un référent peut créer puis archiver un code interne. Les réservants peuvent consulter la liste, jamais la modifier. Avec deux entreprises fictives, créer le même code des deux côtés et vérifier qu’aucun membre ne peut ouvrir ou modifier la liste de l’autre entreprise. L’archivage conserve le code pour éviter sa réutilisation. Le rattachement aux brouillons de réservation et la facturation ne font pas partie de cette étape.
