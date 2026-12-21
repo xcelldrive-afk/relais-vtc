@@ -1,0 +1,2 @@
+# Interface des devis entreprises du pilote
+Conserver le thème vert pétrole et ivoire, sans dépendance de rendu. Premier écran : résumé cliquable, une action lisible par carte. Les statuts sont écrits, pas signalés par couleur seule. Faire tenir itinéraire et devis sur une colonne mobile, puis deux colonnes lorsque la largeur le permet. Les actions secondaires restent repliables. Pas de changement d’accès, de prix ou de base de données. Tester le rendu avec des données synthétiques et reconstruire le pilote.

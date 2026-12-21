@@ -65,3 +65,14 @@ h3 {
     background: #fff;
   }
 }
+
+/* Un mouvement bref sur la file pilote ; aucun mouvement si l’utilisateur le réduit. */
+@media (prefers-reduced-motion: no-preference) {
+  .relais-queue-enter {
+    animation: relais-queue-enter 180ms ease-out both;
+  }
+  @keyframes relais-queue-enter {
+    from { opacity: 0.65; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

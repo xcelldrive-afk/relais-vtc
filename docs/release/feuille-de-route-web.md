@@ -85,3 +85,6 @@ Après migration 0049, un référent peut demander à Relais VTC de poursuivre o
 
 ### Vues de suivi des devis
 Dans **Administration → Demandes entreprises**, les demandes à chiffrer ou pour lesquelles le référent demande de poursuivre apparaissent dans **À traiter** ; les devis valides sans réponse dans **En attente** ; les départs passés, refus et devis expirés sans réponse dans **Historique**. Une demande de poursuite à départ futur reste visible même si le devis expire ensuite. Les compteurs et filtres couvrent le lot de 50 demandes chargé par le pilote. Ces vues ne modifient aucun statut et n’envoient rien.
+
+### Interface de la file des devis
+Les compteurs sont intégrés aux filtres et chaque carte donne la priorité au trajet, à l’état et au montant TTC (s’il existe). Vérifier sur téléphone puis sur ordinateur avec un devis expiré pour lequel le référent demande de poursuivre. Le statut et l’avertissement restent textuels. L’animation courte d’apparition est désactivée lorsque la réduction des animations est activée dans le système.
