@@ -29,6 +29,9 @@ async function Content() {
           <Link href="/espace/profil/zones" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
             Mes zones de prise en charge
           </Link>
+          <Link href="/entreprises" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
+            Espace entreprise
+          </Link>
           <Link href="/espace/profil/bagages" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
             Capacité bagages
           </Link>

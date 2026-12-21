@@ -4,7 +4,7 @@ import { robotsRules, sitemapEntries } from "./seo";
 describe("robotsRules", () => {
   it("espaces privés interdits, plan du site déclaré", () => {
     const r = robotsRules("https://relais.example");
-    expect(r.rules).toEqual([{ userAgent: "*", allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi", "/partenaire/"] }]);
+    expect(r.rules).toEqual([{ userAgent: "*", allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi", "/partenaire/", "/entreprises"] }]);
     expect(r.sitemap).toBe("https://relais.example/sitemap.xml");
   });
 });
@@ -24,6 +24,6 @@ describe("sitemapEntries", () => {
       "https://relais.example/chauffeurs/nantes/aeroport-nantes-atlantique", "https://relais.example/chauffeurs/nantes/gare-de-nantes",
     ]));
     expect(urls.some((u) => u.includes("lyon"))).toBe(false);
-    expect(urls.some((u) => u.includes("/espace") || u.includes("/admin"))).toBe(false);
+    expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);
   });
 });

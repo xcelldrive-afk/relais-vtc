@@ -11,7 +11,7 @@ export function publicOrigin(): string {
 
 export function robotsRules(origin: string): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi", "/partenaire/"] }],
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi", "/partenaire/", "/entreprises"] }],
     sitemap: `${origin.replace(/\/+$/, "")}/sitemap.xml`,
   };
 }

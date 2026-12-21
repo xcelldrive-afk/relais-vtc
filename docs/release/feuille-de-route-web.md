@@ -57,3 +57,7 @@ Dans le pilote seulement : **Réservations web → Confirmées → Proposer à u
 
 ### File de suivi
 Dans **Administration → Suivre le dispatch**, afficher les départs confirmés des sept prochains jours, les offres ouvertes et celles à clôturer ou à reproposer. Les courses présentes sont sans affectation ou déjà suivies par le dispatch du pilote avant acceptation ; une course uniquement affectée à son détenteur n’est pas signalée. Un départ dans l’heure est à traiter manuellement. La page détaillée indique quand aucun chauffeur ne peut recevoir d’offre selon les critères du pilote. Aucun changement de statut, e-mail ou paiement n’est automatique.
+
+
+### Comptes entreprises en pilote
+Un utilisateur connecté avec e-mail vérifié ouvre **Espace entreprise** (depuis l’écran de bienvenue, sans fiche chauffeur, ou depuis son profil) et génère sa référence. Cette référence ne donne aucun droit à elle seule. Dans **Administration → Comptes entreprises**, un administrateur crée l’entreprise avec un premier référent puis utilise la référence du compte approuvé pour ajouter ou retirer un accès. Un membre ne voit que ses entreprises et son propre rôle. Aucun envoi, réservation ou paiement n’est déclenché. Les droits de réservation, les centres de coûts et la facturation viennent ensuite.
