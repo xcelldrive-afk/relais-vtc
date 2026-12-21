@@ -6,14 +6,18 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
-import { DraftForm } from "./form";
+import { DraftForm, ReviewForm } from "./form";
 
 export const metadata: Metadata = { title: "Brouillons de réservation", robots: { index: false, follow: false } };
 const memberSchema = z.array(z.object({ name: z.string(), role: z.enum(["manager", "booker"]) })).max(1);
 const centerSchema = z.object({ id: z.uuid(), code: z.string(), label: z.string() });
+const statusLabels = {
+  draft: "Brouillon", submitted: "À valider", needs_changes: "À corriger", approved: "Validé en interne",
+} as const;
 const draftSchema = z.object({
   id: z.uuid(), center_id: z.uuid(), code: z.string(), date: z.string(), pickup: z.string(),
   dropoff: z.string(), passengers: z.number().int().min(1).max(8), archived: z.boolean(),
+  approval_state: z.enum(["draft","submitted","needs_changes","approved"]), review_version: z.uuid(), review_note: z.string().nullable(),
 });
 
 export default async function BusinessDraftsPage({ params }: { params: Promise<{ org: string }> }) {
@@ -30,9 +34,9 @@ export default async function BusinessDraftsPage({ params }: { params: Promise<{
       WHERE o.id=${org}::uuid AND m.user_id=${user.id}`,
     sql`SELECT id,code,label FROM app.business_cost_centers WHERE org_id=${org}::uuid AND archived_at IS NULL ORDER BY code`,
     sql`SELECT d.id,d.center_id,c.code,c.archived_at IS NOT NULL AS archived,
-      to_char(d.pickup_at_paris,'YYYY-MM-DD"T"HH24:MI') AS date,d.pickup,d.dropoff,d.passengers
+      to_char(d.pickup_at_paris,'YYYY-MM-DD"T"HH24:MI') AS date,d.pickup,d.dropoff,d.passengers, d.approval_state, d.review_version, d.review_note
       FROM app.business_ride_drafts d JOIN app.business_cost_centers c ON c.org_id=d.org_id AND c.id=d.center_id
-      WHERE d.org_id=${org}::uuid ORDER BY d.updated_at DESC,d.id LIMIT 51`,
+      WHERE d.org_id=${org}::uuid ORDER BY (d.approval_state='submitted') DESC, d.updated_at DESC,d.id LIMIT 51`,
   ]).then(([members, centers, drafts]) => ({
     member: memberSchema.parse(members)[0],
     centers: z.array(centerSchema).parse(centers),
@@ -61,15 +65,27 @@ export default async function BusinessDraftsPage({ params }: { params: Promise<{
     </section>
     <section className="grid gap-3 rounded-xl border border-line bg-raised p-4">
       <h2 className="text-xl font-bold">{data.member.role === "manager" ? "Brouillons de l’entreprise" : "Mes brouillons"}</h2>
-      {data.drafts.length > 50 && <p className="text-sm text-muted">Les 50 derniers brouillons sont affichés.</p>}
+      {data.drafts.length > 50 && <p className="text-sm text-muted">50 demandes affichées, celles à valider en premier.</p>}
       {!data.drafts.length ? <p>Aucun brouillon enregistré.</p> : <ul className="grid gap-2">
         {data.drafts.slice(0, 50).map(d => <li key={d.id} className="grid gap-2 rounded-xl bg-sunken p-3">
+          <p className="text-sm font-bold text-brand">{statusLabels[d.approval_state]}</p>
           <p className="break-words font-bold">{d.pickup} → {d.dropoff}</p>
           <p className="text-sm text-muted">{d.date.slice(0, 10).split("-").reverse().join("/")} à {d.date.slice(11)} (Paris) · {d.passengers} passager{d.passengers > 1 ? "s" : ""} · {d.code}{d.archived ? " (archivé)" : ""}</p>
-          {data.centers.length > 0 && <details>
+          {d.review_note !== null && <p className="break-words text-sm"><strong>À corriger :</strong> {d.review_note}</p>}
+          {d.approval_state === "approved" && <p className="text-sm text-muted">Validation interne uniquement. Trajet non réservé.</p>}
+          {data.centers.length > 0 && (d.approval_state === "draft" || d.approval_state === "needs_changes") && <details>
             <summary className="mb-3 cursor-pointer text-sm font-bold text-brand">Modifier ce brouillon</summary>
             <DraftForm org={org} centers={data.centers} draft={d} />
           </details>}
+          {(d.approval_state === "draft" || d.approval_state === "needs_changes") && !d.archived &&
+            <ReviewForm key={d.review_version + "submit"} org={org} id={d.id} version={d.review_version} transition="submit" />}
+          {d.approval_state === "submitted" && data.member?.role === "manager" && <div className="grid gap-3">
+            <ReviewForm key={d.review_version + "approve"} org={org} id={d.id} version={d.review_version} transition="approve" />
+            <details>
+              <summary className="mb-3 cursor-pointer text-sm font-bold text-brand">Demander une correction</summary>
+              <ReviewForm key={d.review_version + "return"} org={org} id={d.id} version={d.review_version} transition="return" />
+            </details>
+          </div>}
         </li>)}
       </ul>}
     </section>

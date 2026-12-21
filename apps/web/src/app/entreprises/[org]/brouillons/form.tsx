@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
-import { saveDraft } from "./actions";
+import { reviewDraft, saveDraft } from "./actions";
 
 type Center = { id: string; code: string; label: string };
 type DraftInput = { id: string; center_id: string; date: string; pickup: string; dropoff: string; passengers: number };
@@ -38,5 +38,26 @@ export function DraftForm({ org, centers, draft }: { org: string; centers: Cente
     </label>
     <FormMessage state={state} />
     <SubmitButton pending="Enregistrement…">{draft ? "Enregistrer les modifications" : "Créer le brouillon"}</SubmitButton>
+  </form>;
+}
+
+const reviewLabels = {
+  submit: "Soumettre au référent",
+  approve: "Valider en interne",
+  return: "Renvoyer pour correction",
+};
+
+export function ReviewForm({ org, id, version, transition }: {
+  org: string; id: string; version: string; transition: keyof typeof reviewLabels;
+}) {
+  const [state, action] = useActionState(reviewDraft.bind(null, org, id, version, transition), null);
+  return <form action={action} className="grid gap-2">
+    {transition === "return" && <label className="grid gap-1">
+      Corrections attendues
+      <textarea className={inputClass} name="note" minLength={3} maxLength={240} required
+        placeholder="Ex. Préciser le terminal de départ" />
+    </label>}
+    <FormMessage state={state} />
+    <SubmitButton pending="Enregistrement…">{reviewLabels[transition]}</SubmitButton>
   </form>;
 }

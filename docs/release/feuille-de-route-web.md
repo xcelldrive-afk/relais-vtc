@@ -67,3 +67,6 @@ Après migration 0043, depuis **Espace entreprise → Centres de coûts**, un r�
 
 ### Brouillons de déplacement entreprise
 Après migration 0044, **Espace entreprise → Brouillons de réservation** permet de préparer ou modifier un trajet avec un départ futur (heure de Paris), deux adresses, 1 à 8 passagers et un centre de coûts actif. Le réservant n’accède qu’à ses propres brouillons ; les référents voient les brouillons de leur société. Un centre archivé reste visible sur l’ancien brouillon, mais un centre actif est requis pour enregistrer toute modification. Aucune réservation, notification, affectation, tarification ou facturation ne découle de cet écran.
+
+### Validation interne des déplacements
+Après migration 0045, un réservant peut soumettre son brouillon au référent. Celui-ci valide en interne ou demande une correction avec un motif visible dans l'espace entreprise. Une demande soumise ou validée est verrouillée ; une demande renvoyée peut être corrigée et resoumise. Une décision sur une ancienne version est refusée. Le départ doit rester futur et le centre de coûts actif à la soumission et à la validation. À tester sur des comptes fictifs (réservant, référent de la même société, référent d'une autre société). « Validé en interne » ne vaut ni réservation ni confirmation de chauffeur ; aucun envoi ni paiement.
