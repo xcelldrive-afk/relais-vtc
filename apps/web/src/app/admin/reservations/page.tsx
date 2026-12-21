@@ -52,10 +52,10 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
                 </div>
                 <div className="grid justify-items-start gap-1">
                   <span className="w-fit rounded-full bg-sunken px-3 py-1 text-xs font-semibold">{STATUS_LABELS[item.status] ?? "État non reconnu"}</span>
-                  {pilot && view === "attente" && item.pickupAt >= new Date() && (
+                  {pilot && (view === "attente" || item.status === "confirmed") && item.pickupAt >= new Date() && (
                     <Link href={`/admin/dispatch/agenda?course=${encodeURIComponent(item.reference)}`}
                       className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">
-                      Présélectionner les chauffeurs
+                      {item.status === "confirmed" ? "Proposer à un chauffeur" : "Présélectionner les chauffeurs"}
                     </Link>
                   )}
                 </div>

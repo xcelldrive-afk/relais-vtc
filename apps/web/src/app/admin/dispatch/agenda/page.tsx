@@ -7,6 +7,7 @@ import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
+import { TargetOffer } from "./target-offer";
 
 export const metadata: Metadata = { title: "Présélection des chauffeurs", robots: { index: false, follow: false } };
 const labels = {
@@ -30,11 +31,17 @@ const availabilityLabels = {
 
 const categories = { berline: "Berline", van: "Van", premium: "Premium", electrique: "Électrique" } as const;
 
+const offerSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("ready"), commission_bp: z.number().int().min(500).max(2000), net_cents: z.number().int().positive() }),
+  z.object({ state: z.enum(["pending_confirmation", "already_offered", "unavailable"]) }),
+]);
+
 const resultSchema = z.object({
   pickup_at: z.iso.datetime({ offset: true }),
   duration_minutes: z.number().int().nonnegative(),
   estimated: z.boolean(),
   limited: z.boolean(),
+  offer: offerSchema,
   pickup_check: z.enum(["localisee", "non-localisee"]),
   requirements: z.object({ category: z.enum(["berline", "van", "premium", "electrique"]), passengers: z.number().int().min(1).max(8), luggage: z.number().int().min(0).max(12) }),
   items: z.array(z.object({
@@ -45,6 +52,8 @@ const resultSchema = z.object({
     pickup_zone: z.enum(["couverte", "hors-zone", "inconnue"]),
     luggage_match: z.enum(["compatible", "insuffisante", "inconnue", "sans-vehicule"]),
     availability: z.enum(["couverte", "partielle", "non-declaree"]),
+    options_match: z.boolean(),
+    offer_target: z.uuid().optional(),
   })).max(150),
 });
 
@@ -72,12 +81,12 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
     <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
       <Link href="/admin/reservations" className="w-fit font-semibold text-brand underline">← Réservations web</Link>
       <header className="grid gap-2">
-        <p className="text-sm font-bold text-brand">Pilote · Lecture seule</p>
+        <p className="text-sm font-bold text-brand">Pilote · Offre interne</p>
         <h1 className="font-display text-3xl font-bold">Présélection des chauffeurs</h1>
-        <p className="text-sm text-muted">Demande {course}. Aucun chauffeur ne sera contacté ni affecté.</p>
+        <p className="text-sm text-muted">Référence {course}. Une offre ne peut être envoyée qu’après confirmation de la réservation.</p>
       </header>
       {agenda.kind === "unavailable" && <p className="rounded-xl bg-accent-soft p-4">Vérification indisponible. Aucun chauffeur n’a été présélectionné. Réessayez plus tard.</p>}
-      {agenda.kind === "missing" && <p className="rounded-xl bg-raised p-4">Cette demande n’est plus en attente ou est en dehors de la période du pilote.</p>}
+      {agenda.kind === "missing" && <p className="rounded-xl bg-raised p-4">Cette demande n’est ni en attente ni confirmée, ou est en dehors de la période du pilote.</p>}
       {agenda.kind === "ok" && (
         <section className="grid gap-3" aria-labelledby="slot">
           <h2 id="slot" className="font-display text-xl font-bold">{formatParis(new Date(agenda.result.pickup_at))}</h2>
@@ -85,12 +94,15 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
           <p className="font-semibold">{categories[agenda.result.requirements.category]} · {agenda.result.requirements.passengers} passager(s) · {agenda.result.requirements.luggage} bagage(s)</p>
           <p className="text-sm text-muted">Contrôles automatiques : agenda, créneau déclaré couvrant le trajet et le battement, véhicule actif déclaré dans la bonne catégorie avec assez de places et de capacité pour les bagages, pièces chauffeur (carte VTC, permis, registre, RC pro) et zone de départ déclarée.</p>
           <p className="text-sm text-muted">Avant d’affecter : confirmer la disponibilité, la destination, le temps d’approche, les bagages hors gabarit et les justificatifs du véhicule.</p>
+          {agenda.result.offer.state === "pending_confirmation" && <p className="rounded-xl bg-raised p-3">Demande non confirmée : tu peux vérifier les chauffeurs, mais pas leur envoyer d’offre.</p>}
+          {agenda.result.offer.state === "already_offered" && <p role="status" className="rounded-xl bg-brand-soft p-3">Cette course a déjà une offre ouverte ou acceptée. Une seconde offre ne peut pas être envoyée.</p>}
+          {agenda.result.offer.state === "unavailable" && <p className="rounded-xl bg-accent-soft p-3">L’offre n’est pas disponible pour cette réservation : vérifie le délai, le prix et le chauffeur détenteur.</p>}
           {agenda.result.pickup_check === "non-localisee" && <p className="rounded-xl bg-accent-soft p-3">Le départ n’a pas pu être localisé. Confirmez la zone avant toute suite.</p>}
           {agenda.result.limited && <p className="rounded-xl bg-accent-soft p-3">Liste partielle : seuls 150 chauffeurs ont été vérifiés.</p>}
           {agenda.result.items.length ? (
             <ul className="grid gap-2">
-              {agenda.result.items.map(({ company, agenda: status, vehicle, documents, pickup_zone: zone, luggage_match: luggage, availability }, index) => {
-                const shortlist = status === "libre" && vehicle && documents && zone === "couverte" && luggage === "compatible" && availability === "couverte";
+              {agenda.result.items.map(({ company, agenda: status, vehicle, documents, pickup_zone: zone, luggage_match: luggage, availability, options_match: options, offer_target: target }, index) => {
+                const shortlist = status === "libre" && vehicle && documents && zone === "couverte" && luggage === "compatible" && availability === "couverte" && options;
                 return (
                   <li key={index} className={`grid gap-2 rounded-xl border border-line p-3 ${shortlist ? "bg-brand-soft" : "bg-raised"}`}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -103,8 +115,13 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
                       <li>{vehicle ? "Véhicule et places compatibles" : "Pas de véhicule actif adapté"}</li>
                       <li>{luggageLabels[luggage]}</li>
                       <li>{zone === "couverte" ? "Zone de départ couverte" : zone === "hors-zone" ? "Départ hors zone déclarée" : "Zone de départ à confirmer"}</li>
+                      <li>{options ? "Options compatibles" : "Option demandée non proposée"}</li>
                       <li>{documents ? "Pièces chauffeur à jour" : "Pièces chauffeur à vérifier"}</li>
                     </ul>
+                    {target && agenda.result.offer.state === "ready" && (
+                      <TargetOffer reference={course} driver={target} company={company}
+                        commission={agenda.result.offer.commission_bp} net={agenda.result.offer.net_cents} />
+                    )}
                   </li>
                 );
               })}
