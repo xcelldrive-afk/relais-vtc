@@ -47,6 +47,9 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
               <Link href="/admin/entreprises" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
                 Comptes entreprises <span className="text-sm font-normal">Créer une société et gérer ses accès</span>
               </Link>
+              <Link href="/admin/demandes-entreprises" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
+                Demandes entreprises <span className="text-sm font-normal">Consulter les trajets transmis par les référents</span>
+              </Link>
               <Link href="/admin/dispatch/suivi" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
                 Suivre le dispatch <span className="text-sm font-normal">Offres en attente et courses à reprendre</span>
               </Link>

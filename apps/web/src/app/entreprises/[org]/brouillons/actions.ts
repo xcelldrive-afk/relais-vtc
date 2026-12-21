@@ -45,28 +45,30 @@ export async function saveDraft(org: string, id: string | null, _prev: FormState
 }
 
 export async function reviewDraft(
-  org: string, id: string, version: string, transition: "submit" | "return" | "approve",
+  org: string, id: string, version: string, transition: "submit" | "return" | "approve" | "send",
   _prev: FormState, form: FormData,
 ): Promise<FormState> {
   if (!isDriverPilot(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   if (!user.emailVerified) return { error: "Vérifie ton adresse e-mail." };
-  if (![org,id,version].every(v => uuid.safeParse(v).success) || !["submit","return","approve"].includes(transition)) {
+  if (![org,id,version].every(v => uuid.safeParse(v).success) || !["submit","return","approve","send"].includes(transition)) {
     return { error: "Demande invalide." };
   }
   const note = transition === "return" ? field(form,"note") : null;
   if (note !== null && (note.length < 3 || note.length > 240)) return { error: "Précise les corrections attendues (3 à 240 caractères)." };
   try {
     await withUser(user.id, (sql) => [
-      sql`SELECT app.business_transition_ride_draft(${org}::uuid,${id}::uuid,${version}::uuid,${transition},${note})`,
+      transition === "send"
+        ? sql`SELECT app.business_send_to_ops(${org}::uuid,${id}::uuid,${version}::uuid)`
+        : sql`SELECT app.business_transition_ride_draft(${org}::uuid,${id}::uuid,${version}::uuid,${transition},${note})`,
     ]);
   } catch (e) {
     const { code, detail } = (e ?? {}) as { code?: string; detail?: string };
     if (code === "42501" || code === "P0002") return { error: "Cette action n’est pas accessible avec ton compte." };
     if (code === "40001" || code === "23514") return { error: "La demande a changé. Actualise la page avant de décider." };
-    if (detail === "pickup") return { error: "Le départ est passé. Corrige-le avant de soumettre. Le référent peut renvoyer la demande." };
-    if (detail === "cost_center") return { error: "Le centre n’est plus actif. Corrige-le avant de soumettre. Le référent peut renvoyer la demande." };
+    if (detail === "pickup") return { error: "Le départ doit être futur pour poursuivre avec cette demande." };
+    if (detail === "cost_center") return { error: "Le centre doit être actif pour poursuivre avec cette demande." };
     return { error: "Action non confirmée. Actualise la page avant de réessayer." };
   }
   revalidatePath(`/entreprises/${org}/brouillons`);

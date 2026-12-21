@@ -5,7 +5,7 @@ const publicPages = [
   ["/simulateur", "Simulateur de prix"],
 ];
 
-const privatePages = ["/espace", "/espace/propositions", "/espace/profil/zones", "/espace/profil/bagages", "/espace/agenda/disponibilites", "/entreprises", "/entreprises/11111111-1111-4111-8111-111111111111/centres-de-couts", "/entreprises/11111111-1111-4111-8111-111111111111/brouillons", "/admin", "/admin/entreprises", "/admin/dispatch", "/admin/dispatch/suivi", "/admin/dispatch/agenda?course=RV-2710-100001"];
+const privatePages = ["/espace", "/espace/propositions", "/espace/profil/zones", "/espace/profil/bagages", "/espace/agenda/disponibilites", "/entreprises", "/entreprises/11111111-1111-4111-8111-111111111111/centres-de-couts", "/entreprises/11111111-1111-4111-8111-111111111111/brouillons", "/admin", "/admin/entreprises", "/admin/demandes-entreprises", "/admin/dispatch", "/admin/dispatch/suivi", "/admin/dispatch/agenda?course=RV-2710-100001"];
 
 export async function checkPilotWeb(origin, fetcher = fetch) {
   const local = new URL(origin);

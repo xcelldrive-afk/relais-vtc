@@ -45,6 +45,7 @@ const reviewLabels = {
   submit: "Soumettre au référent",
   approve: "Valider en interne",
   return: "Renvoyer pour correction",
+  send: "Transmettre à Relais VTC",
 };
 
 export function ReviewForm({ org, id, version, transition }: {

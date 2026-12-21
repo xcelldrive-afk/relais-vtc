@@ -70,3 +70,6 @@ Après migration 0044, **Espace entreprise → Brouillons de réservation** perm
 
 ### Validation interne des déplacements
 Après migration 0045, un réservant peut soumettre son brouillon au référent. Celui-ci valide en interne ou demande une correction avec un motif visible dans l'espace entreprise. Une demande soumise ou validée est verrouillée ; une demande renvoyée peut être corrigée et resoumise. Une décision sur une ancienne version est refusée. Le départ doit rester futur et le centre de coûts actif à la soumission et à la validation. À tester sur des comptes fictifs (réservant, référent de la même société, référent d'une autre société). « Validé en interne » ne vaut ni réservation ni confirmation de chauffeur ; aucun envoi ni paiement.
+
+### File administrative des demandes entreprises
+Après migration 0046, un référent peut transmettre explicitement une demande validée à Relais VTC si son départ est futur et son centre actif. Une validation seule ne la transmet pas. La demande apparaît une seule fois dans **Administration → Demandes entreprises**. L’administration peut la marquer comme vue, avec retour visible dans l'espace entreprise. Vérifier également qu'aucune demande non transmise n'apparaît dans cette file. Cette étape ne produit ni devis, ni réservation, ni notification externe, ni affectation de chauffeur.
