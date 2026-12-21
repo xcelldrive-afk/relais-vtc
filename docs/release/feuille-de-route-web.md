@@ -64,3 +64,6 @@ Un utilisateur connecté avec e-mail vérifié ouvre **Espace entreprise** (depu
 
 ### Centres de coûts du pilote
 Après migration 0043, depuis **Espace entreprise → Centres de coûts**, un référent peut créer puis archiver un code interne. Les réservants peuvent consulter la liste, jamais la modifier. Avec deux entreprises fictives, créer le même code des deux côtés et vérifier qu’aucun membre ne peut ouvrir ou modifier la liste de l’autre entreprise. L’archivage conserve le code pour éviter sa réutilisation. Le rattachement aux brouillons de réservation et la facturation ne font pas partie de cette étape.
+
+### Brouillons de déplacement entreprise
+Après migration 0044, **Espace entreprise → Brouillons de réservation** permet de préparer ou modifier un trajet avec un départ futur (heure de Paris), deux adresses, 1 à 8 passagers et un centre de coûts actif. Le réservant n’accède qu’à ses propres brouillons ; les référents voient les brouillons de leur société. Un centre archivé reste visible sur l’ancien brouillon, mais un centre actif est requis pour enregistrer toute modification. Aucune réservation, notification, affectation, tarification ou facturation ne découle de cet écran.

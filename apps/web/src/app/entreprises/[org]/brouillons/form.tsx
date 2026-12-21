@@ -1,0 +1,42 @@
+"use client";
+
+import { useActionState } from "react";
+import { FormMessage, SubmitButton } from "@/components/form";
+import { saveDraft } from "./actions";
+
+type Center = { id: string; code: string; label: string };
+type DraftInput = { id: string; center_id: string; date: string; pickup: string; dropoff: string; passengers: number };
+const inputClass = "rounded-lg border border-line bg-sunken p-2";
+
+export function DraftForm({ org, centers, draft }: { org: string; centers: Center[]; draft?: DraftInput }) {
+  const [state, action] = useActionState(saveDraft.bind(null, org, draft?.id ?? null), null);
+  const center = centers.some(c => c.id === draft?.center_id) ? draft?.center_id : "";
+  return <form action={action} className="grid gap-3">
+    <label className="grid gap-1">
+      Centre de coûts
+      <select className={inputClass} name="center" defaultValue={center} required>
+        <option value="" disabled>Choisir un centre actif</option>
+        {centers.map(c => <option key={c.id} value={c.id}>{c.code} · {c.label}</option>)}
+      </select>
+    </label>
+    {draft && !center && <p className="text-sm text-muted">Le centre rattaché est archivé. Choisis un centre actif pour modifier ce brouillon.</p>}
+    <label className="grid gap-1">
+      Départ prévu (heure de Paris)
+      <input className={inputClass} name="date" type="datetime-local" step={60} defaultValue={draft?.date} required />
+    </label>
+    <label className="grid gap-1">
+      Adresse de prise en charge
+      <input className={inputClass} name="pickup" minLength={3} maxLength={200} defaultValue={draft?.pickup} required />
+    </label>
+    <label className="grid gap-1">
+      Adresse de destination
+      <input className={inputClass} name="dropoff" minLength={3} maxLength={200} defaultValue={draft?.dropoff} required />
+    </label>
+    <label className="grid gap-1">
+      Passagers
+      <input className={inputClass} name="passengers" type="number" min={1} max={8} defaultValue={draft?.passengers ?? 1} required />
+    </label>
+    <FormMessage state={state} />
+    <SubmitButton pending="Enregistrement…">{draft ? "Enregistrer les modifications" : "Créer le brouillon"}</SubmitButton>
+  </form>;
+}

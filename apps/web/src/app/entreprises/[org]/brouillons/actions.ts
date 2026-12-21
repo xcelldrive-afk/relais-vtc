@@ -1,0 +1,44 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
+import { getCurrentUser } from "@/lib/auth";
+import { withUser } from "@/lib/db";
+import { field, type FormState } from "@/lib/form-state";
+import { isDriverPilot } from "@/lib/pilot-config";
+
+const uuid = z.uuid();
+const fields = z.object({
+  center: uuid,
+  date: z.iso.datetime({ local: true, precision: -1 }).regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/),
+  pickup: z.string().min(3).max(200),
+  dropoff: z.string().min(3).max(200),
+  passengers: z.string().regex(/^[1-8]$/).transform(Number),
+});
+
+export async function saveDraft(org: string, id: string | null, _prev: FormState, form: FormData): Promise<FormState> {
+  if (!isDriverPilot(process.env)) notFound();
+  const user = await getCurrentUser();
+  if (!user) redirect("/connexion");
+  if (!user.emailVerified) return { error: "Vérifie ton adresse e-mail." };
+  if (!uuid.safeParse(org).success || (id !== null && !uuid.safeParse(id).success)) return { error: "Brouillon invalide." };
+  const input = fields.safeParse(Object.fromEntries(
+    ["center", "date", "pickup", "dropoff", "passengers"].map(k => [k, field(form, k)]),
+  ));
+  if (!input.success) return { error: "Vérifie le centre, le trajet, le départ et le nombre de passagers (1 à 8)." };
+  const { center, date, pickup, dropoff, passengers } = input.data;
+  try {
+    await withUser(user.id, (sql) => [
+      sql`SELECT app.business_save_ride_draft(${org}::uuid,${id}::uuid,${center}::uuid,${date}::timestamp,${pickup},${dropoff},${passengers}::int)`,
+    ]);
+  } catch (e) {
+    const { code, detail } = (e ?? {}) as { code?: string; detail?: string };
+    if (code === "42501" || code === "P0002") return { error: "Ce brouillon n’est plus accessible avec ton compte." };
+    if (code === "22023" && detail === "cost_center") return { error: "Choisis un centre de coûts actif de cette société." };
+    if (code === "22023" || code === "22008") return { error: "Choisis un départ valide en heure de Paris, dans les 12 prochains mois." };
+    return { error: "Enregistrement non confirmé. Actualise avant de réessayer." };
+  }
+  revalidatePath(`/entreprises/${org}/brouillons`);
+  return { info: "Brouillon enregistré. Aucune course n’est réservée." };
+}

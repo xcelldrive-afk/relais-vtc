@@ -33,14 +33,14 @@ export default async function BusinessPage() {
     <header className="grid gap-2">
       <p className="text-sm font-bold text-brand">Pilote · Comptes entreprises</p>
       <h1 className="font-display text-3xl font-bold">Espace entreprise</h1>
-      <p className="text-muted">Cet espace sépare les accès de chaque société. La réservation et la facturation ne sont pas encore ouvertes ici.</p>
+      <p className="text-muted">Cet espace sépare les accès de chaque société. Prépare les déplacements en brouillon. La réservation et la facturation ne sont pas encore ouvertes ici.</p>
     </header>
     {!user.emailVerified ? <p className="rounded-xl bg-accent-soft p-4">Vérifie ton adresse e-mail avant d’accéder à cet espace.</p> :
       !access ? <p className="rounded-xl bg-accent-soft p-4">Impossible de vérifier ton accès pour le moment.</p> : (
         <section className="grid gap-3 rounded-xl border border-line bg-raised p-4">
           <h2 className="text-xl font-bold">Tes entreprises</h2>
           {access.memberships.length ? <ul className="grid gap-2">
-            {access.memberships.map((m) => <li key={m.id} className="rounded-xl bg-sunken p-3"><strong>{m.name}</strong> · {m.role === "manager" ? "Référent" : "Réservant"}<Link className="mt-1 block text-sm font-bold text-brand hover:underline" href={`/entreprises/${m.id}/centres-de-couts`}>Centres de coûts de {m.name}</Link></li>)}
+            {access.memberships.map((m) => <li key={m.id} className="rounded-xl bg-sunken p-3"><strong>{m.name}</strong> · {m.role === "manager" ? "Référent" : "Réservant"}<Link className="mt-1 block text-sm font-bold text-brand hover:underline" href={`/entreprises/${m.id}/centres-de-couts`}>Centres de coûts de {m.name}</Link><Link className="mt-1 block text-sm font-bold text-brand hover:underline" href={`/entreprises/${m.id}/brouillons`}>Brouillons de {m.name}</Link></li>)}
           </ul> : <p>Aucune entreprise rattachée.</p>}
           {access.reference ? <>
             <p className="text-sm text-muted">Transmets cette référence à l’administration Relais VTC pour demander un rattachement. Elle ne donne aucun accès à elle seule.</p>
