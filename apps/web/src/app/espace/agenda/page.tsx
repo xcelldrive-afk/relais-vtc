@@ -8,6 +8,7 @@ import { flagTight, listWeekRides, parseWeek, weekDays, type AgendaRide } from "
 import { getFeedState } from "@/lib/calendar/feed";
 import { listAbsences } from "@/lib/drivers/absences";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { AbsencesPanel } from "./absences-panel";
 import { FeedPanel } from "./feed-panel";
 
@@ -33,6 +34,11 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
   const total = rides.filter((r) => r.status !== "no_show").reduce((s, r) => s + r.totalCents, 0);
   return (
     <>
+      {isDriverPilot(process.env) && (
+        <Link href="/espace/agenda/disponibilites" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold text-brand">
+          Mes créneaux disponibles
+        </Link>
+      )}
       <nav aria-label="Choisir la semaine" className="flex items-center justify-between gap-2">
         <Link href={`/espace/agenda?semaine=${shift(monday, -7)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">← Précédente</Link>
         <p className="text-center font-semibold">{short(days[0]!)} – {short(days[6]!)}</p>

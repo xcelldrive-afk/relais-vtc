@@ -69,3 +69,4 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0035_admin_dispatch_qualification | Présélection protégée par agenda, véhicule actif, places et pièces chauffeur | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
 | 0036_dispatch_pickup_zones | Zones de départ déclarées, comparaison PostGIS en lecture admin | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
 | 0037_dispatch_luggage | Capacité bagages déclarée par véhicule et vérification sur un seul véhicule | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
+| 0038_dispatch_availability | Créneaux déclarés isolés par chauffeur ; indication de couverture pour l’administration | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
