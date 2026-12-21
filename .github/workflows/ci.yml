@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, release/pilote-chauffeurs-v1]
 
 jobs:
   test:
@@ -18,3 +18,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Recette web pilote
+        if: github.ref_name == 'release/pilote-chauffeurs-v1' || github.base_ref == 'release/pilote-chauffeurs-v1' || startsWith(github.head_ref, 'qa/pilote-')
+        timeout-minutes: 7
+        run: pnpm --filter @relais/web pilot:check

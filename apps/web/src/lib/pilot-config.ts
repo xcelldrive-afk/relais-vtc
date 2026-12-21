@@ -10,6 +10,7 @@ export function isDriverPilot(env: Env): boolean {
     || env.VERCEL_GIT_COMMIT_REF === "ux/pilote-guidage-chauffeur"
     || env.VERCEL_GIT_COMMIT_REF === "ux/pilote-simulation-dispatch"
     || env.VERCEL_GIT_COMMIT_REF === "ux/pilote-dispatch-agenda"
+    || env.VERCEL_GIT_COMMIT_REF === "qa/pilote-recette-web"
     || env.RELAIS_PILOT === "1";
 }
 

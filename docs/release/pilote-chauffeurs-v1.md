@@ -32,3 +32,9 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 - Sur la course fictive, choisis « Je fais la course ». Le chauffeur affecté voit ensuite « GPS vers la prise en charge ». Ouvre-le à l'arrêt et vérifie que Google Maps propose la gare, puis reviens à Relais VTC.
 - Passe par « Je pars », « Je suis arrivé », puis « Client à bord ». Le bouton doit maintenant ouvrir l'aéroport. Après « Course terminée », il disparaît.
 - Sur une course prise par un collègue, le chauffeur détenteur n'a pas le bouton ; le collègue affecté l'a. Aucun nom, téléphone, lien de suivi ou numéro de course n'est prérempli dans Google Maps.
+
+## Recette automatique avant de partager un aperçu
+
+Dans une copie du dépôt sans fichier .env, `pnpm --filter @relais/web pilot:check` compile et démarre Next localement avec une configuration fictive. GitHub exécute aussi ce contrôle pour la branche pilote. Le test ouvre l'accueil, l'inscription, la connexion et le simulateur, vérifie le badge et noindex, puis confirme qu'un visiteur sans session est redirigé vers la connexion depuis l'espace chauffeur, ses propositions, l'administration et le dispatch. Aucune inscription et aucune course ne sont créées.
+
+Cette recette ne vérifie ni la protection Vercel ni le mail Neon, et ne remplace pas l'essai complet depuis le téléphone avec un compte chauffeur fictif sur la nouvelle Preview.

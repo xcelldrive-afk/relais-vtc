@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { checkPilotWeb } from "./check-pilot-web.mjs";
+
+const origin = "http://127.0.0.1:39741";
+const privatePaths = new Set(["/espace", "/espace/propositions", "/admin", "/admin/dispatch"]);
+const titles = new Map([
+  ["/", "Relais VTC"],
+  ["/inscription", "Créer mon compte chauffeur"],
+  ["/connexion", "Connexion"],
+  ["/simulateur", "Simulateur de prix"],
+]);
+const fixture = (override = () => undefined) => async (request, init) => {
+  const url = new URL(request);
+  assert.equal(url.origin, origin);
+  assert.equal(init.redirect, "manual");
+  assert.equal(init.method, "GET");
+  const path = url.pathname;
+  const response = override(path);
+  if (response) return response;
+  if (privatePaths.has(path)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" } });
+  assert(titles.has(path));
+  return new Response(`<meta name="robots" content="noindex, nofollow"><title>${titles.get(path)}</title><div>Pilote chauffeurs</div>`, { headers: { "content-type": "text/html" } });
+};
+
+test("contrôle toutes les pages et les routes privées sur loopback", async () => {
+  const visited = await checkPilotWeb(origin, fixture());
+  assert.deepEqual(new Set(visited), new Set([...titles.keys(), ...privatePaths]));
+});
+
+test("n'autorise pas une page ou une redirection externe", async () => {
+  await assert.rejects(checkPilotWeb("https://example.com", fixture()), /locale/i);
+  await assert.rejects(checkPilotWeb(origin, fixture((path) => path === "/admin" ? new Response("", { status: 302, headers: { location: "https://example.com/connexion" } }) : undefined)), /admin/);
+});
+
+test("échoue si un écran privé s'affiche sans session", async () => {
+  await assert.rejects(checkPilotWeb(origin, fixture((path) => path === "/espace" ? new Response("interne") : undefined)), /espace/);
+});
+
+test("échoue si la page passager n'est plus celle du pilote non indexable", async () => {
+  await assert.rejects(checkPilotWeb(origin, fixture((path) => path === "/simulateur" ? new Response("<title>Simulateur de prix</title><p>Pilote chauffeurs</p>", { headers: { "content-type": "text/html" } }) : undefined)), /noindex/);
+  await assert.rejects(checkPilotWeb(origin, fixture((path) => path === "/" ? new Response('<meta name="robots" content="noindex"><title>Relais VTC</title>', { headers: { "content-type": "text/html" } }) : undefined)), /pilote/i);
+});

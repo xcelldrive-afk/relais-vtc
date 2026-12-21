@@ -1,0 +1,57 @@
+import { existsSync } from "node:fs";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import { setTimeout as wait } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { checkPilotWeb } from "./check-pilot-web.mjs";
+
+const cwd = fileURLToPath(new URL("../", import.meta.url));
+const require = createRequire(import.meta.url);
+const next = require.resolve("next/dist/bin/next");
+const port = "39741";
+const origin = `http://127.0.0.1:${port}`;
+
+// Ne pas laisser Next charger les clés de développement d'un projet local.
+if ([".env", ".env.local", ".env.production", ".env.production.local"].some((file) => existsSync(new URL(file, new URL("../", import.meta.url))))) {
+  throw new Error("Lancez la recette dans une copie propre, sans fichier .env.");
+}
+const inherited = Object.fromEntries(["PATH", "HOME", "USERPROFILE", "SystemRoot", "TMPDIR", "TEMP", "LANG", "CI"].flatMap((key) =>
+  process.env[key] === undefined ? [] : [[key, process.env[key]]],
+));
+const bootstrap = "https://ep-relais-fixture.neonauth.neon.tech/dummy/auth";
+const env = {
+  ...inherited,
+  NEXT_TELEMETRY_DISABLED: "1",
+  RELAIS_PILOT: "1",
+  VERCEL_ENV: "preview",
+  DATABASE_URL: "postgresql://fixture:fixture@ep-relais-fixture.neon.tech/dummy",
+  RELAIS_PILOT_DB_HOST: "ep-relais-fixture.neon.tech",
+  RELAIS_PILOT_DB_NAME: "dummy",
+  RELAIS_PILOT_AUTH_URL: bootstrap,
+  NEON_AUTH_BASE_URL: bootstrap,
+  NEON_AUTH_COOKIE_SECRET: "test-deterministe-sans-secret-reel-2026",
+};
+
+const start = (args, timeout) => spawn(process.execPath, [next, ...args], { cwd, env, stdio: "inherit", timeout });
+const [build] = await once(start(["build"], 240_000), "exit");
+if (build !== 0) throw new Error("Échec du build de la recette pilote.");
+const server = start(["start", "--hostname", "127.0.0.1", "--port", port], 90_000);
+const serverExit = once(server, "exit");
+try {
+  let ready = false;
+  for (let attempt = 0; attempt < 30 && server.exitCode === null; attempt++) {
+    try {
+      const probe = await fetch(origin, { redirect: "manual", signal: AbortSignal.timeout(2000) });
+      await probe.body?.cancel();
+      ready = true;
+      break;
+    } catch { await wait(300); }
+  }
+  if (!ready || server.exitCode !== null) throw new Error("Le serveur de recette n’a pas démarré.");
+  const checked = await checkPilotWeb(origin);
+  console.log(`Recette pilote réussie : ${checked.join(", ")}`);
+} finally {
+  if (server.exitCode === null && server.signalCode === null) server.kill();
+  await serverExit;
+}

@@ -1,0 +1,44 @@
+const publicPages = [
+  ["/", "Relais VTC"],
+  ["/inscription", "Créer mon compte chauffeur"],
+  ["/connexion", "Connexion"],
+  ["/simulateur", "Simulateur de prix"],
+];
+
+const privatePages = ["/espace", "/espace/propositions", "/admin", "/admin/dispatch"];
+
+export async function checkPilotWeb(origin, fetcher = fetch) {
+  const local = new URL(origin);
+  if (local.protocol !== "http:" || local.hostname !== "127.0.0.1" || !local.port || local.username || local.password ||
+      local.pathname !== "/" || local.search || local.hash) {
+    throw new Error("La recette n’accepte qu’une adresse locale sur 127.0.0.1.");
+  }
+  const headers = { accept: "text/html" };
+  const get = (path) => fetcher(new URL(path, local), { method: "GET", headers, redirect: "manual", signal: AbortSignal.timeout(6000) });
+  const checked = [];
+  for (const [path, title] of publicPages) {
+    const response = await get(path);
+    if (response.status !== 200 || !response.headers.get("content-type")?.startsWith("text/html")) {
+      throw new Error(`${path} : page HTML attendue (HTTP ${response.status}).`);
+    }
+    const html = await response.text();
+    if (!html.includes(`<title>${title}`)) throw new Error(`${path} : titre inattendu.`);
+    if (!html.includes("Pilote chauffeurs")) throw new Error(`${path} : badge pilote absent.`);
+    if (!/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b/i.test(html)) throw new Error(`${path} : marqueur noindex absent.`);
+    checked.push(path);
+  }
+
+  for (const path of privatePages) {
+    const response = await get(path);
+    const location = response.headers.get("location");
+    const next = location ? new URL(location, local) : null;
+    if (![302, 303, 307, 308].includes(response.status) || !next || next.protocol !== local.protocol ||
+        !["127.0.0.1", "localhost"].includes(next.hostname) || next.port !== local.port ||
+        next.username || next.password || next.pathname !== "/connexion") {
+      throw new Error(`${path} : redirection locale vers la connexion attendue (HTTP ${response.status}).`);
+    }
+    await response.body?.cancel();
+    checked.push(path);
+  }
+  return checked;
+}
