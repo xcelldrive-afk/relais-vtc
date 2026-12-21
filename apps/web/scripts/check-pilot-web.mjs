@@ -5,7 +5,7 @@ const publicPages = [
   ["/simulateur", "Simulateur de prix"],
 ];
 
-const privatePages = ["/espace", "/espace/propositions", "/admin", "/admin/dispatch"];
+const privatePages = ["/espace", "/espace/propositions", "/admin", "/admin/dispatch", "/admin/dispatch/agenda?course=RV-2710-100001"];
 
 export async function checkPilotWeb(origin, fetcher = fetch) {
   const local = new URL(origin);

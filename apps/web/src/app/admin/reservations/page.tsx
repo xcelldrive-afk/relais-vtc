@@ -7,6 +7,8 @@ import { getAdminReservations, reservationFilter, reservationPage, RESERVATION_F
   RESERVATION_PAGE_SIZE, RESERVATION_MAX_PAGE, type ReservationFilter } from "@/lib/admin-reservations";
 import { STATUS_LABELS, dayLabel, timeLabel } from "@/lib/booking-labels";
 
+import { isDriverPilot } from "@/lib/pilot-config";
+
 export const metadata: Metadata = { title: "Réservations web", robots: { index: false, follow: false } };
 type Search = Promise<{ vue?: string | string[]; page?: string | string[] }>;
 
@@ -19,6 +21,7 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
   const view = reservationFilter(params.vue);
   const page = reservationPage(params.page);
   const { counts, items } = await getAdminReservations(adminId, view, page);
+  const pilot = isDriverPilot(process.env);
   const title = RESERVATION_FILTERS.find((tab) => tab.id === view)!.label;
   const maxPage = Math.min(RESERVATION_MAX_PAGE, Math.max(1, Math.ceil(counts[view] / RESERVATION_PAGE_SIZE)));
 
@@ -47,7 +50,15 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
                   <p><span className="text-muted">Détentrice : </span>{item.owner}</p>
                   <p><span className="text-muted">Entreprise attribuée : </span>{item.carrier ?? "Non renseignée"}</p>
                 </div>
-                <span className="w-fit self-start rounded-full bg-sunken px-3 py-1 text-xs font-semibold">{STATUS_LABELS[item.status] ?? "État non reconnu"}</span>
+                <div className="grid justify-items-start gap-1">
+                  <span className="w-fit rounded-full bg-sunken px-3 py-1 text-xs font-semibold">{STATUS_LABELS[item.status] ?? "État non reconnu"}</span>
+                  {pilot && view === "attente" && item.pickupAt >= new Date() && (
+                    <Link href={`/admin/dispatch/agenda?course=${encodeURIComponent(item.reference)}`}
+                      className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">
+                      Vérifier les agendas
+                    </Link>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

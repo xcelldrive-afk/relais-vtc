@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { checkPilotWeb } from "./check-pilot-web.mjs";
 
 const origin = "http://127.0.0.1:39741";
-const privatePaths = new Set(["/espace", "/espace/propositions", "/admin", "/admin/dispatch"]);
+const privatePaths = new Set(["/espace", "/espace/propositions", "/admin", "/admin/dispatch", "/admin/dispatch/agenda?course=RV-2710-100001"]);
 const titles = new Map([
   ["/", "Relais VTC"],
   ["/inscription", "Créer mon compte chauffeur"],
@@ -18,7 +18,7 @@ const fixture = (override = () => undefined) => async (request, init) => {
   const path = url.pathname;
   const response = override(path);
   if (response) return response;
-  if (privatePaths.has(path)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" } });
+  if (privatePaths.has(path + url.search)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" } });
   assert(titles.has(path));
   return new Response(`<meta name="robots" content="noindex, nofollow"><title>${titles.get(path)}</title><div>Pilote chauffeurs</div>`, { headers: { "content-type": "text/html" } });
 };

@@ -65,3 +65,4 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 - Variables : `NEON_AUTH_BASE_URL` (adresse Auth de la branche, console Neon › Settings › Better Auth) et `NEON_AUTH_COOKIE_SECRET` (32 caractères au moins).
 - Réglages de `dev` : e-mail et mot de passe ; code de confirmation envoyé à l'inscription et à la connexion d'un compte non confirmé ; e-mail confirmé obligatoire ; connexion automatique après le code ; sessions révoquées après un changement de mot de passe.
 - À faire avec l'accord de Mehdi : Neon Auth sur `main`, domaines de confiance (site de test Vercel, production), expéditeur d'e-mails à l'adresse de Relais VTC.
+| 0034_admin_dispatch_agenda | Contrôle d’agenda agrégé, limité aux demandes web futures en attente et à l’administration | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
