@@ -2,6 +2,8 @@ import { formatEuros, formatParis, OPTION_LABELS, type OptionKind } from "@relai
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { checkOfferAgenda } from "@/lib/dispatch/offer-agenda";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
@@ -19,10 +21,12 @@ async function Offers() {
   if ((rows as { status: string }[])[0]?.status !== "verified") return <p className="rounded-2xl bg-accent-soft p-4">{SHARE_MESSAGES.not_verified}</p>;
   const offers = await listMyOffers(driverId);
   if (offers.length === 0) return <p className="rounded-2xl bg-raised p-5 text-muted">Aucune course proposée pour l&apos;instant.</p>;
+  const agenda = isDriverPilot(process.env) ? await checkOfferAgenda(driverId, offers) : null;
   return (
     <ul className="flex flex-col gap-3">
       {offers.map((o) => {
         const options = Object.entries(o.options) as [OptionKind, number][];
+        const conflict = agenda ? (agenda.has(o.shareId) ? agenda.get(o.shareId) : "inconnu") : null;
         return (
           <li key={o.shareId} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
             <div className="flex items-start justify-between gap-3">
@@ -45,6 +49,13 @@ async function Offers() {
               {o.targeted && <span className="ml-2 rounded-md bg-brand-soft px-1.5 py-0.5 text-xs font-semibold">Pour toi seulement</span>}
               <span className="text-muted"> · jusqu&apos;au {time(o.expiresAt)}</span>
             </p>
+            {conflict && (
+              <p className="rounded-xl bg-accent-soft p-3 text-sm text-ink">
+                {conflict === "absence" ? "Tu as déclaré une absence sur ce créneau."
+                  : conflict === "course" ? "Risque de chevauchement avec une course dans ton agenda."
+                  : "Agenda non vérifié."} Vérifie ton planning avant d&apos;accepter.
+              </p>
+            )}
             <AcceptButton shareId={o.shareId} />
           </li>
         );

@@ -1,10 +1,11 @@
+import { formatParis } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { rankDispatch } from "@/lib/dispatch/rank";
-import { dispatchScenario, DISPATCH_SCENARIOS } from "@/lib/dispatch/scenarios";
+import { DEMO_PICKUP, dispatchScenario, DISPATCH_SCENARIOS } from "@/lib/dispatch/scenarios";
 import { isDriverPilot } from "@/lib/pilot-config";
 
 export const metadata: Metadata = { title: "Simulation de dispatch", robots: { index: false, follow: false } };
@@ -17,6 +18,9 @@ const reasons = {
   indisponible: "Chauffeur indisponible",
   capacite: "Places ou bagages insuffisants",
   "approche-inconnue": "Durée d’approche inconnue",
+  "agenda-absence": "Absence déclarée sur le créneau",
+  "agenda-course": "Chevauchement avec une course ou son battement",
+  "agenda-inconnu": "Agenda non vérifié",
   "trop-tard": "Arrivée au-delà du délai demandé",
 };
 
@@ -45,6 +49,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
       <section className="grid gap-1 rounded-2xl bg-raised p-4">
         <h2 className="font-display text-xl font-bold">{scenario.title} · Nantes</h2>
         <p>{scenario.passengers} passagers · {scenario.luggage} bagages · {scenario.category === "van" ? "Van requis" : "Berline ou van"} · délai max. {scenario.maxWaitSeconds / 60} min</p>
+        {scenario.id === "agenda" && <p className="text-sm text-muted">Prise en charge fictive : {formatParis(DEMO_PICKUP)} · trajet 30 min · battement 15 min.</p>}
       </section>
       <section className="grid gap-2" aria-labelledby="compatibles">
         <h2 id="compatibles" className="font-display text-xl font-bold">Chauffeurs compatibles</h2>
