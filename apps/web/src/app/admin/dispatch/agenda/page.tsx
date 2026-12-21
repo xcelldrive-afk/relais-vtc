@@ -8,6 +8,7 @@ import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { TargetOffer } from "./target-offer";
+import { ExpiredOffer } from "./expired-offer";
 
 export const metadata: Metadata = { title: "Présélection des chauffeurs", robots: { index: false, follow: false } };
 const labels = {
@@ -57,13 +58,18 @@ const resultSchema = z.object({
   })).max(150),
 });
 
+const expiredSchema = z.object({
+  offer_id: z.uuid(), company: z.string(), expires_at: z.iso.datetime({ offset: true }),
+}).nullable();
+
 async function readAgenda(adminId: string, reference: string) {
   try {
     const [rows] = await withUser(adminId, (sql) => [
-      sql`SELECT app.admin_dispatch_agenda(${reference}) AS result`,
+      sql`SELECT app.admin_dispatch_agenda(${reference}) AS result, app.admin_expired_dispatch_offer(${reference}) AS expired`,
     ]);
     const result = resultSchema.nullable().parse(rows[0]?.result);
-    return result ? { kind: "ok", result } as const : { kind: "missing" } as const;
+    const expired = expiredSchema.parse(rows[0]?.expired);
+    return result ? { kind: "ok", result, expired } as const : { kind: "missing" } as const;
   } catch {
     return { kind: "unavailable" } as const;
   }
@@ -95,7 +101,9 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
           <p className="text-sm text-muted">Contrôles automatiques : agenda, créneau déclaré couvrant le trajet et le battement, véhicule actif déclaré dans la bonne catégorie avec assez de places et de capacité pour les bagages, pièces chauffeur (carte VTC, permis, registre, RC pro) et zone de départ déclarée.</p>
           <p className="text-sm text-muted">Avant d’affecter : confirmer la disponibilité, la destination, le temps d’approche, les bagages hors gabarit et les justificatifs du véhicule.</p>
           {agenda.result.offer.state === "pending_confirmation" && <p className="rounded-xl bg-raised p-3">Demande non confirmée : tu peux vérifier les chauffeurs, mais pas leur envoyer d’offre.</p>}
-          {agenda.result.offer.state === "already_offered" && <p role="status" className="rounded-xl bg-brand-soft p-3">Cette course a déjà une offre ouverte ou acceptée. Une seconde offre ne peut pas être envoyée.</p>}
+          {agenda.expired && <ExpiredOffer reference={course} offerId={agenda.expired.offer_id}
+            company={agenda.expired.company} expiresAt={agenda.expired.expires_at} />}
+          {agenda.result.offer.state === "already_offered" && !agenda.expired && <p role="status" className="rounded-xl bg-brand-soft p-3">Cette course a déjà une offre ouverte ou acceptée. Une seconde offre ne peut pas être envoyée.</p>}
           {agenda.result.offer.state === "unavailable" && <p className="rounded-xl bg-accent-soft p-3">L’offre n’est pas disponible pour cette réservation : vérifie le délai, le prix et le chauffeur détenteur.</p>}
           {agenda.result.pickup_check === "non-localisee" && <p className="rounded-xl bg-accent-soft p-3">Le départ n’a pas pu être localisé. Confirmez la zone avant toute suite.</p>}
           {agenda.result.limited && <p className="rounded-xl bg-accent-soft p-3">Liste partielle : seuls 150 chauffeurs ont été vérifiés.</p>}

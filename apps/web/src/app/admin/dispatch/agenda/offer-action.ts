@@ -34,3 +34,23 @@ export async function sendPilotOffer(_prev: FormState, form: FormData): Promise<
   if (status === "ineligible") return { error: "Le chauffeur ne répond plus à tous les critères." };
   return { error: "Cette course n’est plus disponible pour une nouvelle offre." };
 }
+
+export async function releaseExpiredPilotOffer(_prev: FormState, form: FormData): Promise<FormState> {
+  if (!isDriverPilot(process.env)) notFound();
+  const adminId = await adminIdOrNotFound();
+  const ref = field(form, "reference");
+  const offerId = field(form, "offerId");
+  if (!/^RV-[0-9]{4}-[0-9]{6}$/.test(ref) || !uuid.test(offerId)) return { error: "Offre non reconnue." };
+
+  let released: boolean;
+  try {
+    const [rows] = await withUser(adminId, (sql) => [
+      sql`SELECT app.admin_release_expired_dispatch_offer(${ref}, ${offerId}::uuid) AS released`,
+    ]);
+    released = rows[0]?.released === true;
+  } catch {
+    return { error: "Clôture non confirmée. Actualise la page avant de réessayer." };
+  }
+  revalidatePath("/admin/dispatch/agenda");
+  return released ? { info: "Offre clôturée. Tu peux choisir un autre chauffeur." } : { error: "Cette offre n’est plus clôturable depuis cet écran." };
+}

@@ -71,3 +71,4 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0037_dispatch_luggage | Capacité bagages déclarée par véhicule et vérification sur un seul véhicule | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
 | 0038_dispatch_availability | Créneaux déclarés isolés par chauffeur ; indication de couverture pour l’administration | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
 | 0039_admin_targeted_offer | Offre ciblée admin pour réservation web confirmée, réutilise le verrou des partages | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
+| 0040_admin_expired_offer | Clôture manuelle de l’offre ciblée expirée et réouverture de la présélection | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
