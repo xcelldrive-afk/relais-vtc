@@ -25,9 +25,14 @@ async function Content() {
         <p className="text-xs text-muted">Le lien ne change pas, pour que les liens déjà envoyés à tes clients continuent de marcher. Écris à XCELL pour le modifier.</p>
       </section>
       {isDriverPilot(process.env) && (
-        <Link href="/espace/profil/zones" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
-          Mes zones de prise en charge
-        </Link>
+        <nav className="grid gap-2 sm:grid-cols-2" aria-label="Réglages pilote">
+          <Link href="/espace/profil/zones" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
+            Mes zones de prise en charge
+          </Link>
+          <Link href="/espace/profil/bagages" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
+            Capacité bagages
+          </Link>
+        </nav>
       )}
       <ProfileForm values={profile} />
     </>
