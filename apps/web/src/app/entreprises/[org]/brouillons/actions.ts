@@ -74,3 +74,25 @@ export async function reviewDraft(
   revalidatePath(`/entreprises/${org}/brouillons`);
   return { info: "État mis à jour. Aucune course n’est réservée." };
 }
+
+export async function respondQuote(org: string, id: string, _prev: FormState, data: FormData): Promise<FormState> {
+  if (!isDriverPilot(process.env)) notFound();
+  const user = await getCurrentUser();
+  if (!user || !user.emailVerified) notFound();
+  if (![org,id].every(v => uuid.safeParse(v).success)) return { error: "Demande invalide." };
+  const response = z.enum(["proceed","decline"]).safeParse(data.get("response"));
+  if (!response.success) return { error: "Choisis une réponse avant de confirmer." };
+  try {
+    await withUser(user.id, (sql) => [
+      sql`SELECT app.business_respond_quote(${org}::uuid,${id}::uuid,${response.data}::text)`,
+    ]);
+  } catch (e) {
+    const code = typeof e === "object" && e !== null && "code" in e ? e.code : null;
+    if (code === "40001") return { error: "Une réponse est déjà enregistrée. Actualise la page." };
+    if (code === "22023") return { error: "Ce devis a expiré ou le centre de coûts a été archivé." };
+    return { error: "Impossible d’enregistrer cette réponse." };
+  }
+  revalidatePath(`/entreprises/${org}/brouillons`);
+  revalidatePath("/admin/demandes-entreprises");
+  return { info: "Réponse enregistrée. Le trajet n’est pas réservé." };
+}

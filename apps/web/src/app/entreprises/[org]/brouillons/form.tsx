@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
-import { reviewDraft, saveDraft } from "./actions";
+import { respondQuote, reviewDraft, saveDraft } from "./actions";
 
 type Center = { id: string; code: string; label: string };
 type DraftInput = { id: string; center_id: string; date: string; pickup: string; dropoff: string; passengers: number };
@@ -60,5 +60,19 @@ export function ReviewForm({ org, id, version, transition }: {
     </label>}
     <FormMessage state={state} />
     <SubmitButton pending="Enregistrement…">{reviewLabels[transition]}</SubmitButton>
+  </form>;
+}
+
+export function QuoteResponseForm({ org,id }: { org: string; id: string }) {
+  const [state,action] = useActionState(respondQuote.bind(null,org,id),null);
+  return <form action={action} className="mt-3 grid gap-2">
+    <fieldset className="grid gap-2">
+      <legend className="mb-1 font-bold">Ta réponse au devis</legend>
+      <label className="flex items-center gap-2"><input name="response" type="radio" value="proceed" required /> Demander de poursuivre</label>
+      <label className="flex items-center gap-2"><input name="response" type="radio" value="decline" required /> Décliner le devis</label>
+    </fieldset>
+    <p className="text-muted">La réponse est définitive pour ce devis et ne réserve pas de trajet.</p>
+    <FormMessage state={state} />
+    <SubmitButton pending="Enregistrement…">Confirmer ma réponse</SubmitButton>
   </form>;
 }

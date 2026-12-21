@@ -13,7 +13,7 @@ const queueSchema = z.array(z.object({
   id: z.uuid(), org: z.uuid(), company: z.string(), center: z.string(),
   pickup: z.string(), dropoff: z.string(), date: z.string(), passengers: z.number().int().min(1).max(8),
   past: z.boolean(), seen: z.boolean(),
-  quote: z.object({ amount: z.number().int().min(1).max(10000000), expires: z.string(), version: z.uuid(), published: z.boolean().optional() }).nullable().optional(),
+  quote: z.object({ amount: z.number().int().min(1).max(10000000), expires: z.string(), version: z.uuid(), published: z.boolean().optional(), response: z.enum(["proceed","decline"]).nullish() }).nullable().optional(),
 })).max(51);
 
 export default async function BusinessOpsQueue() {
@@ -41,6 +41,7 @@ export default async function BusinessOpsQueue() {
             <p className="text-sm text-muted">{d.date.slice(0,10).split("-").reverse().join("/")} à {d.date.slice(11)} (Paris) · {d.passengers} passager{d.passengers > 1 ? "s" : ""}</p>
             {!d.seen && <SeenForm org={d.org} id={d.id} />}
             {d.quote && <p className="text-sm font-bold">{d.quote.published ? "Devis présenté" : "Brouillon interne"} : {new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(d.quote.amount/100)}</p>}
+            {d.quote?.published && <p className="text-sm text-muted">{d.quote.response === "proceed" ? "Poursuite demandée par le référent" : d.quote.response === "decline" ? "Devis décliné par le référent" : "Aucune réponse du référent"}</p>}
             {!d.past && d.quote?.published === false && <PublishForm key={d.quote.version} org={d.org} id={d.id} quote={d.quote} />}
             {!d.past && !d.quote?.published && <QuoteForm org={d.org} id={d.id} quote={d.quote ?? null} />}
           </li>)}

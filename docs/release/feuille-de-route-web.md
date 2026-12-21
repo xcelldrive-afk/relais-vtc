@@ -79,3 +79,6 @@ Après migration 0047, dans **Administration → Demandes entreprises**, prépar
 
 ### Présentation d’un devis au référent
 Après migration 0048, dans **Administration → Demandes entreprises**, confirmer explicitement le total TTC et l’échéance du brouillon avant de le rendre visible. Seuls les référents de cette entreprise le voient dans leurs brouillons. Le devis est figé après présentation et reste consultable après expiration. Aucun courriel, réservation, paiement ni affectation. Tester avec deux entreprises fictives et un compte réservant sans accès au devis.
+
+### Réponse au devis entreprise
+Après migration 0049, un référent peut demander à Relais VTC de poursuivre ou décliner un devis publié, tant qu’il est valide et que le centre est actif. La réponse est unique et apparaît dans la file administrative. Elle ne confirme aucune réservation et ne déclenche ni courriel, ni paiement, ni affectation.

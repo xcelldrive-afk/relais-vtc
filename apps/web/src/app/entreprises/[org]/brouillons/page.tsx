@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
-import { DraftForm, ReviewForm } from "./form";
+import { DraftForm, QuoteResponseForm, ReviewForm } from "./form";
 
 export const metadata: Metadata = { title: "Brouillons de réservation", robots: { index: false, follow: false } };
 const memberSchema = z.array(z.object({ name: z.string(), role: z.enum(["manager", "booker"]) })).max(1);
@@ -19,7 +19,7 @@ const draftSchema = z.object({
   dropoff: z.string(), passengers: z.number().int().min(1).max(8), archived: z.boolean(),
   approval_state: z.enum(["draft","submitted","needs_changes","approved"]), review_version: z.uuid(), review_note: z.string().nullable(),
   ops_sent: z.boolean(), ops_seen: z.boolean(),
-  quote_amount: z.number().int().min(1).max(10000000).nullable(), quote_expires: z.string().nullable(), quote_expired: z.boolean().nullable(),
+  quote_amount: z.number().int().min(1).max(10000000).nullable(), quote_expires: z.string().nullable(), quote_expired: z.boolean().nullable(), quote_response: z.enum(["proceed","decline"]).nullable(),
 });
 
 export default async function BusinessDraftsPage({ params }: { params: Promise<{ org: string }> }) {
@@ -37,9 +37,10 @@ export default async function BusinessDraftsPage({ params }: { params: Promise<{
     sql`SELECT id,code,label FROM app.business_cost_centers WHERE org_id=${org}::uuid AND archived_at IS NULL ORDER BY code`,
     sql`SELECT d.id,d.center_id,c.code,c.archived_at IS NOT NULL AS archived,
       to_char(d.pickup_at_paris,'YYYY-MM-DD"T"HH24:MI') AS date,d.pickup,d.dropoff,d.passengers, d.approval_state, d.review_version, d.review_note, d.ops_sent_at IS NOT NULL AS ops_sent, d.ops_seen_at IS NOT NULL AS ops_seen,
-      q.amount_cents AS quote_amount,q.expires AS quote_expires,q.expired AS quote_expired
+      q.amount_cents AS quote_amount,q.expires AS quote_expires,q.expired AS quote_expired,r.response AS quote_response
       FROM app.business_ride_drafts d JOIN app.business_cost_centers c ON c.org_id=d.org_id AND c.id=d.center_id
       LEFT JOIN LATERAL app.business_visible_quote(d.org_id,d.id) q ON true
+      LEFT JOIN app.business_quote_responses r ON r.org_id=d.org_id AND r.ride_id=d.id
       WHERE d.org_id=${org}::uuid ORDER BY (d.approval_state='submitted') DESC, d.updated_at DESC,d.id LIMIT 51`,
   ]).then(([members, centers, drafts]) => ({
     member: memberSchema.parse(members)[0],
@@ -78,6 +79,9 @@ export default async function BusinessDraftsPage({ params }: { params: Promise<{
           {d.quote_amount !== null && d.quote_expires && <div className="rounded-lg border border-line bg-raised p-3 text-sm">
             <p className="font-bold">{d.quote_expired ? "Devis expiré" : "Devis proposé"} · {new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(d.quote_amount/100)} TTC</p>
             <p className="text-muted">Échéance : {d.quote_expires.slice(0,10).split("-").reverse().join("/")} à {d.quote_expires.slice(11)} (Paris).</p>
+            {d.quote_response && <p className="mt-2 font-bold">{d.quote_response === "proceed" ? "Poursuite demandée à Relais VTC" : "Devis décliné"}</p>}
+            {!d.quote_response && !d.quote_expired && !d.archived && data.member?.role === "manager" &&
+              <QuoteResponseForm org={org} id={d.id} />}
           </div>}
           {d.review_note !== null && <p className="break-words text-sm"><strong>À corriger :</strong> {d.review_note}</p>}
           {d.approval_state === "approved" && <p className="text-sm text-muted">Trajet non réservé. Aucun chauffeur ni paiement engagé.</p>}
