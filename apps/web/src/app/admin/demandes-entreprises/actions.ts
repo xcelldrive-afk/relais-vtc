@@ -51,3 +51,23 @@ export async function saveQuote(org: string, id: string, version: string | null,
   revalidatePath("/admin/demandes-entreprises");
   return { info: "Brouillon enregistré. Rien n’a été envoyé." };
 }
+
+export async function publishQuote(org: string, id: string, version: string, _prev: FormState, data: FormData): Promise<FormState> {
+  if (!isDriverPilot(process.env)) notFound();
+  const admin = await adminIdOrNotFound();
+  if (![org,id,version].every(v => z.uuid().safeParse(v).success)) return { error: "Demande invalide." };
+  if (data.get("confirm") !== "yes") return { error: "Confirme la mise à disposition du devis." };
+  try {
+    await withUser(admin, (sql) => [
+      sql`SELECT app.admin_publish_business_quote(${org}::uuid,${id}::uuid,${version}::uuid)`,
+    ]);
+  } catch (e) {
+    const code = typeof e === "object" && e !== null && "code" in e ? e.code : null;
+    if (code === "40001") return { error: "Le prix ou l’échéance a changé. Actualise la page avant de confirmer." };
+    if (code === "22023") return { error: "Impossible de présenter ce devis : vérifie l’échéance et le centre de coûts." };
+    return { error: "Impossible de présenter ce devis. Actualise la page." };
+  }
+  revalidatePath("/admin/demandes-entreprises");
+  revalidatePath(`/entreprises/${org}/brouillons`);
+  return { info: "Devis visible dans l’espace entreprise. Aucun trajet n’est réservé." };
+}

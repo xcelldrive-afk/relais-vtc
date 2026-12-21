@@ -76,3 +76,6 @@ Après migration 0046, un référent peut transmettre explicitement une demande 
 
 ### Brouillons de devis entreprises
 Après migration 0047, dans **Administration → Demandes entreprises**, préparer un brouillon pour un trajet transmis dont le départ est futur. Saisir un total TTC en euros et une échéance en heure de Paris, avant le départ. Une version modifiée dans un autre onglet ne peut pas être écrasée. Enregistrer ne marque pas la demande comme vue et ne montre aucun prix à l’entreprise. Il n’y a ni envoi, ni conversion en réservation, ni affectation, ni paiement.
+
+### Présentation d’un devis au référent
+Après migration 0048, dans **Administration → Demandes entreprises**, confirmer explicitement le total TTC et l’échéance du brouillon avant de le rendre visible. Seuls les référents de cette entreprise le voient dans leurs brouillons. Le devis est figé après présentation et reste consultable après expiration. Aucun courriel, réservation, paiement ni affectation. Tester avec deux entreprises fictives et un compte réservant sans accès au devis.

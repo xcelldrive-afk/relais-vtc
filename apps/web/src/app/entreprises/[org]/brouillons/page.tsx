@@ -19,6 +19,7 @@ const draftSchema = z.object({
   dropoff: z.string(), passengers: z.number().int().min(1).max(8), archived: z.boolean(),
   approval_state: z.enum(["draft","submitted","needs_changes","approved"]), review_version: z.uuid(), review_note: z.string().nullable(),
   ops_sent: z.boolean(), ops_seen: z.boolean(),
+  quote_amount: z.number().int().min(1).max(10000000).nullable(), quote_expires: z.string().nullable(), quote_expired: z.boolean().nullable(),
 });
 
 export default async function BusinessDraftsPage({ params }: { params: Promise<{ org: string }> }) {
@@ -35,8 +36,10 @@ export default async function BusinessDraftsPage({ params }: { params: Promise<{
       WHERE o.id=${org}::uuid AND m.user_id=${user.id}`,
     sql`SELECT id,code,label FROM app.business_cost_centers WHERE org_id=${org}::uuid AND archived_at IS NULL ORDER BY code`,
     sql`SELECT d.id,d.center_id,c.code,c.archived_at IS NOT NULL AS archived,
-      to_char(d.pickup_at_paris,'YYYY-MM-DD"T"HH24:MI') AS date,d.pickup,d.dropoff,d.passengers, d.approval_state, d.review_version, d.review_note, d.ops_sent_at IS NOT NULL AS ops_sent, d.ops_seen_at IS NOT NULL AS ops_seen
+      to_char(d.pickup_at_paris,'YYYY-MM-DD"T"HH24:MI') AS date,d.pickup,d.dropoff,d.passengers, d.approval_state, d.review_version, d.review_note, d.ops_sent_at IS NOT NULL AS ops_sent, d.ops_seen_at IS NOT NULL AS ops_seen,
+      q.amount_cents AS quote_amount,q.expires AS quote_expires,q.expired AS quote_expired
       FROM app.business_ride_drafts d JOIN app.business_cost_centers c ON c.org_id=d.org_id AND c.id=d.center_id
+      LEFT JOIN LATERAL app.business_visible_quote(d.org_id,d.id) q ON true
       WHERE d.org_id=${org}::uuid ORDER BY (d.approval_state='submitted') DESC, d.updated_at DESC,d.id LIMIT 51`,
   ]).then(([members, centers, drafts]) => ({
     member: memberSchema.parse(members)[0],
@@ -72,6 +75,10 @@ export default async function BusinessDraftsPage({ params }: { params: Promise<{
           <p className="text-sm font-bold text-brand">{d.ops_seen ? "Vue par Relais VTC" : d.ops_sent ? "Transmise à Relais VTC" : statusLabels[d.approval_state]}</p>
           <p className="break-words font-bold">{d.pickup} → {d.dropoff}</p>
           <p className="text-sm text-muted">{d.date.slice(0, 10).split("-").reverse().join("/")} à {d.date.slice(11)} (Paris) · {d.passengers} passager{d.passengers > 1 ? "s" : ""} · {d.code}{d.archived ? " (archivé)" : ""}</p>
+          {d.quote_amount !== null && d.quote_expires && <div className="rounded-lg border border-line bg-raised p-3 text-sm">
+            <p className="font-bold">{d.quote_expired ? "Devis expiré" : "Devis proposé"} · {new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(d.quote_amount/100)} TTC</p>
+            <p className="text-muted">Échéance : {d.quote_expires.slice(0,10).split("-").reverse().join("/")} à {d.quote_expires.slice(11)} (Paris).</p>
+          </div>}
           {d.review_note !== null && <p className="break-words text-sm"><strong>À corriger :</strong> {d.review_note}</p>}
           {d.approval_state === "approved" && <p className="text-sm text-muted">Trajet non réservé. Aucun chauffeur ni paiement engagé.</p>}
           {d.approval_state === "approved" && !d.ops_sent && !d.archived && data.member?.role === "manager" &&
