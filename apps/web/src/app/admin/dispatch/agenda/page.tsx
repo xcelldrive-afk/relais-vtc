@@ -85,7 +85,10 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
 
   return (
     <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
-      <Link href="/admin/reservations" className="w-fit font-semibold text-brand underline">← Réservations web</Link>
+      <nav className="flex flex-wrap gap-4" aria-label="Retour au dispatch">
+        <Link href="/admin/reservations" className="font-semibold text-brand underline">← Réservations web</Link>
+        <Link href="/admin/dispatch/suivi" className="font-semibold text-brand underline">Suivi du dispatch</Link>
+      </nav>
       <header className="grid gap-2">
         <p className="text-sm font-bold text-brand">Pilote · Offre interne</p>
         <h1 className="font-display text-3xl font-bold">Présélection des chauffeurs</h1>
@@ -105,6 +108,9 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
             company={agenda.expired.company} expiresAt={agenda.expired.expires_at} />}
           {agenda.result.offer.state === "already_offered" && !agenda.expired && <p role="status" className="rounded-xl bg-brand-soft p-3">Cette course a déjà une offre ouverte ou acceptée. Une seconde offre ne peut pas être envoyée.</p>}
           {agenda.result.offer.state === "unavailable" && <p className="rounded-xl bg-accent-soft p-3">L’offre n’est pas disponible pour cette réservation : vérifie le délai, le prix et le chauffeur détenteur.</p>}
+          {agenda.result.offer.state === "ready" && !agenda.result.items.some((item) => item.offer_target) && (
+            <p className="rounded-xl bg-accent-soft p-3"><strong>Aucun chauffeur ne remplit tous les critères.</strong> Traitez cette course manuellement ; aucune offre n’a été envoyée.</p>
+          )}
           {agenda.result.pickup_check === "non-localisee" && <p className="rounded-xl bg-accent-soft p-3">Le départ n’a pas pu être localisé. Confirmez la zone avant toute suite.</p>}
           {agenda.result.limited && <p className="rounded-xl bg-accent-soft p-3">Liste partielle : seuls 150 chauffeurs ont été vérifiés.</p>}
           {agenda.result.items.length ? (

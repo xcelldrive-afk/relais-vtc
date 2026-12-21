@@ -43,9 +43,14 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
             Vérifier les chauffeurs <span className="text-sm font-normal">{o.driversPending} en attente</span>
           </Link>
           {isDriverPilot(process.env) && (
-            <Link href="/admin/dispatch" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">
-              Simuler le dispatch
-            </Link>
+            <>
+              <Link href="/admin/dispatch/suivi" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
+                Suivre le dispatch <span className="text-sm font-normal">Offres en attente et courses à reprendre</span>
+              </Link>
+              <Link href="/admin/dispatch" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">
+                Simuler le dispatch
+              </Link>
+            </>
           )}
           <Link href="/admin/assistance" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Missions d’assistance</Link>
           <Link href="/admin/retours" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Retours des testeurs</Link>
