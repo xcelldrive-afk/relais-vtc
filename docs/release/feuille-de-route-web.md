@@ -82,3 +82,6 @@ Après migration 0048, dans **Administration → Demandes entreprises**, confirm
 
 ### Réponse au devis entreprise
 Après migration 0049, un référent peut demander à Relais VTC de poursuivre ou décliner un devis publié, tant qu’il est valide et que le centre est actif. La réponse est unique et apparaît dans la file administrative. Elle ne confirme aucune réservation et ne déclenche ni courriel, ni paiement, ni affectation.
+
+### Vues de suivi des devis
+Dans **Administration → Demandes entreprises**, les demandes à chiffrer ou pour lesquelles le référent demande de poursuivre apparaissent dans **À traiter** ; les devis valides sans réponse dans **En attente** ; les départs passés, refus et devis expirés sans réponse dans **Historique**. Une demande de poursuite à départ futur reste visible même si le devis expire ensuite. Les compteurs et filtres couvrent le lot de 50 demandes chargé par le pilote. Ces vues ne modifient aucun statut et n’envoient rien.
