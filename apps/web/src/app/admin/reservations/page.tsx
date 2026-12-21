@@ -55,7 +55,7 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
                   {pilot && view === "attente" && item.pickupAt >= new Date() && (
                     <Link href={`/admin/dispatch/agenda?course=${encodeURIComponent(item.reference)}`}
                       className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">
-                      Vérifier les agendas
+                      Présélectionner les chauffeurs
                     </Link>
                   )}
                 </div>
