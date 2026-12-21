@@ -73,3 +73,6 @@ Après migration 0045, un réservant peut soumettre son brouillon au référent.
 
 ### File administrative des demandes entreprises
 Après migration 0046, un référent peut transmettre explicitement une demande validée à Relais VTC si son départ est futur et son centre actif. Une validation seule ne la transmet pas. La demande apparaît une seule fois dans **Administration → Demandes entreprises**. L’administration peut la marquer comme vue, avec retour visible dans l'espace entreprise. Vérifier également qu'aucune demande non transmise n'apparaît dans cette file. Cette étape ne produit ni devis, ni réservation, ni notification externe, ni affectation de chauffeur.
+
+### Brouillons de devis entreprises
+Après migration 0047, dans **Administration → Demandes entreprises**, préparer un brouillon pour un trajet transmis dont le départ est futur. Saisir un total TTC en euros et une échéance en heure de Paris, avant le départ. Une version modifiée dans un autre onglet ne peut pas être écrasée. Enregistrer ne marque pas la demande comme vue et ne montre aucun prix à l’entreprise. Il n’y a ni envoi, ni conversion en réservation, ni affectation, ni paiement.
