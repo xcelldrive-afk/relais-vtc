@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getProfile } from "@/lib/drivers/profile";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Mon profil" };
@@ -22,6 +24,11 @@ async function Content() {
         </a>
         <p className="text-xs text-muted">Le lien ne change pas, pour que les liens déjà envoyés à tes clients continuent de marcher. Écris à XCELL pour le modifier.</p>
       </section>
+      {isDriverPilot(process.env) && (
+        <Link href="/espace/profil/zones" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
+          Mes zones de prise en charge
+        </Link>
+      )}
       <ProfileForm values={profile} />
     </>
   );

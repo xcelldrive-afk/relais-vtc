@@ -22,12 +22,14 @@ const resultSchema = z.object({
   duration_minutes: z.number().int().nonnegative(),
   estimated: z.boolean(),
   limited: z.boolean(),
+  pickup_check: z.enum(["localisee", "non-localisee"]),
   requirements: z.object({ category: z.enum(["berline", "van", "premium", "electrique"]), passengers: z.number().int().min(1).max(8) }),
   items: z.array(z.object({
     company: z.string(),
     agenda: z.enum(["libre", "absence", "course"]),
     vehicle: z.boolean(),
     documents: z.boolean(),
+    pickup_zone: z.enum(["couverte", "hors-zone", "inconnue"]),
   })).max(150),
 });
 
@@ -66,13 +68,14 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
           <h2 id="slot" className="font-display text-xl font-bold">{formatParis(new Date(agenda.result.pickup_at))}</h2>
           <p>Trajet : {agenda.result.duration_minutes} min{agenda.result.estimated ? " (estimation par défaut)" : ""}, plus 15 min de battement.</p>
           <p className="font-semibold">{categories[agenda.result.requirements.category]} · {agenda.result.requirements.passengers} passager(s)</p>
-          <p className="text-sm text-muted">Contrôles automatiques : agenda, véhicule actif déclaré dans la bonne catégorie avec assez de places, et pièces chauffeur (carte VTC, permis, registre, RC pro).</p>
-          <p className="text-sm text-muted">Avant d’affecter : confirmer la disponibilité, la zone, le temps d’approche, le volume de bagages et les justificatifs du véhicule.</p>
+          <p className="text-sm text-muted">Contrôles automatiques : agenda, véhicule actif déclaré dans la bonne catégorie avec assez de places, pièces chauffeur (carte VTC, permis, registre, RC pro) et zone de départ déclarée.</p>
+          <p className="text-sm text-muted">Avant d’affecter : confirmer la disponibilité, la destination, le temps d’approche, les bagages et les justificatifs du véhicule.</p>
+          {agenda.result.pickup_check === "non-localisee" && <p className="rounded-xl bg-accent-soft p-3">Le départ n’a pas pu être localisé. Confirmez la zone avant toute suite.</p>}
           {agenda.result.limited && <p className="rounded-xl bg-accent-soft p-3">Liste partielle : seuls 150 chauffeurs ont été vérifiés.</p>}
           {agenda.result.items.length ? (
             <ul className="grid gap-2">
-              {agenda.result.items.map(({ company, agenda: status, vehicle, documents }, index) => {
-                const shortlist = status === "libre" && vehicle && documents;
+              {agenda.result.items.map(({ company, agenda: status, vehicle, documents, pickup_zone: zone }, index) => {
+                const shortlist = status === "libre" && vehicle && documents && zone === "couverte";
                 return (
                   <li key={index} className={`grid gap-2 rounded-xl border border-line p-3 ${shortlist ? "bg-brand-soft" : "bg-raised"}`}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -82,6 +85,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
                     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                       <li>{labels[status]}</li>
                       <li>{vehicle ? "Véhicule et places compatibles" : "Pas de véhicule actif adapté"}</li>
+                      <li>{zone === "couverte" ? "Zone de départ couverte" : zone === "hors-zone" ? "Départ hors zone déclarée" : "Zone de départ à confirmer"}</li>
                       <li>{documents ? "Pièces chauffeur à jour" : "Pièces chauffeur à vérifier"}</li>
                     </ul>
                   </li>

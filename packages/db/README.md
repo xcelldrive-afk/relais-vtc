@@ -67,3 +67,4 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 - À faire avec l'accord de Mehdi : Neon Auth sur `main`, domaines de confiance (site de test Vercel, production), expéditeur d'e-mails à l'adresse de Relais VTC.
 | 0034_admin_dispatch_agenda | Contrôle d’agenda agrégé, limité aux demandes web futures en attente et à l’administration | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
 | 0035_admin_dispatch_qualification | Présélection protégée par agenda, véhicule actif, places et pièces chauffeur | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
+| 0036_dispatch_pickup_zones | Zones de départ déclarées, comparaison PostGIS en lecture admin | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |

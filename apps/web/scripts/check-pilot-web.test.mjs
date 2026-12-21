@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { checkPilotWeb } from "./check-pilot-web.mjs";
 
 const origin = "http://127.0.0.1:39741";
-const privatePaths = new Set(["/espace", "/espace/propositions", "/admin", "/admin/dispatch", "/admin/dispatch/agenda?course=RV-2710-100001"]);
+const privatePaths = new Set(["/espace", "/espace/propositions", "/espace/profil/zones", "/admin", "/admin/dispatch", "/admin/dispatch/agenda?course=RV-2710-100001"]);
 const titles = new Map([
   ["/", "Relais VTC"],
   ["/inscription", "Créer mon compte chauffeur"],
