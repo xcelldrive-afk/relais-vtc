@@ -8,6 +8,7 @@ export function isDriverPilot(env: Env): boolean {
     || env.VERCEL_GIT_COMMIT_REF === "fix/pilote-retours-auth"
     || env.VERCEL_GIT_COMMIT_REF === "ux/pilote-premiere-course"
     || env.VERCEL_GIT_COMMIT_REF === "ux/pilote-guidage-chauffeur"
+    || env.VERCEL_GIT_COMMIT_REF === "ux/pilote-simulation-dispatch"
     || env.RELAIS_PILOT === "1";
 }
 

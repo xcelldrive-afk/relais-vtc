@@ -1,0 +1,29 @@
+# Relais VTC · cahier de développement et recette
+
+Cette feuille de route croise le cahier des charges « Plateforme VTC nationale hybride » du projet, les exigences complémentaires de CLAUDE.md et les lots décrits dans le README. Les choix historiques d'infrastructure ne justifient pas de réécrire le projet : conserver la stack actuelle (Next.js, Neon) et isoler de nouveaux services seulement si nécessaire. « En code » ne signifie pas « validé en conditions d'usage ». Web d'abord (passager, chauffeur, administration). Les apps natives suivront un web pilote validé.
+
+| Lot | En code sur le pilote | À développer ou à vérifier avant ouverture |
+| --- | --- | --- |
+| Réservation passager | Annuaire, pages locales, demande au chauffeur, devis et suivi ; protections anti-doublon | Vérifier parcours mobile et course complète Nantes avec repli sans clé ; offres comparables entre prestataires, compte passager (historique, factures et assistance) et réservations récurrentes à développer. Une nouvelle demande ne vaut jamais confirmation. |
+| Métier chauffeur et flotte | Fiche métier, tarifs, agenda, absences, clients, rappel, GPS, suivi et documents ; saisie des courses plateformes | Recette de clôture et exports ; organiser rôles de flotte, affectation interne, événements d'exploitation et configuration multi-véhicule. Pas de lecture inter-flottes. |
+| Partage et marketplace | Offre ciblée ou réseau, acceptation, désistement, commission et traçabilité en test | Vérifier prise exclusive lors de deux acceptations simultanées ; ajouter demande de prix et concurrence entre offres avec expiration transparente ; tester dans une base isolée. |
+| Dispatch central et immédiat | Simulation admin : disponibilité, vérification et justificatifs, zone, catégorie, capacité, délais d'approche ; aucune affectation | Brancher disponibilités et horaires à la lecture seule, sans révéler l'agenda d'autrui ; calculer ETA routier à partir de positions consenties et limitées à la course. Définir l'usage des performances opérationnelles et les règles de départage. Puis offre minutée avec acceptation atomique, expiration, reprise manuelle, scénario sans chauffeur ; aucun partage continu sans accord. |
+| Comptes entreprises | Prospects, partenaires, commissions et projets d'assistance | Séparer organisations et membres ; personnes autorisées, réservation pour tiers, approbation, centres de coûts, contrats tarifaires, facturation consolidée et rapports. Vérifier l'étanchéité des organisations avant l'accès pilote. |
+| Parcours assistance et plateformes | Missions, dossiers uniques, facture et suivi ; import assisté de demandes | Développer affectation urgente et contrôle des dépassements ; API transporteurs uniquement via accords et identifiants officiels ; en cas de panne, permettre saisie et correction sans doublon. |
+| Où est mon chauffeur ? | Historique des statuts, suivi passager, accès GPS chauffeur | Vérifier le suivi existant sur mobile ; ETA et position ne sont pas encore des données temps réel. Justifier chaque collecte, limiter durée et audience, permettre retour au suivi par statuts. |
+| Paiements, revenu, facturation | Documents et registre en mode test | Tester Stripe Connect en environnement de test : paiement, webhooks idempotents, remboursement, répartition, rapprochement. Pas de paiement réel avant validation métier et juridique. Pas de tarif ou de commission production changé sans accord. |
+| Intégrations et voix | Google Routes, recherche IGN, extraction Anthropic et transcription Mistral prévues dans le web, repli manuel | Tester avec clés et quotas isolés. Parcours passager vocal : dictée, vérification des champs critiques, récapitulatif explicite, puis confirmation manuelle. Suivi de vol et Google Agenda OAuth séparés. |
+| Design, référencement et marketing | Espaces web responsifs, annuaire et premiers contrôles SEO ; preview noindex | Recette accessibilité et parcours sur téléphone ; prévoir gestion éditoriale des pages villes, gares, aéroports et itinéraires et les tester sur le domaine approuvé, sans fausses zones ni prix ; mesurer réservations confirmées, pas seulement les clics. Animations respectant la préférence de mouvement réduit. |
+| Administration et fiabilité | Demandes, chauffeurs, retours, assistance, avis | Ajouter zones, couverture, litiges, gestion des commissions et remboursements, file d'incidents et audit des actions privilégiées ; tester erreurs fournisseur, accès non-admin, séparation des données et restauration. |
+| iOS et Android | Pas de lancement natif dans ce périmètre pilote | Adapter les parcours stabilisés et vérifier notifications, permissions et usage terrain avant soumission aux stores. |
+
+## Ordre de livraison proposé
+
+1. **Pilote conducteur de bout en bout** : Preview isolée, compte de test, réservation fictive, prise en charge, suivi passager, clôture, contrôle admin et retour testeur.
+2. **Dispatch assisté et marketplace** : périodes de disponibilité, liste recommandée et décision humaine ; ensuite disponibilité réelle, coût et exclusivité ; offres de prix comparables en réservation planifiée.
+3. **Comptes entreprise et gestion flotte** ; parallèlement, sandbox paiement et intégrations autorisées.
+4. **Ouverture web**, zone par zone après recette, puis adaptation iOS/Android.
+
+### Contrôle de la simulation
+
+Dans la Preview, ouvrir **Administration → Simuler le dispatch** avec un compte administrateur de test. Vérifier : deux chauffeurs classés pour la gare, seul Van B pour six passagers, aucun chauffeur pour le van demandé en six minutes. Vérifier qu'un compte chauffeur ordinaire ne peut pas ouvrir l'écran. Ne saisir, transmettre ou réclamer aucune position réelle pendant cette recette.

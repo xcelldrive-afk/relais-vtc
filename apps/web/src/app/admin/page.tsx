@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { MonthBars } from "@/components/month-bars";
 import { getAdminOverview, getAdminTrend } from "@/lib/admin";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { parseMonth, shiftMonth } from "@/lib/documents/list";
 
 export const metadata: Metadata = { title: "Vue d'ensemble", robots: { index: false } };
@@ -41,6 +42,11 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
           <Link href="/admin/chauffeurs?statut=pending" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
             Vérifier les chauffeurs <span className="text-sm font-normal">{o.driversPending} en attente</span>
           </Link>
+          {isDriverPilot(process.env) && (
+            <Link href="/admin/dispatch" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">
+              Simuler le dispatch
+            </Link>
+          )}
           <Link href="/admin/assistance" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Missions d’assistance</Link>
           <Link href="/admin/retours" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Retours des testeurs</Link>
           <Link href="/admin/avis" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Avis des passagers</Link>
