@@ -48,6 +48,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [pilot, state?.deliveryUnknown]);
+  const [networkPreference,setNetworkPreference]=useState<"usual"|"network">("usual");
   const [contact, setContact] = useState({ clientName: "", phone: "", email: "", flight: "", message: "" });
   const [reviewKey, setReviewKey] = useState<string | null>(null);
   const review = useRef<HTMLHeadingElement>(null);
@@ -57,7 +58,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
 
   const ride = useMemo(() => from && to && pickupAt ? { pickup: from, dropoff: to, pickupAt, passengers, luggage, options: chosen } : null,
     [from, to, pickupAt, passengers, luggage, chosen]);
-  const rideKey = ride ? JSON.stringify(ride) : "";
+  const rideKey = ride ? JSON.stringify({...ride,...(accountBooking?{networkPreference}:{})}) : "";
   const resultKey = JSON.stringify([slug, rideKey, attempt]);
 
   useEffect(() => {
@@ -65,14 +66,14 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
     let active = true;
     const timer = setTimeout(async () => {
       try {
-        const value = await estimateAction(slug, ride);
+        const value = await estimateAction(slug, ride,accountBooking && networkPreference==="network");
         if (active) setResult({ key: resultKey, value });
       } catch {
         if (active) setResult({ key: resultKey, value: { error: "Le prix n’est pas disponible pour l’instant." } });
       }
     }, 350);
     return () => { active = false; clearTimeout(timer); };
-  }, [ride, resultKey, slug]);
+  }, [ride, resultKey, slug,accountBooking,networkPreference]);
 
   const updated = state?.rideKey === rideKey ? state?.quoteUpdate : undefined;
   const estimate = updated ?? (result?.key === resultKey ? result.value : null);
@@ -92,6 +93,11 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
       <fieldset hidden={showReview} disabled={sending || frozen} className="min-w-0 space-y-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
         <legend className="sr-only">Votre trajet</legend>
         <h2 className="text-xl font-bold">Votre trajet</h2>
+        {accountBooking && <fieldset className="grid gap-2 rounded-2xl border border-line bg-surface p-3" disabled={sending || frozen || !!confirmationHref}>
+            <legend className="px-1 text-sm font-bold">Quel chauffeur souhaitez-vous ?</legend>
+            <label className="flex items-start gap-3 rounded-xl border border-line p-3 text-sm"><input type="radio" name="networkPreference" value="usual" checked={networkPreference==="usual"} onChange={()=>setNetworkPreference("usual")} className="mt-1 size-4 accent-brand"/><span><strong>Mon chauffeur habituel</strong><span className="block text-xs text-muted">Demande adressée à votre chauffeur référent.</span></span></label>
+            <label className="flex items-start gap-3 rounded-xl border border-line p-3 text-sm"><input type="radio" name="networkPreference" value="network" checked={networkPreference==="network"} onChange={()=>setNetworkPreference("network")} className="mt-1 size-4 accent-brand"/><span><strong>Un autre chauffeur du réseau</strong><span className="block text-xs text-muted">Votre référent garde votre dossier et recherche un collègue disponible. Prix et chauffeur à confirmer.</span></span></label>
+          </fieldset>}
         <AddressField label="Départ" value={from} onSelect={setFrom} />
         <AddressField label="Arrivée" value={to} onSelect={setTo} />
         <label className="flex min-w-0 flex-col gap-1.5">
@@ -144,6 +150,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             <p className="font-semibold">{from?.label} → {to?.label}</p>
             <p>{pickupAt.replace("T", " à ")} · heure de Paris</p>
             <p>{passengers} passager(s) · {luggage} bagage(s){vehicle ? ` · ${vehicle}` : ""}</p>
+            {accountBooking && <p className="font-semibold text-brand">{networkPreference==="network"?"Demande à un autre chauffeur du réseau":"Demande à votre chauffeur référent"}</p>}
             {seats && <p className="text-muted">Véhicule : {seats} places. Le chauffeur confirme la capacité bagages.</p>}
           </div>
           {updated && !frozen && (
@@ -163,7 +170,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           </section>
           <h3 className="text-lg font-bold">Vos coordonnées</h3>
           <input type="hidden" name="slug" value={slug} />
-          {accountBooking && <input type="hidden" name="accountBooking" value="yes" />}
+          {accountBooking && <><input type="hidden" name="accountBooking" value="yes" /><input type="hidden" name="networkPreference" value={networkPreference}/></>}
           <input type="hidden" name="ride" value={rideKey} />
           <input type="hidden" name="displayedTotal" value={priced.totalCents} />
           <input type="hidden" name="displayedRouteSource" value={priced.routeSource} />

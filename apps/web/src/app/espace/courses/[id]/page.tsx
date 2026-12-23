@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { isDriverPilot } from "@/lib/pilot-config";
+import { withUser } from "@/lib/db";
 import { getDispatchCommissionChoice } from "@/lib/dispatch/commission-choice";
 import { DispatchCommissionChoice } from "./commission-choice";
 import { getBooking } from "@/lib/bookings/list";
@@ -47,6 +48,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
   const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+  const networkRequested = isDriverPilot(process.env) && b.channel ? await withUser(driverId, sql=>[sql`SELECT app.booking_network_requested(${id}::uuid) AS requested`]).then(([rows])=>rows[0]?.requested===true).catch(()=>false) : false;
   const commissionChoice = isDriverPilot(process.env) && b.isOwner && b.channel ? await getDispatchCommissionChoice(driverId,id).catch(()=>null) : null;
   const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
@@ -62,7 +64,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
     <>
       {suivi && FEEDBACK[suivi] && (
         <p role="status" className={`rounded-2xl p-4 font-semibold ${["annulee", "confirmee", "refusee"].includes(suivi) ? "bg-brand-soft" : "bg-accent-soft"}`}>
-          {FEEDBACK[suivi]}
+          {networkRequested && suivi==="confirmee" ? "Demande réseau validée. Choisis la commission et lance la recherche d’un collègue ; aucune attribution confirmée pour le moment." : FEEDBACK[suivi]}
         </p>
       )}
       {mission && (
@@ -200,7 +202,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
       {isDriverPilot(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Vérifie la migration 0055 du pilote.</p>}
       {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
-        <ClientRequest bookingId={id} message={b.clientMessage} channel={b.channel} />
+        <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} />
       )}
       {b.isOwner && (
         <BookingPartner bookingId={id} current={b.partner} choices={partnerChoices}
@@ -208,6 +210,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
       <RideProgress
         bookingId={id}
+        networkRequested={networkRequested}
         status={b.status}
         isOwner={b.isOwner}
         assignedToMe={b.assignedToMe}
@@ -224,7 +227,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           openUntil={openUntil}
         />
       )}
-      {(b.assignedToMe || (b.isOwner && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (
+      {(b.assignedToMe || (b.isOwner && !networkRequested && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (
         <Link href={`/espace/courses/${id}/pancarte`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
           Pancarte d&apos;accueil (nom du passager en grand)
         </Link>

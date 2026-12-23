@@ -66,6 +66,11 @@ describe("estimatePublicRide", () => {
     await expect(estimatePublicRide("inconnu", ride, now)).rejects.toMatchObject({ reason: "not_found" });
   });
 
+  it("demande réseau : estimation possible même si le référent est indisponible",async()=>{
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{unavailable:true}]);
+    expect(await estimatePublicRide("goloire-cab",ride,now,true)).toMatchObject({totalCents:3239});
+    expect(owner).toHaveBeenCalledTimes(1);
+  });
   it("chauffeur absent à cette date : unavailable, sans calcul d'itinéraire", async () => {
     owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: true }]);
     await expect(estimatePublicRide("goloire-cab", ride, now)).rejects.toMatchObject({ reason: "unavailable" });
@@ -101,6 +106,16 @@ describe("submitPublicRequest", () => {
     expect(computeRoute).not.toHaveBeenCalled();
   });
 
+  it("locataire réseau : choix figé dans l'empreinte et la charge SQL",async()=>{
+    const passenger="11111111-1111-4111-8111-111111111111";
+    owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{reference:"RV-2612-000020",tracking_token:null}]);
+    await submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now,passenger,true);
+    const networkFingerprint=owner.mock.calls[0]![2];
+    expect(JSON.parse(owner.mock.calls[2]![3])).toMatchObject({linkedAccountId:passenger,networkRequested:true});
+    owner.mockReset();owner.mockResolvedValueOnce([{reference:"RV-2612-000020",tracking_token:null}]);
+    await submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now,passenger);
+    expect(owner.mock.calls[0]![2]).not.toBe(networkFingerprint);
+  });
   it("crée la réservation une seule fois via le wrapper transactionnel", async () => {
     owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }])
       .mockResolvedValueOnce([{ reference: "RV-2612-000020", tracking_token: "TEST_TOKEN" }]);

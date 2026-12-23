@@ -17,8 +17,9 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   const { token } = await params;
   const t = await getTracking(token);
   if (!t) notFound();
-  const text = clientStatusText(t.status);
-  const { step, refresh } = trackingStage(t.status);
+  const pending=t.networkState==="pending";
+  const text = clientStatusText(t.status,pending);
+  const { step, refresh } = trackingStage(pending?"draft":t.status);
   const shared = t.driverCompany !== t.ownerCompany;
   const showDriver = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   return (

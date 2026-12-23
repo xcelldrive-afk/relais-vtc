@@ -30,6 +30,7 @@ const resultSchema = z.object({
     pickup_at: z.iso.datetime({ offset: true }),
     status: z.enum(["commission_attente", "sans_offre", "attente", "expiree", "reproposer", "partage_existant"]),
     urgent: z.boolean(),
+    network_requested:z.boolean().optional(),
     expires_at: z.iso.datetime({ offset: true }).nullable(),
   })).max(50),
 });
@@ -83,7 +84,7 @@ export default async function DispatchQueuePage({ searchParams }: { searchParams
                 <li key={ride.reference} className={`grid gap-2 rounded-xl border border-line p-4 sm:grid-cols-[1fr_auto] ${ride.urgent ? "bg-accent-soft" : "bg-raised"}`}>
                   <div className="grid gap-1">
                     <p className="font-semibold">{ride.reference} · {formatParis(new Date(ride.pickup_at))}</p>
-                    <p>{ride.urgent ? <strong>Départ dans l’heure · </strong> : null}{labels[ride.status]}</p>
+                    <p>{ride.urgent ? <strong>Départ dans l’heure · </strong> : null}{labels[ride.status]}{ride.network_requested && <strong> · Réseau demandé par le passager</strong>}</p>
                     {ride.expires_at && <p className="text-sm text-muted">Échéance de l’offre : {formatParis(new Date(ride.expires_at))}</p>}
                   </div>
                   <Link href={`/admin/dispatch/agenda?course=${encodeURIComponent(ride.reference)}`}

@@ -80,6 +80,19 @@ describe("submitRequestAction", () => {
     expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes"}))).toMatchObject({error:expect.any(String)});
     expect(lib.submitPublicRequest).not.toHaveBeenCalled();
   });
+  it("demande réseau : identité et choix explicite transmis au serveur",async()=>{
+    vi.stubEnv("RELAIS_PILOT","1");
+    auth.mockResolvedValue({id:"11111111-1111-4111-8111-111111111111",email:"verified@example.test",emailVerified:true});
+    link.mockResolvedValue({slug:"goloire-cab"});
+    lib.submitPublicRequest.mockResolvedValue({reference:"RV-2612-000020",trackingToken:null});
+    expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes",networkPreference:"network"}))).toHaveProperty("confirmationHref");
+    expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab",expect.any(Object),undefined,"11111111-1111-4111-8111-111111111111",true);
+  });
+  it("demande réseau anonyme : refus sans créer de demande",async()=>{
+    vi.stubEnv("RELAIS_PILOT","1");
+    expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,networkPreference:"network"}))).toMatchObject({error:expect.any(String)});
+    expect(lib.submitPublicRequest).not.toHaveBeenCalled();
+  });
   it("succès : page de confirmation avec la référence", async () => {
     lib.submitPublicRequest.mockResolvedValue({ reference: "RV-2612-000020", trackingToken: "AbCdEfGhIjKlMnOpQrStUv_-" });
     await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride), requestId, clientName: "Mme Durand", phone: "0600000009", partnerCode: "ab12cd34", channel: "qr" }))).resolves.toEqual({

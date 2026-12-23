@@ -3,6 +3,7 @@
  * le chauffeur qui roule et, dès l'acceptation, le véhicule. Annulation en ligne jusqu'à 2 h avant la prise en charge.
  * Jamais les coordonnées du client ni la commission.
  */
+import { isDriverPilot } from "@/lib/pilot-config";
 import { sqlOwner } from "@/lib/db";
 
 const TOKEN = /^[A-Za-z0-9_-]{24}$/;
@@ -23,6 +24,7 @@ export type Tracking = {
   /** Course terminée depuis moins de 30 jours et pas encore notée. */
   canReview: boolean;
   reviewed: boolean;
+  networkState?: "requested"|"pending"|"assigned"|"closed";
 };
 
 export class TrackingError extends Error {
@@ -39,14 +41,25 @@ export function trackingUrl(origin: string, token: string): string {
 type Row = {
   reference: string; status: string; pickup_at: string | Date; pickup_address: string; dropoff_address: string;
   total_cents: string | number | null; owner_company: string; driver_company: string; driver_phone: string | null;
-  vehicle_label: string | null; plate: string | null; can_cancel: boolean; can_review?: boolean; reviewed?: boolean;
+  vehicle_label: string | null; plate: string | null; can_cancel: boolean; can_review?: boolean; reviewed?: boolean; network_state?:Tracking["networkState"]|null;
 };
 
 export async function getTracking(token: string): Promise<Tracking | null> {
   if (!TOKEN.test(token)) return null;
-  const rows = (await sqlOwner()`SELECT * FROM app.public_tracking(${token})`) as Row[];
-  const r = rows[0];
-  if (!r) return null;
+  let rows:Row[];
+  if (isDriverPilot(process.env)) {
+    try {
+      // Même instantané SQL pour le chauffeur et l'état d'attribution.
+      rows=(await sqlOwner()`SELECT t.*, app.public_network_tracking(${token}) AS network_state FROM app.public_tracking(${token}) t`) as Row[];
+    } catch (e) {
+      // Avant 0057 aucune demande réseau ne peut exister. Autres pannes : pas de faux affichage.
+      if ((e as {code?:string}).code!=="42883") throw e;
+      rows=(await sqlOwner()`SELECT * FROM app.public_tracking(${token})`) as Row[];
+    }
+  } else rows=(await sqlOwner()`SELECT * FROM app.public_tracking(${token})`) as Row[];
+  const r=rows[0];
+  if(!r)return null;
+  const networkState=r.network_state??undefined;
   return {
     reference: r.reference,
     status: r.status,
@@ -62,6 +75,7 @@ export async function getTracking(token: string): Promise<Tracking | null> {
     canCancel: r.can_cancel,
     canReview: r.can_review === true,
     reviewed: r.reviewed === true,
+    ...(networkState ? { networkState } : {}),
   };
 }
 
@@ -93,7 +107,8 @@ const STATUS_TEXT: Record<string, { title: string; detail: string }> = {
 };
 
 /** Texte montré au client (vouvoiement). « Acceptée » par un collègue reste « confirmée » pour lui. */
-export function clientStatusText(status: string): { title: string; detail: string } {
+export function clientStatusText(status: string,networkPending=false): { title: string; detail: string } {
+  if (networkPending && status==="confirmed") return {title:"Recherche d’un chauffeur du réseau",detail:"Votre chauffeur référent recherche un collègue. La prise en charge n’est pas encore attribuée."};
   return STATUS_TEXT[status] ?? { title: "Suivi de la course", detail: "" };
 }
 

@@ -129,10 +129,10 @@ async function assertAvailable(slug: string, at: Date): Promise<void> {
   if (rows[0]?.unavailable === true) throw new PublicBookingError("unavailable");
 }
 
-export async function estimatePublicRide(slug: string, input: unknown, now: Date = new Date()): Promise<PublicEstimate> {
+export async function estimatePublicRide(slug: string, input: unknown, now: Date = new Date(),networkRequested=false): Promise<PublicEstimate> {
   const driver = await driverOrThrow(slug);
   const ride = parseRide(input, driver, now);
-  await assertAvailable(driver.slug, ride.pickupAt);
+  if (!networkRequested) await assertAvailable(driver.slug, ride.pickupAt);
   return price(driver, ride);
 }
 
@@ -168,7 +168,8 @@ function bookingWriteError(e: unknown): never {
 }
 
 /** Demande du client : contrôles anti-robot, prix recalculé, course « brouillon » créée par la base. */
-export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date(), linkedAccountId?: string): Promise<{ reference: string; trackingToken: string | null }> {
+export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date(), linkedAccountId?: string, networkRequested = false): Promise<{ reference: string; trackingToken: string | null }> {
+  if (networkRequested && !linkedAccountId) throw new PublicBookingError("account_link");
   if (linkedAccountId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(linkedAccountId)) throw new PublicBookingError("account_link");
   const raw = input as Record<string, unknown>;
   if (typeof raw.website === "string" && raw.website.trim() !== "") throw new PublicBookingError("bot");
@@ -196,6 +197,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
         slug.trim().toLowerCase(), { ...parsed.data, options }, c.data.clientName, phone,
         c.data.email, c.data.message, partnerCode, channel,
         ...(linkedAccountId ? ["compte-rattache", linkedAccountId] : []),
+        ...(networkRequested ? ["reseau-demande"] : []),
       ])).digest("hex");
       try {
         const previous = (await sqlOwner()`SELECT * FROM app.public_booking_replay(${requestId}::uuid, ${fingerprint}::text)`) as ReceiptRow[];
@@ -208,7 +210,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
 
   const driver = await driverOrThrow(slug);
   const ride = parseRide(input, driver, now);
-  await assertAvailable(driver.slug, ride.pickupAt);
+  if (!networkRequested) await assertAvailable(driver.slug, ride.pickupAt);
   const est = await price(driver, ride);
   if (c.data.displayedQuote?.totalCents !== est.totalCents || c.data.displayedQuote.routeSource !== est.routeSource) {
     throw new PublicQuoteChanged(est);
@@ -216,6 +218,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   const payload = {
     slug: driver.slug,
     ...(linkedAccountId ? { linkedAccountId } : {}),
+    ...(networkRequested ? { networkRequested: true } : {}),
     clientName: c.data.clientName,
     phone,
     email: c.data.email,

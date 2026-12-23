@@ -33,10 +33,15 @@ const MESSAGES: Record<PublicBookingReason, string> = {
 
 export type EstimateState = { totalCents: number; lines: QuoteLine[]; routeSource: "google" | "estimation" } | { error: string };
 
-export async function estimateAction(slug: string, ride: unknown): Promise<EstimateState> {
+export async function estimateAction(slug: string, ride: unknown,networkRequested=false): Promise<EstimateState> {
   if (!allowRouteEstimate(clientKey(await headers()))) return { error: "Trop de calculs en peu de temps. Réessayez dans quelques minutes." };
   try {
-    const e = await estimatePublicRide(slug, ride);
+    if (networkRequested) {
+      if (!isDriverPilot(process.env)) return {error:MESSAGES.account_link};
+      const identity=passengerIdentity(await getCurrentUser());
+      if (!identity || (await passengerClientLink(identity.id))?.slug !== slug) return {error:MESSAGES.account_link};
+    }
+    const e = networkRequested ? await estimatePublicRide(slug,ride,undefined,true) : await estimatePublicRide(slug, ride);
     return { totalCents: e.totalCents, lines: e.lines, routeSource: e.routeSource };
   } catch (e) {
     if (e instanceof PublicBookingError) return { error: MESSAGES[e.reason] };
@@ -76,6 +81,8 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
       linkedAccountId = account.id;
     } catch { return { error: MESSAGES.account_link }; }
   }
+  const networkRequested = field(form, "networkPreference") === "network";
+  if (networkRequested && !linkedAccountId) return { error: MESSAGES.account_link };
   let reference: string;
   let trackingToken: string | null;
   try {
@@ -92,7 +99,7 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
       partnerCode: field(form, "partnerCode"),
       channel: field(form, "channel"),
     } as Parameters<typeof submitPublicRequest>[1];
-    ({ reference, trackingToken } = linkedAccountId ? await submitPublicRequest(slug, payload, undefined, linkedAccountId) : await submitPublicRequest(slug, payload));
+    ({ reference, trackingToken } = linkedAccountId ? (networkRequested ? await submitPublicRequest(slug, payload, undefined, linkedAccountId, true) : await submitPublicRequest(slug, payload, undefined, linkedAccountId)) : await submitPublicRequest(slug, payload));
   } catch (e) {
     if (e instanceof PublicQuoteChanged) {
       const { totalCents, lines, routeSource } = e.quote;

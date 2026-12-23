@@ -37,12 +37,13 @@ type Props = {
   /** La course est prise par quelqu'un (le détenteur ou un collègue). */
   taken: boolean;
   closing: RideClosing;
+  networkRequested?:boolean;
 };
 
 /** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
-export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing }: Props) {
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false }: Props) {
   const steps = assignedToMe ? nextSteps(status) : [];
-  const canTake = isOwner && status === "confirmed" && !shareOffered && !taken;
+  const canTake = !networkRequested && isOwner && status === "confirmed" && !shareOffered && !taken;
   const canCancel = isOwner && CANCELLABLE.includes(status);
   const shown = closing.events.filter((e) => e.status !== "draft");
 
