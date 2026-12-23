@@ -1,0 +1,13 @@
+import {beforeEach,afterEach,it,expect,vi} from "vitest";
+const guard=vi.fn(),mutate=vi.fn(),revalidate=vi.fn();
+vi.mock("@/lib/driver-guard",()=>({driverIdOrRedirect:()=>guard()}));
+vi.mock("@/lib/drivers/fleet-teams",()=>({mutateFleet:(...a:unknown[])=>mutate(...a)}));
+vi.mock("next/cache",()=>({revalidatePath:(p:string)=>revalidate(p)}));
+vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")}}));
+import {fleetAction} from "./actions";
+const form=(v:Record<string,string>)=>{const f=new FormData();for(const [k,s] of Object.entries(v))f.set(k,s);return f;};
+beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");guard.mockResolvedValue("driver");mutate.mockResolvedValue("accepted");});afterEach(()=>vi.unstubAllEnvs());
+it("hors pilote aucun appel",async()=>{vi.stubEnv("RELAIS_PILOT","0");await expect(fleetAction(null,form({}))).rejects.toThrow("NOT_FOUND");expect(guard).not.toHaveBeenCalled();});
+it.each(["accept","remove","revoke"])("confirmation explicite obligatoire pour %s",async kind=>{expect((await fleetAction(null,form({kind})))?.error).toBeTruthy();expect(mutate).not.toHaveBeenCalled();});
+it("seule la session décide de l'identité",async()=>{expect((await fleetAction(null,form({kind:"accept",invite:"invite",confirm:"yes",driverId:"evil",role:"owner"})))?.info).toContain("rejoint");expect(mutate.mock.calls[0]?.[0]).toBe("driver");expect(mutate.mock.calls[0]?.[1]).not.toHaveProperty("role");expect(revalidate).toHaveBeenCalledWith("/espace/profil/flotte");});
+it("pas de faux succès pour un code expiré",async()=>{mutate.mockResolvedValueOnce("unavailable");expect((await fleetAction(null,form({kind:"accept",invite:"invite",confirm:"yes"})))?.error).toBeTruthy();expect(revalidate).not.toHaveBeenCalled();});
