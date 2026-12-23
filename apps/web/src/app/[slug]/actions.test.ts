@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ sqlOwner: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9" }) }));
+const auth=vi.fn(),link=vi.fn();
+vi.mock("@/lib/auth",()=>({getCurrentUser:()=>auth()}));
+vi.mock("@/lib/client-links",()=>({passengerClientLink:(id:string)=>link(id)}));
 const lib = { estimatePublicRide: vi.fn(), submitPublicRequest: vi.fn() };
 vi.mock("@/lib/public-booking", async (orig) => ({
   ...(await orig<typeof import("@/lib/public-booking")>()),
@@ -51,6 +54,24 @@ describe("estimateAction : limite par visiteur", () => {
 
 describe("submitRequestAction", () => {
   const requestId = "9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3";
+  it("demande rattachée : identité issue de la session, pas du formulaire", async () => {
+    vi.stubEnv("RELAIS_PILOT","1");
+    auth.mockResolvedValue({id:"11111111-1111-4111-8111-111111111111",emailVerified:true});
+    link.mockResolvedValue({slug:"goloire-cab"});
+    lib.submitPublicRequest.mockResolvedValue({reference:"RV-2612-000020",trackingToken:null});
+    expect(await submitRequestAction(null, form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes",linkedAccountId:"forged"}))).toHaveProperty("confirmationHref");
+    expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab",expect.any(Object),undefined,"11111111-1111-4111-8111-111111111111");
+  });
+  it.each([null,{id:"user",emailVerified:false}])("compte absent ou non vérifié : aucun envoi",async user=>{
+    vi.stubEnv("RELAIS_PILOT","1");auth.mockResolvedValue(user);
+    expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes"}))).toMatchObject({error:expect.any(String)});
+    expect(lib.submitPublicRequest).not.toHaveBeenCalled();
+  });
+  it("autre chauffeur : refus sans basculer en demande anonyme",async()=>{
+    vi.stubEnv("RELAIS_PILOT","1");auth.mockResolvedValue({id:"user",emailVerified:true});link.mockResolvedValue({slug:"autre"});
+    expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes"}))).toMatchObject({error:expect.any(String)});
+    expect(lib.submitPublicRequest).not.toHaveBeenCalled();
+  });
   it("succès : page de confirmation avec la référence", async () => {
     lib.submitPublicRequest.mockResolvedValue({ reference: "RV-2612-000020", trackingToken: "AbCdEfGhIjKlMnOpQrStUv_-" });
     await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride), requestId, clientName: "Mme Durand", phone: "0600000009", partnerCode: "ab12cd34", channel: "qr" }))).resolves.toEqual({

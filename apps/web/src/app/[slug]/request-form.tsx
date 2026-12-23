@@ -12,12 +12,12 @@ import { sendPilotSubmission, type PilotSubmission } from "./pilot-submission";
 
 type Props = {
   slug: string; seats: number | null; vehicle?: string | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
-  initialFrom?: Place | null; initialTo?: Place | null; pilot?: boolean;
+  initialFrom?: Place | null; initialTo?: Place | null; pilot?: boolean; accountBooking?: boolean;
 };
 
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-base";
 
-export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false }: Props) {
+export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [pickupAt, setPickupAt] = useState("");
@@ -163,6 +163,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           </section>
           <h3 className="text-lg font-bold">Vos coordonnées</h3>
           <input type="hidden" name="slug" value={slug} />
+          {accountBooking && <input type="hidden" name="accountBooking" value="yes" />}
           <input type="hidden" name="ride" value={rideKey} />
           <input type="hidden" name="displayedTotal" value={priced.totalCents} />
           <input type="hidden" name="displayedRouteSource" value={priced.routeSource} />

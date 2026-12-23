@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { cache } from "react";
 import { hubPrefill } from "@/lib/hub-prefill";
 import { photoUrl } from "@/lib/vehicles/photos";
@@ -7,6 +7,8 @@ import { normalizePartnerCode } from "@/lib/partners";
 import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
 import { getPublicReviews } from "@/lib/reviews";
 import { isDriverPilot } from "@/lib/pilot-config";
+import { getCurrentUser } from "@/lib/auth";
+import { passengerClientLink } from "@/lib/client-links";
 import { RequestForm } from "./request-form";
 
 export const dynamic = "force-dynamic";
@@ -25,10 +27,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[]; o?: string | string[]; vers?: string | string[]; depuis?: string | string[] }> }) {
+export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[]; o?: string | string[]; vers?: string | string[]; depuis?: string | string[]; compte?: string | string[] }> }) {
   const { slug } = await params;
   const d = await load(slug);
   const sp = await searchParams;
+  const accountBooking = isDriverPilot(process.env) && sp.compte === "1";
+  if (accountBooking) {
+    const user = await getCurrentUser();
+    if (!user?.emailVerified) redirect("/passager");
+    const link = await passengerClientLink(user.id).catch(()=>null);
+    if (!d || link?.slug !== d.slug) redirect("/passager");
+  }
   const raw = sp.p;
   const prefill = hubPrefill(sp);
   if (!d) {
@@ -72,7 +81,8 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
           Recommandé par <strong>{partner}</strong>
         </p>
       )}
-      <RequestForm pilot={isDriverPilot(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
+      {accountBooking && <p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Vous réservez depuis votre compte rattaché. Votre demande sera ajoutée à votre fiche existante chez ce chauffeur.</p>}
+      <RequestForm accountBooking={accountBooking} pilot={isDriverPilot(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
         initialFrom={prefill.from} initialTo={prefill.to} />
       {reviews.summary && (
         <section aria-labelledby="avis" className="flex flex-col gap-3">

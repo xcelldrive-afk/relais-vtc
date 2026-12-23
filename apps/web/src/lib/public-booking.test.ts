@@ -76,6 +76,20 @@ describe("estimatePublicRide", () => {
 
 describe("submitPublicRequest", () => {
   const requestId = "9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3";
+  it("demande rattachée : identité dans l'empreinte et la charge SQL",async()=>{
+    const passenger="11111111-1111-4111-8111-111111111111";
+    owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{unavailable:false}]).mockResolvedValueOnce([{reference:"RV-2612-000020",tracking_token:null}]);
+    await submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now,passenger);
+    const linkedFingerprint=owner.mock.calls[0]![2];
+    expect(JSON.parse(owner.mock.calls[3]![3])).toMatchObject({linkedAccountId:passenger});
+    owner.mockReset();owner.mockResolvedValueOnce([{reference:"RV-2612-000020",tracking_token:null}]);
+    await submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now);
+    expect(owner.mock.calls[0]![2]).not.toBe(linkedFingerprint);
+  });
+  it("association révoquée au moment de la transaction : erreur dédiée",async()=>{
+    owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{unavailable:false}]).mockRejectedValueOnce(Object.assign(new Error("Rattachement non valide"),{code:"P4091"}));
+    await expect(submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now,"11111111-1111-4111-8111-111111111111")).rejects.toMatchObject({reason:"account_link"});
+  });
   it("restitue le même reçu avant d'interroger le chauffeur, le tarif ou Google", async () => {
     owner.mockResolvedValueOnce([{ reference: "RV-2612-000020", tracking_token: "TEST_TOKEN" }]);
     const r = await submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId } as never, now);

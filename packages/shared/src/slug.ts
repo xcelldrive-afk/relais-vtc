@@ -6,7 +6,7 @@
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "espace", "admin", "devis", "api", "connexion", "inscription", "bienvenue", "simulateur", "auth", "compte", "aide", "contact",
   "mentions-legales", "confidentialite", "cgu", "cgv", "chauffeurs", "chauffeur", "reserver", "reservation", "partenaires", "entreprises",
-  "plateformes", "assistance", "tarifs", "blog", "suivi", "partenaire",
+  "plateformes", "assistance", "tarifs", "blog", "suivi", "partenaire", "passager",
 ]);
 
 export function slugify(name: string, n?: number): string {

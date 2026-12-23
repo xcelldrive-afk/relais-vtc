@@ -23,6 +23,7 @@ describe("liens réservés", () => {
     expect(RESERVED_SLUGS.has("suivi")).toBe(true);
     expect(RESERVED_SLUGS.has("partenaire")).toBe(true);
     expect(RESERVED_SLUGS.has("entreprises")).toBe(true);
+    expect(RESERVED_SLUGS.has("passager")).toBe(true);
     expect(slugify("Goloire Cab")).toBe("goloire-cab");
   });
 });

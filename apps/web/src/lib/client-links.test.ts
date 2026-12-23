@@ -26,7 +26,7 @@ describe("rattachement compte passager",()=>{
     expect(db.calls[0]!.queries[0]!.values[1]).toBe("client@example.test");
   });
   it("ne renvoie que le nom de la société liée",async()=>{
-    db.replies.push([[{data:{company:"Fictif",linked_at:"2026-12-23T05:30:00Z",email:"private@example.test"}}]]);
-    expect(await passengerClientLink(id)).toEqual({company:"Fictif",linkedAt:new Date("2026-12-23T05:30:00Z")});
+    db.replies.push([[{data:{company:"Fictif",slug:"fictif",linked_at:"2026-12-23T05:30:00Z",email:"private@example.test"}}]]);
+    expect(await passengerClientLink(id)).toEqual({company:"Fictif",slug:"fictif",linkedAt:new Date("2026-12-23T05:30:00Z")});
   });
 });

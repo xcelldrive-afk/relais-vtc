@@ -5,6 +5,8 @@ import { headers } from "next/headers";
 import { field, type FormState } from "@/lib/form-state";
 import { estimatePublicRide, isPublicRequestId, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
 import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
+import { getCurrentUser } from "@/lib/auth";
+import { passengerClientLink } from "@/lib/client-links";
 import { isDriverPilot } from "@/lib/pilot-config";
 
 const MESSAGES: Record<PublicBookingReason, string> = {
@@ -23,6 +25,7 @@ const MESSAGES: Record<PublicBookingReason, string> = {
   too_many: "Vous avez déjà envoyé plusieurs demandes aujourd'hui. Le chauffeur vous recontacte.",
   form: "Indiquez le départ et l'arrivée.",
   request_invalid: "Rechargez la page avant de réessayer.",
+  account_link: "Votre rattachement ne peut pas être vérifié. Revenez dans votre espace passager sans créer une nouvelle demande.",
   request_reused: "Une demande a déjà été faite depuis ce formulaire avec d’autres informations. Pour une nouvelle demande, rechargez la page.",
   unavailable: "Le chauffeur n'est pas disponible à cette date. Choisissez une autre date ou un autre chauffeur.",
 };
@@ -61,10 +64,21 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     : undefined;
   const flight = field(form, "flight").slice(0, 20);
   const message = [flight ? `Vol : ${flight}` : "", field(form, "message")].filter(Boolean).join(" · ");
+  let linkedAccountId: string | undefined;
+  if (field(form, "accountBooking") === "yes") {
+    if (!isDriverPilot(process.env)) return { error: MESSAGES.account_link };
+    try {
+      const account = await getCurrentUser();
+      if (!account?.emailVerified) return { error: MESSAGES.account_link };
+      const link = await passengerClientLink(account.id);
+      if (link?.slug !== slug) return { error: MESSAGES.account_link };
+      linkedAccountId = account.id;
+    } catch { return { error: MESSAGES.account_link }; }
+  }
   let reference: string;
   let trackingToken: string | null;
   try {
-    ({ reference, trackingToken } = await submitPublicRequest(slug, {
+    const payload = {
       ...(ride as object),
       displayedQuote,
       requestId,
@@ -76,7 +90,8 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
       startedAt: field(form, "startedAt"),
       partnerCode: field(form, "partnerCode"),
       channel: field(form, "channel"),
-    } as Parameters<typeof submitPublicRequest>[1]));
+    } as Parameters<typeof submitPublicRequest>[1];
+    ({ reference, trackingToken } = linkedAccountId ? await submitPublicRequest(slug, payload, undefined, linkedAccountId) : await submitPublicRequest(slug, payload));
   } catch (e) {
     if (e instanceof PublicQuoteChanged) {
       const { totalCents, lines, routeSource } = e.quote;

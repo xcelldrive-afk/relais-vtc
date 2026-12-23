@@ -45,8 +45,8 @@ export async function claimClientInvite(userId:string,code:unknown,authenticated
 }
 export async function passengerClientLink(userId:string){
   const [rows]=await withUser(userId,sql=>[sql`SELECT app.passenger_client_link() AS data`]);
-  const data=(rows as {data:{company:string;linked_at:string}|null}[])[0]?.data;
-  return data?{company:data.company,linkedAt:new Date(data.linked_at)}:null;
+  const data=(rows as {data:{company:string;slug:string;linked_at:string}|null}[])[0]?.data;
+  return data?{company:data.company,slug:data.slug,linkedAt:new Date(data.linked_at)}:null;
 }
 export async function unlinkPassengerClient(userId:string){
   await withUser(userId,sql=>[sql`SELECT app.unlink_passenger_client()`]);

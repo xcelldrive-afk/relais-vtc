@@ -11,7 +11,7 @@ import { computeRoute, inFrance } from "@/lib/route";
 
 export type PublicBookingReason =
   | "not_found" | "pickup" | "dropoff" | "pickupAt" | "passengers" | "luggage" | "options"
-  | "clientName" | "phone" | "email" | "message" | "bot" | "too_many" | "form" | "unavailable" | "request_invalid" | "request_reused";
+  | "clientName" | "phone" | "email" | "message" | "bot" | "too_many" | "form" | "unavailable" | "request_invalid" | "request_reused" | "account_link";
 
 export class PublicBookingError extends Error {
   constructor(public readonly reason: PublicBookingReason) {
@@ -158,6 +158,7 @@ const toReceipt = (row: ReceiptRow) => ({ reference: row.reference, trackingToke
 
 function bookingWriteError(e: unknown): never {
   const err = e as { code?: string; message?: string };
+  if (err.code === "P4091") throw new PublicBookingError("account_link");
   if (err.code === "P4090") throw new PublicBookingError("request_reused");
   if (err.code === "P0002") throw new PublicBookingError("not_found");
   if (err.code === "P0001" && /Trop de demandes/.test(err.message ?? "")) throw new PublicBookingError("too_many");
@@ -167,7 +168,8 @@ function bookingWriteError(e: unknown): never {
 }
 
 /** Demande du client : contrôles anti-robot, prix recalculé, course « brouillon » créée par la base. */
-export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date()): Promise<{ reference: string; trackingToken: string | null }> {
+export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date(), linkedAccountId?: string): Promise<{ reference: string; trackingToken: string | null }> {
+  if (linkedAccountId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(linkedAccountId)) throw new PublicBookingError("account_link");
   const raw = input as Record<string, unknown>;
   if (typeof raw.website === "string" && raw.website.trim() !== "") throw new PublicBookingError("bot");
   const started = Number(raw.startedAt ?? 0);
@@ -193,6 +195,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
       fingerprint = createHash("sha256").update(JSON.stringify([
         slug.trim().toLowerCase(), { ...parsed.data, options }, c.data.clientName, phone,
         c.data.email, c.data.message, partnerCode, channel,
+        ...(linkedAccountId ? ["compte-rattache", linkedAccountId] : []),
       ])).digest("hex");
       try {
         const previous = (await sqlOwner()`SELECT * FROM app.public_booking_replay(${requestId}::uuid, ${fingerprint}::text)`) as ReceiptRow[];
@@ -212,6 +215,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   }
   const payload = {
     slug: driver.slug,
+    ...(linkedAccountId ? { linkedAccountId } : {}),
     clientName: c.data.clientName,
     phone,
     email: c.data.email,
