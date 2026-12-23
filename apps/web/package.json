@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "pilot:check": "node --test scripts/check-pilot-web.test.mjs && node scripts/run-pilot-web.mjs",
+    "pilot:check": "node --test scripts/check-pilot-web.test.mjs scripts/prepare-pilot-0064-0077.test.mjs && node scripts/run-pilot-web.mjs",
     "integrations:check": "node scripts/check-integrations.mjs"
   },
   "dependencies": {
