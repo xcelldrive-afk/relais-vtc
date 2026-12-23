@@ -1,0 +1,36 @@
+DO $test$
+DECLARE a uuid:='11111111-1111-4111-8111-111111111111'; b uuid:='22222222-2222-4222-8222-222222222222'; outsider uuid:='33333333-3333-4333-8333-333333333333'; active_id uuid; pending_id uuid; blocked boolean;
+BEGIN
+ INSERT INTO app.profiles(id,display_name,role) VALUES(a,'A fictif','driver'),(b,'B fictif','driver'),(outsider,'Partenaire fictif','partner');
+ INSERT INTO app.drivers(id,slug,company_name,status) VALUES(a,'veh-test-a','A test','verified'),(b,'veh-test-b','B test','pending');
+ INSERT INTO app.vehicles(driver_id,make,model,plate,is_active) VALUES(a,'Tesla','Model 3','AB-123-CD',true) RETURNING id INTO active_id;
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
+ ASSERT (SELECT count(*) FROM app.my_vehicle_inventory())=1;
+ ASSERT app.add_inventory_vehicle('Tesla','Model 3','AB 123 CD','electrique',4,3)='duplicate';
+ ASSERT app.add_inventory_vehicle('Mercedes','Classe V','CD-456-EF','van',6,5)='created';
+ ASSERT app.add_inventory_vehicle('Mercedes','Classe V','cd 456 ef','van',6,5)='existing';
+ ASSERT app.add_inventory_vehicle('Ford','Custom','CD-456-EF','van',6,5)='duplicate';
+ ASSERT (SELECT count(*) FROM app.my_vehicle_inventory())=2;
+ SELECT id INTO pending_id FROM app.my_vehicle_inventory() WHERE plate='CD-456-EF';
+ ASSERT (SELECT is_active FROM app.my_vehicle_inventory() WHERE id=pending_id)=false;
+ ASSERT app.save_vehicle_dates(active_id,0,'2026-12-31',NULL,'2027-01-10')='saved';
+ ASSERT app.save_vehicle_dates(active_id,0,NULL,NULL,NULL)='stale';
+ ASSERT (SELECT insurance_until FROM app.my_vehicle_inventory() WHERE id=active_id)='2026-12-31';
+ ASSERT app.save_vehicle_dates(active_id,1,NULL,NULL,NULL)='saved';
+ ASSERT (SELECT insurance_until FROM app.my_vehicle_inventory() WHERE id=active_id) IS NULL;
+ blocked:=false; BEGIN PERFORM app.add_inventory_vehicle('Tesla','Y','BAD!','van',9,0); EXCEPTION WHEN invalid_parameter_value THEN blocked:=true; END; ASSERT blocked;
+ blocked:=false; BEGIN PERFORM app.save_vehicle_dates(active_id,2,'2101-01-01',NULL,NULL); EXCEPTION WHEN invalid_parameter_value THEN blocked:=true; END; ASSERT blocked;
+ blocked:=false; BEGIN PERFORM 1 FROM app.vehicle_operations; EXCEPTION WHEN insufficient_privilege THEN blocked:=true; END; ASSERT blocked;
+ PERFORM set_config('app.user_id',b::text,true);
+ ASSERT (SELECT count(*) FROM app.my_vehicle_inventory())=0;
+ ASSERT app.save_vehicle_dates(active_id,2,'2026-12-31',NULL,NULL)='unavailable';
+ ASSERT app.add_inventory_vehicle('Tesla','Y','AB-123-CD','electrique',4,2)='created';
+ ASSERT (SELECT count(*) FROM app.my_vehicle_inventory())=1;
+ PERFORM set_config('app.user_id',outsider::text,true);
+ blocked:=false; BEGIN PERFORM app.add_inventory_vehicle('Tesla','Y','AB-123-CD','electrique',4,2); EXCEPTION WHEN insufficient_privilege THEN blocked:=true; END; ASSERT blocked;
+ ASSERT (SELECT count(*) FROM app.my_vehicle_inventory())=0;
+ RESET ROLE;
+ ASSERT (SELECT count(*) FROM app.vehicles WHERE driver_id=a AND is_active)=1;
+ ASSERT (SELECT count(*) FROM app.vehicles WHERE driver_id=b AND is_active)=0;
+ RAISE EXCEPTION 'TESTS_OK';
+END $test$;

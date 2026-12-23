@@ -36,6 +36,9 @@ async function Content() {
           <Link href="/entreprises" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
             Espace entreprise
           </Link>
+          <Link href="/espace/profil/vehicules" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
+            Mes véhicules et échéances
+          </Link>
           <Link href="/espace/profil/bagages" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
             Capacité bagages
           </Link>
