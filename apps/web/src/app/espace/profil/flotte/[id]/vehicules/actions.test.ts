@@ -1,0 +1,10 @@
+import {beforeEach,afterEach,it,expect,vi} from "vitest";
+const guard=vi.fn(),change=vi.fn(),revalidate=vi.fn();
+vi.mock("@/lib/driver-guard",()=>({driverIdOrRedirect:()=>guard()}));vi.mock("@/lib/drivers/fleet-vehicles",()=>({changeFleetVehicle:(...a:unknown[])=>change(...a)}));vi.mock("next/cache",()=>({revalidatePath:(p:string)=>revalidate(p)}));vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")}}));
+import {fleetVehicleAction} from "./actions";
+const form=(v:Record<string,string>)=>{const f=new FormData();for(const [k,s] of Object.entries(v))f.set(k,s);return f;};
+beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");guard.mockResolvedValue("driver");change.mockResolvedValue("shared");});afterEach(()=>vi.unstubAllEnvs());
+it.each(["share","revoke"])("consentement distinct obligatoire pour %s",async kind=>{expect((await fleetVehicleAction("fleet","target",kind,null,null,form({})))?.error).toBeTruthy();expect(change).not.toHaveBeenCalled();});
+it("identité et équipe ne viennent pas du formulaire",async()=>{const r=await fleetVehicleAction("fleet","target","share",{context:"context",version:null},null,form({confirm:"yes",driver:"evil",fleet:"evil",target:"evil"}));expect(change).toHaveBeenCalledWith("driver","fleet","target","share",{context:"context",version:null});expect(r?.info).toContain("partagées");});
+it("hors pilote sans accès",async()=>{vi.stubEnv("RELAIS_PILOT","0");await expect(fleetVehicleAction("fleet","target","share",{context:"context",version:null},null,form({confirm:"yes"}))).rejects.toThrow("NOT_FOUND");expect(guard).not.toHaveBeenCalled();});
+it("absence de permission ne simule pas de succès",async()=>{change.mockResolvedValueOnce("unavailable");expect((await fleetVehicleAction("fleet","target","revoke",null,null,form({confirm:"yes"})))?.error).toBeTruthy();expect(revalidate).not.toHaveBeenCalled();});

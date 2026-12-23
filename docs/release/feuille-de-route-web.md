@@ -105,3 +105,6 @@ Création d'une équipe privée par chauffeur vérifié, référence privée, in
 
 #### Flottes : gestionnaire délégué (lot 78)
 Délégation limitée à ses propres invitations : proposition nominative par responsable, acceptation distincte, retrait par les deux parties, aucun transfert des pouvoirs d'administration. Les invitations non acceptées sont retirées avec la délégation ou la sortie de l'équipe. Prochain lot : lien véhicule par consentement individuel, projection minimale, révocation.
+
+#### Flottes : répertoire véhicule consenti (lot 79)
+Visibilité minimale choisie individuellement par véhicule/équipe, version et appartenance vérifiées, retrait immédiat, aucune autorisation d'utilisation. Prochaine étape : préparer une affectation interne avec une autorisation d'usage distincte, vérification de planning et consentement de l'exécutant ; ne pas assimiler visibilité à disponibilité.
