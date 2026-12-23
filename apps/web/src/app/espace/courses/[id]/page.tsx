@@ -8,6 +8,7 @@ import { STATUS_LABELS } from "@/lib/booking-labels";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 import { getDispatchCommissionChoice } from "@/lib/dispatch/commission-choice";
+import { ContactActions } from "@/components/contact-actions";
 import { DispatchCommissionChoice } from "./commission-choice";
 import { getBooking } from "@/lib/bookings/list";
 import { getTemplates } from "@/lib/drivers/messages";
@@ -199,6 +200,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
       {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
       {isDriverPilot(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Vérifie la migration 0055 du pilote.</p>}
       {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (

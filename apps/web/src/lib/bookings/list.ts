@@ -26,6 +26,8 @@ export type BookingSummary = {
 export type BookingDetail = BookingSummary & {
   passengerName: string | null;
   passengerPhone: string | null;
+  /** E-mail du client CRM, strictement pour le détenteur, pas celui du passager tiers. */
+  clientEmail: string | null;
   passengers: number;
   luggage: number;
   options: Partial<Record<OptionKind, number>>;
@@ -185,7 +187,8 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
   if (!UUID.test(id)) return null;
   const [rows, passenger, options, vehicles] = await withUser(driverId, (sql) => [
     sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, b.passengers, b.luggage, b.driver_notes,
-               b.source, b.channel, b.owner_driver_id, b.assigned_driver_id, b.client_message, b.partner_id, b.partner_commission_bp, b.tracking_token,
+               b.source, b.channel, b.owner_driver_id, b.assigned_driver_id, b.client_message,
+               CASE WHEN b.owner_driver_id = ${driverId} THEN c.email ELSE NULL END AS client_email, b.partner_id, b.partner_commission_bp, b.tracking_token,
                (SELECT pa.name FROM app.partners pa WHERE pa.id = b.partner_id) AS partner_name,
                pv.total_cents, pv.breakdown, c.full_name AS client_name, b.platform, b.platform_ref, b.file_number,
                ac.name AS assistance_company, b.assistance_paid_on
@@ -198,7 +201,7 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
     sql`SELECT kind, quantity FROM app.booking_options WHERE booking_id = ${id}`,
     sql`SELECT make, model FROM app.vehicles WHERE driver_id = ${driverId} AND is_active ORDER BY created_at LIMIT 1`,
   ]);
-  const r = (rows as (Row & { passengers: number; luggage: number; driver_notes: string | null; source: string; owner_driver_id: string; assigned_driver_id?: string | null; client_message?: string | null; partner_id?: string | null; partner_name?: string | null; partner_commission_bp?: number | null; tracking_token?: string | null; platform_ref?: string | null; assistance_company?: string | null; assistance_paid_on?: string | Date | null; breakdown: { lines?: QuoteLine[] } | null })[])[0];
+  const r = (rows as (Row & { passengers: number; luggage: number; driver_notes: string | null; source: string; owner_driver_id: string; assigned_driver_id?: string | null; client_message?: string | null; client_email?: string | null; partner_id?: string | null; partner_name?: string | null; partner_commission_bp?: number | null; tracking_token?: string | null; platform_ref?: string | null; assistance_company?: string | null; assistance_paid_on?: string | Date | null; breakdown: { lines?: QuoteLine[] } | null })[])[0];
   if (!r) return null;
   const p = (passenger as { full_name: string; phone: string | null }[])[0];
   const v = (vehicles as { make: string; model: string }[])[0];
@@ -208,6 +211,7 @@ export async function getBooking(driverId: string, id: string): Promise<BookingD
     ...toSummary({ ...r, is_owner: r.owner_driver_id === driverId }),
     passengerName: p?.full_name ?? null,
     passengerPhone: p?.phone ?? null,
+    clientEmail: r.owner_driver_id === driverId ? (r.client_email ?? null) : null,
     passengers: Number(r.passengers),
     luggage: Number(r.luggage),
     options: opts,

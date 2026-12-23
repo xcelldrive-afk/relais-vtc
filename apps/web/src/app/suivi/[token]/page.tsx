@@ -1,6 +1,8 @@
 import { formatEuros } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ContactActions } from "@/components/contact-actions";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { dayLabel, timeLabel } from "@/lib/booking-labels";
 import { TRACKING_STEPS, trackingStage } from "@/lib/passenger-journey";
 import { RefreshTracking } from "./refresh-tracking";
@@ -60,7 +62,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
             {shared && <span className="text-sm text-muted"> · partenaire de {t.ownerCompany}</span>}
           </p>
           {t.vehicleLabel && <p className="text-sm">{t.vehicleLabel}{t.plate ? <> · <strong>{t.plate}</strong></> : null}</p>}
-          {t.driverPhone && (
+          {t.driverPhone && isDriverPilot(process.env) ? <ContactActions title="Contacter votre chauffeur" phone={t.driverPhone} email={null} message={`Bonjour, je vous contacte au sujet de ma course ${t.reference}.`} /> : t.driverPhone && (
             <a href={`tel:${t.driverPhone}`} className={`flex min-h-12 items-center justify-center rounded-xl px-4 font-bold ${LIVE.has(t.status) ? "bg-brand text-brand-ink" : "border border-line text-brand"}`}>
               Appeler le chauffeur
             </a>

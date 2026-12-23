@@ -115,6 +115,15 @@ describe("getBooking", () => {
     });
   });
 
+  it("e-mail du client réservé au chauffeur détenteur même si le collègue roule", async () => {
+    const base = { ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, client_email: "client@example.test" };
+    db.replies.push([[{ ...base, owner_driver_id: D }], [], [], []]);
+    expect(await getBooking(D, B)).toMatchObject({ clientEmail: "client@example.test" });
+    expect(db.calls[0]!.queries[0]!.text).toContain("CASE WHEN b.owner_driver_id");
+    db.replies.push([[{ ...base, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
+    expect(await getBooking(D, B)).toMatchObject({ clientEmail: null });
+  });
+
   it("chauffeur qui roule : assignedToMe", async () => {
     db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
     await expect(getBooking(D, B)).resolves.toMatchObject({ isOwner: false, assignedToMe: true });
