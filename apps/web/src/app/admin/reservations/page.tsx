@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { BookingReferenceSearch } from "@/components/booking-reference-search";
+import { normalizeBookingReference, findAdminWebBookingByReference } from "@/lib/bookings/reference";
 import { Suspense } from "react";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { getAdminReservations, reservationFilter, reservationPage, RESERVATION_FILTERS,
@@ -10,7 +12,7 @@ import { STATUS_LABELS, dayLabel, timeLabel } from "@/lib/booking-labels";
 import { isDriverPilot } from "@/lib/pilot-config";
 
 export const metadata: Metadata = { title: "Réservations web", robots: { index: false, follow: false } };
-type Search = Promise<{ vue?: string | string[]; page?: string | string[] }>;
+type Search = Promise<{ vue?: string | string[]; page?: string | string[]; reference?: string | string[] }>;
 
 const url = (view: ReservationFilter, page = 1) => `/admin/reservations?vue=${view}${page > 1 ? `&page=${page}` : ""}`;
 
@@ -18,15 +20,36 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
   await connection();
   const adminId = await adminIdOrNotFound();
   const params = await searchParams;
+  const pilot = isDriverPilot(process.env);
+  if (pilot && params.reference !== undefined) {
+    const ref = normalizeBookingReference(params.reference);
+    let error = ref ? undefined : "Saisis une référence au format RV-2612-000042.";
+    let result: Awaited<ReturnType<typeof findAdminWebBookingByReference>> = null;
+    if (ref) {
+      try { result = await findAdminWebBookingByReference(adminId, ref); }
+      catch { error = "Recherche indisponible. Vérifie la migration 0050 de la base pilote."; }
+      if (!error && !result) error = "Aucune demande web ne correspond à cette référence.";
+    }
+    return <>
+      <BookingReferenceSearch action="/admin/reservations" value={ref ?? ""} error={error} />
+      {result && <section aria-label="Réservation trouvée" className="grid gap-2 rounded-2xl border border-line bg-raised p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2"><strong>{result.reference}</strong><span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">{STATUS_LABELS[result.status] ?? "État non reconnu"}</span></div>
+        <p>{dayLabel(result.pickupAt)} à {timeLabel(result.pickupAt)}</p>
+        <p className="text-sm text-muted">Détentrice : {result.owner} · Entreprise attribuée : {result.carrier ?? "Non renseignée"}</p>
+        {["draft", "quoted", "confirmed"].includes(result.status) && result.pickupAt >= new Date() && <Link href={`/admin/dispatch/agenda?course=${encodeURIComponent(result.reference)}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">Ouvrir la présélection</Link>}
+      </section>}
+      <Link href="/admin/reservations" className="inline-flex min-h-11 items-center font-semibold text-brand underline">Retour à toutes les réservations</Link>
+    </>;
+  }
   const view = reservationFilter(params.vue);
   const page = reservationPage(params.page);
   const { counts, items } = await getAdminReservations(adminId, view, page);
-  const pilot = isDriverPilot(process.env);
   const title = RESERVATION_FILTERS.find((tab) => tab.id === view)!.label;
   const maxPage = Math.min(RESERVATION_MAX_PAGE, Math.max(1, Math.ceil(counts[view] / RESERVATION_PAGE_SIZE)));
 
   return (
     <>
+      {pilot && <BookingReferenceSearch action="/admin/reservations" />}
       <nav aria-label="État des réservations" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {RESERVATION_FILTERS.map(({ id, label }) => (
           <Link key={id} href={url(id)} aria-current={id === view ? "page" : undefined}

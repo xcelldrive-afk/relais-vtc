@@ -1,6 +1,10 @@
 import { formatEuros } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { isDriverPilot } from "@/lib/pilot-config";
+import { BookingReferenceSearch } from "@/components/booking-reference-search";
+import { normalizeBookingReference, findDriverBookingByReference } from "@/lib/bookings/reference";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { dayLabel, STATUS_LABELS, timeLabel, rideTitle } from "@/lib/booking-labels";
@@ -11,7 +15,7 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 export const metadata: Metadata = { title: "Mes courses" };
 
 type Param = string | string[];
-type Search = { vue?: Param; q?: Param; page?: Param; rendue?: Param; filtre?: Param };
+type Search = { vue?: Param; q?: Param; page?: Param; rendue?: Param; filtre?: Param; reference?: Param };
 const scalar = (p?: Param) => typeof p === "string" ? p : undefined;
 
 const QUEUES: [BookingQueue, string][] = [["tout", "Tout"], ["web", "Demandes web"], ["devis", "Devis envoyés"], ["brouillons", "Autres brouillons"]];
@@ -42,6 +46,7 @@ function Ride({ b, withDate, now }: { b: BookingSummary; withDate: boolean; now:
       </span>
       <span className="flex min-w-0 grow flex-col">
         <span className="truncate font-semibold">{rideTitle(b)}</span>
+        {isDriverPilot(process.env) && <span className="text-xs text-muted">{b.reference}</span>}
         {b.channel && <span className="w-fit rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">{b.channel === "qr" ? "QR code" : "Demande web"}</span>}
         {close && <span className="w-fit rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-ink">Départ dans les 2 h</span>}
         <span className="truncate text-sm text-muted">{b.pickupAddress} → {b.dropoffAddress}</span>
@@ -58,6 +63,19 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   const id = await driverIdOrRedirect();
   const sp = await searchParams;
+  const pilot = isDriverPilot(process.env);
+  let referenceError: string | undefined;
+  if (pilot && sp.reference !== undefined) {
+    const ref = normalizeBookingReference(sp.reference);
+    if (!ref) referenceError = "Saisis une référence au format RV-2612-000042.";
+    else {
+      let found: string | null = null;
+      try { found = await findDriverBookingByReference(id, ref); }
+      catch { referenceError = "Recherche indisponible. Réessaie dans un instant."; }
+      if (found) redirect(`/espace/courses/${found}`);
+      referenceError ??= "Aucune course accessible ne correspond à cette référence.";
+    }
+  }
   const view = parseView(scalar(sp.vue));
   const queue = view === "a-traiter" ? parseBookingQueue(sp.filtre) : "tout";
   const q = (scalar(sp.q) ?? "").trim().slice(0, 80);
@@ -66,6 +84,7 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
   const { items, hasMore } = await listBookingsView(id, { view, queue, q, page }, now);
   return (
     <>
+      {pilot && <BookingReferenceSearch action="/espace/courses" value={(scalar(sp.reference) ?? "").slice(0, 32)} error={referenceError} />}
       {sp.rendue && (
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
           Course rendue : ton collègue est prévenu.{sp.rendue === "tardive" && " Elle est dans moins de 24 h, appelle-le aussi."}
