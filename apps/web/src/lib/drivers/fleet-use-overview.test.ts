@@ -1,0 +1,12 @@
+import {beforeEach,expect,it,vi} from "vitest";
+import {createFakeDb} from "@/test-utils/fake-db";
+const db=createFakeDb();vi.mock("@/lib/db",()=>({withUser:(...a:Parameters<typeof db.withUser>)=>db.withUser(...a)}));
+import {readFleetUseOverview,parseOverviewQuery} from "./fleet-use-overview";
+const A="11111111-1111-4111-8111-111111111111",F="22222222-2222-4222-8222-222222222222",B="33333333-3333-4333-8333-333333333333";
+const state={checked_at:"2026-12-23T12:00:00Z",page:1,matched:1,counts:{active:1,review:1,pending:0,agreed:0,history:0},items:[{id:B,fleet:F,team:"Équipe",direction:"received",vehicle:"Tesla Y",peer:"Collègue",start:"2026-12-24T09:00:00Z",end:"2026-12-24T13:00:00Z",expires:"2026-12-24T08:00:00Z",status:"accepted",agenda:"conflict",bucket:"review",client:"SECRET",notes:"SECRET",plate:"SECRET"}]};
+beforeEach(()=>db.reset());
+it("query bornée et normalisée",()=>{expect(parseOverviewQuery("review","2")).toEqual({view:"review",page:2});expect(parseOverviewQuery("bogus","-1")).toEqual({view:"active",page:1});expect(parseOverviewQuery(["review"],"10000")).toEqual({view:"active",page:1});});
+it("projection destinataire, aucune donnée privée de course",async()=>{db.replies.push([[{state}]]);const r=await readFleetUseOverview(A,"review",1);expect(r?.items[0]?.agenda).toBe("conflict");expect(JSON.stringify(r)).not.toContain("SECRET");expect(db.calls[0]?.queries[0]?.values).toEqual(["review",1]);expect(db.calls[0]?.userId).toBe(A);});
+it("défense contre une projection agenda erronée du côté émetteur",async()=>{db.replies.push([[{state:{...state,items:[{...state.items[0],direction:"sent"}]}}]]);await expect(readFleetUseOverview(A,"review",1)).rejects.toThrow();});
+it("une référence annulée ne doit pas afficher un contrôle agenda",async()=>{db.replies.push([[{state:{...state,items:[{...state.items[0],status:"ended"}]}}]]);await expect(readFleetUseOverview(A,"review",1)).rejects.toThrow();});
+it("un filtre non permis ne touche pas SQL",async()=>{await expect(readFleetUseOverview(A,"bogus",1)).rejects.toThrow();expect(db.calls).toHaveLength(0);});

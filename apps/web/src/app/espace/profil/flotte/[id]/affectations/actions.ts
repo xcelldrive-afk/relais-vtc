@@ -11,7 +11,7 @@ function outcome(r:string,fleet:string):FormState{
  if(errors[r])return {error:errors[r]};
  const messages:Record<string,string>={proposed:"Mise à disposition proposée. Le collègue doit l’accepter.",accepted:"Créneau accepté dans la préparation interne. Aucune réservation ni disponibilité n’a été modifiée.",existing:"Cette action a déjà été enregistrée.",ended:"Créneau retiré."};
  if(!messages[r])return {error:"Action non confirmée."};
- revalidatePath(path(fleet));return {info:messages[r]};
+ revalidatePath(path(fleet));revalidatePath("/espace/profil/flotte/suivi");return {info:messages[r]};
 }
 export async function proposeUseAction(fleet:string,_previous:FormState,form:FormData):Promise<FormState>{
  if(!isDriverPilot(process.env))notFound();const driver=await driverIdOrRedirect();

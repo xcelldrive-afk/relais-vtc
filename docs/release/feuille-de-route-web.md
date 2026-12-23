@@ -111,3 +111,6 @@ Visibilité minimale choisie individuellement par véhicule/équipe, version et 
 
 #### Flottes : préparation nominative des créneaux (lot 80)
 Propositions privées du titulaire, acceptation distincte du destinataire, conflits de créneaux interéquipes et contrôle ponctuel d'agenda, retrait automatique à la perte de portée. Pas de réservation réelle ni autorisation d'usage. Prochaine étape : réévaluer les accords de créneaux au fil des modifications d'agenda pour un tableau de suivi opérationnel et préparer les contrôles d'affectation, sans garantir l'usage ou changer le dispatch.
+
+#### Flottes : suivi personnel transversal (lot 81)
+Vue de toutes ses propres propositions, compteurs, filtres et historique paginé, contrôle de l'agenda à la lecture réservé au destinataire. Préparer ensuite la synthèse opérationnelle de l'équipe pour le responsable (membres, invitations, parc consenti) sans divulguer les créneaux ou diagnostics privés d'autres parties.
