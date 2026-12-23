@@ -5,6 +5,7 @@ const clean = (v?: string) => v?.trim() ?? "";
 
 export function isDriverPilot(env: Env): boolean {
   return env.VERCEL_GIT_COMMIT_REF === PILOT_BRANCH
+    || env.VERCEL_GIT_COMMIT_REF === "web/pilote-paiement-stripe"
     || env.VERCEL_GIT_COMMIT_REF === "integration/pilote-adresses-proximite"
     || env.VERCEL_GIT_COMMIT_REF === "fix/pilote-retours-auth"
     || env.VERCEL_GIT_COMMIT_REF === "fix/pilote-reprise-inscription"
@@ -83,6 +84,12 @@ export function assertDriverPilotConfig(env: Env) {
   for (const key of ["BREVO_API_KEY", "CRON_SECRET", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"] as const) {
     if (clean(env[key])) errors.push(key);
   }
+
+  const checkout = env.RELAIS_PILOT_CHECKOUT === "1";
+  const stripeKey = clean(env.RELAIS_PILOT_STRIPE_RESTRICTED_KEY);
+  const webhook = clean(env.RELAIS_PILOT_STRIPE_WEBHOOK_SECRET);
+  if ((checkout || stripeKey) && !/^rk_test_[A-Za-z0-9_]{20,}$/.test(stripeKey)) errors.push("RELAIS_PILOT_STRIPE_RESTRICTED_KEY");
+  if ((checkout || webhook) && !/^whsec_[A-Za-z0-9_]{20,}$/.test(webhook)) errors.push("RELAIS_PILOT_STRIPE_WEBHOOK_SECRET");
 
   if (clean(env.NEON_STORAGE_ACCESS_KEY_ID) || clean(env.NEON_STORAGE_SECRET_ACCESS_KEY)) {
     if (!clean(env.RELAIS_PILOT_STORAGE_BUCKET) || clean(env.NEON_STORAGE_BUCKET) !== clean(env.RELAIS_PILOT_STORAGE_BUCKET)) {

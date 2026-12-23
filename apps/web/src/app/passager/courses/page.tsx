@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { passengerIdentity } from "@/lib/passenger-identity";
 import { passengerBookings,passengerBookingView,passengerBookingPage,PASSENGER_PAGE_SIZE,type PassengerView } from "@/lib/passenger-bookings";
+import { isPilotCheckoutEnabled } from "@/lib/payments/pilot-checkout";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { dayLabel,timeLabel,STATUS_LABELS } from "@/lib/booking-labels";
 
@@ -37,6 +38,7 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
           <div className="grid gap-1 text-sm"><strong className="break-words">{item.pickup}</strong><span className="text-muted break-words">→ {item.dropoff}</span><p className="text-xs text-muted">{item.reference} · {item.company}{item.networkRequested?" · Réseau demandé":""}</p></div>
           {item.replacementReference&&<p className="rounded-xl bg-brand-soft p-3 text-sm">Nouveau dossier : <strong>{item.replacementReference}</strong></p>}
           {item.networkRequested&&<Link href={`/passager/courses/comparaison?reference=${encodeURIComponent(item.reference)}`} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-3 font-semibold text-brand">{item.replacementReference?"Voir le remplacement":"Comparer les propositions"}</Link>}
+          {isPilotCheckoutEnabled(process.env)&&item.status==="accepted"&&!item.replacementReference&&<Link href={`/passager/courses/paiement?reference=${encodeURIComponent(item.reference)}`} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 font-semibold text-brand">Règlement de test</Link>}
           {item.trackingHref&&!item.replacementReference&&<Link href={item.trackingHref} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-3 font-semibold text-brand-ink">Voir ma demande et le suivi</Link>}
         </li>)}</ul>}
       {(page>1||page<maxPage)&&<nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2">{page>1?<Link href={href(view,page-1)} className="min-h-11 content-center text-brand underline">Précédente</Link>:<span/>}<span className="text-sm text-muted">Page {page} / {maxPage}</span>{page<maxPage&&<Link href={href(view,page+1)} className="min-h-11 content-center text-brand underline">Suivante</Link>}</nav>}

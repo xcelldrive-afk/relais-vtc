@@ -56,6 +56,13 @@ try {
     await reply.body?.cancel();
     checked.push(path+" (POST bloqué)");
   }
+  const checkout = await fetch(origin+"/passager/courses/paiement?reference=RV-2612-000042", {redirect:"manual",signal:AbortSignal.timeout(6000)});
+  const location=checkout.headers.get("location");
+  if(checkout.status!==307 || !location || new URL(location, origin).pathname!=="/connexion" || new URL(location,origin).searchParams.get("espace")!=="passager") throw new Error("Écran paiement sans session non protégé");
+  await checkout.body?.cancel(); checked.push("/passager/courses/paiement (accès protégé)");
+  const webhook=await fetch(origin+"/api/stripe/pilote",{method:"POST",body:"{}",signal:AbortSignal.timeout(6000)});
+  if(webhook.status!==404)throw new Error("Webhook Stripe non désactivé sur le pilote local");
+  await webhook.body?.cancel(); checked.push("/api/stripe/pilote (désactivé)");
   console.log(`Recette pilote réussie : ${checked.join(", ")}`);
 } finally {
   if (server.exitCode === null && server.signalCode === null) server.kill();
