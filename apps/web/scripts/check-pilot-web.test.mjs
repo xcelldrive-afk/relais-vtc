@@ -14,6 +14,7 @@ const titles = new Map([
   ["/connexion?verification=ok", "Connexion"],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail"],
   ["/simulateur", "Simulateur de prix"],
+  ["/recette/merci?ref=RV-2612-000042", "Suivi de votre demande"],
 ]);
 const fixture = (override = () => undefined) => async (request, init) => {
   const url = new URL(request);
@@ -26,7 +27,7 @@ const fixture = (override = () => undefined) => async (request, init) => {
   if (privatePaths.has(path + url.search)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" + (path.startsWith("/passager") ? "?espace=passager" : "") } });
   const key = path + url.search;
   assert(titles.has(key));
-  const notice = url.searchParams.get("verification") === "ok" ? "E-mail confirmé." : url.searchParams.get("envoi") === "reprendre" ? "Ton compte existe, mais ton adresse reste à confirmer." : "";
+  const notice = path === "/recette/merci" ? "Impossible de vérifier cette demande" : url.searchParams.get("verification") === "ok" ? "E-mail confirmé." : url.searchParams.get("envoi") === "reprendre" ? "Ton compte existe, mais ton adresse reste à confirmer." : "";
   return new Response(`<meta name="robots" content="noindex, nofollow"><title>${titles.get(key)}</title><div>Pilote chauffeurs</div><p>${notice}</p>`, { headers: { "content-type": "text/html" } });
 };
 

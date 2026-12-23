@@ -10,7 +10,7 @@ import { clientStatusText, getTracking } from "@/lib/tracking";
 import { CancelForm } from "./cancel-form";
 import { ReviewForm } from "./review-form";
 
-export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
 
 const LIVE = new Set(["en_route", "arrived", "on_board"]);
