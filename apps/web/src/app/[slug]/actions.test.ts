@@ -143,3 +143,11 @@ describe("submitRequestAction", () => {
     expect(lib.submitPublicRequest).not.toHaveBeenCalled();
   });
 });
+
+it("pilote : numéro de train transmis au chauffeur, sans requête vers le fournisseur",async()=>{
+ vi.stubEnv("RELAIS_PILOT","1");
+ lib.submitPublicRequest.mockResolvedValueOnce({reference:"RV-2612-000021",trackingToken:null});
+ await submitRequestAction(null,form({slug:"recette",ride:JSON.stringify(ride),requestId:"9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3",clientName:"Client fictif",phone:"0600000009",train:"8911",message:"Gare de Nantes"}));
+ expect(lib.submitPublicRequest).toHaveBeenLastCalledWith("recette",expect.objectContaining({message:"Train : 8911 · Gare de Nantes"}));
+ vi.unstubAllEnvs();
+});

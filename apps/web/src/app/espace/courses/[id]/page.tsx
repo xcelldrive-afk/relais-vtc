@@ -14,6 +14,7 @@ import { NetworkQuoteReviewForm } from "@/components/network-quote-review-form";
 import { NetworkPublicationForm } from "./network-publication-form";
 import { getNetworkQuoteComparison } from "@/lib/network-quotes";
 import { NetworkQuoteComparison } from "@/components/network-quote-comparison";
+import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import { ContactActions } from "@/components/contact-actions";
 import { DispatchCommissionChoice } from "./commission-choice";
 import { getBooking } from "@/lib/bookings/list";
@@ -73,6 +74,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const fromPlatform = b.source === "platform" && b.platform !== undefined;
   // Mission d'assistance : pas de lien de suivi pour l'instant (le bénéficiaire ne doit pas pouvoir l'annuler lui-même).
   const isMission = b.source === "assistance";
+  const transportText=[b.notes,b.clientMessage].filter(Boolean).join(" · ");
+  const flightRef=transportText.match(/\bvol\s*:?\s*([A-Z0-9]{2}\s?\d{1,4}[A-Z]?)\b/i)?.[1];
+  const trainRef=transportText.match(/\btrain\s*:?\s*(\d{1,6})\b/i)?.[1];
   const clientLink = b.trackingToken && !fromPlatform && !isMission ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
   return (
     <>
@@ -214,6 +218,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         )}
       </section>
       {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
+      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} initialKind={flightRef?"flight":trainRef?"train":"flight"} initialNumber={flightRef??trainRef??""}/>}
       {networkQuote && <NetworkQuoteComparison data={networkQuote}/>}
       {publication && <NetworkPublicationForm reference={b.reference} data={publication} converted={!!review&&review.invite_id===publication.selected_id&&review.state.startsWith("offer_")}/> }
       {review && review.invite_id===publication?.selected_id && <><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={b.reference} mode="owner"/></>}

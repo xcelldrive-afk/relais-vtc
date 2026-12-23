@@ -5,6 +5,7 @@ const clean = (v?: string) => v?.trim() ?? "";
 
 export function isDriverPilot(env: Env): boolean {
   return env.VERCEL_GIT_COMMIT_REF === PILOT_BRANCH
+    || env.VERCEL_GIT_COMMIT_REF === "integration/pilote-horaires-transport-gratuits"
     || env.VERCEL_GIT_COMMIT_REF === "ops/pilote-preparation-0064-0077"
     || env.VERCEL_GIT_COMMIT_REF === "ux/pilote-cockpit-chauffeur"
     || env.VERCEL_GIT_COMMIT_REF === "web/pilote-tableau-flotte"

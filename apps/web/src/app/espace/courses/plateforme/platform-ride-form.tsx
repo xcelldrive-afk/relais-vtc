@@ -2,6 +2,7 @@
 
 import { OPTION_LABELS, RIDE_PLATFORMS, toParisLocal, type OptionKind, type RideDraft } from "@relais/shared";
 import { useActionState, useMemo, useState } from "react";
+import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import { AddressField, type Place } from "@/components/address-field";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { eurosToCents } from "@/lib/money-input";
@@ -30,7 +31,7 @@ function Counter({ label, value, min, max, onChange }: { label: string; value: n
   );
 }
 
-export function PlatformRideForm() {
+export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean}={}) {
   const [submissionId] = useState(() => crypto.randomUUID());
   const [version, setVersion] = useState(0);
   const [platform, setPlatform] = useState("");
@@ -47,9 +48,11 @@ export function PlatformRideForm() {
   const [passengerPhone, setPassengerPhone] = useState("");
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
+  const [transportDraft,setTransportDraft]=useState<{kind:"flight"|"train";number:string}|null>(null);
   const [state, action] = useActionState(createPlatformRideAction, null);
 
   function applyDraft(d: RideDraft) {
+    setTransportDraft(d.flightNumber?{kind:"flight",number:d.flightNumber}:d.trainNumber?{kind:"train",number:d.trainNumber}:null);
     setFrom(null);
     setTo(null);
     setFromText(d.pickupAddress ?? "");
@@ -137,6 +140,8 @@ export function PlatformRideForm() {
             ))}
           </div>
         </section>
+
+        {transportPilot && <TransportArrivalPanel key={`transport-${version}-${pickupAt.slice(0,10)}`} date={pickupAt} initialKind={transportDraft?.kind} initialNumber={transportDraft?.number} onReference={value=>{if(notes.includes(value))return true;const next=[notes,value].filter(Boolean).join(" · ");if(next.length>500)return false;setNotes(next);return true;}}/>}
 
         <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
           <h2 className="font-semibold">Passager</h2>

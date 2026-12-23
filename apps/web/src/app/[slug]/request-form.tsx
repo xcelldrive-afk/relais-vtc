@@ -51,7 +51,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
     return () => window.removeEventListener("beforeunload", warn);
   }, [pilot, state?.deliveryUnknown]);
   const [networkPreference,setNetworkPreference]=useState<"usual"|"network">("usual");
-  const [contact, setContact] = useState({ clientName: "", phone: "", email: "", flight: "", message: "" });
+  const [contact, setContact] = useState({ clientName: "", phone: "", email: "", flight: "", train:"", message: "" });
   const [reviewKey, setReviewKey] = useState<string | null>(null);
   const review = useRef<HTMLHeadingElement>(null);
   const priceAlert = useRef<HTMLParagraphElement>(null);
@@ -82,6 +82,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
   const priced = estimate && "totalCents" in estimate ? estimate : null;
   const showReview = reviewKey === resultKey && !!priced;
   const airportPickup = !!from && /a[ée]roport|airport/i.test(from.label);
+  const trainPickup=pilot&&!!from&&!airportPickup&&/\bgare\b|sncf/i.test(from.label);
   const updateContact = (name: keyof typeof contact, value: string) => setContact((v) => ({ ...v, [name]: value }));
   useEffect(() => { if (showReview) review.current?.focus(); }, [showReview]);
   useEffect(() => { if (updated) priceAlert.current?.focus(); }, [updated]);
@@ -201,6 +202,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             <Field disabled={sending || frozen || !!confirmationHref} label="Numéro de vol (facultatif)" name="flight" maxLength={20} value={contact.flight}
               onChange={(e) => updateContact("flight", e.target.value)} hint="Il aide le chauffeur à préparer le rendez-vous à l’arrivée." />
           )}
+          {trainPickup&&<Field disabled={sending||frozen||!!confirmationHref} label="Numéro de train (facultatif)" name="train" maxLength={6} value={contact.train} onChange={e=>updateContact("train",e.target.value.replace(/\D/g,""))} hint="Transmis à votre chauffeur pour vérifier l’arrivée en gare."/>}
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">Précisions (facultatif)</span>
             <textarea disabled={sending || frozen || !!confirmationHref} name="message" maxLength={460} rows={2} placeholder="Point de rendez-vous, bagages volumineux…" value={contact.message}

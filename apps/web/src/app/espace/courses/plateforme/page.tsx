@@ -1,3 +1,4 @@
+import { isDriverPilot } from "@/lib/pilot-config";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -9,7 +10,7 @@ export const metadata: Metadata = { title: "Course d'une plateforme" };
 async function Content() {
   await connection();
   await driverIdOrRedirect();
-  return <PlatformRideForm />;
+  return <PlatformRideForm transportPilot={isDriverPilot(process.env)} />;
 }
 
 export default function PlatformRidePage() {

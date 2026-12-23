@@ -1,3 +1,4 @@
+import { isDriverPilot } from "@/lib/pilot-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -43,7 +44,7 @@ async function Content({ searchParams }: { searchParams: Promise<Search> }) {
           {template.kind === "return" ? "Course retour : départ et arrivée inversés." : "Même course, une autre fois."} Vérifie la date et l&apos;heure. Le prix est recalculé avec tes tarifs du jour.
         </p>
       )}
-      <NewRideForm offered={options} initialClient={initialClient} partners={partners} template={template} />
+      <NewRideForm transportPilot={isDriverPilot(process.env)} offered={options} initialClient={initialClient} partners={partners} template={template} />
     </>
   );
 }

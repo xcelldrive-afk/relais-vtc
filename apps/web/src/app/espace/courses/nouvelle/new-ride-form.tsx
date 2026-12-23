@@ -2,6 +2,7 @@
 
 import { formatEuros, OPTION_LABELS, toParisLocal, type DraftField, type OptionKind, type RideDraft } from "@relais/shared";
 import { useActionState, useEffect, useMemo, useState } from "react";
+import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import { AddressField, type Place } from "@/components/address-field";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { createBookingAction, estimateAction, type Estimate } from "./actions";
@@ -41,8 +42,8 @@ function Counter({ label, value, min, max, onChange, warn }: { label: string; va
 
 type PartnerChoice = { id: string; name: string; commissionBp: number };
 
-export function NewRideForm({ offered, initialClient, partners = [], template = null }: {
-  offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null; partners?: PartnerChoice[]; template?: RideTemplate | null;
+export function NewRideForm({ offered, initialClient, partners = [], template = null, transportPilot = false }: {
+  offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null; partners?: PartnerChoice[]; template?: RideTemplate | null; transportPilot?: boolean;
 }) {
   const t = template;
   const [submissionId] = useState(() => crypto.randomUUID());
@@ -63,6 +64,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     return c ? { kind: "existing", client: c } : { kind: "new", fullName: "", phone: "" };
   });
   const [notes, setNotes] = useState("");
+  const [transportDraft,setTransportDraft]=useState<{kind:"flight"|"train";number:string}|null>(null);
   // L'heure d'une course retour ou refaite est toujours à vérifier.
   const [uncertain, setUncertain] = useState<Set<DraftField>>(() => new Set<DraftField>(t ? ["pickupAt"] : []));
   const [estimate, setEstimate] = useState<Estimate | null>(null);
@@ -88,6 +90,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
   }, [from, to, options]);
 
   function applyDraft(d: RideDraft, matched: MatchedClient | null) {
+    setTransportDraft(d.flightNumber?{kind:"flight",number:d.flightNumber}:d.trainNumber?{kind:"train",number:d.trainNumber}:null);
     setFrom(null);
     setTo(null);
     setFromText(d.pickupAddress ?? "");
@@ -204,6 +207,8 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
             ))}
           </div>
         </section>
+
+        {transportPilot && <TransportArrivalPanel key={`transport-${version}-${pickupAt.slice(0,10)}`} date={pickupAt} initialKind={transportDraft?.kind} initialNumber={transportDraft?.number} onReference={value=>{if(notes.includes(value))return true;const next=[notes,value].filter(Boolean).join(" · ");if(next.length>500)return false;setNotes(next);return true;}}/>}
 
         <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
           <h2 className="font-semibold">

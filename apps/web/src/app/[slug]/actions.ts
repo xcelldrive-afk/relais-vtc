@@ -69,7 +69,9 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     ? { totalCents: Number(rawTotal), routeSource: source }
     : undefined;
   const flight = field(form, "flight").slice(0, 20);
-  const message = [flight ? `Vol : ${flight}` : "", field(form, "message")].filter(Boolean).join(" · ");
+  const rawTrain=isDriverPilot(process.env)?field(form,"train").trim():"";
+  const train=/^\d{1,6}$/.test(rawTrain)?rawTrain:"";
+  const message = [flight ? `Vol : ${flight}` : "", train&&!flight ? `Train : ${train}`:"", field(form, "message")].filter(Boolean).join(" · ");
   let linkedAccountId: string | undefined;
   if (field(form, "accountBooking") === "yes") {
     if (!isDriverPilot(process.env)) return { error: MESSAGES.account_link };
