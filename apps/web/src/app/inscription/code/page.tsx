@@ -16,6 +16,11 @@ export default async function CodePage({ searchParams }: { searchParams: Promise
           Ton compte est créé, mais l’envoi du code n’a pas pu être confirmé. Utilise « Renvoyer le code ».
         </p>
       ) : null}
+      {params.envoi === "reprendre" && (
+        <p role="status" className="text-sm text-muted">
+          Ton compte existe, mais ton adresse reste à confirmer. Si tu n’as plus le code, utilise « Renvoyer le code ».
+        </p>
+      )}
       <CodeForm email={email} />
     </AuthCard>
   );

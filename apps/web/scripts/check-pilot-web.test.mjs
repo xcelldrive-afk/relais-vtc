@@ -8,6 +8,8 @@ const titles = new Map([
   ["/", "Relais VTC"],
   ["/inscription", "Créer mon compte chauffeur"],
   ["/connexion", "Connexion"],
+  ["/connexion?verification=ok", "Connexion"],
+  ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail"],
   ["/simulateur", "Simulateur de prix"],
 ]);
 const fixture = (override = () => undefined) => async (request, init) => {
@@ -16,11 +18,13 @@ const fixture = (override = () => undefined) => async (request, init) => {
   assert.equal(init.redirect, "manual");
   assert.equal(init.method, "GET");
   const path = url.pathname;
-  const response = override(path);
+  const response = override(path, url);
   if (response) return response;
   if (privatePaths.has(path + url.search)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" } });
-  assert(titles.has(path));
-  return new Response(`<meta name="robots" content="noindex, nofollow"><title>${titles.get(path)}</title><div>Pilote chauffeurs</div>`, { headers: { "content-type": "text/html" } });
+  const key = path + url.search;
+  assert(titles.has(key));
+  const notice = url.searchParams.get("verification") === "ok" ? "E-mail confirmé." : url.searchParams.get("envoi") === "reprendre" ? "Ton compte existe, mais ton adresse reste à confirmer." : "";
+  return new Response(`<meta name="robots" content="noindex, nofollow"><title>${titles.get(key)}</title><div>Pilote chauffeurs</div><p>${notice}</p>`, { headers: { "content-type": "text/html" } });
 };
 
 test("contrôle toutes les pages et les routes privées sur loopback", async () => {
@@ -40,4 +44,12 @@ test("échoue si un écran privé s'affiche sans session", async () => {
 test("échoue si la page passager n'est plus celle du pilote non indexable", async () => {
   await assert.rejects(checkPilotWeb(origin, fixture((path) => path === "/simulateur" ? new Response("<title>Simulateur de prix</title><p>Pilote chauffeurs</p>", { headers: { "content-type": "text/html" } }) : undefined)), /noindex/);
   await assert.rejects(checkPilotWeb(origin, fixture((path) => path === "/" ? new Response('<meta name="robots" content="noindex"><title>Relais VTC</title>', { headers: { "content-type": "text/html" } }) : undefined)), /pilote/i);
+});
+
+
+test("échoue si la confirmation du code n’explique pas comment reprendre la connexion", async () => {
+  await assert.rejects(checkPilotWeb(origin, fixture((path, url) =>
+    path === "/connexion" && url.searchParams.get("verification") === "ok"
+      ? new Response('<meta name="robots" content="noindex"><title>Connexion</title><p>Pilote chauffeurs</p>', { headers: { "content-type": "text/html" } })
+      : undefined)), /message de reprise absent/);
 });

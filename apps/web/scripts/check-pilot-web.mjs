@@ -2,6 +2,8 @@ const publicPages = [
   ["/", "Relais VTC"],
   ["/inscription", "Créer mon compte chauffeur"],
   ["/connexion", "Connexion"],
+  ["/connexion?verification=ok", "Connexion", "E-mail confirmé."],
+  ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail", "Ton compte existe, mais ton adresse reste à confirmer."],
   ["/simulateur", "Simulateur de prix"],
 ];
 
@@ -16,13 +18,14 @@ export async function checkPilotWeb(origin, fetcher = fetch) {
   const headers = { accept: "text/html" };
   const get = (path) => fetcher(new URL(path, local), { method: "GET", headers, redirect: "manual", signal: AbortSignal.timeout(6000) });
   const checked = [];
-  for (const [path, title] of publicPages) {
+  for (const [path, title, notice] of publicPages) {
     const response = await get(path);
     if (response.status !== 200 || !response.headers.get("content-type")?.startsWith("text/html")) {
       throw new Error(`${path} : page HTML attendue (HTTP ${response.status}).`);
     }
     const html = await response.text();
     if (!html.includes(`<title>${title}`)) throw new Error(`${path} : titre inattendu.`);
+    if (notice && !html.includes(notice)) throw new Error(`${path} : message de reprise absent.`);
     if (!html.includes("Pilote chauffeurs")) throw new Error(`${path} : badge pilote absent.`);
     if (!/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b/i.test(html)) throw new Error(`${path} : marqueur noindex absent.`);
     checked.push(path);

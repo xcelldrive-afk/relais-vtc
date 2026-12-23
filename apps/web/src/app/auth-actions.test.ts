@@ -101,9 +101,30 @@ describe("code", () => {
     });
   });
 
-  it("code juste : redirige vers la fiche", async () => {
+  it("code juste et session vérifiée du même compte : redirige vers la fiche", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
+    getCurrentUser.mockResolvedValue(user);
+    await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/bienvenue");
+  });
+
+  it.each([null, { ...user, email: "autre@example.test" }, { ...user, emailVerified: false }])("code correct sans session correspondante %s : connexion explicite", async (session) => {
+    auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
+    getCurrentUser.mockResolvedValue(session);
+    await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/connexion?verification=ok");
+  });
+
+  it("code correct et lecture de session indisponible : connexion explicite", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
+    getCurrentUser.mockRejectedValue(new Error("session unavailable"));
+    await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/connexion?verification=ok");
+  });
+
+  it("hors pilote : conserve le parcours historique", async () => {
+    vi.stubEnv("RELAIS_PILOT", "0");
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
     auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
     await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/bienvenue");
+    expect(getCurrentUser).not.toHaveBeenCalled();
   });
 
   it("renvoyer le code : confirmation", async () => {
@@ -121,7 +142,7 @@ describe("connexion", () => {
   it("e-mail non confirmé : renvoie vers le code", async () => {
     auth.signIn.email.mockResolvedValue({ data: null, error: { code: "EMAIL_NOT_VERIFIED" } });
     await expect(signInAction(null, form({ email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
-      "REDIRECT:/inscription/code?email=a%40b.fr",
+      "REDIRECT:/inscription/code?email=a%40b.fr&envoi=reprendre",
     );
   });
 

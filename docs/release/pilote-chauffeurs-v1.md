@@ -17,6 +17,7 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 - Dans **Neon → Projet relais-vtc-pilote → Settings → Better Auth → Domains**, ajouter l’origine exacte de l’URL effectivement remise aux testeurs (schéma HTTPS, sans chemin ni joker). Ne pas modifier le projet ou la liste de domaines de production.
 - Un refus `INVALID_ORIGIN` est une configuration du pilote, pas un problème de mot de passe. Après correction, une tentative avec un compte fictif inexistant doit être refusée pour identifiants invalides, pas pour origine invalide.
 - Sur le pilote, l’application demande à Neon d’envoyer le premier code après création du compte. Garder l’envoi fournisseur automatique désactivé sur le projet isolé pour éviter un double envoi.
+- Après confirmation du code, le pilote ouvre la fiche uniquement si une session vérifiée du même compte est présente. Sinon, il affiche une confirmation et demande une connexion explicite. Pour un compte encore non vérifié, la connexion explique comment demander un nouveau code. Cette reprise n’authentifie personne à elle seule.
 - L’accès Vercel et l’accès chauffeur sont distincts. Vérifier la réception du code sur une boîte de test autorisée, la confirmation, la fiche chauffeur, puis la reconnexion avant d’inviter le groupe. Une page qui s’affiche ne valide pas ces étapes.
 
 ## Parcours à donner aux testeurs
@@ -35,6 +36,6 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 
 ## Recette automatique avant de partager un aperçu
 
-Dans une copie du dépôt sans fichier .env, `pnpm --filter @relais/web pilot:check` compile et démarre Next localement avec une configuration fictive. GitHub exécute aussi ce contrôle pour la branche pilote. Le test ouvre l'accueil, l'inscription, la connexion et le simulateur, vérifie le badge et noindex, puis confirme qu'un visiteur sans session est redirigé vers la connexion depuis l'espace chauffeur, ses propositions, l'administration et le dispatch. Aucune inscription et aucune course ne sont créées.
+Dans une copie du dépôt sans fichier .env, `pnpm --filter @relais/web pilot:check` compile et démarre Next localement avec une configuration fictive. GitHub exécute aussi ce contrôle pour la branche pilote. Le test ouvre l'accueil, l'inscription, la connexion et le simulateur, vérifie le badge et noindex, ainsi que les messages de reprise de connexion et de confirmation d’e-mail, puis confirme qu'un visiteur sans session est redirigé vers la connexion depuis l'espace chauffeur, ses propositions, l'administration et le dispatch. Aucune inscription et aucune course ne sont créées.
 
 Cette recette ne vérifie ni la protection Vercel ni le mail Neon, et ne remplace pas l'essai complet depuis le téléphone avec un compte chauffeur fictif sur la nouvelle Preview.
