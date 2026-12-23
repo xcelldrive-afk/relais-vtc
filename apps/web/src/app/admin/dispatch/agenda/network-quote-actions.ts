@@ -19,3 +19,17 @@ export async function openNetworkRoundAction(_prev:FormState,form:FormData):Prom
   return typeof rows[0]?.id==="string"?{info:"Tour ouvert dans le pilote. Aucun chauffeur n’est engagé."}:{error:"Tour non ouvert : vérifiez la commission, les critères et les propositions déjà ouvertes."};
  }catch{return {error:"Impossible de vérifier l’ouverture. Actualisez avant de recommencer."};}
 }
+
+export async function checkNetworkQuoteAction(_prev:FormState,form:FormData):Promise<FormState>{
+ if(!isDriverPilot(process.env))notFound();
+ const id=await adminIdOrNotFound(),ref=field(form,"reference"),invite=field(form,"invite"),raw=field(form,"cents");
+ if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{3,7}$/.test(raw)||Number(raw)<100||Number(raw)>1_000_000||field(form,"ack")!=="on")
+  return {error:"Vérifiez le montant exact et confirmez le contrôle."};
+ try{
+  const [rows]=await withUser(id,sql=>[sql`SELECT app.admin_check_selected_network_quote(${ref},${invite}::uuid,${Number(raw)}::integer) AS status`]);
+  revalidatePath("/espace/courses/[id]","page");revalidatePath("/admin/dispatch/agenda");revalidatePath("/passager/courses/comparaison");
+  if(rows[0]?.status==="checked")return {info:"Contrôle interne enregistré. Aucune offre n’a été envoyée."};
+  if(rows[0]?.status==="ineligible")return {error:"Le chauffeur ne remplit plus tous les critères. Aucun engagement n’a été pris."};
+  return {error:"Contrôle indisponible : vérifiez la préférence et l’échéance."};
+ }catch{return {error:"Contrôle non vérifiable. Actualisez avant de recommencer."};}
+}

@@ -8,7 +8,9 @@ import { STATUS_LABELS } from "@/lib/booking-labels";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 import { getDispatchCommissionChoice } from "@/lib/dispatch/commission-choice";
-import { getOwnerPublication } from "@/lib/network-publication";
+import { getOwnerPublication, getNetworkQuoteReview } from "@/lib/network-publication";
+import { NetworkQuoteReviewStatus } from "@/components/network-quote-review";
+import { NetworkQuoteReviewForm } from "@/components/network-quote-review-form";
 import { NetworkPublicationForm } from "./network-publication-form";
 import { getNetworkQuoteComparison } from "@/lib/network-quotes";
 import { NetworkQuoteComparison } from "@/components/network-quote-comparison";
@@ -55,8 +57,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
   const networkRequested = isDriverPilot(process.env) && b.channel ? await withUser(driverId, sql=>[sql`SELECT app.booking_network_requested(${id}::uuid) AS requested`]).then(([rows])=>rows[0]?.requested===true).catch(()=>false) : false;
   const [networkQuote, publication] = networkRequested && b.isOwner ? await Promise.all([getNetworkQuoteComparison(driverId,b.reference).catch(()=>null), getOwnerPublication(driverId,b.reference).catch(()=>null)]) : [null,null];
+  const review = publication?.selected_id ? await getNetworkQuoteReview(driverId,b.reference,"private").catch(()=>null) : null;
   const commissionChoice = isDriverPilot(process.env) && b.isOwner && b.channel ? await getDispatchCommissionChoice(driverId,id).catch(()=>null) : null;
-  const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
+  const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share && !(publication?.selected_id && publication.state==="open");
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
   const taker = b.isOwner && share?.status === "accepted" ? await getTakerReliability(driverId, id) : null;
@@ -208,6 +211,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
       {networkQuote && <NetworkQuoteComparison data={networkQuote}/>}
       {publication && <NetworkPublicationForm reference={b.reference} data={publication}/> }
+      {review && review.invite_id===publication?.selected_id && <><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={b.reference} mode="owner"/></>}
       {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
       {isDriverPilot(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Vérifie la migration 0055 du pilote.</p>}
       {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (

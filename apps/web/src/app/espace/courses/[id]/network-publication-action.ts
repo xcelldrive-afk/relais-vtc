@@ -18,3 +18,15 @@ export async function publishQuotesAction(_prev:FormState,form:FormData):Promise
   return rows[0]?.status==="published"?{info:"Propositions visibles dans le compte passager. Aucun prix ni chauffeur n’est engagé."}:{error:"Publication indisponible : vérifie la comparaison actuelle et les offres déjà publiées."};
  }catch{return {error:"Publication non vérifiable. Actualise avant de recommencer."};}
 }
+
+export async function reviewNetworkQuoteAction(_prev:FormState,form:FormData):Promise<FormState>{
+ if(!isDriverPilot(process.env))notFound();
+ const id=await driverIdOrRedirect(),ref=field(form,"reference"),invite=field(form,"invite"),raw=field(form,"cents");
+ if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{3,7}$/.test(raw)||Number(raw)<100||Number(raw)>1_000_000||field(form,"ack")!=="on")
+  return {error:"Vérifie le montant et confirme la transmission du choix."};
+ try{
+  const [rows]=await withUser(id,sql=>[sql`SELECT app.review_selected_network_quote(${ref},${invite}::uuid,${Number(raw)}::integer) AS status`]);
+  revalidatePath("/espace/courses/[id]","page");revalidatePath("/admin/dispatch/agenda");revalidatePath("/passager/courses/comparaison");
+  return rows[0]?.status==="saved"?{info:"Choix transmis au contrôle interne. Aucun prix ni chauffeur n’est engagé."}:{error:"Préférence indisponible : vérifie la comparaison et son échéance."};
+ }catch{return {error:"Transmission non vérifiable. Actualise avant de recommencer."};}
+}

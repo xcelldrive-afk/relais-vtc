@@ -1,0 +1,13 @@
+import {formatEuros,formatParis} from "@relais/shared";
+import type {NetworkQuoteReview,PrivateNetworkQuoteReview} from "@/lib/network-publication";
+export function NetworkQuoteReviewStatus({review,privateView=false}:{review:NetworkQuoteReview|PrivateNetworkQuoteReview;privateView?:boolean}){
+ const states={awaiting_owner:"En attente du référent",awaiting_admin:"Contrôle du réseau en attente",checked:"Contrôle interne effectué",stale:"Proposition à réexaminer"};
+ const steps=[{text:"Choix enregistré",done:true},{text:"Référent",done:!!review.owner_reviewed_at},{text:"Contrôle réseau",done:!!review.admin_checked_at}];
+ return <div className="grid min-w-0 grid-cols-1 gap-4 rounded-[1.4rem] border border-hairline bg-raised p-5">
+  <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-widest text-brand">Validation · Pilote</p><h2 className="mt-1 break-words font-display text-xl font-bold">{states[review.state]}</h2><p className="mt-1 break-words text-sm text-muted">{review.company}</p></div><div className="rounded-xl bg-brand-soft px-3 py-2"><p className="text-xs text-muted">Montant choisi</p><strong className="text-xl text-brand">{formatEuros(review.total_cents)} TTC</strong></div></div>
+  {review.state!=="stale"?<ol className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Avancement de la validation">{steps.map((step,i)=><li key={step.text} className="flex min-w-0 items-center gap-2 rounded-xl bg-sunken p-2 text-sm"><span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full font-bold ${step.done?"bg-brand text-brand-ink":"border border-hairline text-muted"}`}>{step.done?"✓":i+1}</span><span className="font-semibold">{step.text}<span className="sr-only">{step.done?" : effectué":" : en attente"}</span></span></li>)}</ol>:<p className="rounded-xl bg-accent-soft p-3 text-sm">La proposition n’est plus active. Faites vérifier les conditions avant de poursuivre.</p>}
+  {privateView&&"price_changed" in review&&review.price_changed&&<p className="rounded-xl bg-accent-soft p-3 text-sm"><strong>Nouveau devis nécessaire.</strong> Le prix confirmé reste {formatEuros(review.current_cents)} TTC. Le montant choisi ne le remplace pas.</p>}
+  {review.admin_checked_at&&review.state==="checked"&&<p className="text-xs text-muted">Critères contrôlés le {formatParis(new Date(review.admin_checked_at))}. La disponibilité devra être reconfirmée.</p>}
+  <p className="text-sm text-muted">Aucun chauffeur n’est engagé et aucun paiement n’est déclenché par cette validation interne.</p>
+ </div>;
+}

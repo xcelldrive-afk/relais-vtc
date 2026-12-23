@@ -18,3 +18,15 @@ export async function getPassengerPublication(id:string,ref:string):Promise<Pass
  const [rows]=await withUser(id,sql=>[sql`SELECT app.passenger_network_quote_choices(${ref}) AS data`]);
  return passengerPublication.nullable().parse(rows[0]?.data??null);
 }
+
+const reviewBase=z.object({invite_id:z.uuid(),company:z.string(),total_cents:z.number().int().min(100).max(1_000_000),state:z.enum(["awaiting_owner","awaiting_admin","checked","stale"]),owner_reviewed_at:date.nullable(),admin_checked_at:date.nullable()});
+const reviewPrivate=reviewBase.extend({price_changed:z.boolean(),current_cents:z.number().int().positive()});
+export type NetworkQuoteReview=z.infer<typeof reviewBase>;
+export type PrivateNetworkQuoteReview=z.infer<typeof reviewPrivate>;
+export async function getNetworkQuoteReview(id:string,ref:string,mode:"private"):Promise<PrivateNetworkQuoteReview|null>;
+export async function getNetworkQuoteReview(id:string,ref:string,mode:"passenger"):Promise<NetworkQuoteReview|null>;
+export async function getNetworkQuoteReview(id:string,ref:string,mode:"private"|"passenger"){
+ if(!/^RV-\d{4}-\d{6}$/.test(ref))return null;
+ const [rows]=await withUser(id,sql=>[sql`SELECT app.network_quote_review(${ref}) AS data`]);
+ return (mode==="private"?reviewPrivate:reviewBase).nullable().parse(rows[0]?.data??null);
+}

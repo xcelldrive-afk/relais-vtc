@@ -11,6 +11,9 @@ import { TargetOffer } from "./target-offer";
 import { ExpiredOffer } from "./expired-offer";
 import { getNetworkQuoteComparison } from "@/lib/network-quotes";
 import { NetworkQuoteComparison } from "@/components/network-quote-comparison";
+import { NetworkQuoteReviewStatus } from "@/components/network-quote-review";
+import { NetworkQuoteReviewForm } from "@/components/network-quote-review-form";
+import { getNetworkQuoteReview } from "@/lib/network-publication";
 import { NetworkQuoteForm } from "./network-quote-form";
 
 export const metadata: Metadata = { title: "Présélection des chauffeurs", robots: { index: false, follow: false } };
@@ -85,6 +88,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
   const { course } = await searchParams;
   if (typeof course !== "string" || !/^RV-[0-9]{4}-[0-9]{6}$/.test(course)) notFound();
   const [agenda, comparison] = await Promise.all([readAgenda(adminId, course),getNetworkQuoteComparison(adminId,course).catch(()=>null)]);
+  const review=comparison?await getNetworkQuoteReview(adminId,course,"private").catch(()=>null):null;
   const targets=agenda.kind==="ok"?agenda.result.items.flatMap(item=>item.offer_target?[{id:item.offer_target,company:item.company}]:[]):[];
 
   return (
@@ -99,6 +103,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
         <p className="text-sm text-muted">Référence {course}. Une offre ne peut être envoyée qu’après confirmation de la réservation.</p>
       </header>
       {comparison&&<NetworkQuoteComparison data={comparison}/>}
+      {review&&<><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={course} mode="admin"/></>}
       {comparison&&comparison.state!=="open"&&agenda.kind==="ok"&&agenda.result.offer.state==="ready"&&targets.length>=2&&<NetworkQuoteForm reference={course} targets={targets}/>}
       {agenda.kind === "unavailable" && <p className="rounded-xl bg-accent-soft p-4">Vérification indisponible. Aucun chauffeur n’a été présélectionné. Réessayez plus tard.</p>}
       {agenda.kind === "missing" && <p className="rounded-xl bg-raised p-4">Cette demande n’est ni en attente ni confirmée, ou est en dehors de la période du pilote.</p>}
