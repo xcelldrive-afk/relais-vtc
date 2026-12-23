@@ -19,5 +19,15 @@ describe("paiement du passager pilote",()=>{
  it("récapitule le trajet et le prix TTC et explicite le mode test",async()=>{const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference})}));expect(html).toContain("Gare fictive");expect(html).toContain("Chauffeur test");expect(html).toContain("38,25");expect(html).toContain("Aucun débit réel");expect(html).toContain("Payer");});
  it("le retour navigateur seul ne confirme pas",async()=>{read.mockResolvedValue({...base,payment_state:"pending"});const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference,retour:"1"})}));expect(html).toContain("En attente de la confirmation serveur");expect(html).not.toContain("Règlement de test confirmé");});
  it("affiche confirmation uniquement lorsque le serveur a lu l'état payé",async()=>{read.mockResolvedValue({...base,payment_state:"paid"});const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference})}));expect(html).toContain("Règlement de test confirmé");expect(html).not.toContain("Payer");});
+ it.each(["expired","failed"] as const)("reprise %s uniquement quand l’ancien paiement est clos",async payment_state=>{
+  read.mockResolvedValue({...base,payment_state,retryable:true});
+  const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference})}));
+  expect(html).toContain("Nouvelle tentative");
+  expect(html).toContain("Payer");
+  read.mockResolvedValue({...base,payment_state,retryable:false,eligible:false});
+  const blocked=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference})}));
+  expect(blocked).not.toContain("Payer");
+  expect(blocked).toContain("Contactez");
+ });
  it("ne lit pas les données si désactivé et ne révèle pas les réservations d'autrui",async()=>{vi.stubEnv("RELAIS_PILOT_CHECKOUT","0");await expect(Page({searchParams:Promise.resolve({reference})})).rejects.toThrow("NOT_FOUND");expect(read).not.toHaveBeenCalled();vi.stubEnv("RELAIS_PILOT_CHECKOUT","1");read.mockResolvedValue(null);await expect(Page({searchParams:Promise.resolve({reference})})).rejects.toThrow("NOT_FOUND");});
 });

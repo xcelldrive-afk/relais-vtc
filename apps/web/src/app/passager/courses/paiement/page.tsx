@@ -17,7 +17,9 @@ export default async function PaymentPage({searchParams}:{searchParams:Promise<{
  const params=await searchParams;if(!paymentReference(params.reference))notFound();
  const data=await passengerCheckout(identity.id,params.reference).catch(()=>null);if(!data)notFound();
  const paid=data.payment_state==="paid",review=data.payment_state==="review_required",pending=data.payment_state==="pending";
- const canPay=data.eligible&&(data.payment_state==="none"||pending)&&paymentSnapshot(data.snapshot)&&typeof data.cents==="number";
+ const terminal=data.payment_state==="expired"||data.payment_state==="failed";
+ const canRetry=terminal&&data.retryable===true&&data.eligible;
+ const canPay=data.eligible&&(data.payment_state==="none"||pending||canRetry)&&paymentSnapshot(data.snapshot)&&typeof data.cents==="number";
  const date=new Date(data.pickup_at);
  return <main className="mx-auto grid max-w-2xl gap-5 px-5 py-8">
   <Link href="/passager/courses" className="inline-flex min-h-11 items-center font-semibold text-brand underline">← Mes réservations</Link>
@@ -32,9 +34,10 @@ export default async function PaymentPage({searchParams}:{searchParams:Promise<{
    <div className="flex flex-wrap items-end justify-between gap-2 rounded-2xl bg-brand-soft p-4 text-brand"><span className="font-semibold">Total TTC</span><strong className="font-display text-3xl tabular-nums">{data.cents===null?"—":formatEuros(data.cents)}</strong></div>
   </section>
   <section className="grid gap-4 rounded-3xl border border-line bg-raised p-5" aria-live="polite">
-   {paid?<p className="font-semibold text-brand">Le règlement fictif a été vérifié par le serveur. Aucun fonds ou commission n’a été transféré.</p>:review?<p role="alert" className="rounded-xl bg-accent-soft p-3">Le dossier a changé ou la fenêtre de règlement a pris fin. Le règlement fictif doit être vérifié; aucune confirmation n’est affichée.</p>:data.payment_state==="expired"||data.payment_state==="failed"?<p role="alert">La session de test a expiré ou échoué. Contactez l’assistance avant une nouvelle tentative.</p>:!canPay?<p>Le paiement de test n’est disponible qu’après acceptation du chauffeur et pour un trajet éligible.</p>:<>
+   {paid?<p className="font-semibold text-brand">Le règlement fictif a été vérifié par le serveur. Aucun fonds ou commission n’a été transféré.</p>:review?<p role="alert" className="rounded-xl bg-accent-soft p-3">Le dossier a changé ou la fenêtre de règlement a pris fin. Le règlement fictif doit être vérifié; aucune confirmation n’est affichée.</p>:terminal&&!canRetry?<p role="alert">Le règlement de test a échoué ou expiré. Une nouvelle session n’est pas encore autorisée. Contactez l’assistance ou actualisez le dossier.</p>:!canPay?<p>Le paiement de test n’est disponible qu’après acceptation du chauffeur et pour un trajet éligible.</p>:<>
     {(params.retour==="1"||pending)&&<p role="status" className="rounded-xl bg-brand-soft p-3">En attente de la confirmation serveur. Le retour depuis Stripe ne prouve pas un paiement. <Link href={`/passager/courses/paiement?reference=${data.reference}`} className="font-semibold underline">Actualiser</Link></p>}
     {params.annule==="1"&&<p role="status">Vous êtes revenu sans terminer le règlement de test. Vérifiez le dossier avant de reprendre.</p>}
+    {canRetry&&<p role="status" className="rounded-xl bg-brand-soft p-3 font-semibold">Nouvelle tentative possible : Stripe a confirmé la clôture du précédent règlement de test.</p>}
     <h2 className="font-display text-xl font-bold">Règlement sécurisé</h2><p className="text-sm text-muted">Vous serez redirigé vers Stripe en mode test. Relais VTC ne reçoit pas vos données de carte.</p>
     <CheckoutForm reference={data.reference} snapshot={data.snapshot!} cents={data.cents!} pending={pending}/>
    </>}

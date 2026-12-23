@@ -8,7 +8,7 @@ function assertCheckout(){
  assertDriverPilotConfig(process.env);
 }
 export type PassengerCheckout={reference:string;pickup:string;dropoff:string;pickup_at:string;passengers:number;luggage:number;
- driver:string|null;cents:number|null;snapshot:string|null;eligible:boolean;payment_state:"none"|"pending"|"paid"|"expired"|"failed"|"review_required"};
+ driver:string|null;cents:number|null;snapshot:string|null;eligible:boolean;retryable?:boolean;payment_state:"none"|"pending"|"paid"|"expired"|"failed"|"review_required"};
 export async function passengerCheckout(id:string,ref:string){
  assertCheckout();
  if(!paymentReference(ref))return null;
