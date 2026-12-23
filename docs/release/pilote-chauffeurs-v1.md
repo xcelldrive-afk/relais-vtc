@@ -22,7 +22,8 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 
 ## Parcours à donner aux testeurs
 
-- Crée ton compte pilote et ouvre ton espace chauffeur.
+- Crée ton compte pilote et ouvre ton espace chauffeur. La carte « Première réservation pilote » précise si XCELL doit valider la fiche fictive, s’il manque la grille de test, ou si la page passager n’est pas accessible. Elle ne modifie aucun statut. Une fiche « verified » avec grille n’est marquée prête qu’après une lecture réussie du profil public.
+- Quand elle est accessible, ouvre le lien de test qui préremplit l’aéroport de Nantes. Saisis la gare en départ, une date future et des coordonnées fictives. Vérifie la demande reçue dans « À traiter ». Les cartes et QR pilote restent non téléchargeables tant que ce lien ne répond pas. Les liens absolus du pilote utilisent l’origine Preview, jamais le domaine de production hérité ; ne les distribue pas aux vrais clients.
 - Ouvre **Nouvelle course**. Si tu n’as pas encore de grille, renseigne uniquement des tarifs de test : l’application revient à la course après l’enregistrement.
 - Crée un trajet fictif **Gare de Nantes → Aéroport Nantes Atlantique**. Utilise uniquement des coordonnées fictives et ne téléverse aucun justificatif réel.
 - Vérifie l’affichage du prix, l’état de la course, l’agenda et la liste « À traiter ».

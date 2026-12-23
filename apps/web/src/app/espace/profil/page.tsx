@@ -6,6 +6,8 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getProfile } from "@/lib/drivers/profile";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { ProfileForm } from "./profile-form";
+import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
+import { PilotBookingCard } from "@/components/pilot-booking-card";
 
 export const metadata: Metadata = { title: "Mon profil" };
 
@@ -14,17 +16,19 @@ async function Content() {
   const id = await driverIdOrRedirect();
   const profile = await getProfile(id);
   if (!profile) return null;
+  const pilot = isDriverPilot(process.env);
+  const bookingPage = pilot ? await getPilotBookingPage(id) : null;
   return (
     <>
-      <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+      {bookingPage ? <PilotBookingCard state={bookingPage} /> : <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
         <p className="text-sm text-muted">Ta page de réservation</p>
         <p className="font-semibold">/{profile.slug}</p>
         <a href={`/${profile.slug}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold">
           Voir ma page
         </a>
         <p className="text-xs text-muted">Le lien ne change pas, pour que les liens déjà envoyés à tes clients continuent de marcher. Écris à XCELL pour le modifier.</p>
-      </section>
-      {isDriverPilot(process.env) && (
+      </section>}
+      {pilot && (
         <nav className="grid gap-2 sm:grid-cols-2" aria-label="Réglages pilote">
           <Link href="/espace/profil/zones" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 font-semibold text-brand">
             Mes zones de prise en charge

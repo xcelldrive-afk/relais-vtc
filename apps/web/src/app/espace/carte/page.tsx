@@ -8,6 +8,9 @@ import { getProfile } from "@/lib/drivers/profile";
 import { partnerQrSvg } from "@/lib/partners";
 import { siteOrigin } from "@/lib/site-origin";
 import { PrintButton } from "./print-button";
+import { isDriverPilot } from "@/lib/pilot-config";
+import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
+import { PilotBookingCard } from "@/components/pilot-booking-card";
 
 export const metadata: Metadata = { title: "Cartes de visite" };
 
@@ -16,11 +19,17 @@ async function Content() {
   const id = await driverIdOrRedirect();
   const p = await getProfile(id);
   if (!p) return <p className="text-muted">Complète d&apos;abord ta fiche.</p>;
+  const pilot = isDriverPilot(process.env);
+  if (pilot) {
+    const readiness = await getPilotBookingPage(id);
+    if (readiness.kind !== "ready") return <PilotBookingCard state={readiness} />;
+  }
   const card = businessCard(p, await siteOrigin());
   const qr = await partnerQrSvg(card.qrUrl);
   return (
     <>
       <div className="flex flex-col gap-2 print:hidden">
+        {pilot && <p className="rounded-xl bg-accent-soft p-3 text-sm">Carte de test uniquement : l’adresse reste une Preview protégée. Ne la distribue pas aux clients.</p>}
         <p className="text-muted">
           Cartes au format 85 × 55 mm, 8 par feuille A4. Le QR code et le lien ouvrent ta page de réservation. À laisser dans la voiture ou
           à donner à tes clients.

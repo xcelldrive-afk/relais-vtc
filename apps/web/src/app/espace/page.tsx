@@ -12,6 +12,9 @@ import { getDashboard } from "@/lib/dashboard";
 import { countDueFollowups } from "@/lib/prospects";
 import { listMyOffers } from "@/lib/sharing/shares";
 import { signOutAction } from "./actions";
+import { isDriverPilot } from "@/lib/pilot-config";
+import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
+import { PilotBookingCard } from "@/components/pilot-booking-card";
 
 export const metadata: Metadata = { title: "Mon espace" };
 
@@ -50,6 +53,8 @@ async function Space() {
   ].filter(Boolean) as { href: string; label: string }[];
   const [rows] = await withUser(id, (sql) => [sql`SELECT slug, company_name, city, status FROM app.drivers WHERE id = ${id}`]);
   const driver = (rows as Driver[])[0]!;
+  const pilot = isDriverPilot(process.env);
+  const bookingPage = pilot ? await getPilotBookingPage(id) : null;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Bonjour {user?.name.split(" ")[0]}</h1>
@@ -59,6 +64,7 @@ async function Space() {
       {driver.status === "suspended" && (
         <p className="rounded-2xl bg-accent-soft p-4 text-ink">Ton compte est suspendu. Contacte XCELL pour en savoir plus.</p>
       )}
+      {bookingPage && <PilotBookingCard state={bookingPage} />}
       <section aria-labelledby="prochaine" className="rounded-3xl bg-ink p-5 text-surface sm:p-7">
         <p className="text-sm font-semibold text-brand-soft">{driver.company_name}{driver.city ? ` · ${driver.city}` : ""}</p>
         <h2 id="prochaine" className="mt-1 text-2xl font-bold">
@@ -145,7 +151,7 @@ async function Space() {
       )}
       <section id="outils" aria-labelledby="outils-titre" className="grid scroll-mt-5 gap-3">
         <h2 id="outils-titre" className="text-xl font-bold">Tous mes outils</h2>
-        <p className="text-sm text-muted">Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span></p>
+        {!pilot && <p className="text-sm text-muted">Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span></p>}
         <details className="rounded-2xl border border-hairline bg-raised px-4">
           <summary className="min-h-12 cursor-pointer content-center font-semibold">Courses et clients</summary>
           <nav aria-label="Courses et clients" className="grid gap-1.5 pb-3 sm:grid-cols-2">
