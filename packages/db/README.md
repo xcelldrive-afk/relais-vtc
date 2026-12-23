@@ -75,3 +75,4 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0041_admin_dispatch_queue | File de suivi admin des départs confirmés, sans contact ni affectation | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
 | 0042_business_accounts | Comptes, organisations et rattachements séparés avec RLS ; administration journalisée | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
 | 0058_network_quote_round | Tours d’indications de prix réseau, cibles qualifiées, réponses isolées et comparaison référent/admin, sans attribution | à appliquer sur la base pilote isolée | non appliquée |
+| 0059_passenger_quote_choice | Publication explicite du référent et préférence privée du compte passager, aucune affectation/prix/paiement | à appliquer sur la base pilote isolée | non appliquée |
