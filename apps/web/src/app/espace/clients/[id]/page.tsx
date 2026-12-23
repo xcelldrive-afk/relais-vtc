@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { getClient } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { ClientForm } from "./client-form";
@@ -33,6 +34,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <Link href={`/espace/courses/nouvelle?client=${c.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
         Nouvelle course pour ce client
       </Link>
+      {isDriverPilot(process.env) && <p className="rounded-2xl bg-brand-soft p-4 text-sm">Client rattaché à ton espace. Pour chaque course confirmée, tu peux choisir une commission ou la transmettre sans commission à un collègue. Le client reste rattaché à toi.</p>}
       <ClientForm client={c} />
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold">Historique</h2>
@@ -50,6 +52,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
                   <span className="flex flex-col items-end">
                     <span className="font-semibold tabular-nums">{formatEuros(r.totalCents)}</span>
                     <span className="text-xs text-muted">{STATUS_LABELS[r.status] ?? r.status}</span>
+                    {isDriverPilot(process.env) && r.share && <span className="text-xs font-semibold text-brand">{r.share.commissionBp === 0 ? "Sans commission" : `Commission ${r.share.commissionBp / 100} %`} · {r.share.status === "offered" ? "proposée" : "fixée"}</span>}
                   </span>
                 </Link>
               </li>

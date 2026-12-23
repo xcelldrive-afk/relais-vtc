@@ -75,6 +75,11 @@ describe("courses de plateforme", () => {
 });
 
 describe("listUpcomingBookings : course roulée pour un collègue", () => {
+  it("partage à 0 % : le montant net tient toujours compte des frais", async () => {
+    db.replies.push([[{ ...row, total_cents: "7000", is_owner: false, share_commission_bp: 0, client_name: null }]]);
+    const [b] = await listUpcomingBookings(D);
+    expect(b!.totalCents).toBe(6526);
+  });
   it("montre le net du chauffeur, jamais le prix payé par le client du collègue", async () => {
     db.replies.push([[{ ...row, total_cents: "7000", is_owner: false, share_commission_bp: 1500, client_name: null }]]);
     const [b] = await listUpcomingBookings(D, new Date("2026-12-16T13:00:00Z"));

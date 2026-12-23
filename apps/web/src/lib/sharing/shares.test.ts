@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
@@ -15,6 +15,7 @@ const texts = () => db.calls.flatMap((c) => c.queries.map((q) => q.text));
 const booking = (over: Record<string, unknown> = {}) => ({ status: "confirmed", source: "own", pickup_at: inDays(3), owner_driver_id: A, live: 0, ...over });
 
 beforeEach(() => db.reset());
+afterEach(() => vi.unstubAllEnvs());
 
 describe("montants et expiration", () => {
   it("70 € à 15 % : 54,95 € pour le collègue", () => expect(s.netForColleague(7000, 1500)).toBe(5495));
@@ -26,6 +27,25 @@ describe("montants et expiration", () => {
 });
 
 describe("shareBooking", () => {
+  it("pilote : partage sans commission explicitement choisie", async () => {
+    vi.stubEnv("RELAIS_PILOT", "1");
+    db.replies.push([[{ status: "verified" }], [booking()]]);
+    db.replies.push([[]]);
+    const r = await s.shareBooking(A, { bookingId: BK, toDriverId: null, commissionBp: 0 }, now);
+    expect(db.calls[1]!.queries[0]!.values).toEqual([r.shareId, BK, A, null, 0, new Date(now.getTime() + 86_400_000).toISOString()]);
+    expect(s.netForColleague(7000, 0)).toBe(6526);
+  });
+  it("hors pilote : la commission zéro reste désactivée", async () => {
+    vi.stubEnv("RELAIS_PILOT", "0");
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
+    expect(reason(await s.shareBooking(A, { bookingId: BK, toDriverId: null, commissionBp: 0 }, now).catch((x: unknown) => x))).toBe("commission");
+    expect(db.calls).toHaveLength(0);
+  });
+  it.each([-100, 100, 400, 2001])("refuse la commission %s", async commissionBp => {
+    vi.stubEnv("RELAIS_PILOT", "1");
+    expect(reason(await s.shareBooking(A, { bookingId: BK, toDriverId: null, commissionBp }, now).catch((x: unknown) => x))).toBe("commission");
+    expect(db.calls).toHaveLength(0);
+  });
   it("chauffeur non vérifié : not_verified, sans insertion", async () => {
     db.replies.push([[{ status: "pending" }], [booking()]]);
     const e = await s.shareBooking(A, { bookingId: BK, toDriverId: null, commissionBp: 1000 }, now).catch((x: unknown) => x);

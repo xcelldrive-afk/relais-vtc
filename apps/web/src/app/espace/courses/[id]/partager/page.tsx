@@ -8,6 +8,7 @@ import { getBooking } from "@/lib/bookings/list";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getReliability, reliabilityLabel } from "@/lib/sharing/reliability";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { getShareState, recentColleagues } from "@/lib/sharing/shares";
 import { ShareForm } from "./share-form";
@@ -47,7 +48,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       {blocked ? (
         <p className="rounded-2xl bg-accent-soft p-4">{blocked}</p>
       ) : (
-        <ShareForm bookingId={id} totalCents={b.totalCents} defaultCommission={Math.round(Number(me!.default_share_commission_bp) / 100)} recent={recent} />
+        <ShareForm allowZeroCommission={isDriverPilot(process.env)} bookingId={id} totalCents={b.totalCents} defaultCommission={Math.round(Number(me!.default_share_commission_bp) / 100)} recent={recent} />
       )}
     </>
   );

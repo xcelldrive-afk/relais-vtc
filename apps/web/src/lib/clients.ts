@@ -33,6 +33,7 @@ export type ClientRide = {
   dropoffAddress: string;
   status: string;
   totalCents: number;
+  share?: { commissionBp: number; status: "accepted" | "offered" };
 };
 
 export type ClientDetail = ClientSummary & { notes: string | null; history: ClientRide[] };
@@ -92,21 +93,23 @@ export async function getClient(driverId: string, clientId: string): Promise<Cli
                (SELECT count(*) FROM app.bookings b WHERE b.client_id = c.id AND b.status <> 'cancelled') AS rides,
                (SELECT max(b.pickup_at) FROM app.bookings b WHERE b.client_id = c.id AND b.status <> 'cancelled') AS last_ride_at
         FROM app.clients c WHERE c.id = ${clientId} AND c.owner_driver_id = ${driverId}`,
-    sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents
+    sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, s.commission_bp AS share_commission_bp, s.status AS share_status
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
+        LEFT JOIN app.shares s ON s.booking_id = b.id AND s.from_driver_id = b.owner_driver_id AND s.status IN ('offered','accepted')
         WHERE b.client_id = ${clientId} AND b.owner_driver_id = ${driverId}
         ORDER BY b.pickup_at DESC LIMIT 100`,
   ]);
   const c = (clients as SummaryRow[])[0];
   if (!c) return null;
-  type RideRow = { id: string; reference: string; pickup_at: string | Date; pickup_address: string; dropoff_address: string; status: string; total_cents: string | number | null };
+  type RideRow = { id: string; reference: string; pickup_at: string | Date; pickup_address: string; dropoff_address: string; status: string; total_cents: string | number | null; share_commission_bp?: number | null; share_status?: "offered" | "accepted" | null };
   return {
     ...toSummary(c),
     notes: c.notes ?? null,
     history: (rides as RideRow[]).map((r) => ({
       id: r.id, reference: r.reference, pickupAt: new Date(r.pickup_at), pickupAddress: r.pickup_address,
       dropoffAddress: r.dropoff_address, status: r.status, totalCents: Number(r.total_cents ?? 0),
+      ...(r.share_commission_bp != null && (r.share_status === "offered" || r.share_status === "accepted") ? { share: { commissionBp: Number(r.share_commission_bp), status: r.share_status } } : {}),
     })),
   };
 }

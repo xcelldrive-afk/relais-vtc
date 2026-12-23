@@ -6,8 +6,8 @@ import { FormMessage, SubmitButton } from "@/components/form";
 import type { Colleague } from "@/lib/sharing/shares";
 import { searchColleaguesAction, shareAction } from "./actions";
 
-export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [] }: {
-  bookingId: string; totalCents: number; defaultCommission: number; recent?: (Colleague & { rides: number; reliability?: string })[];
+export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [], allowZeroCommission = false }: {
+  bookingId: string; totalCents: number; defaultCommission: number; recent?: (Colleague & { rides: number; reliability?: string })[]; allowZeroCommission?: boolean;
 }) {
   const [state, action] = useActionState(shareAction, null);
   const [target, setTarget] = useState<"network" | "colleague">("network");
@@ -15,6 +15,8 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
   const [results, setResults] = useState<Colleague[]>([]);
   const [colleague, setColleague] = useState<Colleague | null>(null);
   const [commission, setCommission] = useState(defaultCommission);
+  const [choice, setChoice] = useState<"with" | "without" | null>(allowZeroCommission ? null : "with");
+  const selectedCommission = choice === "without" ? 0 : commission;
 
   useEffect(() => {
     if (target !== "colleague" || colleague || q.trim().length < 2) {
@@ -29,7 +31,7 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
     };
   }, [q, target, colleague]);
 
-  const split = computeSplit({ totalCents, platformFeeBp: PLATFORM_FEE_BP.share, sharerCommissionBp: commission * 100 });
+  const split = computeSplit({ totalCents, platformFeeBp: PLATFORM_FEE_BP.share, sharerCommissionBp: selectedCommission * 100 });
   const tab = (on: boolean) => `min-h-11 rounded-lg font-semibold ${on ? "bg-raised" : ""}`;
 
   return (
@@ -108,11 +110,28 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
       </section>
 
       <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
-        <label htmlFor="commission" className="flex items-center justify-between font-semibold">
-          Ta commission
-          <span className="font-display text-xl tabular-nums">{commission} %</span>
-        </label>
-        <input id="commission" name="commission" type="range" min={5} max={20} step={1} value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="h-11 accent-brand" />
+        {allowZeroCommission && <>
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 font-semibold">Commission de cette course</legend>
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line p-3">
+              <input type="radio" name="commission-choice" value="without" required checked={choice === "without"} onChange={() => setChoice("without")} className="size-5 accent-brand" />
+              <span><strong>Sans commission (0 %)</strong><span className="block text-xs text-muted">Le collègue conserve le net après les frais habituels.</span></span>
+            </label>
+            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line p-3">
+              <input type="radio" name="commission-choice" value="with" required checked={choice === "with"} onChange={() => setChoice("with")} className="size-5 accent-brand" />
+              <span><strong>Avec commission</strong><span className="block text-xs text-muted">Choisis le taux de 5 à 20 %.</span></span>
+            </label>
+          </fieldset>
+          <input type="hidden" name="commission" value={choice === null ? "" : selectedCommission} />
+        </>}
+        {choice === "with" && <>
+          <label htmlFor="commission" className="flex items-center justify-between font-semibold">
+            Ta commission
+            <span className="font-display text-xl tabular-nums">{commission} %</span>
+          </label>
+          <input id="commission" name={allowZeroCommission ? undefined : "commission"} type="range" min={5} max={20} step={1} value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="h-11 accent-brand" />
+        </>}
+        {choice === null ? <p className="text-sm text-muted">Choisis une option pour afficher la répartition.</p> : <>
         <dl className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-sunken p-2">
             <dt className="text-xs text-muted">Pour toi</dt>
@@ -127,7 +146,8 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
             <dd className="font-semibold tabular-nums">{formatEuros(split.stripeCents + split.platformCents)}</dd>
           </div>
         </dl>
-        <p className="text-sm text-muted">Sur un prix client de {formatEuros(totalCents)}. Le client reste le tien.</p>
+        <p className="text-sm text-muted">Sur un prix client de {formatEuros(totalCents)}. Le client reste le tien. {allowZeroCommission && "Simulation : aucun paiement réel."}</p>
+        </>}
       </section>
 
       <FormMessage state={state} />

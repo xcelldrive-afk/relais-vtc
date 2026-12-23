@@ -76,7 +76,7 @@ export const toSummary = (r: Row): BookingSummary => {
     pickupAddress: r.pickup_address,
     dropoffAddress: r.dropoff_address,
     status: r.status,
-    totalCents: isOwner || !r.share_commission_bp ? total : netForColleague(total, Number(r.share_commission_bp)),
+    totalCents: isOwner || r.share_commission_bp == null ? total : netForColleague(total, Number(r.share_commission_bp)),
     clientName: r.client_name,
     isOwner,
     ...(r.platform ? { platform: r.platform } : {}),

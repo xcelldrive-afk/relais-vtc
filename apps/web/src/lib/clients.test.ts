@@ -53,6 +53,16 @@ describe("listClients", () => {
 });
 
 describe("getClient", () => {
+  it("affiche un choix de commission distinct pour les courses du même client", async () => {
+    const row = { id: "b1", reference: "RV-1", pickup_at: "2026-12-01T10:00:00Z", pickup_address: "A", dropoff_address: "B", status: "completed", total_cents: "7000" };
+    db.replies.push([[{ id: C, full_name: "Client fictif", rides: 2 }], [
+      { ...row, share_commission_bp: 0, share_status: "accepted" },
+      { ...row, id: "b2", share_commission_bp: 1500, share_status: "offered" },
+    ]]);
+    const client = await getClient(D, C);
+    expect(client!.history.map(r => r.share)).toEqual([{ commissionBp: 0, status: "accepted" }, { commissionBp: 1500, status: "offered" }]);
+    expect(db.calls[0]!.queries[1]!.text).toContain("s.from_driver_id");
+  });
   it("identifiant mal formé : null sans requête", async () => {
     expect(await getClient(D, "abc")).toBeNull();
     expect(db.calls).toHaveLength(0);

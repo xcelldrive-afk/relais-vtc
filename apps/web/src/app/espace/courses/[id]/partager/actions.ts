@@ -18,7 +18,9 @@ export async function shareAction(_prev: FormState, form: FormData): Promise<For
   const toColleague = field(form, "target") === "colleague";
   const colleagueId = field(form, "colleagueId");
   if (toColleague && !colleagueId) return { error: "Choisis un collègue dans la liste." };
-  const commissionBp = Math.round(Number(field(form, "commission").replace(",", ".")) * 100);
+  const rawCommission = field(form, "commission");
+  if (!/^\d{1,2}(?:[.,]\d{1,2})?$/.test(rawCommission)) return { error: "Choisis explicitement une commission pour cette course." };
+  const commissionBp = Math.round(Number(rawCommission.replace(",", ".")) * 100);
   let shareId: string;
   try {
     ({ shareId } = await shareBooking(driverId, { bookingId, toDriverId: toColleague ? colleagueId : null, commissionBp }));

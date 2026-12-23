@@ -4,6 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { computeSplit, PLATFORM_FEE_BP, SHARE_COMMISSION_BP, type OptionKind } from "@relais/shared";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 
 export type Colleague = { id: string; displayName: string; companyName: string; city: string | null };
@@ -99,7 +100,7 @@ export async function shareBooking(
   now: Date = new Date(),
 ): Promise<{ shareId: string }> {
   const { bookingId, toDriverId, commissionBp } = input;
-  if (!Number.isInteger(commissionBp) || commissionBp < SHARE_COMMISSION_BP.min || commissionBp > SHARE_COMMISSION_BP.max) {
+  if (!Number.isInteger(commissionBp) || (!(commissionBp === 0 && isDriverPilot(process.env)) && (commissionBp < SHARE_COMMISSION_BP.min || commissionBp > SHARE_COMMISSION_BP.max))) {
     throw new ShareError("commission");
   }
   if (toDriverId === driverId) throw new ShareError("not_shareable");
