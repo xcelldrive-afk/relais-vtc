@@ -105,3 +105,19 @@ h3 {
     to { transform: scaleX(1); }
   }
 }
+
+/* Cockpit chauffeur : hiérarchie animée, sans boucle ni position GPS simulée. */
+@media (prefers-reduced-motion: no-preference) {
+  .relais-cockpit-enter { animation: relais-cockpit-enter 360ms cubic-bezier(.16,1,.3,1) both; }
+  .relais-cockpit-route { animation: relais-cockpit-route 460ms 110ms cubic-bezier(.2,.8,.2,1) both; }
+  .relais-cockpit-nav { transition: background-color 160ms ease, color 160ms ease, transform 160ms ease; }
+  .relais-cockpit-nav:active { transform: scale(.97); }
+  @keyframes relais-cockpit-enter {
+    from { opacity: .8; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes relais-cockpit-route {
+    from { transform: scaleY(0); }
+    to { transform: scaleY(1); }
+  }
+}

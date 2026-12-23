@@ -14,7 +14,7 @@ import { listMyOffers } from "@/lib/sharing/shares";
 import { signOutAction } from "./actions";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
-import { PilotBookingCard } from "@/components/pilot-booking-card";
+import { PilotDriverCockpit } from "@/components/pilot-driver-cockpit";
 
 export const metadata: Metadata = { title: "Mon espace" };
 
@@ -31,11 +31,14 @@ async function Space() {
     throw e;
   }
   const user = await getCurrentUser();
-  const [offerCount, dash, followups] = await Promise.all([
-    listMyOffers(id).then((o) => o.length).catch(() => 0),
-    getDashboard(id),
-    countDueFollowups(id).catch(() => 0),
+  const now = new Date();
+  const [offersRead, dash, followupsRead] = await Promise.all([
+    listMyOffers(id).then((o) => o.length).catch(() => null),
+    getDashboard(id, now),
+    countDueFollowups(id).catch(() => null),
   ]);
+  const offerCount = offersRead ?? 0;
+  const followups = followupsRead ?? 0;
   const tight = flagTight(dash.today);
   const otherDrafts = Math.max(0, dash.pendingRequests - dash.webRequests);
   const todo = [
@@ -55,6 +58,56 @@ async function Space() {
   const driver = (rows as Driver[])[0]!;
   const pilot = isDriverPilot(process.env);
   const bookingPage = pilot ? await getPilotBookingPage(id) : null;
+  const footer = <>
+      <section id="outils" aria-labelledby="outils-titre" className="grid scroll-mt-5 gap-3">
+        <h2 id="outils-titre" className="text-xl font-bold">Tous mes outils</h2>
+        {!pilot && <p className="text-sm text-muted">Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span></p>}
+        <details className="rounded-2xl border border-hairline bg-raised px-4">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">Courses et clients</summary>
+          <nav aria-label="Courses et clients" className="grid gap-1.5 pb-3 sm:grid-cols-2">
+            <Link href="/espace/courses/plateforme" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Importer une course de plateforme</Link>
+            <Link href="/espace/propositions" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Courses proposées{offerCount > 0 ? ` (${offerCount})` : ""}</Link>
+            <Link href="/espace/clients" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes clients</Link>
+            <Link href="/espace/messages" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes messages</Link>
+          </nav>
+        </details>
+        <details className="rounded-2xl border border-hairline bg-raised px-4">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">Activité et facturation</summary>
+          <nav aria-label="Activité et facturation" className="grid gap-1.5 pb-3 sm:grid-cols-2">
+            <Link href="/espace/tarifs" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes tarifs</Link>
+            <Link href="/espace/documents" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes documents</Link>
+            <Link href="/espace/chiffres" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes chiffres</Link>
+            <Link href="/espace/facturation" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Ma facturation</Link>
+            <Link href="/espace/pieces" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes pièces</Link>
+          </nav>
+        </details>
+        <details className="rounded-2xl border border-hairline bg-raised px-4">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">Développement et profil</summary>
+          <nav aria-label="Développement et profil" className="grid gap-1.5 pb-3 sm:grid-cols-2">
+            <Link href="/espace/partenaires" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes partenaires</Link>
+            <Link href="/espace/prospects" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Prospects et relances</Link>
+            <Link href="/espace/publications" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Publications de la semaine</Link>
+            <Link href="/espace/carte" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Cartes et QR code</Link>
+            <Link href="/espace/avis" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes avis</Link>
+            <Link href="/espace/profil" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mon profil</Link>
+          </nav>
+        </details>
+      </section>
+      <details className="rounded-2xl bg-raised p-4 text-sm">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold">Mettre Relais VTC sur ton téléphone</summary>
+        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted">
+          <li>iPhone (Safari) : bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».</li>
+          <li>Android (Chrome) : menu ⋮, puis « Installer l&apos;application » ou « Ajouter à l&apos;écran d&apos;accueil ».</li>
+          <li>L&apos;icône ouvre directement ton espace, en plein écran, sans barre de navigateur.</li>
+        </ul>
+      </details>
+      <form action={signOutAction}>
+        <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-4 text-sm font-semibold text-ink hover:bg-sunken">
+          Me déconnecter
+        </button>
+      </form>
+  </>;
+  if (pilot) return <PilotDriverCockpit firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead} followups={followupsRead} bookingPage={bookingPage} now={now} footer={footer} />;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Bonjour {user?.name.split(" ")[0]}</h1>
@@ -64,7 +117,6 @@ async function Space() {
       {driver.status === "suspended" && (
         <p className="rounded-2xl bg-accent-soft p-4 text-ink">Ton compte est suspendu. Contacte XCELL pour en savoir plus.</p>
       )}
-      {bookingPage && <PilotBookingCard state={bookingPage} />}
       <section aria-labelledby="prochaine" className="rounded-3xl bg-ink p-5 text-surface sm:p-7">
         <p className="text-sm font-semibold text-brand-soft">{driver.company_name}{driver.city ? ` · ${driver.city}` : ""}</p>
         <h2 id="prochaine" className="mt-1 text-2xl font-bold">
@@ -149,53 +201,7 @@ async function Space() {
           </ul>
         </section>
       )}
-      <section id="outils" aria-labelledby="outils-titre" className="grid scroll-mt-5 gap-3">
-        <h2 id="outils-titre" className="text-xl font-bold">Tous mes outils</h2>
-        {!pilot && <p className="text-sm text-muted">Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span></p>}
-        <details className="rounded-2xl border border-hairline bg-raised px-4">
-          <summary className="min-h-12 cursor-pointer content-center font-semibold">Courses et clients</summary>
-          <nav aria-label="Courses et clients" className="grid gap-1.5 pb-3 sm:grid-cols-2">
-            <Link href="/espace/courses/plateforme" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Importer une course de plateforme</Link>
-            <Link href="/espace/propositions" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Courses proposées{offerCount > 0 ? ` (${offerCount})` : ""}</Link>
-            <Link href="/espace/clients" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes clients</Link>
-            <Link href="/espace/messages" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes messages</Link>
-          </nav>
-        </details>
-        <details className="rounded-2xl border border-hairline bg-raised px-4">
-          <summary className="min-h-12 cursor-pointer content-center font-semibold">Activité et facturation</summary>
-          <nav aria-label="Activité et facturation" className="grid gap-1.5 pb-3 sm:grid-cols-2">
-            <Link href="/espace/tarifs" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes tarifs</Link>
-            <Link href="/espace/documents" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes documents</Link>
-            <Link href="/espace/chiffres" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes chiffres</Link>
-            <Link href="/espace/facturation" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Ma facturation</Link>
-            <Link href="/espace/pieces" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes pièces</Link>
-          </nav>
-        </details>
-        <details className="rounded-2xl border border-hairline bg-raised px-4">
-          <summary className="min-h-12 cursor-pointer content-center font-semibold">Développement et profil</summary>
-          <nav aria-label="Développement et profil" className="grid gap-1.5 pb-3 sm:grid-cols-2">
-            <Link href="/espace/partenaires" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes partenaires</Link>
-            <Link href="/espace/prospects" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Prospects et relances</Link>
-            <Link href="/espace/publications" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Publications de la semaine</Link>
-            <Link href="/espace/carte" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Cartes et QR code</Link>
-            <Link href="/espace/avis" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes avis</Link>
-            <Link href="/espace/profil" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mon profil</Link>
-          </nav>
-        </details>
-      </section>
-      <details className="rounded-2xl bg-raised p-4 text-sm">
-        <summary className="min-h-11 cursor-pointer content-center font-semibold">Mettre Relais VTC sur ton téléphone</summary>
-        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted">
-          <li>iPhone (Safari) : bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».</li>
-          <li>Android (Chrome) : menu ⋮, puis « Installer l&apos;application » ou « Ajouter à l&apos;écran d&apos;accueil ».</li>
-          <li>L&apos;icône ouvre directement ton espace, en plein écran, sans barre de navigateur.</li>
-        </ul>
-      </details>
-      <form action={signOutAction}>
-        <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-4 text-sm font-semibold text-ink hover:bg-sunken">
-          Me déconnecter
-        </button>
-      </form>
+      {footer}
     </main>
   );
 }

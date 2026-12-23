@@ -4,6 +4,8 @@ import { Bell } from "@/components/bell";
 import { FeedbackLink } from "@/components/feedback-link";
 import { WorkspaceNav } from "@/components/workspace-nav";
 import { DRIVER_LINKS } from "@/lib/workspace-navigation";
+import { isDriverPilot } from "@/lib/pilot-config";
+import { PilotDriverNav } from "@/components/pilot-driver-nav";
 
 export default function SpaceLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -16,7 +18,7 @@ export default function SpaceLayout({ children }: { children: React.ReactNode })
             <Suspense fallback={null}><Bell adminLink /></Suspense>
           </div>
         </div>
-        <WorkspaceNav label="Navigation chauffeur" links={DRIVER_LINKS} />
+        {isDriverPilot(process.env) ? <PilotDriverNav /> : <WorkspaceNav label="Navigation chauffeur" links={DRIVER_LINKS} />}
       </div>
       {children}
       <FeedbackLink />
