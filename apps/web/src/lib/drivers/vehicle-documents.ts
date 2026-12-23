@@ -14,11 +14,12 @@ function extension(mime:unknown){return typeof mime==="string"&&Object.hasOwn(ex
 function validKey(key:unknown,driver:unknown,vehicle:unknown,doc:string,ext:string){return typeof driver==="string"&&uuid.test(driver)&&typeof vehicle==="string"&&uuid.test(vehicle)&&typeof key==="string"&&key===`documents-vehicule/${driver}/${vehicle}/${doc}.${ext}`;}
 function day(v:unknown){if(v===null||v==="")return null;if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v)||v<"2000-01-01"||v>"2100-12-31")throw fail();const d=new Date(v+"T00:00:00Z");if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v)throw fail();return v;}
 export function vehicleDocumentStorageEnabled(){const env=process.env;return isDriverPilot(env)&&env.VERCEL_ENV==="preview"&&env.RELAIS_PILOT_VEHICLE_DOCS==="1"&&Boolean(env.RELAIS_PILOT_STORAGE_BUCKET)&&env.NEON_STORAGE_BUCKET===env.RELAIS_PILOT_STORAGE_BUCKET&&storageConfigured();}
-export type VehicleDoc={id:string;vehicleId:string;make:string;model:string;plate:string|null;kind:VehicleDocumentKind;status:VehicleDocumentStatus;expiresOn:string|null;bytes:number;uploadedAt:Date};
+export type VehicleDoc={id:string;vehicleId:string;make:string;model:string;plate:string|null;kind:VehicleDocumentKind;status:VehicleDocumentStatus;expiresOn:string|null;bytes:number;uploadedAt:Date;isCurrent:boolean;reviewedAt:Date|null;reviewNote:string|null};
 export async function listVehicleDocuments(user:string,driver:string):Promise<VehicleDoc[]>{
  if(!uuid.test(driver))throw fail();const [rows]=await withUser(user,sql=>[sql`SELECT * FROM app.vehicle_documents_for_driver(${driver}::uuid)`]);
  return rows.map(r=>{const uploadedAt=new Date(r.uploaded_at);if(!uuid.test(r.id)||!uuid.test(r.vehicle_id)||typeof r.make!=="string"||typeof r.model!=="string"||!(typeof r.plate==="string"||r.plate===null)||!Object.hasOwn(vehicleDocumentKinds,r.kind)||!Object.hasOwn(vehicleDocumentStates,r.status)||!Number.isInteger(r.bytes)||r.bytes<1||r.bytes>MAX_DOC_BYTES||!Number.isFinite(uploadedAt.getTime()))throw fail();
-  return {id:r.id,vehicleId:r.vehicle_id,make:r.make,model:r.model,plate:r.plate,kind:r.kind,status:r.status,expiresOn:day(r.expires_on),bytes:r.bytes,uploadedAt};});
+  const reviewedAt=r.reviewed_at?new Date(r.reviewed_at):null;if(reviewedAt&&!Number.isFinite(reviewedAt.getTime()))throw fail();
+  return {id:r.id,vehicleId:r.vehicle_id,make:r.make,model:r.model,plate:r.plate,kind:r.kind,status:r.status,expiresOn:day(r.expires_on),bytes:r.bytes,uploadedAt,isCurrent:r.is_current===true,reviewedAt,reviewNote:typeof r.review_note==="string"?r.review_note:null};});
 }
 export async function addVehicleDocument(driver:string,vehicle:string,input:{kind:string;expiresOn:string;bytes:Uint8Array}):Promise<"submitted"|"existing">{
  if(!vehicleDocumentStorageEnabled()||!uuid.test(driver)||!uuid.test(vehicle)||!Object.hasOwn(vehicleDocumentKinds,input.kind)||input.bytes.length<1||input.bytes.length>MAX_DOC_BYTES)throw fail();
