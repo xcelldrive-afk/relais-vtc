@@ -1,3 +1,4 @@
+import {isDriverPilot} from "@/lib/pilot-config";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -64,6 +65,7 @@ function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null
       <Link href={`/admin/chauffeurs/${d.id}/pieces`} className="flex min-h-11 items-center self-start rounded-xl border border-line px-3 text-sm font-semibold">
         Pièces justificatives
       </Link>
+      {isDriverPilot(process.env)&&<Link href={`/admin/chauffeurs/${d.id}/vehicules`} className="flex min-h-11 items-center self-start rounded-xl border border-line px-3 text-sm font-semibold">Justificatifs véhicules</Link>}
       <details className="rounded-xl border border-line p-3">
         <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">Changer le lien public</summary>
         <form action={setDriverSlugAction} className="flex flex-col gap-2 pt-2">

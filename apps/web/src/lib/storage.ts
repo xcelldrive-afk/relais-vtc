@@ -52,3 +52,15 @@ export async function signedUrl(key: string, expiresIn = 3600): Promise<string> 
   const { client, bucket } = s3();
   return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key }), { expiresIn });
 }
+
+/** Lecture serveur bornée d'un objet privé déjà autorisé, sans adresse signée client. */
+export async function getPrivateObject(key: string, expectedBytes: number): Promise<Uint8Array | null> {
+  if (!Number.isInteger(expectedBytes) || expectedBytes < 1 || expectedBytes > 4_000_000) return null;
+  const {client,bucket}=s3();
+  const object=await client.send(new GetObjectCommand({Bucket:bucket,Key:key,Range:`bytes=0-${expectedBytes}`}));
+  if(!object.Body||object.ContentLength!==expectedBytes||object.ContentRange!==`bytes 0-${expectedBytes-1}/${expectedBytes}`){
+    // Détruire le flux non consommé si disponible (pas de lecture d'un objet hors taille).
+    const body=object.Body as {destroy?:()=>void}|undefined;body?.destroy?.();return null;
+  }
+  const bytes=await object.Body.transformToByteArray();return bytes.length===expectedBytes?bytes:null;
+}

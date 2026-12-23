@@ -63,6 +63,9 @@ try {
   const webhook=await fetch(origin+"/api/stripe/pilote",{method:"POST",body:"{}",signal:AbortSignal.timeout(6000)});
   if(webhook.status!==404)throw new Error("Webhook Stripe non désactivé sur le pilote local");
   await webhook.body?.cancel(); checked.push("/api/stripe/pilote (désactivé)");
+  const vehicleDoc=await fetch(origin+"/api/vehicules/pieces/11111111-1111-4111-8111-111111111111",{redirect:"manual",signal:AbortSignal.timeout(6000)});
+  if(vehicleDoc.status!==404||!vehicleDoc.headers.get("cache-control")?.includes("no-store"))throw new Error("Téléchargement de justificatif véhicule non bloqué sur le pilote local");
+  await vehicleDoc.body?.cancel();checked.push("/api/vehicules/pieces (désactivé)");
   console.log(`Recette pilote réussie : ${checked.join(", ")}`);
 } finally {
   if (server.exitCode === null && server.signalCode === null) server.kill();
