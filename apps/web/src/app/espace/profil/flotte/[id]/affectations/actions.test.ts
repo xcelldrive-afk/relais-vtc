@@ -1,0 +1,9 @@
+import {beforeEach,afterEach,it,expect,vi} from "vitest";
+const guard=vi.fn(),propose=vi.fn(),respond=vi.fn(),revalidate=vi.fn();vi.mock("@/lib/driver-guard",()=>({driverIdOrRedirect:()=>guard()}));vi.mock("@/lib/drivers/fleet-use",()=>({proposeFleetUse:(...a:unknown[])=>propose(...a),respondFleetUse:(...a:unknown[])=>respond(...a)}));vi.mock("next/cache",()=>({revalidatePath:(p:string)=>revalidate(p)}));vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")}}));
+import {proposeUseAction,respondUseAction} from "./actions";
+const form=(v:Record<string,string>)=>{const f=new FormData();for(const [k,s] of Object.entries(v))f.set(k,s);return f;};
+beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");guard.mockResolvedValue("driver");propose.mockResolvedValue("proposed");respond.mockResolvedValue("accepted");});afterEach(()=>vi.unstubAllEnvs());
+it("proposition sans accord explicite interdite",async()=>{expect((await proposeUseAction("fleet",null,form({})))?.error).toBeTruthy();expect(propose).not.toHaveBeenCalled();});
+it.each(["accept","end"])("accord séparé %s",async kind=>{expect((await respondUseAction("fleet","proposal",kind,null,form({})))?.error).toBeTruthy();expect(respond).not.toHaveBeenCalled();});
+it("aucune confirmation si conflit agenda",async()=>{respond.mockResolvedValueOnce("agenda");expect((await respondUseAction("fleet","proposal","accept",null,form({confirm:"yes"})))?.error).toContain("agenda");expect(revalidate).not.toHaveBeenCalled();});
+it("identité de la session seulement",async()=>{const r=await proposeUseAction("fleet",null,form({confirm:"yes",share:"share",target:"target",request:"request",start:"start",end:"end",driver:"evil"}));expect(propose.mock.calls[0]?.slice(0,3)).toEqual(["driver","fleet",{share:"share",target:"target",request:"request",start:"start",end:"end"}]);expect(r?.info).toContain("proposée");});

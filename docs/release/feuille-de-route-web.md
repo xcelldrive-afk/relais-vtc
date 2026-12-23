@@ -108,3 +108,6 @@ Délégation limitée à ses propres invitations : proposition nominative par re
 
 #### Flottes : répertoire véhicule consenti (lot 79)
 Visibilité minimale choisie individuellement par véhicule/équipe, version et appartenance vérifiées, retrait immédiat, aucune autorisation d'utilisation. Prochaine étape : préparer une affectation interne avec une autorisation d'usage distincte, vérification de planning et consentement de l'exécutant ; ne pas assimiler visibilité à disponibilité.
+
+#### Flottes : préparation nominative des créneaux (lot 80)
+Propositions privées du titulaire, acceptation distincte du destinataire, conflits de créneaux interéquipes et contrôle ponctuel d'agenda, retrait automatique à la perte de portée. Pas de réservation réelle ni autorisation d'usage. Prochaine étape : réévaluer les accords de créneaux au fil des modifications d'agenda pour un tableau de suivi opérationnel et préparer les contrôles d'affectation, sans garantir l'usage ou changer le dispatch.
