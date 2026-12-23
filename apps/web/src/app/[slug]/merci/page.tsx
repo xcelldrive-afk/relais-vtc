@@ -50,7 +50,7 @@ export default async function ThanksPage({ searchParams }: { params: Promise<{ s
         <div className="space-y-4 p-6 sm:p-8">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-muted">Votre trajet</p>
-            <p className="mt-1 font-semibold capitalize">{dayLabel(t.pickupAt)} à {timeLabel(t.pickupAt)}</p>
+            <p className="mt-1 font-semibold first-letter:uppercase">{dayLabel(t.pickupAt)} à {timeLabel(t.pickupAt)}</p>
           </div>
           <ol className="space-y-3 border-l-2 border-hairline pl-4">
             <li><span className="block text-xs text-muted">Départ</span><strong>{t.pickupAddress}</strong></li>
