@@ -8,6 +8,7 @@ import {passengerIdentity} from "@/lib/passenger-identity";
 import {NetworkQuoteReviewStatus} from "@/components/network-quote-review";
 import {getPassengerPublication,getNetworkQuoteReview} from "@/lib/network-publication";
 import {isDriverPilot} from "@/lib/pilot-config";
+import {PassengerConfirmQuoteForm} from "./confirm-form";
 import {PassengerChooseForm} from "./choose-form";
 export const metadata:Metadata={title:"Comparer mes trajets",robots:{index:false,follow:false},referrer:"no-referrer"};
 const labels={berline:"Berline",premium:"Premium",van:"Van",electrique:"Électrique"};
@@ -24,13 +25,14 @@ export default async function PassengerQuoteComparisonPage({searchParams}:{searc
   <header className="relais-reveal rounded-[1.75rem] bg-[#123e3c] p-6 text-[#f3efe0] sm:p-8">
    <p className="text-xs font-bold uppercase tracking-widest text-[#c0ebd2]">Propositions réseau · Pilote</p>
    <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Choisissez votre trajet</h1>
-   <p className="mt-3 text-[#d0e8df]">Comparez les propositions sélectionnées par votre chauffeur référent. Votre choix doit encore être validé avant la réservation.</p>
+   <p className="mt-3 text-[#d0e8df]">Comparez les propositions sélectionnées par votre chauffeur référent et suivez leur validation jusqu’à l’acceptation du chauffeur.</p>
   </header>
   {!data?<p role="alert" className="rounded-xl bg-accent-soft p-4">La comparaison est momentanément indisponible.</p>:<>
    <section className="grid min-w-0 grid-cols-1 gap-2 rounded-[1.5rem] border border-hairline bg-raised p-5"><p className="text-xs font-bold uppercase tracking-widest text-muted">Votre demande · {data.reference}</p><p className="font-display text-xl font-bold">{formatParis(new Date(data.pickup_at))} · {labels[data.category]}</p><p className="break-words"><span className="text-xs text-muted">Départ · </span><strong>{data.pickup}</strong></p><p className="break-words"><span className="text-xs text-muted">Arrivée · </span><strong>{data.dropoff}</strong></p>{data.expires_at&&<p className="text-xs text-muted">Validité des propositions : {formatParis(new Date(data.expires_at))}.</p>}</section>
    {data.state==="none"?<p className="rounded-2xl bg-raised p-4 text-muted">Votre chauffeur n’a pas encore publié de propositions. Revenez sur cette page plus tard.</p>:null}
-   {data.state!=="none"&&data.state!=="open"&&<p role="status" className="rounded-xl bg-accent-soft p-4">Ces propositions ne sont plus actives. Votre chauffeur vous indiquera la suite.</p>}
+   {data.state!=="none"&&data.state!=="open"&&!review?.state.startsWith("offer_")&&<p role="status" className="rounded-xl bg-accent-soft p-4">Ces propositions ne sont plus actives. Votre chauffeur vous indiquera la suite.</p>}
    {review&&<NetworkQuoteReviewStatus review={review}/>}
+   {review?.state==="checked"&&review.can_finalize===true&&<PassengerConfirmQuoteForm reference={reference} invite={review.invite_id} cents={review.total_cents}/>}
    {data.selected_id&&!review&&<p role="status" className="rounded-xl bg-brand-soft p-4 font-semibold">Votre préférence est enregistrée. Elle ne confirme pas encore la réservation.</p>}
    {data.items.length>0&&<ul className="grid min-w-0 grid-cols-1 gap-3">{data.items.map(item=><li key={item.id} className={`grid min-w-0 grid-cols-1 gap-4 rounded-[1.5rem] border p-5 ${data.selected_id===item.id?"border-brand bg-brand-soft":"border-hairline bg-raised"}`}>
     <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold text-muted">Chauffeur du réseau</p><h2 className="break-words font-display text-xl font-bold">{item.company}</h2></div><div className="rounded-xl bg-brand-soft px-3 py-2 text-brand"><p className="text-xs font-semibold">Prix proposé</p><p className="font-display text-2xl font-bold">{formatEuros(item.total_cents)} <span className="text-xs">TTC</span></p></div></div>

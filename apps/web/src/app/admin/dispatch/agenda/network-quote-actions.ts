@@ -33,3 +33,18 @@ export async function checkNetworkQuoteAction(_prev:FormState,form:FormData):Pro
   return {error:"Contrôle indisponible : vérifiez la préférence et l’échéance."};
  }catch{return {error:"Contrôle non vérifiable. Actualisez avant de recommencer."};}
 }
+
+export async function sendNetworkQuoteOfferAction(_prev:FormState,form:FormData):Promise<FormState>{
+ if(!isDriverPilot(process.env))notFound();
+ const id=await adminIdOrNotFound(),ref=field(form,"reference"),invite=field(form,"invite"),raw=field(form,"cents");
+ if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{3,7}$/.test(raw)||Number(raw)<100||Number(raw)>1_000_000||field(form,"ack")!=="on")
+  return {error:"Vérifiez le montant exact et confirmez l’envoi de l’offre ciblée."};
+ try{
+  const [rows]=await withUser(id,sql=>[sql`SELECT app.admin_send_selected_network_offer(${ref},${invite}::uuid,${Number(raw)}::integer) AS status`]);
+  revalidatePath("/espace/courses/[id]","page");revalidatePath("/admin/dispatch/agenda");revalidatePath("/passager/courses/comparaison");revalidatePath("/espace/propositions");
+  if(rows[0]?.status==="sent")return {info:"Offre interne enregistrée. Consultez son statut : l’attribution dépend de l’acceptation du chauffeur."};
+  if(rows[0]?.status==="ineligible")return {error:"Le chauffeur ne remplit plus tous les critères ; aucune offre n’a été envoyée."};
+  if(rows[0]?.status==="price_changed")return {error:"Le tarif exige un nouveau devis accepté par le passager."};
+  return {error:"Offre indisponible : vérifiez l’accord et l’échéance. Aucun envoi confirmé."};
+ }catch{return {error:"Envoi non vérifiable. Actualisez le dossier avant de recommencer."};}
+}

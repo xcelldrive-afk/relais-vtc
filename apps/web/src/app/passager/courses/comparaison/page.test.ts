@@ -9,7 +9,7 @@ vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")},redirect
 vi.mock("next/link",()=>({default:({children,href}:{children:ReactNode;href:string})=>createElement("a",{href},children)}));
 vi.mock("@/lib/auth",()=>({getCurrentUser:()=>user()}));
 vi.mock("@/lib/network-publication",()=>({getPassengerPublication:(...a:unknown[])=>read(...a),getNetworkQuoteReview:(...a:unknown[])=>review(...a)}));
-vi.mock("./actions",()=>({choosePassengerQuoteAction:async()=>null}));
+vi.mock("./actions",()=>({choosePassengerQuoteAction:async()=>null,confirmPassengerQuoteAction:async()=>null}));
 const {default:Page}=await import("./page");
 const id="11111111-1111-4111-8111-111111111111",other="22222222-2222-4222-8222-222222222222",reference="RV-2612-004200";
 const base:PassengerPublication={reference,state:"open",pickup:"Gare de Nantes, accès sud",dropoff:"Aéroport Nantes Atlantique, Bouguenais",pickup_at:"2026-12-24T11:00:00Z",category:"berline",expires_at:"2026-12-23T09:30:00Z",selected_id:null,selected_at:null,items:[{id,company:"Chauffeur A fictif",total_cents:6500,available:true},{id:other,company:"Chauffeur B fictif",total_cents:7500,available:true}]};
@@ -30,6 +30,19 @@ describe("comparaison passager",()=>{
   read.mockResolvedValue({...base,selected_id:id,selected_at:"2026-12-23T09:10:00Z"});
   review.mockResolvedValue({invite_id:id,company:"Chauffeur A fictif",total_cents:6500,state:"checked",owner_reviewed_at:"2026-12-23T09:11:00Z",admin_checked_at:"2026-12-23T09:12:00Z",price_changed:true,current_cents:7000});
   const html=renderToStaticMarkup(await Page(params));expect(html).toContain("Contrôle interne effectué");expect(html).toContain("Aucun chauffeur n’est engagé");expect(html).not.toContain("Nouveau devis nécessaire");expect(html).not.toContain("70,00");
+ });
+ it("propose l’accord définitif uniquement pour un montant éligible",async()=>{
+  read.mockResolvedValue({...base,selected_id:id,selected_at:"2026-12-23T09:10:00Z"});
+  const checked={invite_id:id,company:"Chauffeur A fictif",total_cents:6500,state:"checked",owner_reviewed_at:"2026-12-23T09:11:00Z",admin_checked_at:"2026-12-23T09:12:00Z"};
+  review.mockResolvedValue({...checked,can_finalize:true});let html=renderToStaticMarkup(await Page(params));expect(html).toContain("Confirmer le devis de");expect(html).toContain("Aucun paiement n’est effectué");
+  review.mockResolvedValue({...checked,can_finalize:false});html=renderToStaticMarkup(await Page(params));expect(html).toContain("Un nouveau devis est nécessaire");expect(html).not.toContain("Confirmer le devis de");
+ });
+ it("après l’envoi, attend l’acceptation sans afficher une offre expirée",async()=>{
+  read.mockResolvedValue({...base,state:"closed",selected_id:id,selected_at:"2026-12-23T09:10:00Z"});
+  const pending={invite_id:id,company:"Chauffeur A fictif",total_cents:6500,state:"offer_pending",owner_reviewed_at:"2026-12-23T09:11:00Z",admin_checked_at:"2026-12-23T09:12:00Z",consented_at:"2026-12-23T09:13:00Z",offer_expires_at:base.expires_at,can_finalize:false};
+  review.mockResolvedValue(pending);let html=renderToStaticMarkup(await Page(params));expect(html).toContain("En attente du chauffeur");expect(html).not.toContain("Chauffeur confirmé");expect(html).not.toContain("Ces propositions ne sont plus actives");expect(html).not.toContain("Confirmer le devis de");
+  review.mockResolvedValue({...pending,state:"offer_accepted"});html=renderToStaticMarkup(await Page(params));expect(html).toContain("Chauffeur confirmé");expect(html).not.toContain("Aucun chauffeur n’est engagé");
+  review.mockResolvedValue({...pending,state:"offer_closed"});html=renderToStaticMarkup(await Page(params));expect(html).toContain("nouvelle comparaison est nécessaire");
  });
  it("ne confond pas deux sélections lues à des instants différents",async()=>{
   read.mockResolvedValue({...base,selected_id:id,selected_at:"2026-12-23T09:10:00Z"});

@@ -7,7 +7,7 @@ const commission=z.union([z.literal(0),z.number().int().min(500).max(2000)]);
 const response=z.object({answered_at:date.nullable(),total_cents:cents,net_cents:cents});
 const comparison=z.object({
  state:z.enum(["none","open","stale","expired","closed"]),round_id:z.uuid().nullable(),
- expires_at:date.nullable(),commission_bp:commission.nullable(),
+ expires_at:date.nullable(),commission_bp:commission.nullable(),has_final_consent:z.boolean().optional(),
  items:z.array(response.extend({company:z.string()})).max(5)
 });
 const invite=response.extend({

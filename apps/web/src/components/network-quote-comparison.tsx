@@ -12,6 +12,7 @@ export function NetworkQuoteComparison({data}:{data:Comparison}){
    </ul>
    {data.state!=="open"&&<p className="rounded-xl bg-accent-soft p-3 text-sm">Ces indications ne sont plus actives. Une nouvelle comparaison est nécessaire.</p>}
   </>}
+  {data.has_final_consent&&<p className="rounded-xl bg-brand-soft p-3 text-sm">Un accord de prix a déjà été donné pour un chauffeur précis. Pour remplacer cette offre, un nouveau choix du passager est nécessaire.</p>}
   <p className="text-xs text-muted">Montants indicatifs, classés par prix. Aucune attribution, modification de prix ni réservation confirmée depuis cette liste.</p>
  </section>;
 }

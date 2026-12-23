@@ -144,7 +144,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
                       <li>{options ? "Options compatibles" : "Option demandée non proposée"}</li>
                       <li>{documents ? "Pièces chauffeur à jour" : "Pièces chauffeur à vérifier"}</li>
                     </ul>
-                    {target && comparison?.state!=="open" && agenda.result.offer.state === "ready" && (
+                    {target && comparison?.state!=="open" && !comparison?.has_final_consent && !review?.consented_at && agenda.result.offer.state === "ready" && (
                       <TargetOffer reference={course} driver={target} company={company}
                         commission={agenda.result.offer.commission_bp} net={agenda.result.offer.net_cents} />
                     )}
