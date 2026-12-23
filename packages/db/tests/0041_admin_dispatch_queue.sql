@@ -29,6 +29,10 @@ BEGIN
     INSERT INTO app.price_versions (booking_id,total_cents,created_by) VALUES(x.id,10000,a) RETURNING id INTO price;
     UPDATE app.bookings SET price_version_id=price WHERE id=x.id;
     UPDATE app.bookings SET status='confirmed' WHERE id=x.id;
+    -- Fixture de suivi : le choix du détenteur existe, si la migration 0055 est présente.
+    IF to_regclass('app.booking_dispatch_commission_choices') IS NOT NULL AND x.channel IS NOT NULL THEN
+      EXECUTE 'INSERT INTO app.booking_dispatch_commission_choices(booking_id,commission_bp) VALUES($1,1000)' USING x.id;
+    END IF;
     IF x.reference IN ('RV-2612-990002','RV-2612-990003','RV-2612-990004','RV-2612-990005') THEN
       INSERT INTO app.shares(booking_id,from_driver_id,to_driver_id,commission_bp,expires_at)
       VALUES (x.id,a,b,1000,now() + CASE WHEN x.reference='RV-2612-990002' THEN interval '20 min' ELSE interval '-10 min' END)

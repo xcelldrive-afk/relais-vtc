@@ -16,7 +16,7 @@ export async function sendPilotOffer(_prev: FormState, form: FormData): Promise<
   const driver = field(form, "driver");
   const commission = field(form, "commission");
   const net = field(form, "net");
-  if (!/^RV-[0-9]{4}-[0-9]{6}$/.test(ref) || !uuid.test(driver) || !/^\d{3,4}$/.test(commission) ||
+  if (!/^RV-[0-9]{4}-[0-9]{6}$/.test(ref) || !uuid.test(driver) || !/^(0|[5-9][0-9]{2}|1[0-9]{3}|2000)$/.test(commission) ||
       !/^\d{1,15}$/.test(net) || field(form, "ack") !== "on") return { error: "Vérifie la course, le destinataire et la rémunération avant d’envoyer." };
 
   let status: unknown;

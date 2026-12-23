@@ -135,6 +135,11 @@ BEGIN
   RESET ROLE;
   UPDATE app.bookings SET status = 'confirmed' WHERE id = target_booking;
   SET LOCAL ROLE app_user;
+  -- Après 0055, le détenteur doit choisir lui-même la commission avant le dispatch.
+  IF to_regprocedure('app.set_booking_commission_choice(uuid,integer)') IS NOT NULL THEN
+    PERFORM set_config('app.user_id', a::text, true);
+    EXECUTE 'SELECT app.set_booking_commission_choice($1,$2)' USING target_booking,1000;
+  END IF;
   PERFORM set_config('app.user_id', c::text, true);
   denied := false;
   BEGIN PERFORM app.admin_create_dispatch_offer('RV-2710-100001', b, 1000, 0);

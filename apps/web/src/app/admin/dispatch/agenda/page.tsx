@@ -33,8 +33,8 @@ const availabilityLabels = {
 const categories = { berline: "Berline", van: "Van", premium: "Premium", electrique: "Électrique" } as const;
 
 const offerSchema = z.discriminatedUnion("state", [
-  z.object({ state: z.literal("ready"), commission_bp: z.number().int().min(500).max(2000), net_cents: z.number().int().positive() }),
-  z.object({ state: z.enum(["pending_confirmation", "already_offered", "unavailable"]) }),
+  z.object({ state: z.literal("ready"), commission_bp: z.union([z.literal(0),z.number().int().min(500).max(2000)]), net_cents: z.number().int().positive() }),
+  z.object({ state: z.enum(["pending_confirmation", "pending_commission", "already_offered", "unavailable"]) }),
 ]);
 
 const resultSchema = z.object({
@@ -103,6 +103,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
           <p className="font-semibold">{categories[agenda.result.requirements.category]} · {agenda.result.requirements.passengers} passager(s) · {agenda.result.requirements.luggage} bagage(s)</p>
           <p className="text-sm text-muted">Contrôles automatiques : agenda, créneau déclaré couvrant le trajet et le battement, véhicule actif déclaré dans la bonne catégorie avec assez de places et de capacité pour les bagages, pièces chauffeur (carte VTC, permis, registre, RC pro) et zone de départ déclarée.</p>
           <p className="text-sm text-muted">Avant d’affecter : confirmer la disponibilité, la destination, le temps d’approche, les bagages hors gabarit et les justificatifs du véhicule.</p>
+          {agenda.result.offer.state === "pending_commission" && <p className="rounded-xl bg-accent-soft p-3">Le chauffeur détenteur doit choisir sa commission (y compris 0 %) avant tout envoi d’offre.</p>}
           {agenda.result.offer.state === "pending_confirmation" && <p className="rounded-xl bg-raised p-3">Demande non confirmée : tu peux vérifier les chauffeurs, mais pas leur envoyer d’offre.</p>}
           {agenda.expired && <ExpiredOffer reference={course} offerId={agenda.expired.offer_id}
             company={agenda.expired.company} expiresAt={agenda.expired.expires_at} />}

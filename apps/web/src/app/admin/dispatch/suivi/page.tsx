@@ -15,6 +15,7 @@ const filters = [
 ] as const;
 type Filter = (typeof filters)[number][0];
 const labels = {
+  commission_attente: "Choix de commission attendu",
   sans_offre: "Aucune offre",
   attente: "En attente du chauffeur",
   expiree: "Offre expirée à clôturer",
@@ -27,7 +28,7 @@ const resultSchema = z.object({
   items: z.array(z.object({
     reference: z.string().regex(/^RV-[0-9]{4}-[0-9]{6}$/),
     pickup_at: z.iso.datetime({ offset: true }),
-    status: z.enum(["sans_offre", "attente", "expiree", "reproposer", "partage_existant"]),
+    status: z.enum(["commission_attente", "sans_offre", "attente", "expiree", "reproposer", "partage_existant"]),
     urgent: z.boolean(),
     expires_at: z.iso.datetime({ offset: true }).nullable(),
   })).max(50),
