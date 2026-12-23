@@ -6,6 +6,7 @@ import { photoUrl } from "@/lib/vehicles/photos";
 import { normalizePartnerCode } from "@/lib/partners";
 import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
 import { getPublicReviews } from "@/lib/reviews";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { RequestForm } from "./request-form";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +72,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
           Recommandé par <strong>{partner}</strong>
         </p>
       )}
-      <RequestForm slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
+      <RequestForm pilot={isDriverPilot(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
         initialFrom={prefill.from} initialTo={prefill.to} />
       {reviews.summary && (
         <section aria-labelledby="avis" className="flex flex-col gap-3">

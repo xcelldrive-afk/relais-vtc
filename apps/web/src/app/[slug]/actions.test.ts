@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/db", () => ({ sqlOwner: vi.fn() }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9" }) }));
@@ -20,6 +20,7 @@ const form = (o: Record<string, string>) => {
 };
 
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => vi.unstubAllEnvs());
 
 describe("estimateAction", () => {
   it("prix fixe", async () => {
@@ -65,6 +66,36 @@ describe("submitRequestAction", () => {
     });
   });
 
+  it("conflit de tentative dans le pilote : bloque la relance au lieu d’inviter à recharger", async () => {
+    vi.stubEnv("RELAIS_PILOT", "1");
+    lib.submitPublicRequest.mockRejectedValue(new PublicBookingError("request_reused"));
+    const result = await submitRequestAction(null, form({ slug: "recette", ride: JSON.stringify(ride), requestId }));
+    expect(result).toMatchObject({ conflict: true, error: expect.stringContaining("Ne recommencez pas") });
+    expect(result?.error).not.toContain("rechargez");
+  });
+
+  it("hors pilote conserve le comportement de la version existante", async () => {
+    vi.stubEnv("RELAIS_PILOT", "0"); vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
+    lib.submitPublicRequest.mockRejectedValue(new PublicBookingError("request_reused"));
+    const result = await submitRequestAction(null, form({ slug: "recette", ride: JSON.stringify(ride), requestId }));
+    expect(result).not.toHaveProperty("conflict");
+    expect(result?.error).toContain("rechargez la page");
+  });
+
+  it("reprise pilote : mêmes données côté serveur après coupure de la réponse", async () => {
+    vi.stubEnv("RELAIS_PILOT", "1");
+    const { sendPilotSubmission } = await import("./pilot-submission");
+    const attempt = { requestId: null, retry: null };
+    lib.submitPublicRequest.mockRejectedValueOnce(new Error("réponse perdue après écriture"))
+      .mockResolvedValueOnce({ reference: "RV-2612-000020", trackingToken: null });
+    const request = form({ slug: "recette", ride: JSON.stringify(ride), clientName: "Client fictif", phone: "0600000009", flight: "XX100", message: "Test", startedAt: "123456", displayedTotal: "3239", displayedRouteSource: "google" });
+    const unknown = await sendPilotSubmission(attempt, null, request, submitRequestAction, () => requestId);
+    expect(unknown).toMatchObject({ deliveryUnknown: true });
+    const confirmed = await sendPilotSubmission(attempt, unknown, form({ slug: "recette", ride: JSON.stringify(ride) }), submitRequestAction, () => requestId);
+    expect(confirmed).toEqual({ confirmationHref: "/recette/merci?ref=RV-2612-000020" });
+    expect(lib.submitPublicRequest.mock.calls[0]).toEqual(lib.submitPublicRequest.mock.calls[1]);
+    expect(lib.submitPublicRequest.mock.calls[1]![1]).toMatchObject({ requestId, message: "Vol : XX100 · Test", displayedQuote: { totalCents: 3239, routeSource: "google" } });
+  });
   it("trajet illisible : message, aucun appel", async () => {
     await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: "{oups" }))).resolves.toEqual({ error: "Indiquez le départ et l'arrivée." });
     expect(lib.submitPublicRequest).not.toHaveBeenCalled();

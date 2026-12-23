@@ -33,6 +33,10 @@ Depuis **Administration → Préparation du pilote**, consulte les sept contrôl
 - Vérifie l’affichage du prix, l’état de la course, l’agenda et la liste « À traiter ».
 - Utilise **Un problème ? Une idée ? Dis-le-nous**. Indique l’écran, ce que tu as fait et le résultat attendu ; ne joins pas de données clients.
 
+## Reprendre un envoi passager après une coupure
+
+Dans la Preview, simuler uniquement une demande fictive dont la réponse réseau est interrompue au moment de l'envoi. Le pilote conserve le trajet, le prix accepté et les coordonnées dans l’onglet courant, désactive leur modification et propose « Vérifier mon envoi ». Cette action réutilise le même identifiant et exactement les mêmes champs, même si les champs désactivés ne font plus partie du formulaire HTML. Si la demande existe, la base renvoie le même reçu ; sinon elle peut traiter la tentative unique. Un conflit verrouille l’envoi et demande une vérification par le chauffeur. Une erreur de validation certaine autorise en revanche la correction, et un changement de prix exige un nouvel accord. Ne pas recharger, fermer l'onglet ni créer une nouvelle demande après un envoi incertain ; le navigateur ne peut garantir la récupération des coordonnées après fermeture, et aucune donnée n'est enregistrée en stockage local.
+
 ## Vérifier le guidage sur téléphone
 
 - Sur la course fictive, choisis « Je fais la course ». Le chauffeur affecté voit ensuite « GPS vers la prise en charge ». Ouvre-le à l'arrêt et vérifie que Google Maps propose la gare, puis reviens à Relais VTC.

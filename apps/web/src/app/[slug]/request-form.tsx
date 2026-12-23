@@ -8,15 +8,16 @@ import { AddressField, type Place } from "@/components/address-field";
 import { Field, FormMessage, SubmitButton } from "@/components/form";
 import { Stepper } from "@/components/stepper";
 import { estimateAction, submitRequestAction, type EstimateState, type RequestState } from "./actions";
+import { sendPilotSubmission, type PilotSubmission } from "./pilot-submission";
 
 type Props = {
   slug: string; seats: number | null; vehicle?: string | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
-  initialFrom?: Place | null; initialTo?: Place | null;
+  initialFrom?: Place | null; initialTo?: Place | null; pilot?: boolean;
 };
 
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-base";
 
-export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null }: Props) {
+export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [pickupAt, setPickupAt] = useState("");
@@ -27,7 +28,9 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
   const [attempt, setAttempt] = useState(0);
   const router = useRouter();
   const requestId = useRef<string | null>(null);
+  const pilotAttempt = useRef<PilotSubmission>({ requestId: null, retry: null });
   const [state, submit, sending] = useActionState(async (previous: RequestState, form: FormData): Promise<RequestState> => {
+    if (pilot) return sendPilotSubmission(pilotAttempt.current, previous, form, submitRequestAction, () => crypto.randomUUID());
     try {
       requestId.current ??= crypto.randomUUID();
       form.set("requestId", requestId.current);
@@ -37,7 +40,14 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
     }
   }, null);
   const confirmationHref = state?.confirmationHref;
+  const frozen = pilot && Boolean(state?.deliveryUnknown || state?.conflict);
   useEffect(() => { if (confirmationHref) router.replace(confirmationHref); }, [confirmationHref, router]);
+  useEffect(() => {
+    if (!pilot || !state?.deliveryUnknown) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [pilot, state?.deliveryUnknown]);
   const [contact, setContact] = useState({ clientName: "", phone: "", email: "", flight: "", message: "" });
   const [reviewKey, setReviewKey] = useState<string | null>(null);
   const review = useRef<HTMLHeadingElement>(null);
@@ -79,7 +89,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         <li aria-current={!showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${!showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>1. Trajet et options</li>
         <li aria-current={showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>2. Récapitulatif</li>
       </ol>
-      <fieldset hidden={showReview} disabled={sending} className="min-w-0 space-y-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
+      <fieldset hidden={showReview} disabled={sending || frozen} className="min-w-0 space-y-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
         <legend className="sr-only">Votre trajet</legend>
         <h2 className="text-xl font-bold">Votre trajet</h2>
         <AddressField label="Départ" value={from} onSelect={setFrom} />
@@ -128,7 +138,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         <form action={submit} aria-busy={sending} className="flex flex-col gap-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
             <h2 ref={review} tabIndex={-1} className="text-xl font-bold">Vérifiez votre trajet</h2>
-            <button disabled={sending} type="button" className="min-h-11 text-sm font-semibold text-brand underline" onClick={() => setReviewKey(null)}>Modifier le trajet</button>
+            <button disabled={sending || frozen || !!confirmationHref} type="button" className="min-h-11 text-sm font-semibold text-brand underline disabled:opacity-50" onClick={() => setReviewKey(null)}>Modifier le trajet</button>
           </div>
           <div className="grid gap-1 rounded-xl bg-sunken p-4 text-sm">
             <p className="font-semibold">{from?.label} → {to?.label}</p>
@@ -136,7 +146,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             <p>{passengers} passager(s) · {luggage} bagage(s){vehicle ? ` · ${vehicle}` : ""}</p>
             {seats && <p className="text-muted">Véhicule : {seats} places. Le chauffeur confirme la capacité bagages.</p>}
           </div>
-          {updated && (
+          {updated && !frozen && (
             <p role="alert" ref={priceAlert} tabIndex={-1} className="rounded-xl bg-accent-soft p-3 text-sm font-semibold">
               Le prix ou le mode de calcul a changé. Rien n’a été envoyé. Vérifiez le nouveau prix avant de poursuivre.
             </p>
@@ -162,24 +172,27 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
             <label>Site web<input type="text" name="website" tabIndex={-1} autoComplete="off" /></label>
           </div>
-          <Field disabled={sending || !!confirmationHref} label="Nom" name="clientName" autoComplete="name" required maxLength={80} value={contact.clientName} onChange={(e) => updateContact("clientName", e.target.value)} />
-          <Field disabled={sending || !!confirmationHref} label="Téléphone" name="phone" type="tel" autoComplete="tel" required maxLength={30} value={contact.phone} onChange={(e) => updateContact("phone", e.target.value)} />
-          <Field disabled={sending || !!confirmationHref} label="E-mail (facultatif)" name="email" type="email" autoComplete="email" maxLength={120} value={contact.email} onChange={(e) => updateContact("email", e.target.value)} />
+          <Field disabled={sending || frozen || !!confirmationHref} label="Nom" name="clientName" autoComplete="name" required maxLength={80} value={contact.clientName} onChange={(e) => updateContact("clientName", e.target.value)} />
+          <Field disabled={sending || frozen || !!confirmationHref} label="Téléphone" name="phone" type="tel" autoComplete="tel" required maxLength={30} value={contact.phone} onChange={(e) => updateContact("phone", e.target.value)} />
+          <Field disabled={sending || frozen || !!confirmationHref} label="E-mail (facultatif)" name="email" type="email" autoComplete="email" maxLength={120} value={contact.email} onChange={(e) => updateContact("email", e.target.value)} />
           {airportPickup && (
-            <Field disabled={sending || !!confirmationHref} label="Numéro de vol (facultatif)" name="flight" maxLength={20} value={contact.flight}
+            <Field disabled={sending || frozen || !!confirmationHref} label="Numéro de vol (facultatif)" name="flight" maxLength={20} value={contact.flight}
               onChange={(e) => updateContact("flight", e.target.value)} hint="Il aide le chauffeur à préparer le rendez-vous à l’arrivée." />
           )}
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">Précisions (facultatif)</span>
-            <textarea disabled={sending || !!confirmationHref} name="message" maxLength={460} rows={2} placeholder="Point de rendez-vous, bagages volumineux…" value={contact.message}
+            <textarea disabled={sending || frozen || !!confirmationHref} name="message" maxLength={460} rows={2} placeholder="Point de rendez-vous, bagages volumineux…" value={contact.message}
               onChange={(e) => updateContact("message", e.target.value)} className={`${inputClass} py-2`} />
           </label>
           <FormMessage state={state} />
-          <p className="text-sm text-muted">Aucun paiement maintenant. Votre course n’est réservée qu’après confirmation du chauffeur. <Link href="/confidentialite" className="underline">Confidentialité</Link></p>
+          {state?.deliveryUnknown && pilot && <p className="rounded-xl bg-sunken p-3 text-sm text-muted">Vos coordonnées, le trajet et le prix sont conservés dans cet onglet pour rejouer exactement le même envoi. Ne fermez pas la page et ne créez pas une nouvelle demande.</p>}
+          <p className="text-sm text-muted">Aucun paiement maintenant. Votre course n’est réservée qu’après confirmation du chauffeur. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link></p>
           <div className="sticky bottom-2 z-20 grid rounded-2xl bg-raised p-1 shadow-lg">
             {confirmationHref ? (
               <Link href={confirmationHref} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Voir ma demande</Link>
-            ) : <SubmitButton pending="Envoi…">{updated ? "Accepter ce prix et envoyer" : "Envoyer ma demande"} · {formatEuros(priced.totalCents)}</SubmitButton>}
+            ) : state?.conflict && pilot ? (
+              <p className="px-3 py-2 text-sm font-semibold text-ink">Envoi bloqué pour éviter une demande en double.</p>
+            ) : <SubmitButton pending={state?.deliveryUnknown && pilot ? "Vérification…" : "Envoi…"}>{state?.deliveryUnknown && pilot ? "Vérifier mon envoi" : <>{updated ? "Accepter ce prix et envoyer" : "Envoyer ma demande"} · {formatEuros(priced.totalCents)}</>}</SubmitButton>}
           </div>
         </form>
       )}

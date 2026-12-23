@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { field, type FormState } from "@/lib/form-state";
 import { estimatePublicRide, isPublicRequestId, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
 import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
+import { isDriverPilot } from "@/lib/pilot-config";
 
 const MESSAGES: Record<PublicBookingReason, string> = {
   not_found: "Ce chauffeur ne prend pas de réservation en ligne pour le moment.",
@@ -39,7 +40,7 @@ export async function estimateAction(slug: string, ride: unknown): Promise<Estim
   }
 }
 
-export type RequestState = ({ confirmationHref?: string; quoteUpdate?: Exclude<EstimateState, { error: string }>; rideKey?: string } & NonNullable<FormState>) | null;
+export type RequestState = ({ confirmationHref?: string; quoteUpdate?: Exclude<EstimateState, { error: string }>; rideKey?: string; deliveryUnknown?: true; conflict?: true } & NonNullable<FormState>) | null;
 
 export async function submitRequestAction(_prev: RequestState, form: FormData): Promise<RequestState> {
   const rideKey = field(form, "ride");
@@ -81,7 +82,12 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
       const { totalCents, lines, routeSource } = e.quote;
       return { quoteUpdate: { totalCents, lines, routeSource }, rideKey };
     }
-    if (e instanceof PublicBookingError) return { error: MESSAGES[e.reason] };
+    if (e instanceof PublicBookingError) {
+      if (e.reason === "request_reused" && isDriverPilot(process.env)) {
+        return { conflict: true, error: "Une demande différente existe déjà pour cette tentative. Ne recommencez pas : contactez le chauffeur pour vérifier votre demande." };
+      }
+      return { error: MESSAGES[e.reason] };
+    }
     throw e;
   }
   const suivi = trackingToken ? `&suivi=${encodeURIComponent(trackingToken)}` : "";
