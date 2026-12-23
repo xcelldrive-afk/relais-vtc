@@ -102,3 +102,6 @@ La route pilote /connexion/email est disponible depuis l'inscription et la conne
 
 #### Flottes : socle des équipes (lot 77)
 Création d'une équipe privée par chauffeur vérifié, référence privée, invitation nominative 24 h, acceptation ou refus, retrait et historique. Aucun partage implicite de données ou de ressources ; prochaines étapes : délégations granulaires et accès véhicule explicitement consentis, puis affectation interne avec vérification d'agenda.
+
+#### Flottes : gestionnaire délégué (lot 78)
+Délégation limitée à ses propres invitations : proposition nominative par responsable, acceptation distincte, retrait par les deux parties, aucun transfert des pouvoirs d'administration. Les invitations non acceptées sont retirées avec la délégation ou la sortie de l'équipe. Prochain lot : lien véhicule par consentement individuel, projection minimale, révocation.
