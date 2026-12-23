@@ -6,6 +6,9 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { isDriverPilot } from "@/lib/pilot-config";
+import { PortfolioMetrics } from "@/components/client-portfolio";
+import { getClientPortfolio } from "@/lib/client-portfolio";
+import { ClientLinkPanel } from "./link-panel";
 import { getClient } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { ClientForm } from "./client-form";
@@ -22,6 +25,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const c = await getClient(driverId, id);
   if (!c) notFound();
+  const pilot = isDriverPilot(process.env);
+  const portfolio = pilot ? await getClientPortfolio(driverId,"",1,id).catch(()=>null) : null;
+  const linkStatus = portfolio?.items[0]?.linkStatus;
   const done = c.history.filter((r) => r.status === "completed");
   const spent = done.reduce((s, r) => s + r.totalCents, 0);
   return (
@@ -35,7 +41,9 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         Nouvelle course pour ce client
       </Link>
       {isDriverPilot(process.env) && <p className="rounded-2xl bg-brand-soft p-4 text-sm">Client rattaché à ton espace. Pour chaque course confirmée, tu peux choisir une commission ou la transmettre sans commission à un collègue. Le client reste rattaché à toi.</p>}
+      {pilot && (portfolio ? <PortfolioMetrics summary={portfolio.summary} detail/> : <p role="alert" className="rounded-2xl bg-accent-soft p-3 text-sm">Indicateurs indisponibles.</p>)}
       <ClientForm client={c} />
+      {linkStatus && <ClientLinkPanel key={id} clientId={id} status={linkStatus}/>}
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold">Historique</h2>
         {c.history.length === 0 ? (

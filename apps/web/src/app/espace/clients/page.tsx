@@ -3,6 +3,8 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { isDriverPilot } from "@/lib/pilot-config";
+import { PortfolioList, PortfolioMetrics } from "@/components/client-portfolio";
+import { getClientPortfolio, parsePortfolioPage } from "@/lib/client-portfolio";
 import { listClients } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 
@@ -10,18 +12,28 @@ export const metadata: Metadata = { title: "Mes clients" };
 
 const day = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric" }).format(d);
 
-async function List({ searchParams }: { searchParams: Promise<{ q?: string; efface?: string }> }) {
+async function List({ searchParams }: { searchParams: Promise<{ q?: string; efface?: string; page?: string }> }) {
   await connection();
   const id = await driverIdOrRedirect();
-  const { q, efface } = await searchParams;
-  const clients = await listClients(id, q);
+  const params = await searchParams;
+  const q = typeof params.q === "string" ? params.q.slice(0,80) : "";
+  const efface = params.efface;
+  const page = parsePortfolioPage(params.page);
   const erased = efface ? (
     <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">Données du client effacées. Ses factures sont gardées pour la comptabilité.</p>
   ) : null;
+  let unavailable = false;
+  if (isDriverPilot(process.env)) {
+    const report = await getClientPortfolio(id,q,page).catch(()=>null);
+    if(report)return <>{erased}<PortfolioMetrics summary={report.summary}/><PortfolioList data={report} page={page} q={q}/></>;
+    unavailable = true;
+  }
+  const warning = unavailable ? <p role="alert" className="rounded-2xl bg-accent-soft p-4 text-sm">Les indicateurs et les rattachements sont indisponibles. Le répertoire classique reste accessible. Vérifie la migration 0052 du pilote.</p> : null;
+  const clients = await listClients(id,q);
   if (clients.length === 0)
     return (
       <>
-      {erased}
+      {erased}{warning}
       <p className="rounded-2xl bg-raised p-5 text-muted">
         {q ? "Aucun client ne correspond à ta recherche." : "Pas encore de client. Ils s'ajoutent tout seuls quand tu crées une course ou qu'un client réserve sur ta page."}
       </p>
@@ -29,7 +41,7 @@ async function List({ searchParams }: { searchParams: Promise<{ q?: string; effa
     );
   return (
     <>
-    {erased}
+    {erased}{warning}
     <ul className="flex flex-col gap-2">
       {clients.map((c) => (
         <li key={c.id} className="flex items-center gap-2 rounded-2xl bg-raised p-2 pl-4">
@@ -52,7 +64,7 @@ async function List({ searchParams }: { searchParams: Promise<{ q?: string; effa
   );
 }
 
-export default function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string; efface?: string }> }) {
+export default function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string; efface?: string; page?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-3xl font-bold">Mes clients</h1>

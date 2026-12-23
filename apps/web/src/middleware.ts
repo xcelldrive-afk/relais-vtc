@@ -6,4 +6,4 @@ export default function middleware(request: NextRequest) {
   return getAuth().middleware({ loginUrl: "/connexion" })(request);
 }
 
-export const config = { matcher: ["/espace/:path*", "/bienvenue", "/admin/:path*", "/entreprises/:path*"] };
+export const config = { matcher: ["/espace/:path*", "/bienvenue", "/admin/:path*", "/entreprises/:path*", "/passager/:path*"] };

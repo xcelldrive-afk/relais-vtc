@@ -25,7 +25,7 @@ async function Gate() {
   return (
     <AuthCard title={`Bienvenue ${user.name.split(" ")[0]} !`} intro="Dernière étape : ta société. XCELL vérifiera ensuite ta carte VTC et ton assurance.">
       {isDriverPilot(process.env) && (
-        <Link href="/entreprises" className="font-semibold text-brand underline">Je me connecte pour une entreprise, sans créer de fiche chauffeur</Link>
+        <div className="grid gap-2"><Link href="/passager" className="font-semibold text-brand underline">Je suis passager</Link><Link href="/entreprises" className="font-semibold text-brand underline">Je me connecte pour une entreprise, sans créer de fiche chauffeur</Link></div>
       )}
       <ProfileForm />
     </AuthCard>

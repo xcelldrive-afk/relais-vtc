@@ -7,7 +7,7 @@ const publicPages = [
   ["/simulateur", "Simulateur de prix"],
 ];
 
-const privatePages = ["/espace", "/espace/profil", "/espace/clients/nouveau", "/espace/carte", "/espace/propositions", "/espace/courses?reference=RV-2612-000042", "/espace/profil/zones", "/espace/profil/bagages", "/espace/agenda/disponibilites", "/entreprises", "/entreprises/11111111-1111-4111-8111-111111111111/centres-de-couts", "/entreprises/11111111-1111-4111-8111-111111111111/brouillons", "/admin", "/admin/pilote", "/admin/reservations?reference=RV-2612-000042", "/admin/entreprises", "/admin/demandes-entreprises", "/admin/dispatch", "/admin/dispatch/suivi", "/admin/dispatch/agenda?course=RV-2710-100001"];
+const privatePages = ["/espace", "/espace/profil", "/espace/clients/nouveau", "/espace/clients", "/passager", "/espace/carte", "/espace/propositions", "/espace/courses?reference=RV-2612-000042", "/espace/profil/zones", "/espace/profil/bagages", "/espace/agenda/disponibilites", "/entreprises", "/entreprises/11111111-1111-4111-8111-111111111111/centres-de-couts", "/entreprises/11111111-1111-4111-8111-111111111111/brouillons", "/admin", "/admin/pilote", "/admin/reservations?reference=RV-2612-000042", "/admin/entreprises", "/admin/demandes-entreprises", "/admin/dispatch", "/admin/dispatch/suivi", "/admin/dispatch/agenda?course=RV-2710-100001"];
 
 export async function checkPilotWeb(origin, fetcher = fetch) {
   const local = new URL(origin);
