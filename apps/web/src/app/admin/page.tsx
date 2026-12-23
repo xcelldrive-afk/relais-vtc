@@ -44,6 +44,9 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
           </Link>
           {isDriverPilot(process.env) && (
             <>
+              <Link href="/admin/paiements" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
+                Règlements de test <span className="text-sm font-normal">Suivre les tentatives et les anomalies</span>
+              </Link>
               <Link href="/admin/pilote" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
                 Préparation du pilote <span className="text-sm font-normal">Contrôler les fiches et les fonctions de réservation</span>
               </Link>
