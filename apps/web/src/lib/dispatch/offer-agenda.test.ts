@@ -42,3 +42,48 @@ describe("contrôle de l'agenda d'un chauffeur avant de prendre une offre", () =
     expect(db.calls).toHaveLength(0);
   });
 });
+
+describe("file des offres chauffeur",()=>{
+  const now=new Date("2026-12-23T09:00:00Z");
+  const item=(shareId:string,netCents:number,targeted=false,expiry=120,pickup=180)=>({
+    shareId,netCents,targeted,expiresAt:new Date(+now+expiry*60000),pickupAt:new Date(+now+pickup*60000)
+  });
+  const offers=[item("inconnu",19000,true),item("absent",28000,true),item("libre",9000,false,90),item("cible",10000,true,110),item("expirée",50000,false,0),item("plus-tard",10000,false,120,240)];
+  const agenda=new Map<string,import("./availability").AgendaConflict>([["libre",null],["cible",null],["plus-tard",null],["absent","absence"]]);
+  async function module(){
+    const m=await import("./offer-agenda");
+    expect(m).toHaveProperty("offerFeed");
+    expect(m).toHaveProperty("offerFeedQuery");
+    return m;
+  }
+  it("priorise les offres sans conflit détecté, puis ciblées, puis échéance",async()=>{
+    const {offerFeed,offerFeedQuery}=await module();
+    const result=offerFeed(offers,agenda,now,offerFeedQuery({}));
+    expect(result.items.map(x=>x.offer.shareId)).toEqual(["cible","libre","plus-tard","inconnu","absent"]);
+    expect(result.counts).toEqual({all:5,targeted:3,clear:3});
+    expect(result.items.find(x=>x.offer.shareId==="inconnu")?.conflict).toBe("inconnu");
+    expect(offers[0]?.shareId).toBe("inconnu");
+  });
+  it("trie par revenu net décroissant sans cacher les conflits",async()=>{
+    const {offerFeed,offerFeedQuery}=await module();
+    expect(offerFeed(offers,agenda,now,offerFeedQuery({tri:"net"})).items.map(x=>x.offer.shareId)).toEqual(["absent","inconnu","cible","plus-tard","libre"]);
+  });
+  it("filtre seulement les créneaux réellement contrôlés sans conflit",async()=>{
+    const {offerFeed,offerFeedQuery}=await module();
+    expect(offerFeed(offers,agenda,now,offerFeedQuery({vue:"clear",tri:"expiry"})).items.map(x=>x.offer.shareId)).toEqual(["libre","cible","plus-tard"]);
+  });
+  it("filtre les offres ciblées et conserve l'état inconnu",async()=>{
+    const {offerFeed,offerFeedQuery}=await module();
+    expect(offerFeed(offers,agenda,now,offerFeedQuery({vue:"targeted"})).items.map(x=>x.offer.shareId)).toEqual(["cible","inconnu","absent"]);
+  });
+  it("rejette les paramètres répétés ou non reconnus et ne suppose pas de créneau libre",async()=>{
+    const {offerFeed,offerFeedQuery}=await module();
+    expect(offerFeedQuery({vue:["clear","targeted"],tri:"invalide"})).toEqual({view:"all",sort:"priority"});
+    expect(offerFeed(offers,new Map(),now,offerFeedQuery({vue:"clear"})).items).toEqual([]);
+  });
+  it("exclut une date d’expiration invalide ou un départ passé",async()=>{
+    const {offerFeed,offerFeedQuery}=await module();
+    const invalid=[{...item("invalid",9000),expiresAt:new Date(NaN)},item("passée",9000,false,30,-5)];
+    expect(offerFeed(invalid,agenda,now,offerFeedQuery({})).items).toEqual([]);
+  });
+});

@@ -44,3 +44,38 @@ export async function checkOfferAgenda(driverId: string, offers: readonly Agenda
   }
   return result;
 }
+
+export type OfferFeedView = "all" | "targeted" | "clear";
+export type OfferFeedSort = "priority" | "net" | "pickup" | "expiry";
+export type OfferFeedQuery = { view: OfferFeedView; sort: OfferFeedSort };
+
+export function offerFeedQuery(query: { vue?: unknown; tri?: unknown }): OfferFeedQuery {
+  const view = query.vue === "targeted" || query.vue === "clear" ? query.vue : "all";
+  const sort = query.tri === "net" || query.tri === "pickup" || query.tri === "expiry" ? query.tri : "priority";
+  return { view, sort };
+}
+
+type FeedOffer = AgendaOffer & { netCents: number; targeted: boolean; expiresAt: Date };
+export type OfferFeedItem<T> = { offer: T; conflict: AgendaConflict };
+const agendaRank = (c: AgendaConflict) => c === null ? 0 : c === "inconnu" ? 1 : 2;
+
+/** Classement de présentation seulement. Le créneau contrôlé reste indicatif et l'acceptation reste atomique côté serveur. */
+export function offerFeed<T extends FeedOffer>(offers: readonly T[], agenda: ReadonlyMap<string, AgendaConflict>, now: Date, query: OfferFeedQuery) {
+  const active = offers.filter(o => +o.expiresAt > +now && +o.pickupAt > +now)
+    .map(offer => {
+      const checked = agenda.get(offer.shareId);
+      return { offer, conflict: checked === undefined ? "inconnu" as AgendaConflict : checked };
+    });
+  const counts = { all: active.length, targeted: active.filter(x => x.offer.targeted).length, clear: active.filter(x => x.conflict === null).length };
+  const items = active.filter(x => query.view === "all" || (query.view === "targeted" ? x.offer.targeted : x.conflict === null));
+  items.sort((a,b) => {
+    const expiry = +a.offer.expiresAt - +b.offer.expiresAt;
+    const pickup = +a.offer.pickupAt - +b.offer.pickupAt;
+    const stable = expiry || pickup || a.offer.shareId.localeCompare(b.offer.shareId);
+    if(query.sort === "net") return b.offer.netCents - a.offer.netCents || stable;
+    if(query.sort === "pickup") return pickup || stable;
+    if(query.sort === "expiry") return stable;
+    return agendaRank(a.conflict) - agendaRank(b.conflict) || Number(b.offer.targeted) - Number(a.offer.targeted) || stable;
+  });
+  return {counts,items};
+}
