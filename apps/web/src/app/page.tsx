@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { nantesEntry } from "@/lib/passenger-journey";
 
 const pillars = [
@@ -8,7 +9,7 @@ const pillars = [
   },
   {
     title: "Partage tes courses",
-    text: "Tu ne peux pas assurer une course ? Partage-la à un collègue de confiance et touche une commission que tu fixes, de 5 à 20 %.",
+    text: "Tu ne peux pas assurer une course ? Partage-la à un collègue de confiance et choisis, pour chaque course, une commission de 5 à 20 % ou aucune.",
   },
   {
     title: "Des partenaires qui t'apportent des clients",
@@ -24,6 +25,7 @@ const steps = [
 ];
 
 export default function Home() {
+  const pilot = isDriverPilot(process.env);
   return (
     <main className="mx-auto max-w-6xl px-5">
       <section className="grid items-center gap-8 pb-12 pt-5 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pb-20 md:pt-12" aria-labelledby="titre-passager">
@@ -43,7 +45,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="rounded-[1.75rem] bg-ink p-5 text-surface shadow-[0_22px_48px_-32px_rgba(18,24,29,0.8)] sm:p-7">
+        <div className="relais-reveal relais-reveal-next rounded-[1.75rem] bg-[#123e3c] p-5 text-surface shadow-[0_22px_48px_-32px_rgba(18,24,29,0.8)] sm:p-7">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-brand-soft">Votre trajet</p>
@@ -74,7 +76,8 @@ export default function Home() {
         <h2 id="titre-chauffeur" className="mt-2 text-2xl font-bold sm:text-3xl">Garde la main sur tes courses.</h2>
         <p className="mt-2 max-w-xl text-muted">Gère tes demandes, ton agenda et tes factures. Si tu ne peux pas rouler, propose la course à un collègue.</p>
         <div className="mt-5 flex flex-wrap gap-2.5">
-          <Link href="/connexion" className="inline-flex min-h-12 items-center rounded-xl bg-brand px-4 font-semibold text-brand-ink">Espace chauffeur</Link>
+          {pilot && <Link href="/inscription" className="relais-action inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand px-4 font-semibold text-brand-ink">Rejoindre le réseau <span aria-hidden="true">→</span></Link>}
+          <Link href="/connexion" className={`inline-flex min-h-12 items-center rounded-xl border border-brand px-4 font-semibold ${pilot ? "text-brand" : "bg-brand text-brand-ink"}`}>Espace chauffeur</Link>
           <Link href="/simulateur" className="inline-flex min-h-12 items-center rounded-xl border border-line px-4 font-semibold">Simulateur de tarifs pro</Link>
         </div>
       </section>
