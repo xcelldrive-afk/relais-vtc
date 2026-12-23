@@ -20,6 +20,10 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 - Après confirmation du code, le pilote ouvre la fiche uniquement si une session vérifiée du même compte est présente. Sinon, il affiche une confirmation et demande une connexion explicite. Pour un compte encore non vérifié, la connexion explique comment demander un nouveau code. Cette reprise n’authentifie personne à elle seule.
 - L’accès Vercel et l’accès chauffeur sont distincts. Vérifier la réception du code sur une boîte de test autorisée, la confirmation, la fiche chauffeur, puis la reconnexion avant d’inviter le groupe. Une page qui s’affiche ne valide pas ces étapes.
 
+## Contrôle administrateur avant l’invitation
+
+Depuis **Administration → Préparation du pilote**, consulte les sept contrôles de présence des fonctions de réservation et de suivi, dont les deux fonctions et la table de protection des doublons (migration 0033). Une présence ne valide ni les droits d'exécution ni un trajet réel. Si un élément manque, ne lance pas l’envoi fictif et vérifie la base isolée. La liste présente au maximum les 50 premières fiches : état de validation, grille ou lien à contrôler, lecture indisponible, page accessible. Aucun lien de test n’est proposé si un contrôle technique manque. Aucun changement de statut, notification, réservation ou paiement ne découle de cet écran. Le test SQL `packages/db/tests/qa_pilot_readiness.sql` vérifie les signatures et le refus d’accès à un simple chauffeur sur une base fictive dédiée, avec annulation finale des écritures (`TESTS_OK`).
+
 ## Parcours à donner aux testeurs
 
 - Crée ton compte pilote et ouvre ton espace chauffeur. La carte « Première réservation pilote » précise si XCELL doit valider la fiche fictive, s’il manque la grille de test, ou si la page passager n’est pas accessible. Elle ne modifie aucun statut. Une fiche « verified » avec grille n’est marquée prête qu’après une lecture réussie du profil public.
