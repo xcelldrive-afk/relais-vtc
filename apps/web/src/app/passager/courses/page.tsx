@@ -6,6 +6,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { passengerIdentity } from "@/lib/passenger-identity";
 import { passengerBookings,passengerBookingView,passengerBookingPage,PASSENGER_PAGE_SIZE,type PassengerView } from "@/lib/passenger-bookings";
 import { isPilotCheckoutEnabled } from "@/lib/payments/pilot-checkout";
+import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
+import { paymentLabel, paymentBlocksDeparture } from "@/lib/payments/required-payment";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { dayLabel,timeLabel,STATUS_LABELS } from "@/lib/booking-labels";
 
@@ -20,6 +22,7 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
   const params=await searchParams;
   const view=passengerBookingView(params.vue),page=passengerBookingPage(params.page);
   const data=await passengerBookings(identity.id,view,page).catch(()=>null);
+  const payments=await pilotPaymentStates(identity.id,data?.items.map(i=>i.reference)??[]);
   const maxPage=data?Math.max(1,Math.ceil(data.counts[view]/PASSENGER_PAGE_SIZE)):1;
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     <Link href="/passager" className="inline-flex min-h-11 items-center font-semibold text-brand underline">← Mon espace passager</Link>
@@ -34,11 +37,12 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
       </nav>
       {data.items.length===0?<p className="rounded-2xl border border-line bg-raised p-5 text-muted">{page>maxPage?"Cette page est vide.":view==="upcoming"?"Aucune demande à venir depuis ton compte.":"Aucune demande passée depuis ton compte."}</p>:
         <ul className="grid gap-3">{data.items.map(item=><li key={item.reference} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="font-display">{dayLabel(item.pickupAt)} · {timeLabel(item.pickupAt)}</strong><span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">{item.replacementReference?"Dossier remplacé":item.networkPending?"Recherche de chauffeur":item.status==="draft"?"Demande reçue":STATUS_LABELS[item.status]??"État à vérifier"}</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><strong className="font-display">{dayLabel(item.pickupAt)} · {timeLabel(item.pickupAt)}</strong><span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">{item.replacementReference?"Dossier remplacé":item.networkPending?"Recherche de chauffeur":payments[item.reference]&&["confirmed","accepted"].includes(item.status)&&paymentBlocksDeparture(payments[item.reference]!)?paymentLabel(payments[item.reference]!):item.status==="draft"?"Demande reçue":STATUS_LABELS[item.status]??"État à vérifier"}</span></div>
           <div className="grid gap-1 text-sm"><strong className="break-words">{item.pickup}</strong><span className="text-muted break-words">→ {item.dropoff}</span><p className="text-xs text-muted">{item.reference} · {item.company}{item.networkRequested?" · Réseau demandé":""}</p></div>
           {item.replacementReference&&<p className="rounded-xl bg-brand-soft p-3 text-sm">Nouveau dossier : <strong>{item.replacementReference}</strong></p>}
           {item.networkRequested&&<Link href={`/passager/courses/comparaison?reference=${encodeURIComponent(item.reference)}`} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-3 font-semibold text-brand">{item.replacementReference?"Voir le remplacement":"Comparer les propositions"}</Link>}
-          {isPilotCheckoutEnabled(process.env)&&item.status==="accepted"&&!item.replacementReference&&<Link href={`/passager/courses/paiement?reference=${encodeURIComponent(item.reference)}`} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 font-semibold text-brand">Règlement de test</Link>}
+          {payments[item.reference]==="paid"&&<p className="text-sm font-semibold text-brand">Règlement de test validé</p>}
+          {isPilotCheckoutEnabled(process.env)&&item.status==="accepted"&&!item.replacementReference&&<Link href={`/passager/courses/paiement?reference=${encodeURIComponent(item.reference)}`} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 font-semibold text-brand">{payments[item.reference]==="paid"?"Voir le règlement":payments[item.reference]==="required"?"Valider par paiement de test":"Règlement de test"}</Link>}
           {item.trackingHref&&!item.replacementReference&&<Link href={item.trackingHref} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-3 font-semibold text-brand-ink">Voir ma demande et le suivi</Link>}
         </li>)}</ul>}
       {(page>1||page<maxPage)&&<nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2">{page>1?<Link href={href(view,page-1)} className="min-h-11 content-center text-brand underline">Précédente</Link>:<span/>}<span className="text-sm text-muted">Page {page} / {maxPage}</span>{page<maxPage&&<Link href={href(view,page+1)} className="min-h-11 content-center text-brand underline">Suivante</Link>}</nav>}

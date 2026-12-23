@@ -9,6 +9,8 @@ import { getAdminReservations, reservationFilter, reservationPage, RESERVATION_F
   RESERVATION_PAGE_SIZE, RESERVATION_MAX_PAGE, type ReservationFilter } from "@/lib/admin-reservations";
 import { STATUS_LABELS, dayLabel, timeLabel } from "@/lib/booking-labels";
 
+import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
+import { paymentLabel,paymentBlocksDeparture } from "@/lib/payments/required-payment";
 import { isDriverPilot } from "@/lib/pilot-config";
 
 export const metadata: Metadata = { title: "Réservations web", robots: { index: false, follow: false } };
@@ -30,10 +32,12 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
       catch { error = "Recherche indisponible. Vérifie la migration 0050 de la base pilote."; }
       if (!error && !result) error = "Aucune demande web ne correspond à cette référence.";
     }
+    const payments=await pilotPaymentStates(adminId,result?[result.reference]:[]);
     return <>
       <BookingReferenceSearch action="/admin/reservations" value={ref ?? ""} error={error} />
       {result && <section aria-label="Réservation trouvée" className="grid gap-2 rounded-2xl border border-line bg-raised p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2"><strong>{result.reference}</strong><span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">{STATUS_LABELS[result.status] ?? "État non reconnu"}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><strong>{result.reference}</strong><span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">{payments[result.reference]&&["confirmed","accepted"].includes(result.status)&&paymentBlocksDeparture(payments[result.reference]!)?"Attribution / règlement à valider":STATUS_LABELS[result.status] ?? "État non reconnu"}</span></div>
+        {payments[result.reference]&&payments[result.reference]!=="not_required"&&<p className="font-semibold text-sm text-brand">{paymentLabel(payments[result.reference]!)}</p>}
         <p>{dayLabel(result.pickupAt)} à {timeLabel(result.pickupAt)}</p>
         <p className="text-sm text-muted">Détentrice : {result.owner} · Entreprise attribuée : {result.carrier ?? "Non renseignée"}</p>
         {["draft", "quoted", "confirmed"].includes(result.status) && result.pickupAt >= new Date() && <Link href={`/admin/dispatch/agenda?course=${encodeURIComponent(result.reference)}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">Ouvrir la présélection</Link>}
@@ -44,6 +48,7 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
   const view = reservationFilter(params.vue);
   const page = reservationPage(params.page);
   const { counts, items } = await getAdminReservations(adminId, view, page);
+  const payments=await pilotPaymentStates(adminId,items.map(i=>i.reference));
   const title = RESERVATION_FILTERS.find((tab) => tab.id === view)!.label;
   const maxPage = Math.min(RESERVATION_MAX_PAGE, Math.max(1, Math.ceil(counts[view] / RESERVATION_PAGE_SIZE)));
 
@@ -74,7 +79,8 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
                   <p><span className="text-muted">Entreprise attribuée : </span>{item.carrier ?? "Non renseignée"}</p>
                 </div>
                 <div className="grid justify-items-start gap-1">
-                  <span className="w-fit rounded-full bg-sunken px-3 py-1 text-xs font-semibold">{STATUS_LABELS[item.status] ?? "État non reconnu"}</span>
+                  <span className="w-fit rounded-full bg-sunken px-3 py-1 text-xs font-semibold">{payments[item.reference]&&["confirmed","accepted"].includes(item.status)&&paymentBlocksDeparture(payments[item.reference]!)?"Attribution / règlement à valider":STATUS_LABELS[item.status] ?? "État non reconnu"}</span>
+                  {payments[item.reference]&&payments[item.reference]!=="not_required"&&<span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold">{paymentLabel(payments[item.reference]!)}</span>}
                   {pilot && (view === "attente" || item.status === "confirmed") && item.pickupAt >= new Date() && (
                     <Link href={`/admin/dispatch/agenda?course=${encodeURIComponent(item.reference)}`}
                       className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">

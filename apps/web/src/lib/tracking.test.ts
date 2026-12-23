@@ -81,6 +81,10 @@ describe("clientStatusText", () => {
     expect(clientStatusText(s)).toEqual({ title, detail });
   });
 
+  it.each(["required","pending","expired","failed","review_required","unavailable"] as const)("acceptation chauffeur sans paiement %s ne promet pas la course",state=>{
+    expect(clientStatusText("accepted",false,state).title).not.toBe("Course confirmée");
+    expect(clientStatusText("accepted",false,"paid").title).toBe("Course confirmée");
+  });
   it("réseau confirmé par le référent mais sans chauffeur attribué : attente, pas de promesse",()=>{
     expect(clientStatusText("confirmed",true)).toMatchObject({title:"Recherche d’un chauffeur du réseau"});
   });

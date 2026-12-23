@@ -1,11 +1,13 @@
 import { formatEuros } from "@relais/shared";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContactActions } from "@/components/contact-actions";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { dayLabel, timeLabel } from "@/lib/booking-labels";
 import { TRACKING_STEPS, trackingStage } from "@/lib/passenger-journey";
 import { RefreshTracking } from "./refresh-tracking";
+import { paymentBlocksDeparture } from "@/lib/payments/required-payment";
 import { clientStatusText, getTracking } from "@/lib/tracking";
 import { CancelForm } from "./cancel-form";
 import { ReviewForm } from "./review-form";
@@ -20,8 +22,9 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   const t = await getTracking(token);
   if (!t) notFound();
   const pending=t.networkState==="pending";
-  const text = clientStatusText(t.status,pending);
-  const { step, refresh } = trackingStage(pending?"draft":t.status);
+  const waiting=["confirmed","accepted"].includes(t.status)&&t.payment!==undefined&&paymentBlocksDeparture(t.payment);
+  const text = clientStatusText(t.status,pending,t.payment);
+  const { step, refresh } = trackingStage(pending||waiting?"draft":t.status);
   const shared = t.driverCompany !== t.ownerCompany;
   const showDriver = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   return (
@@ -92,6 +95,8 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         </section>
       )}
 
+      {t.payment==="paid"&&<p className="rounded-xl bg-brand-soft p-3 font-semibold text-brand">Règlement de test validé · aucun débit réel</p>}
+      {waiting&&<Link href="/passager/courses" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Accéder à mes réservations</Link>}
       {t.canCancel && <CancelForm token={token} />}
       {t.canReview && <ReviewForm token={token} driver={t.driverCompany} />}
       {t.reviewed && <p className="rounded-2xl bg-brand-soft p-4 font-semibold">Merci pour votre avis.</p>}

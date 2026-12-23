@@ -2,7 +2,8 @@ import * as React from "react";
 import {createElement,type ReactNode} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
-const user=vi.fn(),bookings=vi.fn();
+const user=vi.fn(),bookings=vi.fn(),payments=vi.fn();
+vi.mock("@/lib/payments/required-payment-server",()=>({pilotPaymentStates:(...args:unknown[])=>payments(...args)}));
 vi.mock("@/lib/auth",()=>({getCurrentUser:()=>user()}));
 vi.mock("@/lib/passenger-bookings",async orig=>({...await orig<typeof import("@/lib/passenger-bookings")>(),passengerBookings:(...a:unknown[])=>bookings(...a)}));
 vi.mock("next/server",()=>({connection:async()=>{}}));
@@ -10,7 +11,7 @@ vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")},redirect
 vi.mock("next/link",()=>({default:({children,href}:{children:ReactNode;href:string})=>createElement("a",{href},children)}));
 const {default:Page}=await import("./page");
 const params=Promise.resolve({});
-beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");vi.stubGlobal("React",React);});
+beforeEach(()=>{vi.clearAllMocks();payments.mockResolvedValue({});vi.stubEnv("RELAIS_PILOT","1");vi.stubGlobal("React",React);});
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
 describe("écran historique passager",()=>{
   it("sans identité vérifiée : aucune lecture",async()=>{
@@ -23,6 +24,13 @@ describe("écran historique passager",()=>{
     bookings.mockResolvedValue({counts:{upcoming:1,past:1},items:[{reference:"RV-2612-000042",pickupAt:new Date("2026-12-24T11:00:00Z"),pickup:"Gare",dropoff:"Aéroport",company:"Chauffeur fictif",status:"cancelled",replacementReference:"RV-2612-000043",networkRequested:true,trackingHref:"/suivi/"+"a".repeat(24)}]});
     const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({vue:"past"})}));
     expect(html).toContain("Dossier remplacé");expect(html).toContain("RV-2612-000043");expect(html).toContain("Voir le remplacement");
+  });
+  it("acceptation sans règlement : ne confirme pas la course",async()=>{
+    user.mockResolvedValue({id:"passenger",emailVerified:true,email:"passager@example.test"});
+    bookings.mockResolvedValue({counts:{upcoming:1,past:0},items:[{reference:"RV-2612-000042",pickupAt:new Date("2026-12-24T11:00:00Z"),pickup:"Gare",dropoff:"Aéroport",company:"Chauffeur fictif",status:"accepted"}]});
+    payments.mockResolvedValue({"RV-2612-000042":"required"});
+    expect(renderToStaticMarkup(await Page({searchParams:params}))).toContain("En attente de règlement");
+    expect(payments).toHaveBeenCalledWith("passenger",["RV-2612-000042"]);
   });
   it("session téléphone vérifiée : affiche la demande et le suivi privé",async()=>{
     user.mockResolvedValue({id:"passenger",emailVerified:false,verifiedPhone:"+33600000001"});

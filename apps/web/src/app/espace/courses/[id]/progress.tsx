@@ -1,6 +1,7 @@
 import { formatEuros } from "@relais/shared";
 import Link from "next/link";
 import { STATUS_LABELS } from "@/lib/booking-labels";
+import { paymentBlocksDeparture,paymentLabel,type PaymentStatus } from "@/lib/payments/required-payment";
 import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
 import { advanceRideAction, cancelRideAction, takeRideAction } from "./progress-actions";
 
@@ -16,6 +17,7 @@ const STEP_LABELS: Record<RideStep, string> = {
 const CANCELLABLE = ["quoted", "confirmed", "accepted", "en_route"];
 
 export const FEEDBACK: Record<string, string> = {
+  payment_required:"Le règlement de test doit être validé avant le départ.",
   not_allowed: "Cette étape n'est plus possible. La page est à jour : regarde le statut de la course.",
   not_found: "Course introuvable.",
   share_open: "Une offre de partage est en cours : retire-la d'abord pour faire la course toi-même.",
@@ -38,11 +40,13 @@ type Props = {
   taken: boolean;
   closing: RideClosing;
   networkRequested?:boolean;
+  payment?:PaymentStatus;
 };
 
 /** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
-export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false }: Props) {
-  const steps = assignedToMe ? nextSteps(status) : [];
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required" }: Props) {
+  const awaitingPayment=status==="accepted"&&paymentBlocksDeparture(payment);
+  const steps = assignedToMe&&!awaitingPayment ? nextSteps(status) : [];
   const canTake = !networkRequested && isOwner && status === "confirmed" && !shareOffered && !taken;
   const canCancel = isOwner && CANCELLABLE.includes(status);
   const shown = closing.events.filter((e) => e.status !== "draft");
@@ -53,6 +57,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
         Suivi
       </h2>
 
+      {payment!=="not_required"&&<p role="status" className={`rounded-xl p-3 text-sm font-semibold ${awaitingPayment?"bg-accent-soft":"bg-brand-soft"}`}>{paymentLabel(payment)}{awaitingPayment?" · Ne démarre pas la course tant que le règlement de test n’est pas validé.":""}</p>}
       {steps.length > 0 && (
         <div className="flex flex-col gap-2">
           {steps.map((s, i) => (

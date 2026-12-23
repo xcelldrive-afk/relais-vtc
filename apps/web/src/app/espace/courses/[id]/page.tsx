@@ -23,6 +23,8 @@ import { reviewLink } from "@/lib/reviews";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
 import { rideNavigation } from "@/lib/rides/navigation";
+import { paymentBlocksDeparture,paymentLabel } from "@/lib/payments/required-payment";
+import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
 import { getRideClosing } from "@/lib/rides/progress";
 import { listPartnerChoices } from "@/lib/partners";
 import { getTakerReliability, reliabilityLabel } from "@/lib/sharing/reliability";
@@ -50,7 +52,10 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const seriesCount = Number(serie);
   const b = await getBooking(driverId, id);
   if (!b) notFound();
-  const navigation = rideNavigation(b);
+  const payments=await pilotPaymentStates(driverId,[b.reference]);
+  const payment=payments[b.reference];
+  const awaitingPayment=!!payment&&["confirmed","accepted"].includes(b.status)&&paymentBlocksDeparture(payment);
+  const navigation = awaitingPayment?null:rideNavigation(b);
   const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
@@ -144,7 +149,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted">{b.reference}</span>
-          <span className="rounded-lg bg-sunken px-2 py-1 text-sm font-semibold">{STATUS_LABELS[b.status] ?? b.status}</span>
+          <span className="rounded-lg bg-sunken px-2 py-1 text-sm font-semibold">{awaitingPayment&&payment?paymentLabel(payment):STATUS_LABELS[b.status] ?? b.status}</span>
         </div>
         <p className="font-display text-2xl font-bold">{formatParis(b.pickupAt)}</p>
         {b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date() && (
@@ -230,6 +235,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         shareOffered={share?.status === "offered"}
         taken={b.assignedToMe || share?.status === "accepted"}
         closing={closing}
+        payment={payment}
       />
       {b.isOwner && (b.status === "quoted" || b.status === "draft") && (
         <QuoteSender
