@@ -6,6 +6,7 @@ import { field, type FormState } from "@/lib/form-state";
 import { estimatePublicRide, isPublicRequestId, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
 import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/auth";
+import { passengerIdentity } from "@/lib/passenger-identity";
 import { passengerClientLink } from "@/lib/client-links";
 import { isDriverPilot } from "@/lib/pilot-config";
 
@@ -68,8 +69,8 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
   if (field(form, "accountBooking") === "yes") {
     if (!isDriverPilot(process.env)) return { error: MESSAGES.account_link };
     try {
-      const account = await getCurrentUser();
-      if (!account?.emailVerified) return { error: MESSAGES.account_link };
+      const account = passengerIdentity(await getCurrentUser());
+      if (!account) return { error: MESSAGES.account_link };
       const link = await passengerClientLink(account.id);
       if (link?.slug !== slug) return { error: MESSAGES.account_link };
       linkedAccountId = account.id;

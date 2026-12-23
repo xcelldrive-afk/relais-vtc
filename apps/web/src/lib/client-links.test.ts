@@ -13,6 +13,19 @@ describe("rattachement compte passager",()=>{
     expect(db.calls[0]!.queries[0]!.values[1]).toMatch(/^[a-f0-9]{64}$/);
     expect(db.calls[0]!.queries[0]!.values).not.toContain(r.code);
   });
+  it("invitation téléphone : hash et méthode exclusivement",async()=>{
+    db.replies.push([[{expiry:"2026-12-24T05:30:00Z"}]]);
+    const r=await createClientInvite(id,c,"phone");
+    expect(db.calls[0]!.queries[0]!.text).toContain("app.invite_client_account_v2");
+    expect(db.calls[0]!.queries[0]!.values).toContain("phone");
+    expect(db.calls[0]!.queries[0]!.values).not.toContain(r.code);
+  });
+  it("compte téléphone : pas d'e-mail non vérifié",async()=>{
+    db.replies.push([[{status:"linked"}]]);
+    expect(await claimClientInvite(id,code,null,"+33600000001")).toBe("linked");
+    expect(db.calls[0]!.queries[0]!.text).toContain("app.claim_client_invite_v2");
+    expect(db.calls[0]!.queries[0]!.values.slice(1)).toEqual([null,"+33600000001"]);
+  });
   it("invite invalide sans requête",async()=>{
     expect(await previewClientInvite(id,"factice","test@example.test")).toBeNull();
     expect(await claimClientInvite(id,"factice","test@example.test")).toBe("invalid");

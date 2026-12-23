@@ -7,7 +7,7 @@ export function LinkForm(){
   const [result,confirm]=useActionState(confirmLinkAction,null);
   return <section className="grid gap-4 rounded-3xl border border-line bg-raised p-5">
     <h2 className="font-display text-xl font-bold">Rattacher mon compte</h2>
-    <p className="text-sm text-muted">Demande un code à ton chauffeur. Il est valable 24 heures et réservé à ton adresse e-mail vérifiée.</p>
+    <p className="text-sm text-muted">Demande un code à ton chauffeur. Il est valable 24 heures et réservé à ton adresse e-mail ou téléphone vérifié.</p>
     <form action={check} className="grid gap-3">
       <label htmlFor="link-code" className="text-sm font-semibold">Code fourni par mon chauffeur</label>
       <input id="link-code" name="code" required autoComplete="off" spellCheck={false} maxLength={60} className="min-h-12 rounded-xl border border-line bg-surface px-3 text-base" />

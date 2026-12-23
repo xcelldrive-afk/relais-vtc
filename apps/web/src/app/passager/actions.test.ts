@@ -13,6 +13,15 @@ describe("rattachement volontaire",()=>{
     expect(await previewLinkAction(null,f())).toMatchObject({company:"Société A"});
     expect(preview).toHaveBeenCalledWith("passenger","ab".repeat(24),"verified@example.test");
   });
+  it("compte uniquement SMS : ne transmet que le téléphone vérifié", async()=>{
+    user.mockResolvedValue({id:"passenger",email:"temporary@example.test",emailVerified:false,verifiedPhone:"+33600000001"});
+    preview.mockResolvedValue("Société A");
+    expect(await previewLinkAction(null,f())).toMatchObject({company:"Société A"});
+    expect(preview).toHaveBeenCalledWith("passenger","ab".repeat(24),null,"+33600000001");
+    claim.mockResolvedValue("linked");
+    await expect(confirmLinkAction(null,f(true))).rejects.toThrow("REDIRECT:/passager");
+    expect(claim).toHaveBeenCalledWith("passenger","ab".repeat(24),null,"+33600000001");
+  });
   it("compte non vérifié : aucun appel à la base",async()=>{
     user.mockResolvedValue({id:"passenger",email:"verified@example.test",emailVerified:false});
     expect(await previewLinkAction(null,f())).toMatchObject({error:expect.any(String)});

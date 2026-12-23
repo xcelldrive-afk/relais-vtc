@@ -41,6 +41,12 @@ describe("requireDriverId", () => {
 });
 
 describe("getCurrentUser", () => {
+  it("seul un numéro explicitement vérifié par la session est accepté", async()=>{
+    getSession.mockResolvedValue({data:{user:{...user,emailVerified:false,phoneNumber:"+33600000001",phoneNumberVerified:true}}});
+    expect(await getCurrentUser()).toMatchObject({verifiedPhone:"+33600000001"});
+    getSession.mockResolvedValue({data:{user:{...user,phoneNumber:"+33600000001",phoneNumberVerified:false}}});
+    expect(await getCurrentUser()).not.toHaveProperty("verifiedPhone");
+  });
   it("null sans session", async () => {
     getSession.mockResolvedValue({ data: null, error: null });
     await expect(getCurrentUser()).resolves.toBeNull();

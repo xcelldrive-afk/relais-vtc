@@ -1,4 +1,4 @@
-import { formatEuros } from "@relais/shared";
+import { formatEuros, normalizePhone } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -43,7 +43,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       {isDriverPilot(process.env) && <p className="rounded-2xl bg-brand-soft p-4 text-sm">Client rattaché à ton espace. Pour chaque course confirmée, tu peux choisir une commission ou la transmettre sans commission à un collègue. Le client reste rattaché à toi.</p>}
       {pilot && (portfolio ? <PortfolioMetrics summary={portfolio.summary} detail/> : <p role="alert" className="rounded-2xl bg-accent-soft p-3 text-sm">Indicateurs indisponibles.</p>)}
       <ClientForm client={c} />
-      {linkStatus && <ClientLinkPanel key={id} clientId={id} status={linkStatus}/>}
+      {linkStatus && <ClientLinkPanel key={id} clientId={id} status={linkStatus} hasEmail={Boolean(c.email)} hasPhone={Boolean(c.phone&&normalizePhone(c.phone))}/>}
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold">Historique</h2>
         {c.history.length === 0 ? (

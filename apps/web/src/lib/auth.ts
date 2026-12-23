@@ -1,10 +1,11 @@
 /**
  * Qui est connecté ? Utilisé par toutes les pages et routes réservées aux chauffeurs.
  */
+import { normalizePhone } from "@relais/shared";
 import { withUser } from "@/lib/db";
 import { getAuth } from "@/lib/neon-auth";
 
-export type CurrentUser = { id: string; name: string; email: string; emailVerified: boolean };
+export type CurrentUser = { id: string; name: string; email: string; emailVerified: boolean; verifiedPhone?: string };
 
 export class NotSignedInError extends Error {
   constructor() {
@@ -24,7 +25,9 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const { data } = await getAuth().getSession();
   const u = data?.user;
   if (!u) return null;
-  return { id: u.id, name: u.name, email: u.email, emailVerified: Boolean(u.emailVerified) };
+  const extra = u as {phoneNumber?: unknown; phoneNumberVerified?: unknown};
+  const verifiedPhone = extra.phoneNumberVerified === true && typeof extra.phoneNumber === "string" ? normalizePhone(extra.phoneNumber) : null;
+  return { id: u.id, name: u.name, email: u.email, emailVerified: Boolean(u.emailVerified), ...(verifiedPhone ? { verifiedPhone } : {}) };
 }
 
 /** Identifiant du chauffeur connecté, qui a déjà sa fiche. */

@@ -2,6 +2,7 @@ const publicPages = [
   ["/", "Relais VTC"],
   ["/inscription", "Créer mon compte chauffeur"],
   ["/connexion", "Connexion"],
+  ["/connexion/telephone", "Connexion par téléphone"],
   ["/connexion?verification=ok", "Connexion", "E-mail confirmé."],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail", "Ton compte existe, mais ton adresse reste à confirmer."],
   ["/simulateur", "Simulateur de prix"],

@@ -8,6 +8,7 @@ import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public
 import { getPublicReviews } from "@/lib/reviews";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { getCurrentUser } from "@/lib/auth";
+import { passengerIdentity } from "@/lib/passenger-identity";
 import { passengerClientLink } from "@/lib/client-links";
 import { RequestForm } from "./request-form";
 
@@ -33,8 +34,8 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   const sp = await searchParams;
   const accountBooking = isDriverPilot(process.env) && sp.compte === "1";
   if (accountBooking) {
-    const user = await getCurrentUser();
-    if (!user?.emailVerified) redirect("/passager");
+    const user = passengerIdentity(await getCurrentUser());
+    if (!user) redirect("/passager");
     const link = await passengerClientLink(user.id).catch(()=>null);
     if (!d || link?.slug !== d.slug) redirect("/passager");
   }

@@ -56,7 +56,7 @@ describe("submitRequestAction", () => {
   const requestId = "9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3";
   it("demande rattachée : identité issue de la session, pas du formulaire", async () => {
     vi.stubEnv("RELAIS_PILOT","1");
-    auth.mockResolvedValue({id:"11111111-1111-4111-8111-111111111111",emailVerified:true});
+    auth.mockResolvedValue({id:"11111111-1111-4111-8111-111111111111",email:"verified@example.test",emailVerified:true});
     link.mockResolvedValue({slug:"goloire-cab"});
     lib.submitPublicRequest.mockResolvedValue({reference:"RV-2612-000020",trackingToken:null});
     expect(await submitRequestAction(null, form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes",linkedAccountId:"forged"}))).toHaveProperty("confirmationHref");
@@ -67,8 +67,16 @@ describe("submitRequestAction", () => {
     expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes"}))).toMatchObject({error:expect.any(String)});
     expect(lib.submitPublicRequest).not.toHaveBeenCalled();
   });
+  it("compte SMS vérifié : réservation rattachée sans e-mail vérifié",async()=>{
+    vi.stubEnv("RELAIS_PILOT","1");
+    auth.mockResolvedValue({id:"11111111-1111-4111-8111-111111111111",emailVerified:false,verifiedPhone:"+33600000001"});
+    link.mockResolvedValue({slug:"goloire-cab"});
+    lib.submitPublicRequest.mockResolvedValue({reference:"RV-2612-000020",trackingToken:null});
+    expect(await submitRequestAction(null, form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes"}))).toHaveProperty("confirmationHref");
+    expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab",expect.any(Object),undefined,"11111111-1111-4111-8111-111111111111");
+  });
   it("autre chauffeur : refus sans basculer en demande anonyme",async()=>{
-    vi.stubEnv("RELAIS_PILOT","1");auth.mockResolvedValue({id:"user",emailVerified:true});link.mockResolvedValue({slug:"autre"});
+    vi.stubEnv("RELAIS_PILOT","1");auth.mockResolvedValue({id:"user",email:"verified@example.test",emailVerified:true});link.mockResolvedValue({slug:"autre"});
     expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,accountBooking:"yes"}))).toMatchObject({error:expect.any(String)});
     expect(lib.submitPublicRequest).not.toHaveBeenCalled();
   });

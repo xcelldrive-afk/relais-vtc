@@ -50,6 +50,12 @@ try {
   }
   if (!ready || server.exitCode !== null) throw new Error("Le serveur de recette n’a pas démarré.");
   const checked = await checkPilotWeb(origin);
+  for (const path of ["/api/auth/phone-number/send-otp","/api/auth/sign-in/phone-number"]) {
+    const reply = await fetch(origin+path,{method:"POST",headers:{"content-type":"application/json"},body:"{}",redirect:"manual",signal:AbortSignal.timeout(6000)});
+    if(reply.status!==403)throw new Error("Proxy SMS brut non bloqué : "+path+" HTTP "+reply.status);
+    await reply.body?.cancel();
+    checked.push(path+" (POST bloqué)");
+  }
   console.log(`Recette pilote réussie : ${checked.join(", ")}`);
 } finally {
   if (server.exitCode === null && server.signalCode === null) server.kill();

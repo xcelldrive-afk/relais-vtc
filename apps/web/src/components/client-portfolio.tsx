@@ -2,7 +2,7 @@ import { formatEuros } from "@relais/shared";
 import Link from "next/link";
 import type { getClientPortfolio } from "@/lib/client-portfolio";
 import type { LinkStatus } from "@/lib/client-links";
-const LABELS:Record<LinkStatus,string>={linked:"Compte rattaché",invited:"Invitation en cours",unlinked:"Fiche CRM",no_email:"Fiche CRM · sans e-mail"};
+const LABELS:Record<LinkStatus,string>={linked:"Compte rattaché",invited:"Invitation en cours",unlinked:"Fiche CRM",no_email:"Fiche CRM · sans contact",no_contact:"Fiche CRM · sans contact"};
 type Portfolio=Awaited<ReturnType<typeof getClientPortfolio>>;
 export function PortfolioMetrics({summary,detail=false}:{summary:Portfolio["summary"];detail?:boolean}){
   return <section aria-label="Indicateurs commerciaux" className="grid gap-3">

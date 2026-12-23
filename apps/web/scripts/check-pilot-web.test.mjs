@@ -8,6 +8,7 @@ const titles = new Map([
   ["/", "Relais VTC"],
   ["/inscription", "Créer mon compte chauffeur"],
   ["/connexion", "Connexion"],
+  ["/connexion/telephone", "Connexion par téléphone"],
   ["/connexion?verification=ok", "Connexion"],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail"],
   ["/simulateur", "Simulateur de prix"],

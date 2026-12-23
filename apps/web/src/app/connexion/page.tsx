@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AuthCard } from "@/components/form";
 import { isDriverPilot } from "@/lib/pilot-config";
@@ -15,6 +16,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </p>
       )}
       <SignInForm />
+      {isDriverPilot(process.env) && <Link href="/connexion/telephone" className="mt-3 flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 font-semibold text-brand">Me connecter avec mon téléphone</Link>}
     </AuthCard>
   );
 }
