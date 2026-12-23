@@ -1,0 +1,9 @@
+import {beforeEach,afterEach,it,expect,vi} from "vitest";
+const guard=vi.fn(),add=vi.fn(),cancel=vi.fn(),revalidate=vi.fn();vi.mock("@/lib/driver-guard",()=>({driverIdOrRedirect:()=>guard()}));vi.mock("@/lib/drivers/vehicle-maintenance",()=>({addMaintenance:(...a:unknown[])=>add(...a),cancelMaintenance:(...a:unknown[])=>cancel(...a)}));vi.mock("next/cache",()=>({revalidatePath:(p:string)=>revalidate(p)}));vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")}}));
+import {addMaintenanceAction,cancelMaintenanceAction} from "./actions";
+const V="22222222-2222-4222-8222-222222222222",R="33333333-3333-4333-8333-333333333333";
+const form=(data:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries(data))f.set(k,v);return f;};
+beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");guard.mockResolvedValue("owner");add.mockResolvedValue("created");cancel.mockResolvedValue("cancelled");});afterEach(()=>vi.unstubAllEnvs());
+it("identité du conducteur authentifié et aucun paiement",async()=>{const r=await addMaintenanceAction(V,null,form({request:R,kind:"entretien",date:"2026-12-23",km:"12000",cost:"45",note:"",driverId:"evil"}));expect(add).toHaveBeenCalledWith("owner",V,{request:R,kind:"entretien",date:"2026-12-23",km:"12000",cost:"45",note:""});expect(r?.info).toContain("enregistrée");expect(revalidate).toHaveBeenCalledWith(`/espace/profil/vehicules/${V}/entretien`);});
+it("hors pilote refuse avant garde",async()=>{vi.stubEnv("RELAIS_PILOT","0");await expect(addMaintenanceAction(V,null,form({}))).rejects.toThrow("NOT_FOUND");expect(guard).not.toHaveBeenCalled();});
+it("annulation requiert confirmation explicite",async()=>{expect((await cancelMaintenanceAction(V,R,null,form({reason:"Erreur"})))?.error).toBeTruthy();expect(cancel).not.toHaveBeenCalled();expect((await cancelMaintenanceAction(V,R,null,form({reason:"Erreur",confirm:"yes"})))?.info).toContain("historique");});
