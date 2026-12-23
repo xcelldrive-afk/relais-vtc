@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { listClients } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 
@@ -54,7 +55,8 @@ async function List({ searchParams }: { searchParams: Promise<{ q?: string; effa
 export default function ClientsPage({ searchParams }: { searchParams: Promise<{ q?: string; efface?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Mes clients</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-3xl font-bold">Mes clients</h1>
+      {isDriverPilot(process.env) && <Link href="/espace/clients/nouveau" className="inline-flex min-h-12 items-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Ajouter un client</Link>}</div>
       <p className="text-muted">Tes clients restent à toi : tes collègues ne les voient jamais.</p>
       <form role="search" className="flex gap-2">
         <label htmlFor="q" className="sr-only">Rechercher un client</label>

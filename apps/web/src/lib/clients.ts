@@ -139,3 +139,34 @@ export async function getClientRef(driverId: string, clientId: string): Promise<
   const r = (rows as { id: string; full_name: string; rides: string | number }[])[0];
   return r ? { id: r.id, fullName: r.full_name, rideCount: Number(r.rides) } : null;
 }
+
+export type CreateClientResult = { status: "saved"; id: string } | { status: "duplicate" | "conflict" };
+
+/** Ajout sans course. Le verrou sérialise les ajouts directs d'un même chauffeur.
+ * L'ID de formulaire assure une reprise idempotente et ne donne aucun droit sur une fiche.
+ * Un contact ressemblant est signalé, jamais fusionné ou rattaché à un compte passager automatiquement. */
+export async function createClient(
+  driverId: string,
+  requestId: string,
+  input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes", string>>,
+): Promise<CreateClientResult> {
+  if (!UUID.test(requestId)) return { status: "conflict" };
+  const c = parseClient(input);
+  const [, inserted, existing] = await withUser(driverId, sql => [
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${driverId}::text, 0))`,
+    sql`INSERT INTO app.clients (id, owner_driver_id, full_name, phone, email, company, notes)
+      SELECT ${requestId}::uuid, ${driverId}::uuid, ${c.fullName}::text, ${c.phone}::text, ${c.email}::text, ${c.company}::text, ${c.notes}::text
+      WHERE NOT EXISTS (
+        SELECT 1 FROM app.clients WHERE owner_driver_id = ${driverId} AND lower(full_name) = lower(${c.fullName}::text)
+          AND ((${c.phone}::text IS NOT NULL AND phone = ${c.phone}::text)
+            OR (${c.email}::text IS NOT NULL AND lower(email) = ${c.email}::text))
+      )
+      ON CONFLICT (id) DO NOTHING RETURNING id`,
+    sql`SELECT id, full_name, phone, email, company, notes FROM app.clients WHERE id = ${requestId} AND owner_driver_id = ${driverId}`,
+  ]);
+  if ((inserted as unknown[]).length > 0) return { status: "saved", id: requestId };
+  const row = (existing as { full_name: string; phone: string | null; email: string | null; company: string | null; notes: string | null }[])[0];
+  if (!row) return { status: "duplicate" };
+  const same = row.full_name === c.fullName && row.phone === c.phone && row.email === c.email && row.company === c.company && row.notes === c.notes;
+  return same ? { status: "saved", id: requestId } : { status: "conflict" };
+}

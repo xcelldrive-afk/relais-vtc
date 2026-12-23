@@ -26,7 +26,7 @@ describe("sécurité de déploiement du pilote chauffeurs", () => {
     expect(() => assertDriverPilotConfig({ ...env, VERCEL_ENV: "production" })).toThrow("VERCEL_ENV");
   });
 
-  it.each(["web/pilote-commission-client", "ux/pilote-reference-reservation", "ux/pilote-reprise-passager", "qa/pilote-controle-admin", "qa/pilote-premiere-reservation", "fix/pilote-reprise-inscription", "fix/pilote-retours-auth", "ux/pilote-guidage-chauffeur", "ux/pilote-simulation-dispatch", "ux/pilote-dispatch-agenda", "qa/pilote-recette-web"])("bloque aussi le déploiement de %s sans configuration pilote", (ref) => {
+  it.each(["web/pilote-ajout-client", "web/pilote-commission-client", "ux/pilote-reference-reservation", "ux/pilote-reprise-passager", "qa/pilote-controle-admin", "qa/pilote-premiere-reservation", "fix/pilote-reprise-inscription", "fix/pilote-retours-auth", "ux/pilote-guidage-chauffeur", "ux/pilote-simulation-dispatch", "ux/pilote-dispatch-agenda", "qa/pilote-recette-web"])("bloque aussi le déploiement de %s sans configuration pilote", (ref) => {
     const branch = { VERCEL_GIT_COMMIT_REF: ref, VERCEL_ENV: "production" };
     expect(isDriverPilot(branch)).toBe(true);
     expect(() => assertDriverPilotConfig(branch)).toThrow("VERCEL_ENV");
