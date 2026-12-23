@@ -91,8 +91,8 @@ export function Simulator() {
   }, [route, base, perKm, perMin, minimum, chosen, prices]);
 
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-      <div className="space-y-6">
+    <div className="mt-8 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border border-hairline bg-raised p-5 md:p-6">
           <h2 className="text-lg font-bold">Le trajet</h2>
           <div className="mt-4 grid gap-4">
@@ -122,7 +122,7 @@ export function Simulator() {
           <ul className="mt-4 divide-y divide-hairline">
             {OPTIONS.map((k) => (
               <li key={k} className="flex items-center justify-between gap-4 py-2">
-                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
+                <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
                     checked={!!chosen[k]}
@@ -131,14 +131,14 @@ export function Simulator() {
                   />
                   {OPTION_LABELS[k]}
                 </label>
-                <span className="flex w-28 items-center rounded-lg border border-line px-3 py-2">
+                <span className="flex w-20 shrink-0 items-center rounded-lg sm:w-28 border border-line px-3 py-2">
                   <input
                     inputMode="decimal"
                     aria-label={`Prix ${OPTION_LABELS[k]}`}
                     value={prices[k] ?? ""}
                     onChange={(e) => setPrices((p) => ({ ...p, [k]: e.target.value }))}
                     disabled={!chosen[k]}
-                    className="w-full bg-transparent text-right outline-none tabular-nums disabled:opacity-40"
+                    className="min-w-0 w-full bg-transparent text-right outline-none tabular-nums disabled:opacity-40"
                   />
                   <span className="ml-1 text-muted">€</span>
                 </span>
@@ -148,7 +148,7 @@ export function Simulator() {
         </section>
       </div>
 
-      <aside className="lg:sticky lg:top-6 lg:self-start">
+      <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
         <div className="rounded-2xl bg-ink p-6 text-white">
           <p className="text-sm text-white/70">Prix de la course</p>
           <p className="mt-1 font-display text-5xl font-bold tabular-nums" aria-live="polite">

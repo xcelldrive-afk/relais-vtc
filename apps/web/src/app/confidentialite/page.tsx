@@ -31,6 +31,7 @@ export default function PrivacyPage() {
         <li>Établir et conserver les factures et bons de réservation (obligation légale).</li>
         <li>Protéger le service contre les abus, par exemple limiter les envois répétés (intérêt légitime).</li>
       </ul>
+      <p>La recherche par proximité est facultative. Si vous choisissez de l&apos;utiliser, la position approximative de votre appareil est envoyée au fournisseur de recherche d&apos;adresses pour classer les suggestions. Relais VTC ne conserve pas cette position de recherche ; vous pouvez désactiver la proximité à tout moment. Les adresses sélectionnées pour organiser votre course restent nécessaires à la réservation.</p>
       <p>Vos données ne servent ni à la publicité ni à la prospection, et ne sont jamais vendues.</p>
 
       <h2 className="font-display text-xl font-bold">Qui les reçoit ?</h2>
@@ -41,7 +42,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           Les prestataires techniques, qui agissent pour notre compte : Vercel (hébergement du site), Neon (base de données, Francfort),
-          Google (calcul de l&apos;itinéraire, à partir des coordonnées des adresses seulement), Sentry (suivi des erreurs, textes masqués),
+          IGN (recherche d&apos;adresses) et Google (recherche d&apos;adresses si activée, calcul de l&apos;itinéraire à partir des coordonnées des adresses), Sentry (suivi des erreurs, textes masqués),
           Brevo (envoi d&apos;e-mails, si activé).
         </li>
       </ul>

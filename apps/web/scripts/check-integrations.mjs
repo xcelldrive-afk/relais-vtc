@@ -9,6 +9,7 @@ const routes = has("GOOGLE_ROUTES_API_KEY") || has("GOOGLE_MAPS_API_KEY");
 const anthropic = has("ANTHROPIC_API_KEY");
 const checks = [
   ["Google Routes", routes, "estimation hors Google si non configuré"],
+  ["Google Places", has("GOOGLE_PLACES_API_KEY") && process.env.RELAIS_GOOGLE_PLACES_ENABLED === "1", "recherche IGN par proximité sans clé"],
   ["Anthropic", anthropic, "saisie manuelle si non configuré"],
   ["Mistral (vocaux)", anthropic && has("MISTRAL_API_KEY"), "Anthropic et Mistral requis"],
   ["Neon (données)", has("DATABASE_URL"), "branche de test recommandée"],
