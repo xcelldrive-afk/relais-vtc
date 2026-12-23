@@ -9,6 +9,7 @@ import {NetworkQuoteReviewStatus} from "@/components/network-quote-review";
 import {getPassengerPublication,getNetworkQuoteReview} from "@/lib/network-publication";
 import {isDriverPilot} from "@/lib/pilot-config";
 import {PassengerConfirmQuoteForm} from "./confirm-form";
+import {PassengerRepriceForm} from "./reprice-form";
 import {PassengerChooseForm} from "./choose-form";
 export const metadata:Metadata={title:"Comparer mes trajets",robots:{index:false,follow:false},referrer:"no-referrer"};
 const labels={berline:"Berline",premium:"Premium",van:"Van",electrique:"Électrique"};
@@ -33,6 +34,7 @@ export default async function PassengerQuoteComparisonPage({searchParams}:{searc
    {data.state!=="none"&&data.state!=="open"&&!review?.state.startsWith("offer_")&&<p role="status" className="rounded-xl bg-accent-soft p-4">Ces propositions ne sont plus actives. Votre chauffeur vous indiquera la suite.</p>}
    {review&&<NetworkQuoteReviewStatus review={review}/>}
    {review?.state==="checked"&&review.can_finalize===true&&<PassengerConfirmQuoteForm reference={reference} invite={review.invite_id} cents={review.total_cents}/>}
+   {data.state==="open"&&review?.state==="checked"&&review.reprice?.state==="ready"&&review.reprice.new_cents===review.total_cents&&<PassengerRepriceForm reference={reference} invite={review.invite_id} previous={review.reprice.previous_cents} cents={review.reprice.new_cents}/>}
    {data.selected_id&&!review&&<p role="status" className="rounded-xl bg-brand-soft p-4 font-semibold">Votre préférence est enregistrée. Elle ne confirme pas encore la réservation.</p>}
    {data.items.length>0&&<ul className="grid min-w-0 grid-cols-1 gap-3">{data.items.map(item=><li key={item.id} className={`grid min-w-0 grid-cols-1 gap-4 rounded-[1.5rem] border p-5 ${data.selected_id===item.id?"border-brand bg-brand-soft":"border-hairline bg-raised"}`}>
     <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold text-muted">Chauffeur du réseau</p><h2 className="break-words font-display text-xl font-bold">{item.company}</h2></div><div className="rounded-xl bg-brand-soft px-3 py-2 text-brand"><p className="text-xs font-semibold">Prix proposé</p><p className="font-display text-2xl font-bold">{formatEuros(item.total_cents)} <span className="text-xs">TTC</span></p></div></div>

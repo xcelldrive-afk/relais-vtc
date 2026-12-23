@@ -88,3 +88,8 @@ Dans **Administration → Demandes entreprises**, les demandes à chiffrer ou po
 
 ### Interface de la file des devis
 Les compteurs sont intégrés aux filtres et chaque carte donne la priorité au trajet, à l’état et au montant TTC (s’il existe). Vérifier sur téléphone puis sur ordinateur avec un devis expiré pour lequel le référent demande de poursuivre. Le statut et l’avertissement restent textuels. L’animation courte d’apparition est désactivée lorsque la réduction des animations est activée dans le système.
+
+### Accord sur un prix réseau différent (lot 63)
+Après migration 0062 sur **le pilote uniquement**, un passager rattaché à une demande web confirmée mais non attribuée peut accepter un nouveau montant TTC exact, différent du prix historique. Le formulaire présente les deux prix et l'écart, avec un consentement distinct. Un dossier avec pièce émise, devis accepté, écriture financière, partenaire ou mission tierce n'est pas admissible. L'accord est unique et historisé ; le référent et l'administration peuvent le lire, mais aucun changement de prix, nouveau dossier, partage ni paiement n'est déclenché. Un tour expiré ne permet pas de contourner cet accord par un partage ordinaire. Le remplacement atomique et l'offre ciblée au nouveau prix restent à implémenter dans le lot suivant. Tester montant falsifié, mauvais compte, document existant, double clic et expiration, puis vérifier que le prix initial reste figé.
+
+La commande de migration exceptionnelle 0050–0061 a été retirée de la configuration Vercel après son exécution autorisée. Aucune migration 0062 n'est déclenchée par le build.

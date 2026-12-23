@@ -31,3 +31,8 @@ it("le référent voit l’écart de prix et le contrôle enregistré",async()=>
  const result={...selectedReview,price_changed:true,current_cents:7000};db.replies.push([[{data:result}]]);
  expect(await getNetworkQuoteReview(id,ref,"private")).toEqual(result);
 });
+it("le passager ne voit que les deux prix TTC et l'état de son accord de remplacement",async()=>{
+ const reprice={previous_cents:7000,new_cents:6500,state:"ready",consented_at:null};
+ db.replies.push([[{data:{...selectedReview,reprice:{...reprice,passenger_user_id:id,original_price_id:id,commission_bp:500,net_cents:6058}}}]]);
+ expect(await getNetworkQuoteReview(id,ref,"passenger")).toEqual({...selectedReview,reprice});
+});

@@ -36,3 +36,18 @@ export async function confirmPassengerQuoteAction(_prev:FormState,form:FormData)
   return {error:"Cette proposition n’est plus confirmable. Actualisez le dossier."};
  }catch{return {error:"Accord non vérifiable. Actualisez avant de recommencer."};}
 }
+
+export async function consentPassengerRepriceAction(_prev:FormState,form:FormData):Promise<FormState>{
+ if(!isDriverPilot(process.env))notFound();
+ const identity=passengerIdentity(await getCurrentUser());
+ if(!identity)return {error:"Connectez-vous avec votre compte vérifié."};
+ const ref=field(form,"reference"),invite=field(form,"invite"),previous=field(form,"previousCents"),raw=field(form,"cents");
+ if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{1,15}$/.test(previous)||!/^\d{3,7}$/.test(raw)
+ ||!Number.isSafeInteger(Number(previous))||Number(previous)<=0||Number(raw)<100||Number(raw)>1_000_000||Number(previous)===Number(raw)||field(form,"ack")!=="on")
+  return {error:"Vérifiez les deux montants exacts et confirmez votre accord."};
+ try{
+  const [rows]=await withUser(identity.id,sql=>[sql`SELECT app.passenger_consent_network_reprice(${ref},${invite}::uuid,${Number(previous)}::bigint,${Number(raw)}::integer) AS status`]);
+  revalidatePath("/passager/courses/comparaison");revalidatePath("/espace/courses/[id]","page");revalidatePath("/admin/dispatch/agenda");
+  return rows[0]?.status==="saved"?{info:"Votre accord sur le nouveau prix est enregistré. Le dossier initial reste inchangé ; aucun paiement ni chauffeur engagé."}:{error:"Ce nouveau prix ne peut plus être accepté. Actualisez le dossier."};
+ }catch{return {error:"Accord non vérifiable. Actualisez avant de recommencer."};}
+}

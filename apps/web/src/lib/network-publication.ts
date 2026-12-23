@@ -19,7 +19,7 @@ export async function getPassengerPublication(id:string,ref:string):Promise<Pass
  return passengerPublication.nullable().parse(rows[0]?.data??null);
 }
 
-const reviewBase=z.object({invite_id:z.uuid(),company:z.string(),total_cents:z.number().int().min(100).max(1_000_000),state:z.enum(["awaiting_owner","awaiting_admin","checked","consented","offer_pending","offer_accepted","offer_closed","stale"]),owner_reviewed_at:date.nullable(),admin_checked_at:date.nullable(),consented_at:date.nullable().optional(),offer_expires_at:date.nullable().optional(),can_finalize:z.boolean().optional()});
+const reviewBase=z.object({invite_id:z.uuid(),company:z.string(),total_cents:z.number().int().min(100).max(1_000_000),state:z.enum(["awaiting_owner","awaiting_admin","checked","consented","offer_pending","offer_accepted","offer_closed","stale"]),owner_reviewed_at:date.nullable(),admin_checked_at:date.nullable(),consented_at:date.nullable().optional(),offer_expires_at:date.nullable().optional(),can_finalize:z.boolean().optional(),reprice:z.object({previous_cents:z.number().int().positive(),new_cents:z.number().int().min(100).max(1_000_000),state:z.enum(["ready","consented","blocked","stale"]),consented_at:date.nullable()}).optional()});
 const reviewPrivate=reviewBase.extend({price_changed:z.boolean(),current_cents:z.number().int().positive()});
 export type NetworkQuoteReview=z.infer<typeof reviewBase>;
 export type PrivateNetworkQuoteReview=z.infer<typeof reviewPrivate>;

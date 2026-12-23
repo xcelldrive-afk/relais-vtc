@@ -26,6 +26,14 @@ describe("devis définitif réseau",()=>{
   const {confirmPassengerQuoteAction}=await import("@/app/passager/courses/comparaison/actions");
   db.replies.push([[{status:"price_changed"}]]);expect(await confirmPassengerQuoteAction(null,form())).toMatchObject({error:expect.stringContaining("nouveau devis")});
  });
+ it("exige un accord distinct sur les deux montants exacts",async()=>{
+  const {consentPassengerRepriceAction:action}=await import("@/app/passager/courses/comparaison/actions");
+  const f=form("6500");f.set("previousCents","7000");
+  const invalid=form("6500");invalid.set("previousCents","6500");
+  expect(await action(null,invalid)).toMatchObject({error:expect.any(String)});expect(db.calls).toHaveLength(0);
+  db.replies.push([[{status:"saved"}]]);expect(await action(null,f)).toMatchObject({info:expect.stringContaining("inchangé")});
+  expect(db.calls[0]?.queries[0]?.values).toEqual([ref,invite,7000,6500]);
+ });
  it("l’administrateur envoie seulement la proposition exacte",async()=>{
   const {sendNetworkQuoteOfferAction}=await import("./network-quote-actions");
   expect(await sendNetworkQuoteOfferAction(null,form("7000",""))).toMatchObject({error:expect.any(String)});expect(db.calls).toHaveLength(0);
