@@ -3,7 +3,9 @@ const publicPages = [
   ["/inscription", "Créer mon compte chauffeur"],
   ["/connexion", "Connexion"],
   ["/connexion?espace=passager", "Connexion"],
-  ["/inscription?espace=passager", "Créer mon compte passager"],
+  ["/inscription?espace=passager", "Créer mon compte passager", null, "/manifest-passager.webmanifest"],
+  ["/invitation", "Votre invitation Relais VTC", "Ouverture de votre inscription sécurisée", "/manifest-passager.webmanifest"],
+  ["/installer-passager", "Installer Relais VTC", "Installation facultative", "/manifest-passager.webmanifest"],
   ["/connexion/telephone", "Connexion par téléphone"],
   ["/connexion?verification=ok", "Connexion", "E-mail confirmé."],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail", "Ton compte existe, mais ton adresse reste à confirmer."],
@@ -22,18 +24,25 @@ export async function checkPilotWeb(origin, fetcher = fetch) {
   const headers = { accept: "text/html" };
   const get = (path) => fetcher(new URL(path, local), { method: "GET", headers, redirect: "manual", signal: AbortSignal.timeout(6000) });
   const checked = [];
-  for (const [path, title, notice] of publicPages) {
+  for (const [path, title, notice, manifest] of publicPages) {
     const response = await get(path);
     if (response.status !== 200 || !response.headers.get("content-type")?.startsWith("text/html")) {
       throw new Error(`${path} : page HTML attendue (HTTP ${response.status}).`);
     }
     const html = await response.text();
     if (!html.includes(`<title>${title}`)) throw new Error(`${path} : titre inattendu.`);
+    if (manifest && !html.includes(`rel="manifest" href="${manifest}"`)) throw new Error(`${path} : manifeste passager absent.`);
     if (notice && !html.includes(notice)) throw new Error(`${path} : message de reprise absent.`);
     if (!html.includes("Pilote chauffeurs")) throw new Error(`${path} : badge pilote absent.`);
     if (!/<meta\s+name="robots"\s+content="[^"]*\bnoindex\b/i.test(html)) throw new Error(`${path} : marqueur noindex absent.`);
     checked.push(path);
   }
+
+  const manifestResponse = await get("/manifest-passager.webmanifest");
+  if (manifestResponse.status !== 200 || !manifestResponse.headers.get("content-type")?.startsWith("application/manifest+json")) throw new Error("Manifeste passager non accessible.");
+  const manifest = await manifestResponse.json();
+  if (manifest.id !== "/passager" || manifest.start_url !== "/passager" || manifest.scope !== "/" || manifest.display !== "standalone") throw new Error("Manifeste passager : point de départ incorrect.");
+  checked.push("/manifest-passager.webmanifest");
 
   for (const path of privatePages) {
     const response = await get(path);

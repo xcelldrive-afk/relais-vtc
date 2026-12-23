@@ -10,6 +10,8 @@ const titles = new Map([
   ["/connexion", "Connexion"],
   ["/connexion?espace=passager", "Connexion"],
   ["/inscription?espace=passager", "Créer mon compte passager"],
+  ["/invitation", "Votre invitation Relais VTC"],
+  ["/installer-passager", "Installer Relais VTC"],
   ["/connexion/telephone", "Connexion par téléphone"],
   ["/connexion?verification=ok", "Connexion"],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail"],
@@ -25,15 +27,17 @@ const fixture = (override = () => undefined) => async (request, init) => {
   const response = override(path, url);
   if (response) return response;
   if (privatePaths.has(path + url.search)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" + (path.startsWith("/passager") ? "?espace=passager" : "") } });
+  if (path === "/manifest-passager.webmanifest") return Response.json({id:"/passager",start_url:"/passager",scope:"/",display:"standalone"},{headers:{"content-type":"application/manifest+json"}});
   const key = path + url.search;
   assert(titles.has(key));
-  const notice = path === "/recette/merci" ? "Impossible de vérifier cette demande" : url.searchParams.get("verification") === "ok" ? "E-mail confirmé." : url.searchParams.get("envoi") === "reprendre" ? "Ton compte existe, mais ton adresse reste à confirmer." : "";
-  return new Response(`<meta name="robots" content="noindex, nofollow"><title>${titles.get(key)}</title><div>Pilote chauffeurs</div><p>${notice}</p>`, { headers: { "content-type": "text/html" } });
+  const notice = path === "/invitation" ? "Ouverture de votre inscription sécurisée" : path === "/installer-passager" ? "Installation facultative" : path === "/recette/merci" ? "Impossible de vérifier cette demande" : url.searchParams.get("verification") === "ok" ? "E-mail confirmé." : url.searchParams.get("envoi") === "reprendre" ? "Ton compte existe, mais ton adresse reste à confirmer." : "";
+  const manifest = ["/invitation","/installer-passager","/inscription?espace=passager"].includes(key) ? `<link rel="manifest" href="/manifest-passager.webmanifest">` : "";
+  return new Response(`${manifest}<meta name="robots" content="noindex, nofollow"><title>${titles.get(key)}</title><div>Pilote chauffeurs</div><p>${notice}</p>`, { headers: { "content-type": "text/html" } });
 };
 
 test("contrôle toutes les pages et les routes privées sur loopback", async () => {
   const visited = await checkPilotWeb(origin, fixture());
-  assert.deepEqual(new Set(visited), new Set([...titles.keys(), ...privatePaths]));
+  assert.deepEqual(new Set(visited), new Set([...titles.keys(), ...privatePaths, "/manifest-passager.webmanifest"]));
 });
 
 test("n'autorise pas une page ou une redirection externe", async () => {
@@ -60,4 +64,8 @@ test("échoue si la confirmation du code n’explique pas comment reprendre la c
 
 test("les pages passager ne redirigent pas vers la connexion chauffeur", async () => {
   await assert.rejects(checkPilotWeb(origin, fixture((path) => path === "/passager" ? new Response("", {status:307,headers:{location:"http://localhost:39741/connexion"}}) : undefined)), /passager/);
+});
+
+test("refuse le manifeste chauffeur pour une invitation passager",async()=>{
+ await assert.rejects(checkPilotWeb(origin,fixture((path)=>path==="/manifest-passager.webmanifest"?Response.json({id:"/espace",start_url:"/espace",scope:"/",display:"standalone"},{headers:{"content-type":"application/manifest+json"}}):undefined)),/point de départ incorrect/);
 });

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { isDriverPilot,isPilotPhoneAuthEnabled } from "@/lib/pilot-config";
 import { ContactActions } from "@/components/contact-actions";
 import { PortfolioMetrics } from "@/components/client-portfolio";
 import { getClientPortfolio } from "@/lib/client-portfolio";
@@ -45,7 +45,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       {pilot && (portfolio ? <PortfolioMetrics summary={portfolio.summary} detail/> : <p role="alert" className="rounded-2xl bg-accent-soft p-3 text-sm">Indicateurs indisponibles.</p>)}
       {pilot && <ContactActions title="Contacter ce client" phone={c.phone} email={c.email} />}
       <ClientForm client={c} />
-      {linkStatus && <ClientLinkPanel key={id} clientId={id} status={linkStatus} hasEmail={Boolean(c.email)} hasPhone={Boolean(c.phone&&normalizePhone(c.phone))}/>}
+      {linkStatus && <ClientLinkPanel key={id} clientId={id} status={linkStatus} hasEmail={Boolean(c.email)} hasPhone={Boolean(c.phone&&normalizePhone(c.phone))} phoneEnabled={isPilotPhoneAuthEnabled(process.env)}/>}
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold">Historique</h2>
         {c.history.length === 0 ? (
