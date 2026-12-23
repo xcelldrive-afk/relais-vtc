@@ -9,6 +9,9 @@ import { withUser } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { TargetOffer } from "./target-offer";
 import { ExpiredOffer } from "./expired-offer";
+import { getNetworkQuoteComparison } from "@/lib/network-quotes";
+import { NetworkQuoteComparison } from "@/components/network-quote-comparison";
+import { NetworkQuoteForm } from "./network-quote-form";
 
 export const metadata: Metadata = { title: "Présélection des chauffeurs", robots: { index: false, follow: false } };
 const labels = {
@@ -81,7 +84,8 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
   const adminId = await adminIdOrNotFound();
   const { course } = await searchParams;
   if (typeof course !== "string" || !/^RV-[0-9]{4}-[0-9]{6}$/.test(course)) notFound();
-  const agenda = await readAgenda(adminId, course);
+  const [agenda, comparison] = await Promise.all([readAgenda(adminId, course),getNetworkQuoteComparison(adminId,course).catch(()=>null)]);
+  const targets=agenda.kind==="ok"?agenda.result.items.flatMap(item=>item.offer_target?[{id:item.offer_target,company:item.company}]:[]):[];
 
   return (
     <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
@@ -94,6 +98,8 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
         <h1 className="font-display text-3xl font-bold">Présélection des chauffeurs</h1>
         <p className="text-sm text-muted">Référence {course}. Une offre ne peut être envoyée qu’après confirmation de la réservation.</p>
       </header>
+      {comparison&&<NetworkQuoteComparison data={comparison}/>}
+      {comparison&&comparison.state!=="open"&&agenda.kind==="ok"&&agenda.result.offer.state==="ready"&&targets.length>=2&&<NetworkQuoteForm reference={course} targets={targets}/>}
       {agenda.kind === "unavailable" && <p className="rounded-xl bg-accent-soft p-4">Vérification indisponible. Aucun chauffeur n’a été présélectionné. Réessayez plus tard.</p>}
       {agenda.kind === "missing" && <p className="rounded-xl bg-raised p-4">Cette demande n’est ni en attente ni confirmée, ou est en dehors de la période du pilote.</p>}
       {agenda.kind === "ok" && (
@@ -133,7 +139,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
                       <li>{options ? "Options compatibles" : "Option demandée non proposée"}</li>
                       <li>{documents ? "Pièces chauffeur à jour" : "Pièces chauffeur à vérifier"}</li>
                     </ul>
-                    {target && agenda.result.offer.state === "ready" && (
+                    {target && comparison?.state!=="open" && agenda.result.offer.state === "ready" && (
                       <TargetOffer reference={course} driver={target} company={company}
                         commission={agenda.result.offer.commission_bp} net={agenda.result.offer.net_cents} />
                     )}

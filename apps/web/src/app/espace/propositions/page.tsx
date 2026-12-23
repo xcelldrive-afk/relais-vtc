@@ -46,6 +46,7 @@ export default async function OffersPage({searchParams}:{searchParams:Promise<{v
       <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Courses proposées</h1>
       <p className="mt-2 leading-relaxed text-[#d0e8df]">Choisis les courses adaptées à ton planning. Le client reste rattaché au chauffeur qui partage la course.</p>
     </header>
+    {isDriverPilot(process.env)&&<Link href="/espace/propositions/comparaison" className="relais-action flex min-h-12 items-center justify-between rounded-xl border border-line bg-raised px-4 font-semibold text-brand">Demandes de prix réseau <span aria-hidden="true">→</span></Link>}
     <Suspense fallback={<p className="rounded-2xl bg-raised p-5 text-muted">Chargement des offres…</p>}><Offers query={query}/></Suspense>
   </main>;
 }
