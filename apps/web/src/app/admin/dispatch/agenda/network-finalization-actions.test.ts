@@ -34,6 +34,15 @@ describe("devis définitif réseau",()=>{
   db.replies.push([[{status:"saved"}]]);expect(await action(null,f)).toMatchObject({info:expect.stringContaining("inchangé")});
   expect(db.calls[0]?.queries[0]?.values).toEqual([ref,invite,7000,6500]);
  });
+ it("convertit uniquement l’accord exact et explicite après requalification",async()=>{
+  const {replaceNetworkRepriceAction:action}=await import("./network-quote-actions");
+  const f=form("6500");f.set("previousCents","7000");
+  const noAck=form("6500","");noAck.set("previousCents","7000");
+  expect(await action(null,noAck)).toMatchObject({error:expect.any(String)});expect(db.calls).toHaveLength(0);
+  db.replies.push([[{status:"ineligible"}]]);expect(await action(null,f)).toMatchObject({error:expect.stringContaining("critères")});
+  db.replies.push([[{status:"sent"}]]);expect(await action(null,f)).toMatchObject({info:expect.stringContaining("acceptation")});
+  expect(db.calls[1]?.userId).toBe("admin-id");expect(db.calls[1]?.queries[0]?.values).toEqual([ref,invite,7000,6500]);
+ });
  it("l’administrateur envoie seulement la proposition exacte",async()=>{
   const {sendNetworkQuoteOfferAction}=await import("./network-quote-actions");
   expect(await sendNetworkQuoteOfferAction(null,form("7000",""))).toMatchObject({error:expect.any(String)});expect(db.calls).toHaveLength(0);

@@ -48,6 +48,11 @@ describe("comparaison passager",()=>{
   review.mockResolvedValue({...checked,reprice:{...reprice,state:"stale"}});html=renderToStaticMarkup(await Page(params));
   expect(html).not.toContain("Accepter le nouveau prix");
  });
+ it("affiche le dossier de remplacement et le suivi sans prétendre qu’il est déjà attribué",async()=>{
+  read.mockResolvedValue({...base,state:"closed",selected_id:id,selected_at:"2026-12-23T09:10:00Z"});
+  review.mockResolvedValue({invite_id:id,company:"Chauffeur A fictif",total_cents:6500,state:"offer_pending",owner_reviewed_at:"2026-12-23T09:11:00Z",admin_checked_at:"2026-12-23T09:12:00Z",can_finalize:false,reprice:{previous_cents:7000,new_cents:6500,state:"replaced",consented_at:"2026-12-23T09:13:00Z",replacement_reference:"RV-2612-004201"}});
+  const html=renderToStaticMarkup(await Page(params));expect(html).toContain("Dossier remplacé");expect(html).toContain("RV-2612-004201");expect(html).toContain("En attente du chauffeur");expect(html).not.toContain("Accepter le nouveau prix");expect(html).not.toContain("Chauffeur confirmé");
+ });
  it("après l’envoi, attend l’acceptation sans afficher une offre expirée",async()=>{
   read.mockResolvedValue({...base,state:"closed",selected_id:id,selected_at:"2026-12-23T09:10:00Z"});
   const pending={invite_id:id,company:"Chauffeur A fictif",total_cents:6500,state:"offer_pending",owner_reviewed_at:"2026-12-23T09:11:00Z",admin_checked_at:"2026-12-23T09:12:00Z",consented_at:"2026-12-23T09:13:00Z",offer_expires_at:base.expires_at,can_finalize:false};

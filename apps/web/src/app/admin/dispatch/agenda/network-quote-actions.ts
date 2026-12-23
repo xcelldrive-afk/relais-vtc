@@ -48,3 +48,18 @@ export async function sendNetworkQuoteOfferAction(_prev:FormState,form:FormData)
   return {error:"Offre indisponible : vérifiez l’accord et l’échéance. Aucun envoi confirmé."};
  }catch{return {error:"Envoi non vérifiable. Actualisez le dossier avant de recommencer."};}
 }
+
+export async function replaceNetworkRepriceAction(_prev:FormState,form:FormData):Promise<FormState>{
+ if(!isDriverPilot(process.env))notFound();
+ const id=await adminIdOrNotFound(),ref=field(form,"reference"),invite=field(form,"invite"),previous=field(form,"previousCents"),raw=field(form,"cents");
+ if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{1,15}$/.test(previous)||!/^\d{3,7}$/.test(raw)
+ ||!Number.isSafeInteger(Number(previous))||Number(previous)<=0||Number(raw)<100||Number(raw)>1_000_000||Number(previous)===Number(raw)||field(form,"ack")!=="on")
+  return {error:"Vérifiez les deux montants et confirmez le remplacement du dossier."};
+ try{
+  const [rows]=await withUser(id,sql=>[sql`SELECT app.admin_replace_network_reprice(${ref},${invite}::uuid,${Number(previous)}::bigint,${Number(raw)}::integer) AS status`]);
+  revalidatePath("/espace/courses/[id]","page");revalidatePath("/espace/courses");revalidatePath("/admin/dispatch/agenda");revalidatePath("/admin/dispatch/suivi");revalidatePath("/admin/reservations");revalidatePath("/passager/courses/comparaison");revalidatePath("/passager/courses");revalidatePath("/espace/propositions");
+  if(rows[0]?.status==="sent")return {info:"Nouveau dossier enregistré, offre ciblée créée. L’attribution reste soumise à l’acceptation du chauffeur."};
+  if(rows[0]?.status==="ineligible")return {error:"Le chauffeur ne remplit plus tous les critères ; aucun remplacement ni offre."};
+  return {error:"Le remplacement n’est pas disponible : vérifiez l’accord, le dossier et son échéance."};
+ }catch{return {error:"Remplacement non vérifiable. Actualisez le dossier avant de recommencer."};}
+}

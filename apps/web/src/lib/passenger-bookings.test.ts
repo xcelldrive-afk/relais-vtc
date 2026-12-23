@@ -19,5 +19,12 @@ describe("mes réservations côté passager",()=>{
     db.replies.push([[{data:{counts:{upcoming:1,past:0},items:[{reference:"RV-2612-000042",pickup_at:"2026-12-24T11:00:00Z",status:"draft",pickup:"Gare",dropoff:"Aéroport",company:"A",tracking_token:"https://evil.test"}]}}]]);
     expect((await passengerBookings(id)).items[0]!.trackingHref).toBeNull();
   });
+  it("ne transmet qu’une référence de remplacement valide",async()=>{
+    const row={reference:"RV-2612-000042",pickup_at:"2026-12-24T11:00:00Z",status:"cancelled",pickup:"Gare",dropoff:"Aéroport",company:"A",tracking_token:null,network_requested:true};
+    db.replies.push([[{data:{counts:{upcoming:0,past:2},items:[{...row,replacement_reference:"RV-2612-000043"},{...row,replacement_reference:"https://evil.test"}]}}]]);
+    const r=await passengerBookings(id,"past");
+    expect(r.items[0]?.replacementReference).toBe("RV-2612-000043");
+    expect(r.items[1]?.replacementReference).toBeUndefined();
+  });
   it("panne ≠ historique vide", async()=>{db.replies.push([[]]);await expect(passengerBookings(id)).rejects.toThrow("Historique indisponible");});
 });

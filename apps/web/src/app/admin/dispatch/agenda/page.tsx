@@ -103,7 +103,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
         <p className="text-sm text-muted">Référence {course}. Une offre ne peut être envoyée qu’après confirmation de la réservation.</p>
       </header>
       {comparison&&<NetworkQuoteComparison data={comparison}/>}
-      {review&&<><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={course} mode="admin"/></>}
+      {review&&<><NetworkQuoteReviewStatus review={review} privateView adminView/><NetworkQuoteReviewForm review={review} reference={course} mode="admin"/></>}
       {comparison&&comparison.state!=="open"&&agenda.kind==="ok"&&agenda.result.offer.state==="ready"&&targets.length>=2&&<NetworkQuoteForm reference={course} targets={targets}/>}
       {agenda.kind === "unavailable" && <p className="rounded-xl bg-accent-soft p-4">Vérification indisponible. Aucun chauffeur n’a été présélectionné. Réessayez plus tard.</p>}
       {agenda.kind === "missing" && <p className="rounded-xl bg-raised p-4">Cette demande n’est ni en attente ni confirmée, ou est en dehors de la période du pilote.</p>}

@@ -18,6 +18,12 @@ describe("écran historique passager",()=>{
     await expect(Page({searchParams:params})).rejects.toThrow("REDIRECT:/passager");
     expect(bookings).not.toHaveBeenCalled();
   });
+  it("distingue l’ancien dossier remplacé d’une annulation ordinaire",async()=>{
+    user.mockResolvedValue({id:"passenger",emailVerified:true,email:"passager@example.test"});
+    bookings.mockResolvedValue({counts:{upcoming:1,past:1},items:[{reference:"RV-2612-000042",pickupAt:new Date("2026-12-24T11:00:00Z"),pickup:"Gare",dropoff:"Aéroport",company:"Chauffeur fictif",status:"cancelled",replacementReference:"RV-2612-000043",networkRequested:true,trackingHref:"/suivi/"+"a".repeat(24)}]});
+    const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({vue:"past"})}));
+    expect(html).toContain("Dossier remplacé");expect(html).toContain("RV-2612-000043");expect(html).toContain("Voir le remplacement");
+  });
   it("session téléphone vérifiée : affiche la demande et le suivi privé",async()=>{
     user.mockResolvedValue({id:"passenger",emailVerified:false,verifiedPhone:"+33600000001"});
     bookings.mockResolvedValue({counts:{upcoming:1,past:0},items:[{reference:"RV-2612-000042",pickupAt:new Date("2026-12-24T11:00:00Z"),pickup:"Gare",dropoff:"Aéroport",company:"Chauffeur fictif",status:"draft",trackingHref:"/suivi/"+"a".repeat(24)}]});
