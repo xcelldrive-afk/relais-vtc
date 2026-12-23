@@ -9,6 +9,7 @@ import { authErrorMessage } from "@/lib/auth-messages";
 import { field, type FormState } from "@/lib/form-state";
 
 export async function verifyCodeAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const passenger = isDriverPilot(process.env) && field(form, "espace") === "passager";
   const email = field(form, "email").toLowerCase();
   const otp = field(form, "code").replace(/\s/g, "");
   if (!/^\d{6}$/.test(otp)) return { error: "Le code fait 6 chiffres." };
@@ -19,10 +20,10 @@ export async function verifyCodeAction(_prev: FormState, form: FormData): Promis
     // Ne jamais ouvrir l'espace d'un autre utilisateur déjà connecté dans ce navigateur.
     const user = await getCurrentUser().catch(() => null);
     if (!user?.emailVerified || user.email.trim().toLowerCase() !== email) {
-      redirect("/connexion?verification=ok");
+      redirect(passenger ? "/connexion?verification=ok&espace=passager" : "/connexion?verification=ok");
     }
   }
-  redirect("/bienvenue");
+  redirect(passenger ? "/passager" : "/bienvenue");
 }
 
 export async function resendCodeAction(_prev: FormState, form: FormData): Promise<FormState> {

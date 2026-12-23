@@ -2,6 +2,8 @@ const publicPages = [
   ["/", "Relais VTC"],
   ["/inscription", "Créer mon compte chauffeur"],
   ["/connexion", "Connexion"],
+  ["/connexion?espace=passager", "Connexion"],
+  ["/inscription?espace=passager", "Créer mon compte passager"],
   ["/connexion/telephone", "Connexion par téléphone"],
   ["/connexion?verification=ok", "Connexion", "E-mail confirmé."],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail", "Ton compte existe, mais ton adresse reste à confirmer."],
@@ -41,6 +43,7 @@ export async function checkPilotWeb(origin, fetcher = fetch) {
         next.username || next.password || next.pathname !== "/connexion") {
       throw new Error(`${path} : redirection locale vers la connexion attendue (HTTP ${response.status}).`);
     }
+    if (path.startsWith("/passager") && next.searchParams.get("espace") !== "passager") throw new Error(`${path} : accès passager attendu.`);
     await response.body?.cancel();
     checked.push(path);
   }

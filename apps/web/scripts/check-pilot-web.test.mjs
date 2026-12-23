@@ -8,6 +8,8 @@ const titles = new Map([
   ["/", "Relais VTC"],
   ["/inscription", "Créer mon compte chauffeur"],
   ["/connexion", "Connexion"],
+  ["/connexion?espace=passager", "Connexion"],
+  ["/inscription?espace=passager", "Créer mon compte passager"],
   ["/connexion/telephone", "Connexion par téléphone"],
   ["/connexion?verification=ok", "Connexion"],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail"],
@@ -21,7 +23,7 @@ const fixture = (override = () => undefined) => async (request, init) => {
   const path = url.pathname;
   const response = override(path, url);
   if (response) return response;
-  if (privatePaths.has(path + url.search)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" } });
+  if (privatePaths.has(path + url.search)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" + (path.startsWith("/passager") ? "?espace=passager" : "") } });
   const key = path + url.search;
   assert(titles.has(key));
   const notice = url.searchParams.get("verification") === "ok" ? "E-mail confirmé." : url.searchParams.get("envoi") === "reprendre" ? "Ton compte existe, mais ton adresse reste à confirmer." : "";
@@ -53,4 +55,8 @@ test("échoue si la confirmation du code n’explique pas comment reprendre la c
     path === "/connexion" && url.searchParams.get("verification") === "ok"
       ? new Response('<meta name="robots" content="noindex"><title>Connexion</title><p>Pilote chauffeurs</p>', { headers: { "content-type": "text/html" } })
       : undefined)), /message de reprise absent/);
+});
+
+test("les pages passager ne redirigent pas vers la connexion chauffeur", async () => {
+  await assert.rejects(checkPilotWeb(origin, fixture((path) => path === "/passager" ? new Response("", {status:307,headers:{location:"http://localhost:39741/connexion"}}) : undefined)), /passager/);
 });

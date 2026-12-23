@@ -154,6 +154,42 @@ describe("connexion", () => {
   });
 });
 
+describe("parcours passager distinct du parcours chauffeur", () => {
+  const passenger = { email: "a@b.fr", password: "motdepasse10", espace: "passager" };
+  it("connexion vérifiée ouvre directement l'espace passager", async () => {
+    auth.signIn.email.mockResolvedValueOnce({data:{},error:null});
+    await expect(signInAction(null, form(passenger))).rejects.toThrow("REDIRECT:/passager");
+  });
+  it("inscription conserve le choix passager jusqu'au code", async () => {
+    auth.signUp.email.mockResolvedValueOnce({data:{},error:null});
+    auth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({data:{},error:null});
+    await expect(signUpAction(null, form({...passenger,name:"Passager Test"}))).rejects.toThrow("REDIRECT:/inscription/code?email=a%40b.fr&espace=passager");
+  });
+  it("connexion non vérifiée conserve le choix passager", async () => {
+    auth.signIn.email.mockResolvedValueOnce({error:{code:"EMAIL_NOT_VERIFIED"}});
+    await expect(signInAction(null,form(passenger))).rejects.toThrow("REDIRECT:/inscription/code?email=a%40b.fr&envoi=reprendre&espace=passager");
+  });
+  it("code valide avec session correspondante ouvre l'espace passager", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValueOnce({data:{},error:null});
+    getCurrentUser.mockResolvedValue(user);
+    await expect(verifyCodeAction(null,form({...passenger,code:"123456"}))).rejects.toThrow("REDIRECT:/passager");
+  });
+  it("code valide sans session revient à la connexion passager", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValueOnce({data:{},error:null});
+    getCurrentUser.mockResolvedValue(null);
+    await expect(verifyCodeAction(null,form({...passenger,code:"123456"}))).rejects.toThrow("REDIRECT:/connexion?verification=ok&espace=passager");
+  });
+  it("aucune redirection arbitraire depuis le champ espace",async()=>{
+    auth.signIn.email.mockResolvedValueOnce({data:{},error:null});
+    await expect(signInAction(null,form({...passenger,espace:"https://evil.example"}))).rejects.toThrow("REDIRECT:/espace");
+  });
+  it("mode passager ignoré hors pilote",async()=>{
+    vi.stubEnv("RELAIS_PILOT","0");
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF","main");
+    auth.signIn.email.mockResolvedValueOnce({data:{},error:null});
+    await expect(signInAction(null,form(passenger))).rejects.toThrow("REDIRECT:/espace");
+  });
+});
 describe("indisponibilité du parcours chauffeur", () => {
   const retryMessage = { error: "Le service de connexion est momentanément indisponible. Réessaie dans un instant." };
   const secrets = { email: "private-fixture@example.com", password: "SecretFixture42", code: "867530" };

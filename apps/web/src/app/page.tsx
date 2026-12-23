@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isDriverPilot } from "@/lib/pilot-config";
+import { PassengerHome } from "@/components/passenger-home";
 import { nantesEntry } from "@/lib/passenger-journey";
 
 const pillars = [
@@ -28,7 +29,7 @@ export default function Home() {
   const pilot = isDriverPilot(process.env);
   return (
     <main className="mx-auto max-w-6xl px-5">
-      <section className="grid items-center gap-8 pb-12 pt-5 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pb-20 md:pt-12" aria-labelledby="titre-passager">
+      {pilot ? <PassengerHome /> : <section className="grid items-center gap-8 pb-12 pt-5 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pb-20 md:pt-12" aria-labelledby="titre-passager">
         <div>
           <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand">
             <span aria-hidden className="size-2 rounded-full bg-brand" /> Transferts sur réservation · Nantes
@@ -69,7 +70,7 @@ export default function Home() {
           </div>
           <p className="mt-4 text-sm text-brand-soft">Le chauffeur confirme votre course après réception de la demande.</p>
         </div>
-      </section>
+      </section>}
 
       <section id="chauffeurs" aria-labelledby="titre-chauffeur" className="mb-5 scroll-mt-6 rounded-[1.75rem] border border-line bg-raised p-5 sm:p-8">
         <p className="text-sm font-semibold text-brand">Pour les chauffeurs VTC</p>

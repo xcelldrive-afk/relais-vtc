@@ -14,6 +14,6 @@ export default async function PhonePage({searchParams}:{searchParams:Promise<{mo
   const allowed=enabled&&(mode==="attach"?Boolean(u?.emailVerified||u?.verifiedPhone):!u);
   return <AuthCard title={mode==="attach"?"Associer mon téléphone":"Connexion par téléphone"} intro="Un code SMS à usage unique sécurise l’accès à votre espace client.">
     {allowed?<PhoneForm mode={mode}/>:<p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">{enabled?"Ce mode n’est pas disponible pour la session en cours.":"L’envoi de SMS est en attente d’activation dans le pilote. Utilisez la connexion par e-mail."}</p>}
-    <Link href={mode==="attach"?"/passager":"/connexion"} className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand underline">Revenir à {mode==="attach"?"mon espace":"la connexion par e-mail"}</Link>
+    <Link href={mode==="attach"?"/passager":"/connexion?espace=passager"} className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand underline">Revenir à {mode==="attach"?"mon espace":"la connexion par e-mail"}</Link>
   </AuthCard>;
 }

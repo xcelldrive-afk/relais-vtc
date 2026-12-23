@@ -13,7 +13,7 @@ export default async function PassengerPage(){
   await connection();
   if(!isDriverPilot(process.env))notFound();
   const user=await getCurrentUser();
-  if(!user)redirect("/connexion");
+  if(!user)redirect("/connexion?espace=passager");
   const identity=passengerIdentity(user);
   let info:Awaited<ReturnType<typeof passengerClientLink>>=null;
   let unavailable=false;
@@ -27,7 +27,7 @@ export default async function PassengerPage(){
       <h1 className="font-display text-3xl font-bold">Mon espace passager</h1>
       <p className="text-sm opacity-90">Gère le rattachement à ton chauffeur de confiance.</p>
     </header>
-    {!identity?<div className="rounded-2xl bg-accent-soft p-4 text-sm">Confirme ton adresse e-mail ou ton numéro de téléphone avant de rattacher ton compte. <Link href="/connexion" className="font-bold underline">Revenir à la connexion</Link>.</div>:
+    {!identity?<div className="rounded-2xl bg-accent-soft p-4 text-sm">Confirme ton adresse e-mail ou ton numéro de téléphone avant de rattacher ton compte. <Link href="/connexion?espace=passager" className="font-bold underline">Revenir à la connexion</Link>.</div>:
       unavailable?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Rattachement indisponible. Vérifie la configuration du pilote.</p>:
       info?<><section className="grid gap-2 rounded-3xl border border-line bg-raised p-5"><p className="w-fit rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">Compte rattaché</p><h2 className="font-display text-2xl font-bold">{info.company}</h2><p className="text-sm text-muted">Ton rattachement est confirmé. Les demandes faites depuis ton compte restent rattachées à ta fiche chez ce chauffeur.</p>{bookingReady?<Link href={`/${encodeURIComponent(info.slug)}?compte=1`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Réserver avec mon chauffeur</Link>:<p className="text-sm text-muted">La réservation en ligne de ce chauffeur est indisponible pour le moment.</p>}</section><UnlinkForm/></>:<LinkForm/>}
     {identity && <Link href="/passager/courses" className="min-h-12 content-center rounded-xl bg-raised border border-line px-4 text-center font-semibold text-brand">Mes réservations et mon historique</Link>}
