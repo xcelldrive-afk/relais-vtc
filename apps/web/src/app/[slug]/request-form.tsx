@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { AddressField, type Place } from "@/components/address-field";
 import { Field, FormMessage, SubmitButton } from "@/components/form";
+import { BookingProgress, BookingRouteSummary, RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
 import { Stepper } from "@/components/stepper";
 import { estimateAction, submitRequestAction, type EstimateState, type RequestState } from "./actions";
 import { sendPilotSubmission, type PilotSubmission } from "./pilot-submission";
@@ -20,6 +21,7 @@ const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-
 export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
+  const [addressRevision, setAddressRevision] = useState(0);
   const [pickupAt, setPickupAt] = useState("");
   const [passengers, setPassengers] = useState(1);
   const [luggage, setLuggage] = useState(1);
@@ -84,22 +86,33 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
   useEffect(() => { if (showReview) review.current?.focus(); }, [showReview]);
   useEffect(() => { if (updated) priceAlert.current?.focus(); }, [updated]);
 
+  function reverseRoute() {
+    if (sending || frozen || confirmationHref) return;
+    const next = swapPlaces(from,to);
+    if (!next) return;
+    setFrom(next.from); setTo(next.to);
+    setAddressRevision(n=>n+1); // force la remise à jour des textes internes des deux champs.
+    setReviewKey(null); setResult(null); setAttempt(n=>n+1);
+  }
+
   return (
     <div className="flex flex-col gap-5">
-      <ol aria-label="Étapes de la réservation" className="grid grid-cols-2 gap-2 text-sm font-semibold">
+      {pilot ? <BookingProgress review={showReview}/> : <ol aria-label="Étapes de la réservation" className="grid grid-cols-2 gap-2 text-sm font-semibold">
         <li aria-current={!showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${!showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>1. Trajet et options</li>
         <li aria-current={showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>2. Récapitulatif</li>
-      </ol>
+      </ol>}
       <fieldset hidden={showReview} disabled={sending || frozen} className="min-w-0 space-y-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
         <legend className="sr-only">Votre trajet</legend>
         <h2 className="text-xl font-bold">Votre trajet</h2>
         {accountBooking && <fieldset className="grid gap-2 rounded-2xl border border-line bg-surface p-3" disabled={sending || frozen || !!confirmationHref}>
             <legend className="px-1 text-sm font-bold">Quel chauffeur souhaitez-vous ?</legend>
-            <label className="flex items-start gap-3 rounded-xl border border-line p-3 text-sm"><input type="radio" name="networkPreference" value="usual" checked={networkPreference==="usual"} onChange={()=>setNetworkPreference("usual")} className="mt-1 size-4 accent-brand"/><span><strong>Mon chauffeur habituel</strong><span className="block text-xs text-muted">Demande adressée à votre chauffeur référent.</span></span></label>
-            <label className="flex items-start gap-3 rounded-xl border border-line p-3 text-sm"><input type="radio" name="networkPreference" value="network" checked={networkPreference==="network"} onChange={()=>setNetworkPreference("network")} className="mt-1 size-4 accent-brand"/><span><strong>Un autre chauffeur du réseau</strong><span className="block text-xs text-muted">Votre référent garde votre dossier et recherche un collègue disponible. Prix et chauffeur à confirmer.</span></span></label>
+            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="usual"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="usual" checked={networkPreference==="usual"} onChange={()=>setNetworkPreference("usual")} className="mt-1 size-4 accent-brand"/><span><strong>Mon chauffeur habituel</strong><span className="block text-xs text-muted">Demande adressée à votre chauffeur référent.</span></span></label>
+            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="network"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="network" checked={networkPreference==="network"} onChange={()=>setNetworkPreference("network")} className="mt-1 size-4 accent-brand"/><span><strong>Un autre chauffeur du réseau</strong><span className="block text-xs text-muted">Votre référent garde votre dossier et recherche un collègue disponible. Prix et chauffeur à confirmer.</span></span></label>
           </fieldset>}
-        <AddressField label="Départ" value={from} onSelect={setFrom} />
-        <AddressField label="Arrivée" value={to} onSelect={setTo} />
+        {pilot ? <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverseRoute} revision={addressRevision} disabled={sending||frozen||!!confirmationHref}/> : <>
+          <AddressField label="Départ" value={from} onSelect={setFrom} />
+          <AddressField label="Arrivée" value={to} onSelect={setTo} />
+        </>}
         <label className="flex min-w-0 flex-col gap-1.5">
           <span className="text-sm font-semibold text-muted">Date et heure de prise en charge</span>
           <input type="datetime-local" value={pickupAt} min={minDate} onChange={(e) => setPickupAt(e.target.value)} className={`${inputClass} w-full min-w-0`} />
@@ -137,7 +150,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             </div>}
           </div>
           {estimate && "error" in estimate && <button type="button" className="mt-1 min-h-11 text-sm font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Recalculer</button>}
-          {priced && <button type="button" className="mt-3 min-h-12 w-full rounded-xl bg-brand-soft px-4 font-bold text-ink" onClick={() => setReviewKey(resultKey)}>Vérifier ma demande</button>}
+          {pilot && priced?.routeSource==="estimation" && <p className="mt-2 text-xs text-brand-soft">Prix indicatif : le chauffeur devra confirmer le prix final.</p>}
+          {priced && <button type="button" className="relais-action mt-3 min-h-12 w-full rounded-xl bg-brand-soft px-4 font-bold text-ink" onClick={() => setReviewKey(resultKey)}>Vérifier ma demande</button>}
         </section>
       )}
       {showReview && priced && ride && (
@@ -146,13 +160,13 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             <h2 ref={review} tabIndex={-1} className="text-xl font-bold">Vérifiez votre trajet</h2>
             <button disabled={sending || frozen || !!confirmationHref} type="button" className="min-h-11 text-sm font-semibold text-brand underline disabled:opacity-50" onClick={() => setReviewKey(null)}>Modifier le trajet</button>
           </div>
-          <div className="grid gap-1 rounded-xl bg-sunken p-4 text-sm">
+          {pilot ? <BookingRouteSummary from={from?.label??""} to={to?.label??""} pickupAt={pickupAt} passengers={passengers} luggage={luggage} vehicle={vehicle} seats={seats} network={accountBooking?networkPreference:undefined}/> : <div className="grid gap-1 rounded-xl bg-sunken p-4 text-sm">
             <p className="font-semibold">{from?.label} → {to?.label}</p>
             <p>{pickupAt.replace("T", " à ")} · heure de Paris</p>
             <p>{passengers} passager(s) · {luggage} bagage(s){vehicle ? ` · ${vehicle}` : ""}</p>
             {accountBooking && <p className="font-semibold text-brand">{networkPreference==="network"?"Demande à un autre chauffeur du réseau":"Demande à votre chauffeur référent"}</p>}
             {seats && <p className="text-muted">Véhicule : {seats} places. Le chauffeur confirme la capacité bagages.</p>}
-          </div>
+          </div>}
           {updated && !frozen && (
             <p role="alert" ref={priceAlert} tabIndex={-1} className="rounded-xl bg-accent-soft p-3 text-sm font-semibold">
               Le prix ou le mode de calcul a changé. Rien n’a été envoyé. Vérifiez le nouveau prix avant de poursuivre.
