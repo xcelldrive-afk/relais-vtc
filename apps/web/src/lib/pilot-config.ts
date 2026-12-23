@@ -9,6 +9,7 @@ export function isDriverPilot(env: Env): boolean {
     || env.VERCEL_GIT_COMMIT_REF === "fix/pilote-reprise-inscription"
     || env.VERCEL_GIT_COMMIT_REF === "qa/pilote-premiere-reservation"
     || env.VERCEL_GIT_COMMIT_REF === "qa/pilote-controle-admin"
+    || env.VERCEL_GIT_COMMIT_REF === "fix/pilote-connexion-email"
     || env.VERCEL_GIT_COMMIT_REF === "web/pilote-remplacement-devis"
     || env.VERCEL_GIT_COMMIT_REF === "web/pilote-accord-nouveau-prix"
     || env.VERCEL_GIT_COMMIT_REF === "ops/pilote-migration-0050-0061"
@@ -92,3 +93,6 @@ export function assertDriverPilotConfig(env: Env) {
 
 /** Le fournisseur SMS doit être activé séparément sur la branche Auth pilote. */
 export function isPilotPhoneAuthEnabled(env: Env): boolean { return isDriverPilot(env) && env.RELAIS_PILOT_PHONE_AUTH === "1"; }
+
+/** Activé seulement après configuration du fournisseur de liens sur Auth pilote. */
+export function isPilotMagicLinkEnabled(env: Env): boolean { return isDriverPilot(env) && env.RELAIS_PILOT_MAGIC_LINK === "1"; }

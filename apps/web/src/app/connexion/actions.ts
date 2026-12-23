@@ -11,7 +11,7 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
   const passenger = isDriverPilot(process.env) && field(form, "espace") === "passager";
   const email = field(form, "email").toLowerCase();
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
-  const code = await authFormErrorCode(() => getAuth().signIn.email({ email, password }));
+  const code = await authFormErrorCode(() => getAuth().signIn.email({ email, password }),isDriverPilot(process.env)?"signin":undefined);
   if (code) {
     if (authErrorMessage(code) === authErrorMessage("EMAIL_NOT_VERIFIED")) {
       redirect(`/inscription/code?email=${encodeURIComponent(email)}${isDriverPilot(process.env) ? "&envoi=reprendre" : ""}${passenger ? "&espace=passager" : ""}`);

@@ -17,7 +17,7 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
   if (!email.includes("@")) return { error: "Indique une adresse e-mail valide." };
   if (password.length < PASSWORD_MIN) return { error: authErrorMessage("PASSWORD_TOO_SHORT") };
 
-  const code = await authFormErrorCode(() => getAuth().signUp.email({ name, email, password }));
+  const code = await authFormErrorCode(() => getAuth().signUp.email({ name, email, password }),isDriverPilot(process.env)?"signup":undefined);
   if (code) return { error: authErrorMessage(code) };
   // Le projet Neon isolé du pilote ne déclenche pas d’e-mail à la création.
   const deliveryError = isDriverPilot(process.env) ? await sendVerificationCode(email) : null;

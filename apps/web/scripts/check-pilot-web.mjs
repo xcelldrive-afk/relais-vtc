@@ -7,6 +7,8 @@ const publicPages = [
   ["/invitation", "Votre invitation Relais VTC", "Ouverture de votre inscription sécurisée", "/manifest-passager.webmanifest"],
   ["/installer-passager", "Installer Relais VTC", "Installation facultative", "/manifest-passager.webmanifest"],
   ["/connexion/telephone", "Connexion par téléphone"],
+  ["/connexion/email", "Connexion sans mot de passe", "Recevoir un code"],
+  ["/connexion/email?espace=passager", "Connexion sans mot de passe", "Recevoir un code"],
   ["/connexion?verification=ok", "Connexion", "E-mail confirmé."],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail", "Ton compte existe, mais ton adresse reste à confirmer."],
   ["/simulateur", "Simulateur de prix"],

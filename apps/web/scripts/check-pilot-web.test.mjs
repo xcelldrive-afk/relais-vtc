@@ -13,6 +13,8 @@ const titles = new Map([
   ["/invitation", "Votre invitation Relais VTC"],
   ["/installer-passager", "Installer Relais VTC"],
   ["/connexion/telephone", "Connexion par téléphone"],
+  ["/connexion/email", "Connexion sans mot de passe"],
+  ["/connexion/email?espace=passager", "Connexion sans mot de passe"],
   ["/connexion?verification=ok", "Connexion"],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail"],
   ["/simulateur", "Simulateur de prix"],
@@ -30,7 +32,7 @@ const fixture = (override = () => undefined) => async (request, init) => {
   if (path === "/manifest-passager.webmanifest") return Response.json({id:"/passager",start_url:"/passager",scope:"/",display:"standalone"},{headers:{"content-type":"application/manifest+json"}});
   const key = path + url.search;
   assert(titles.has(key));
-  const notice = path === "/invitation" ? "Ouverture de votre inscription sécurisée" : path === "/installer-passager" ? "Installation facultative" : path === "/recette/merci" ? "Impossible de vérifier cette demande" : url.searchParams.get("verification") === "ok" ? "E-mail confirmé." : url.searchParams.get("envoi") === "reprendre" ? "Ton compte existe, mais ton adresse reste à confirmer." : "";
+  const notice = path === "/connexion/email" ? "Recevoir un code" : path === "/invitation" ? "Ouverture de votre inscription sécurisée" : path === "/installer-passager" ? "Installation facultative" : path === "/recette/merci" ? "Impossible de vérifier cette demande" : url.searchParams.get("verification") === "ok" ? "E-mail confirmé." : url.searchParams.get("envoi") === "reprendre" ? "Ton compte existe, mais ton adresse reste à confirmer." : "";
   const manifest = ["/invitation","/installer-passager","/inscription?espace=passager"].includes(key) ? `<link rel="manifest" href="/manifest-passager.webmanifest">` : "";
   return new Response(`${manifest}<meta name="robots" content="noindex, nofollow"><title>${titles.get(key)}</title><div>Pilote chauffeurs</div><p>${notice}</p>`, { headers: { "content-type": "text/html" } });
 };

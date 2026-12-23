@@ -1,4 +1,4 @@
-import { isDriverPilot } from "@/lib/pilot-config";
+import { isDriverPilot, isPilotMagicLinkEnabled } from "@/lib/pilot-config";
 import { getAuth } from "@/lib/neon-auth";
 
 // Proxy vers Neon Auth : inscription, connexion, codes, session.
@@ -10,8 +10,14 @@ type Ctx = { params: Promise<{ path: string[] }> };
 let handlers: Handlers | null = null;
 const forward = (method: Method) => async (req: Request, ctx: Ctx) => {
   // Le pilote ne permet les SMS que via les actions serveur filtrées et limitées.
-  if (isDriverPilot(process.env) && (await ctx.params).path.some(part=>!/^[a-zA-Z0-9_-]+$/.test(part)||part.toLowerCase()==="phone-number")) {
-    return Response.json({ error: "Utilisez le formulaire de connexion téléphonique." }, { status: 403 });
+  if (isDriverPilot(process.env)) {
+    const path=(await ctx.params).path;
+    if(path.some(part=>!/^[a-zA-Z0-9_-]+$/.test(part)||part.toLowerCase()==="phone-number"))
+      return Response.json({ error: "Utilisez le formulaire de connexion téléphonique." }, { status: 403 });
+    const endpoint=path.join("/").toLowerCase();
+    if(["sign-in/magic-link","sign-in/email-otp","email-otp/send-verification-otp"].includes(endpoint)
+      ||(endpoint==="magic-link/verify"&&(!isPilotMagicLinkEnabled(process.env)||method!=="GET")))
+      return Response.json({error:"Utilisez le formulaire de connexion par e-mail."},{status:403});
   }
   handlers ??= getAuth().handler();
   return handlers[method](req, ctx);

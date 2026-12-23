@@ -22,6 +22,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       )}
       {pending&&<p role="status" className="mb-4 rounded-xl bg-brand-soft p-3 text-sm">Votre invitation est conservée. Connectez-vous avec le contact renseigné chez votre chauffeur.</p>}
       <SignInForm passenger={passenger} />
+      {pilot && <Link href={passenger ? "/connexion/email?espace=passager" : "/connexion/email"} className="mt-3 flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 font-semibold text-brand">Me connecter sans mot de passe</Link>}
       {pilot && <Link href="/connexion/telephone" className="mt-3 flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 font-semibold text-brand">Me connecter avec mon téléphone</Link>}
       {pilot && <Link href={passenger ? "/connexion" : "/connexion?espace=passager"} className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-brand underline">{passenger ? "Accès chauffeur" : "Accès passager"}</Link>}
     </AuthCard>
