@@ -1,18 +1,13 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
-import { useEffect } from "react";
+import { RecoveryPanel } from "@/components/recovery-panel";
 
-export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
-  useEffect(() => {
-    Sentry.captureException(error);
-  }, [error]);
-
+/** Le fallback racine ne publie ni l'erreur brute ni une promesse de signalement. */
+export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="fr">
-      <body style={{ fontFamily: "system-ui, sans-serif", padding: 32 }}>
-        <h1>Un problème est survenu</h1>
-        <p>L&apos;erreur a été signalée à l&apos;équipe. Vous pouvez recharger la page.</p>
+      <body style={{ background: "#f4f3ef", margin: 0 }}>
+        <RecoveryPanel reset={reset} />
       </body>
     </html>
   );
