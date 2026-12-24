@@ -1,0 +1,12 @@
+import Link from "next/link";
+import {dayLabel} from "@/lib/booking-labels";
+import type {selectRepeatSpotlight} from "@/lib/passenger-repeat";
+type Recent=NonNullable<ReturnType<typeof selectRepeatSpotlight>>;
+export function PassengerRepeatCard({ride}:{ride:Recent}){
+ return <section aria-labelledby="recent-ride" className="relais-reveal grid min-w-0 gap-4 rounded-3xl border border-line bg-raised p-5">
+  <header className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-widest text-brand">Dernier trajet terminé</p><h2 id="recent-ride" className="mt-1 font-display text-xl font-bold">Et si on repartait ?</h2><p className="mt-1 text-sm text-muted first-letter:uppercase">{dayLabel(ride.pickupAt)}</p></div><span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="M3 12a9 9 0 1 1 2.5 6.2M3 12V6m0 6h6"/><path d="M12 7v5l3 2"/></svg></span></header>
+  <div className="relative grid min-w-0 gap-3 rounded-2xl bg-surface p-4"><span aria-hidden="true" className="absolute bottom-8 left-[21px] top-8 w-px bg-brand/35"/><div className="relative flex min-w-0 items-start gap-3"><span aria-hidden="true" className="mt-1 size-3 shrink-0 rounded-full border-2 border-brand bg-raised"/><div className="min-w-0"><p className="text-xs font-semibold text-muted">Départ</p><p className="break-words font-semibold">{ride.pickup}</p></div></div><div className="relative flex min-w-0 items-start gap-3"><span aria-hidden="true" className="mt-1 size-3 shrink-0 rounded-sm bg-brand"/><div className="min-w-0"><p className="text-xs font-semibold text-muted">Arrivée</p><p className="break-words font-semibold">{ride.dropoff}</p></div></div></div>
+  <div className="grid gap-2 sm:grid-cols-2"><Link prefetch={false} href={ride.outboundHref} className="relais-action min-h-12 content-center rounded-xl bg-brand px-3 text-center text-sm font-bold text-brand-ink">Réserver à nouveau →</Link><Link prefetch={false} href={ride.returnHref} className="relais-action min-h-12 content-center rounded-xl border border-brand px-3 text-center text-sm font-semibold text-brand">Réserver le retour ⇄</Link></div>
+  <p className="text-xs leading-relaxed text-muted">Les adresses sont reprises. Choisissez une nouvelle date et confirmez le prix recalculé avant l’envoi.</p>
+ </section>;
+}
