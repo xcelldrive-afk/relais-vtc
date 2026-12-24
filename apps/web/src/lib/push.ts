@@ -1,11 +1,14 @@
 import "server-only";
+import { createECDH } from "node:crypto";
 import { after } from "next/server";
 import webpush from "web-push";
 import { sqlOwner, withUser } from "@/lib/db";
+import { derivedKey } from "@/lib/derived-secret";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { emailSummary } from "@/lib/email/share-emails";
 
 /**
- * Notifications push (migration 0081). Inactives tant que les deux clés VAPID ne sont pas dans l'environnement.
+ * Notifications push (migration 0081). Clés VAPID : automatiques sur le pilote, à définir dans l'environnement en production.
  * L'écran verrouillé peut être vu par d'autres : date et montant seulement, jamais d'adresse ni de nom de client.
  */
 const HOSTS = [/^fcm\.googleapis\.com$/, /^(?:[a-z0-9-]+\.)*push\.apple\.com$/, /^(?:[a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^(?:[a-z0-9-]+\.)*notify\.windows\.com$/];
@@ -19,9 +22,25 @@ export function allowedEndpoint(value: unknown): value is string {
   } catch { return false; }
 }
 
-const keys = () => {
-  const pub = process.env.RELAIS_VAPID_PUBLIC_KEY?.trim(), priv = process.env.RELAIS_VAPID_PRIVATE_KEY?.trim(), subject = process.env.RELAIS_VAPID_SUBJECT?.trim();
-  return pub && priv && subject ? { publicKey: pub, privateKey: priv, subject } : null;
+type Keys = { publicKey: string; privateKey: string; subject: string };
+const SUBJECT = "https://relais-vtc.vercel.app";
+
+/** Paire de clés du pilote, recalculée à l'identique à chaque démarrage : la clé privée n'est écrite nulle part. */
+function pilotKeys(): Keys | null {
+  const secret = isDriverPilot(process.env) ? derivedKey("vapid-p256-v1") : null;
+  if (!secret) return null;
+  try {
+    const pair = createECDH("prime256v1");
+    pair.setPrivateKey(secret);
+    return { publicKey: pair.getPublicKey("base64url"), privateKey: secret.toString("base64url"), subject: SUBJECT };
+  } catch { return null; }
+}
+
+/** Clés de l'environnement si elles existent (production), sinon celles du pilote. */
+const keys = (): Keys | null => {
+  const pub = process.env.RELAIS_VAPID_PUBLIC_KEY?.trim(), priv = process.env.RELAIS_VAPID_PRIVATE_KEY?.trim();
+  if (pub || priv) return pub && priv ? { publicKey: pub, privateKey: priv, subject: process.env.RELAIS_VAPID_SUBJECT?.trim() || SUBJECT } : null;
+  return pilotKeys();
 };
 export const pushPublicKey = (): string | null => keys()?.publicKey ?? null;
 

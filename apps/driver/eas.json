@@ -1,0 +1,11 @@
+{
+  "cli": { "version": ">=16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "pilote": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": { "EXPO_PUBLIC_RELAIS_URL": "https://relais-vtc-git-release-pilote-chauffeurs-v1-goloire-cab.vercel.app" }
+    },
+    "pilote-dev": { "extends": "pilote", "developmentClient": true }
+  }
+}

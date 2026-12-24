@@ -1,0 +1,18 @@
+/** Dialogue avec l'appli mobile (apps/driver). Sur le web, rien de tout cela n'existe. */
+export type NativePosition = { bookingId: string | null; state: "off" | "on" | "denied" | "error" };
+type ToNative = { type: "position-start"; bookingId: string; token: string } | { type: "position-stop" } | { type: "position-status" };
+
+declare global {
+  interface Window {
+    RelaisNative?: { version: number };
+    ReactNativeWebView?: { postMessage: (message: string) => void };
+  }
+}
+
+export const toNative = (m: ToNative): void => window.ReactNativeWebView?.postMessage(JSON.stringify(m));
+
+export function onNativePosition(listener: (s: NativePosition) => void): () => void {
+  const handle = (e: Event) => listener((e as CustomEvent<NativePosition>).detail);
+  window.addEventListener("relais-position", handle);
+  return () => window.removeEventListener("relais-position", handle);
+}

@@ -10,7 +10,7 @@ Appli d'entraide entre chauffeurs VTC indépendants, éditée par XCELL Cars and
 
 ```
 apps/web        site, portails et administration (Next.js) — à venir
-apps/driver     appli chauffeur (Expo) — à venir
+apps/driver     appli chauffeur (Expo) : position en arrière-plan pendant la course
 packages/shared règles partagées (répartition de l'argent, tarifs)
 packages/db     schéma Neon, migrations SQL, tests RLS
 ```

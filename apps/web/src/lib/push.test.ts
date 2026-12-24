@@ -34,3 +34,23 @@ it("abonnement mal formé refusé", async () => {
   expect(await subscribePush("d", { endpoint: offer.endpoint, keys: { p256dh: "court", auth: "a" } })).toBeNull();
   expect(await subscribePush("d", { endpoint: offer.endpoint, keys: { p256dh: "k".repeat(87), auth: "s".repeat(22) } })).toBe("s1");
 });
+it("pilote : la même paire de clés valable à chaque démarrage, différente si le secret change", async () => {
+  vi.stubEnv("RELAIS_PILOT", "1"); vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "s".repeat(40));
+  const { pushPublicKey } = await import("./push");
+  const a = pushPublicKey()!;
+  expect(pushPublicKey()).toBe(a);
+  expect(Buffer.from(a, "base64url")).toHaveLength(65);
+  const real = (await vi.importActual<typeof import("web-push")>("web-push"));
+  owner.mockResolvedValueOnce([offer]).mockResolvedValue([]); send.mockResolvedValue({});
+  await flushPush();
+  const { vapidDetails: v } = send.mock.calls[0]![2] as { vapidDetails: { subject: string; publicKey: string; privateKey: string } };
+  const api = (real as unknown as { default?: typeof real }).default ?? real;
+  expect(() => api.getVapidHeaders("https://fcm.googleapis.com", v.subject, v.publicKey, v.privateKey, "aes128gcm")).not.toThrow();
+  vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "z".repeat(40));
+  expect(pushPublicKey()).not.toBe(a);
+});
+it("hors pilote : jamais de clé automatique", async () => {
+  vi.stubEnv("RELAIS_PILOT", "0"); vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "s".repeat(40));
+  const { pushPublicKey } = await import("./push");
+  expect(pushPublicKey()).toBeNull();
+});
