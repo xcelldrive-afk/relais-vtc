@@ -24,6 +24,7 @@ export async function getDashboard(driverId: string, now: Date = new Date(), pil
   const [today, counts, month, setup, next] = await withUser(driverId, (sql) => [
     sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, pv.duration_s,
                c.full_name AS client_name, b.platform, b.file_number, b.owner_driver_id = ${driverId} AS is_owner,
+               COALESCE(b.assigned_driver_id, b.owner_driver_id) = ${driverId} AS driven_by_me,
                (${pilot}::boolean AND b.status='confirmed' AND b.assigned_driver_id IS NULL AND app.booking_network_requested(b.id) IS TRUE) AS network_pending,
                (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
         FROM app.bookings b
@@ -72,8 +73,9 @@ export async function getDashboard(driverId: string, now: Date = new Date(), pil
   const nextRow = (next as Row[] | undefined)?.[0];
   return {
     nextRide: nextRow ? toSummary(nextRow) : null,
-    today: (today as (Row & { duration_s: number | string | null; network_pending?:boolean })[]).map((r) => ({
+    today: (today as (Row & { duration_s: number | string | null; network_pending?:boolean; driven_by_me?:boolean })[]).map((r) => ({
       ...toSummary(r),
+      ...(typeof r.driven_by_me==="boolean"?{drivenByMe:r.driven_by_me}:{}),
       ...(r.network_pending===true?{networkPending:true}:{}),
       durationS: r.duration_s === null || r.duration_s === undefined ? null : Number(r.duration_s),
     })),

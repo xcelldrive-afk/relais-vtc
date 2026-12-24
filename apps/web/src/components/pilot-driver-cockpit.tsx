@@ -2,7 +2,7 @@ import Link from "next/link";
 import type {ReactNode} from "react";
 import {formatEuros} from "@relais/shared";
 import {dayLabel,timeLabel,rideTitle,STATUS_LABELS} from "@/lib/booking-labels";
-import {flagTight} from "@/lib/bookings/agenda";
+import {flagTight,agendaRoleLabel} from "@/lib/bookings/agenda";
 import type {Dashboard} from "@/lib/dashboard";
 import type {PilotBookingPage} from "@/lib/drivers/pilot-booking-page";
 import {PilotBookingCard} from "./pilot-booking-card";
@@ -29,7 +29,7 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
  const current=dash.nextRide,active=current&&["en_route","arrived","on_board"].includes(current.status);
  const paymentBlocked=!!current&&!active&&nextPayment!==undefined&&paymentBlocksDeparture(nextPayment);
  const hasOperationalWork=priorities===null||!!priorities?.items.length||paymentBlocked;
- const today=dash.today.slice(0,4),tight=flagTight(dash.today.filter(r=>!r.networkPending)),drafts=Math.max(0,dash.pendingRequests-dash.webRequests);
+ const today=dash.today.slice(0,4),tight=flagTight(dash.today),drafts=Math.max(0,dash.pendingRequests-dash.webRequests);
  const tasks=[
   {n:dash.webRequests,href:"/espace/courses?vue=a-traiter&filtre=web",label:count(dash.webRequests,"demande web","demandes web"),detail:"À confirmer"},
   {n:drafts,href:"/espace/courses?vue=a-traiter&filtre=brouillons",label:count(drafts,"brouillon","brouillons"),detail:"À compléter"},
@@ -101,7 +101,7 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
     <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-widest text-brand">Planning</p><h2 id="aujourdhui" className="font-display text-xl font-bold">Aujourd’hui</h2></div><Link href="/espace/agenda" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">Mon agenda →</Link></div>
     {today.length===0?<p className="rounded-xl bg-sunken p-4 text-sm text-muted">Rien de prévu aujourd’hui.</p>:<>
      {dash.today.length>today.length&&<p className="text-xs text-muted">{today.length} sur {dash.today.length} courses chargées · voir l’agenda complet.</p>}
-     <ul className="grid gap-2">{today.map(r=><li key={r.id}><Link href={`/espace/courses/${r.id}`} className={`relais-action grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border p-3 hover:bg-sunken ${tight.has(r.id)?"border-accent":"border-line"}`}><span className="font-display text-lg font-bold tabular-nums">{timeLabel(r.pickupAt)}</span><span className="grid min-w-0 gap-1"><span className="break-words text-sm font-semibold">{rideTitle(r)}</span><span className="break-words text-xs text-muted">{r.pickupAddress} → {r.dropoffAddress}</span><span className="flex flex-wrap items-center justify-between gap-1 text-xs"><span>{r.networkPending?"Recherche chauffeur":STATUS_LABELS[r.status]??r.status}</span><strong className="tabular-nums">{formatEuros(r.totalCents)}</strong></span>{tight.has(r.id)&&<span className="w-fit rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold">Enchaînement serré</span>}</span></Link></li>)}</ul></>}
+     <ul className="grid gap-2">{today.map(r=><li key={r.id}><Link href={`/espace/courses/${r.id}`} className={`relais-action grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border p-3 hover:bg-sunken ${tight.has(r.id)?"border-accent":"border-line"}`}><span className="font-display text-lg font-bold tabular-nums">{timeLabel(r.pickupAt)}</span><span className="grid min-w-0 gap-1"><span className="break-words text-sm font-semibold">{rideTitle(r)}</span><span className="break-words text-xs text-muted">{r.pickupAddress} → {r.dropoffAddress}</span><span className="flex flex-wrap items-center justify-between gap-1 text-xs"><span>{r.status==="draft"||r.status==="quoted"?STATUS_LABELS[r.status]:(agendaRoleLabel(r)??STATUS_LABELS[r.status]??r.status)}</span><strong className="tabular-nums">{formatEuros(r.totalCents)}</strong></span>{tight.has(r.id)&&<span className="w-fit rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold">Enchaînement serré</span>}</span></Link></li>)}</ul></>}
    </section>
    <div className="grid min-w-0 gap-5">
     <section aria-labelledby="mois" className={panel+" relais-cockpit-enter"} style={{animationDelay:"220ms"}}><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="mois" className="font-display text-xl font-bold">Ce mois-ci</h2><Link href="/espace/chiffres" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">Mes chiffres →</Link></div><div className="grid gap-2"><div className="rounded-2xl bg-sunken p-4"><p className="text-xs font-semibold text-muted">Courses terminées</p><strong className="mt-1 block font-display text-3xl tabular-nums">{dash.month.rides}</strong></div><Link href="/espace/documents" className="relais-action rounded-2xl bg-brand-soft p-4"><p className="text-xs font-semibold text-brand">Facturé TTC</p><strong className="mt-1 block break-words font-display text-3xl text-ink tabular-nums">{formatEuros(dash.month.invoicedCents)}</strong><p className="mt-2 text-xs text-muted">Pas le montant encaissé</p></Link></div></section>
