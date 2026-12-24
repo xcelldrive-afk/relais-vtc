@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { byDistance, distanceMeters, validPoint, validSession, validPlaceId, type Point, type Place, type GoogleSuggestion } from "@/lib/address-search";
 import { createLimiter, clientKey } from "@/lib/rate-limit";
+import {approximateOrigin} from "@/lib/address-consent";
 export type { Place };
 type Feature = { geometry?: { coordinates?: [number, number] }; properties?: Record<string, unknown> };
 const limit = createLimiter({max:90,windowMs:600_000});
@@ -40,7 +41,7 @@ async function google(q:string,key:string,token:string,origin?:Point){
   const data=await res.json() as {suggestions?:{placePrediction?:{placeId?:unknown;text?:{text?:unknown};distanceMeters?:unknown}}[]};
   const places:GoogleSuggestion[]=[];const seen=new Set<string>();
   for(const s of data.suggestions??[]){const p=s.placePrediction;if(!p||!validPlaceId(p.placeId)||typeof p.text?.text!=="string"||seen.has(p.placeId))continue;seen.add(p.placeId);
-    places.push({provider:"google",placeId:p.placeId,label:p.text.text,...(typeof p.distanceMeters==="number"&&Number.isFinite(p.distanceMeters)&&p.distanceMeters>=0?{distanceMeters:p.distanceMeters}:{})});}
+    places.push({provider:"google",placeId:p.placeId,label:p.text.text,...(origin&&typeof p.distanceMeters==="number"&&Number.isFinite(p.distanceMeters)&&p.distanceMeters>=0?{distanceMeters:p.distanceMeters}:{})});}
   return origin?byDistance(places).slice(0,5):places.slice(0,5);
 }
 /** Compatibility: legacy GET uses IGN only. No position in URL. */
@@ -55,7 +56,7 @@ export async function POST(req:NextRequest){
   const q=typeof body.q==="string"?body.q.trim():"";
   if(q.length<3||q.length>200)return response({places:[]});
   if(!limit(clientKey(req.headers)))return response({places:[],erreur:"Trop de recherches. Réessayez dans quelques minutes."},429);
-  const origin=validPoint(body.origin)?{lat:Math.round(body.origin.lat*1000)/1000,lon:Math.round(body.origin.lon*1000)/1000}:undefined;
+  const origin=approximateOrigin(body.origin)??undefined;
   const key=googleKey();
   if(key&&validSession(body.sessionToken)&&body.ignOnly!==true){try{const places=await google(q,key,body.sessionToken,origin);if(places.length)return response({places,provider:"google"});}catch{console.warn("[adresses] Google Places indisponible, repli IGN");}}
   return ign(q,origin);

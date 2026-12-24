@@ -1,173 +1,135 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { isGoogleSuggestion, type Point, type Suggestion, type Place } from "@/lib/address-search";
+import { addressSearchScope, decodeAddressResponse, decodePlace } from "@/lib/address-consent";
+import { AddressProximityControl, useAddressProximity } from "./address-proximity";
 export type { Place };
 
-/** Champ d'adresse avec suggestions (service public de géocodage, via /api/adresses). */
+type SearchResult={scope:string;places:Suggestion[];provider:"google"|"ign"|null;error:string|null;loading:boolean;token:string|null};
+
+/** Champ d'adresse : suggestions et sélection explicite, sans géolocalisation automatique. */
 export function AddressField({
-  label,
-  value,
-  onSelect,
-  initialText,
-  warning,
-  deferInitialSearch = false,
-}: {
-  label: string;
-  value: Place | null;
-  onSelect: (p: Place | null) => void;
-  /** Texte pré-rempli (demande collée) à confirmer en choisissant une suggestion. */
-  initialText?: string;
-  /** Bordure ambre et mention « À vérifier ». */
-  warning?: boolean;
-  /** Ne rechercher un texte repris de l’historique qu’après interaction. */
-  deferInitialSearch?: boolean;
-}) {
-  const id = useId();
-  const [text, setText] = useState(value?.label ?? initialText ?? "");
-  const [searchReady,setSearchReady]=useState(!deferInitialSearch);
-  const [places, setPlaces] = useState<Suggestion[]>([]);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
-  const [error, setError] = useState<string | null>(null);
-  const ctrl = useRef<AbortController | null>(null);
-  const session = useRef<string | null>(null);
-  const selection = useRef(0);
-  const [origin, setOrigin] = useState<Point | null>(null);
-  const [locationStatus, setLocationStatus] = useState("");
-  const [ignOnly, setIgnOnly] = useState(false);
-  const [resolving, setResolving] = useState(false);
-  const [locationBusy, setLocationBusy] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; ctrl.current?.abort(); }; }, []);
-  function nearMe() {
-    if (!navigator.geolocation) { setLocationStatus("Position indisponible. Vous pouvez rechercher une adresse normalement."); return; }
-    setLocationBusy(true);
-    navigator.geolocation.getCurrentPosition(({coords})=>{
-      if(!mounted.current)return;
-      setOrigin({lat:Math.round(coords.latitude*1000)/1000,lon:Math.round(coords.longitude*1000)/1000});
-      setLocationBusy(false);setLocationStatus("Adresses proches en priorité");
-    },()=>{if(!mounted.current)return;setLocationBusy(false);setLocationStatus("Position non disponible. La recherche reste possible.");}, {enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+ label,value,onSelect,initialText,warning,deferInitialSearch=false,sharedOrigin,disabled=false,
+}:{
+ label:string;value:Place|null;onSelect:(p:Place|null)=>void;
+ initialText?:string;warning?:boolean;deferInitialSearch?:boolean;
+ /** Si fourni par le trajet, départ et arrivée partagent le même consentement. */
+ sharedOrigin?:Point|null;disabled?:boolean;
+}){
+ const id=useId(),input=useRef<HTMLInputElement>(null);
+ const localProximity=useAddressProximity(disabled||sharedOrigin!==undefined);
+ const origin=disabled?null:sharedOrigin!==undefined?sharedOrigin:localProximity.origin;
+ const [text,setText]=useState(value?.label??initialText??"");
+ const [searchReady,setSearchReady]=useState(!deferInitialSearch);
+ const [search,setSearch]=useState<SearchResult|null>(null);
+ const [open,setOpen]=useState(false),[active,setActive]=useState(-1);
+ const [ignOnly,setIgnOnly]=useState(false),[revision,setRevision]=useState(0),[resolving,setResolving]=useState(false);
+ const ctrl=useRef<AbortController|null>(null),detailCtrl=useRef<AbortController|null>(null),session=useRef<string|null>(null);
+ const selection=useRef(0),mounted=useRef(true),focused=useRef(false),dismissed=useRef(false);
+ const blurTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const cancelDetail=useCallback(()=>{detailCtrl.current?.abort();selection.current++;setResolving(false);},[]);
+ const q=text.trim(),canSearch=!disabled&&searchReady&&q.length>=3&&q.length<=200&&!(value&&value.label===text);
+ const scope=addressSearchScope(q,origin,ignOnly)+":"+revision;
+ const current=canSearch&&search?.scope===scope?search:null;
+ const places=current?.places??[];
+ const error=current?.error??null;
+ const loading=canSearch&&(!current||current.loading)&&!resolving;
+ useEffect(()=>{
+  mounted.current=true;
+  return ()=>{mounted.current=false;ctrl.current?.abort();detailCtrl.current?.abort();if(blurTimer.current)clearTimeout(blurTimer.current);};
+ },[]);
+ // A new position or revocation begins a fresh Places session; no old suggestions survive.
+ useEffect(()=>{session.current=null;ctrl.current?.abort();cancelDetail();},[origin?.lat,origin?.lon,cancelDetail]);
+ useEffect(()=>{
+  if(!canSearch){ctrl.current?.abort();return;}
+  const request=new AbortController();ctrl.current?.abort();ctrl.current=request;
+  setSearch({scope,places:[],provider:null,error:null,loading:true,token:null});setOpen(false);setActive(-1);
+  const t=setTimeout(async()=>{
+   try{
+    if(!session.current&&typeof globalThis.crypto?.randomUUID==="function")session.current=crypto.randomUUID();
+    const token=session.current;
+    const res=await fetch("/api/adresses",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
+      body:JSON.stringify({q,...(origin?{origin}:{}),...(token?{sessionToken:token}:{}),ignOnly}),signal:request.signal});
+    const data=decodeAddressResponse(await res.json(),!!origin);
+    if(request.signal.aborted||!mounted.current)return;
+    const replyError=res.ok?data.error:data.error??"Recherche d’adresses indisponible";
+    setSearch({scope,...data,places:replyError?[]:data.places,error:replyError,loading:false,token});
+    setOpen(focused.current&&!dismissed.current);setActive(-1);
+   }catch{
+    if(!request.signal.aborted&&mounted.current)setSearch({scope,places:[],provider:null,error:"Recherche d’adresses indisponible",loading:false,token:null});
+   }
+  },350);
+  return ()=>{clearTimeout(t);request.abort();cancelDetail();};
+ // The scope is a value key, including consent, the text and explicit retry.
+ },[canSearch,scope,q,origin,ignOnly,cancelDetail]);
+
+ async function choose(p:Suggestion){
+  if(disabled||resolving||!current||!places.includes(p))return;
+  ctrl.current?.abort();setOpen(false);setActive(-1);
+  if(!isGoogleSuggestion(p)){
+   const place=decodePlace(p);if(!place)return;
+   setText(place.label);setSearch(null);session.current=null;onSelect(place);return;
   }
-
-  useEffect(() => {
-    if (!searchReady || (value && value.label === text)) return;
-    const q = text.trim();
-    if (q.length < 3) {
-      setPlaces([]);
-      setError(null);
-      return;
-    }
-    const request = new AbortController();
-    ctrl.current?.abort(); ctrl.current=request;
-    const t = setTimeout(async () => {
-      try {
-        session.current ??= crypto.randomUUID();
-        const res = await fetch("/api/adresses", { method:"POST", headers:{"Content-Type":"application/json"}, cache:"no-store", body:JSON.stringify({q, ...(origin?{origin}:{}), sessionToken:session.current,ignOnly}), signal:request.signal });
-        const data = (await res.json()) as { places: Suggestion[]; erreur?: string };
-        if(request.signal.aborted)return;
-        setPlaces(data.places ?? []);
-        setError(data.erreur ?? null);
-        setOpen(true);
-        setActive(-1);
-      } catch (e) {
-        if (!request.signal.aborted && (e as Error).name !== "AbortError") setError("Recherche indisponible");
-      }
-    }, 350);
-    return () => { clearTimeout(t); request.abort(); };
-  }, [text, value, origin, ignOnly, searchReady]);
-
-  async function choose(p: Suggestion) {
-    if(resolving)return;
-    ctrl.current?.abort();setOpen(false);setError(null);
-    if (!isGoogleSuggestion(p)) {
-      const {label,lat,lon,kind}=p;setText(label);setPlaces([]);session.current=null;onSelect({label,lat,lon,kind});return;
-    }
-    const attempt=++selection.current, token=session.current;
-    setResolving(true);
-    try {
-      const res=await fetch("/api/adresses",{method:"PUT",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({placeId:p.placeId,sessionToken:token})});
-      const data=await res.json() as {place?:Place;erreur?:string};
-      if(!mounted.current||selection.current!==attempt)return;
-      if(!res.ok||!data.place)throw Error();
-      session.current=null;setPlaces([]);setText(data.place.label);onSelect(data.place);
-    } catch { if(mounted.current&&selection.current===attempt){session.current=null;setIgnOnly(true);setError("Lieu indisponible. Recherche de secours en cours.");} }
-    finally {if(mounted.current&&selection.current===attempt)setResolving(false);}
-  }
-
-  return (
-    <div className="relative min-w-0">
-      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-muted">
-        {label}
-        {warning && <span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-ink">À vérifier</span>}
-      </label>
-      <input
-        id={id}
-        role="combobox"
-        aria-expanded={open && places.length > 0}
-        aria-controls={`${id}-list`}
-        aria-autocomplete="list"
-        aria-activedescendant={open && places[active] ? `${id}-option-${active}` : undefined}
-        aria-describedby={error ? `${id}-erreur` : undefined}
-        autoComplete="off"
-        value={text}
-        placeholder="Adresse, gare, aéroport…"
-        onChange={(e) => {
-          selection.current++; setResolving(false); setPlaces([]); setOpen(false);
-          if(e.target.value.trim().length<3)session.current=null;
-          setSearchReady(true);
-          setText(e.target.value);
-          if (value) onSelect(null);
-        }}
-        onFocus={() => {setSearchReady(true);if(places.length)setOpen(true);}}
-        onBlur={() => setTimeout(() => setOpen(false), 120)}
-        onKeyDown={(e) => {
-          if (!open || !places.length) return;
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setActive((a) => Math.min(a + 1, places.length - 1));
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setActive((a) => Math.max(a - 1, 0));
-          } else if (e.key === "Enter" && active >= 0) {
-            e.preventDefault();
-            choose(places[active]!);
-          } else if (e.key === "Escape") setOpen(false);
-        }}
-        className={`min-h-12 w-full rounded-xl border bg-raised px-4 text-base outline-none focus:border-brand ${warning ? "border-accent" : "border-line"}`}
-      />
-      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-        {!origin ? <button type="button" disabled={locationBusy||resolving} onClick={nearMe} className="min-h-11 text-xs font-semibold text-brand hover:underline disabled:opacity-60">{locationBusy?"Localisation…":"Privilégier les adresses proches de moi"}</button> : <button type="button" onClick={()=>{setOrigin(null);setLocationStatus("");}} className="min-h-11 text-xs font-semibold text-brand hover:underline">Désactiver la proximité</button>}
-        {locationStatus && <span role="status" className="text-xs text-muted">{locationStatus}</span>}
-        {resolving && <span role="status" className="text-xs text-muted">Vérification du lieu…</span>}
-      </div>
-      {error && <p id={`${id}-erreur`} role="status" className="mt-1 rounded-lg bg-accent-soft px-2 py-1 text-sm text-ink">{error}</p>}
-      {open && places.length > 0 && (
-        <ul
-          id={`${id}-list`}
-          role="listbox"
-          className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-line bg-raised shadow-lg"
-        >
-          {places.map((p, i) => (
-            <li
-              key={isGoogleSuggestion(p)?p.placeId:p.label}
-              id={`${id}-option-${i}`}
-              role="option"
-              aria-selected={i === active}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choose(p);
-              }}
-              className={`cursor-pointer px-4 py-3 text-[15px] ${i === active ? "bg-brand-soft" : "hover:bg-sunken"}`}
-            >
-              <span>{p.label}</span>
-              {p.distanceMeters!==undefined && <span className="ml-2 text-xs text-muted">{p.distanceMeters<1000?`${p.distanceMeters} m`:`${(p.distanceMeters/1000).toFixed(1).replace(".",",")} km`} à vol d’oiseau</span>}
-            </li>
-          ))}
-          {places.some(isGoogleSuggestion) && <li role="presentation" className="border-t border-line px-4 py-2 text-right text-xs font-medium text-muted">Google Maps</li>}
-        </ul>
-      )}
-    </div>
-  );
+  const attempt=++selection.current,request=new AbortController();
+  detailCtrl.current?.abort();detailCtrl.current=request;setResolving(true);
+  try{
+   if(!current.token)throw Error();
+   const res=await fetch("/api/adresses",{method:"PUT",headers:{"Content-Type":"application/json"},cache:"no-store",
+    body:JSON.stringify({placeId:p.placeId,sessionToken:current.token}),signal:request.signal});
+   const data=await res.json() as {place?:unknown};
+   if(!mounted.current||request.signal.aborted||selection.current!==attempt)return;
+   const place=decodePlace(data?.place);
+   if(!res.ok||!place)throw Error();
+   session.current=null;setSearch(null);setText(place.label);onSelect(place);
+  }catch{
+   if(mounted.current&&!request.signal.aborted&&selection.current===attempt){
+    session.current=null;setIgnOnly(true);setRevision(n=>n+1);setSearch(null);
+    input.current?.focus();
+   }
+  }finally{if(mounted.current&&selection.current===attempt)setResolving(false);}
+ }
+ function retry(){
+  dismissed.current=false;input.current?.focus();setRevision(n=>n+1);
+ }
+ return <div className="relative min-w-0">
+  {sharedOrigin===undefined&&<div className="mb-3"><AddressProximityControl proximity={localProximity} disabled={disabled||resolving}/></div>}
+  <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-muted">{label}
+    {warning&&<span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-ink">À vérifier</span>}
+  </label>
+  <input ref={input} id={id} role="combobox" aria-expanded={open&&places.length>0} aria-controls={open&&places.length>0?`${id}-list`:undefined}
+    aria-autocomplete="list" aria-activedescendant={open&&places[active]?`${id}-option-${active}`:undefined}
+    aria-describedby={canSearch?`${id}-status`:undefined} aria-busy={loading||resolving}
+    autoComplete="off" maxLength={200} disabled={disabled} value={text} placeholder="Adresse, gare, aéroport…"
+    onChange={e=>{
+     selection.current++;ctrl.current?.abort();detailCtrl.current?.abort();setResolving(false);setSearch(null);setOpen(false);setActive(-1);
+     dismissed.current=false;setIgnOnly(false);if(e.target.value.trim().length<3)session.current=null;
+     setSearchReady(true);setText(e.target.value);if(value)onSelect(null);
+    }}
+    onFocus={()=>{focused.current=true;dismissed.current=false;if(blurTimer.current)clearTimeout(blurTimer.current);setSearchReady(true);if(places.length)setOpen(true);}}
+    onBlur={()=>{focused.current=false;blurTimer.current=setTimeout(()=>setOpen(false),120);}}
+    onKeyDown={e=>{
+     if(e.key==="Escape"){dismissed.current=true;setOpen(false);setActive(-1);return;}
+     if(!places.length||resolving)return;
+     if(e.key==="ArrowDown"){e.preventDefault();dismissed.current=false;setOpen(true);setActive(a=>Math.min(a+1,places.length-1));}
+     else if(e.key==="ArrowUp"){e.preventDefault();dismissed.current=false;setOpen(true);setActive(a=>Math.max(a-1,0));}
+     else if(e.key==="Enter"&&open&&active>=0){e.preventDefault();void choose(places[active]!);}
+    }}
+    className={`min-h-12 w-full rounded-xl border bg-raised px-4 text-base outline-none focus:border-brand disabled:opacity-60 ${warning?"border-accent":"border-line"}`}
+  />
+  <div id={`${id}-status`} aria-live="polite" className="mt-1 grid gap-1">
+    {resolving?<p className="text-xs text-muted">Vérification du lieu…</p>:loading?<p className="text-xs text-muted">{ignOnly?"Recherche de secours IGN…":"Recherche d’adresses…"}</p>:
+    error?<div className="rounded-lg bg-accent-soft px-3 py-2 text-sm"><p>{error}</p><button type="button" onClick={retry} disabled={disabled} className="min-h-11 font-bold text-brand underline">Réessayer</button></div>:
+    current&&current.places.length===0?<p className="text-xs text-muted">Aucune suggestion trouvée. Précisez la ville, le numéro ou le lieu.</p>:
+    current?.provider==="ign"&&ignOnly?<p className="text-xs text-muted">Suggestions de secours IGN</p>:null}
+  </div>
+  {open&&places.length>0&&!disabled&&!resolving&&<ul id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-raised shadow-lg">
+    {places.map((p,i)=><li key={isGoogleSuggestion(p)?p.placeId:JSON.stringify([p.label,p.lat,p.lon])} id={`${id}-option-${i}`} role="option" aria-selected={i===active}
+      onMouseDown={e=>e.preventDefault()} onClick={()=>void choose(p)}
+      className={`min-h-12 cursor-pointer break-words px-4 py-3 text-[15px] ${i===active?"bg-brand-soft":"hover:bg-sunken"}`}>
+      <span>{p.label}</span>{origin&&p.distanceMeters!==undefined&&<span className="ml-2 text-xs text-muted">{p.distanceMeters<1000?`${p.distanceMeters} m`:`${(p.distanceMeters/1000).toFixed(1).replace(".",",")} km`} à vol d’oiseau</span>}
+    </li>)}
+    {places.some(isGoogleSuggestion)&&<li role="presentation" className="border-t border-line px-4 py-2 text-right text-xs font-medium text-muted">Google Maps</li>}
+   </ul>}
+ </div>;
 }

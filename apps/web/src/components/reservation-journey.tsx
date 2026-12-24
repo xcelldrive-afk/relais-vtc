@@ -1,4 +1,6 @@
+"use client";
 import { AddressField, type Place } from "./address-field";
+import {AddressProximityControl,useAddressProximity} from "./address-proximity";
 
 const phases = ["Trajet", "Vérification", "Envoi de la demande"];
 export function BookingProgress({review}: {review: boolean}) {
@@ -39,19 +41,23 @@ export function swapPlaces(from: Place | null,to: Place | null): {from:Place;to:
 
 type RouteProps = {from:Place|null;to:Place|null;onFrom:(p:Place|null)=>void;onTo:(p:Place|null)=>void;onSwap:()=>void;revision:number;disabled:boolean;initialFromText?:string;initialToText?:string};
 export function RouteAddressFields({from,to,onFrom,onTo,onSwap,revision,disabled,initialFromText,initialToText}:RouteProps) {
+  const proximity=useAddressProximity(disabled);
   return <div className="relative grid gap-4 rounded-2xl border border-line bg-surface p-3 sm:p-4">
-    <span aria-hidden="true" className="absolute left-[18px] top-14 bottom-12 w-px bg-brand/35 sm:left-[22px]"/>
+    <AddressProximityControl proximity={proximity} disabled={disabled}/>
+    <div className="relative grid gap-4">
+    <span aria-hidden="true" className="absolute left-[6px] top-10 bottom-10 w-px bg-brand/35"/>
     <div className="relative flex min-w-0 items-center gap-3">
       <span aria-hidden="true" className="mt-5 size-3 shrink-0 rounded-full border-2 border-brand bg-raised"/>
-      <div className="min-w-0 grow"><AddressField key={`from-${revision}`} label="Départ" value={from} onSelect={onFrom} initialText={revision===0?initialFromText:undefined} deferInitialSearch={!!initialFromText&&revision===0}/></div>
+      <div className="min-w-0 grow"><AddressField key={`from-${revision}`} label="Départ" value={from} onSelect={onFrom} initialText={revision===0?initialFromText:undefined} deferInitialSearch={!!initialFromText&&revision===0} sharedOrigin={proximity.origin} disabled={disabled}/></div>
     </div>
     <div className="relative flex min-w-0 items-center gap-3">
       <span aria-hidden="true" className="mt-5 size-3 shrink-0 rounded-sm bg-brand"/>
-      <div className="min-w-0 grow"><AddressField key={`to-${revision}`} label="Arrivée" value={to} onSelect={onTo} initialText={revision===0?initialToText:undefined} deferInitialSearch={!!initialToText&&revision===0}/></div>
+      <div className="min-w-0 grow"><AddressField key={`to-${revision}`} label="Arrivée" value={to} onSelect={onTo} initialText={revision===0?initialToText:undefined} deferInitialSearch={!!initialToText&&revision===0} sharedOrigin={proximity.origin} disabled={disabled}/></div>
       <button type="button" disabled={disabled||!from||!to} aria-label="Inverser le départ et l’arrivée" title="Inverser le départ et l’arrivée" onClick={onSwap}
         className="relais-action mt-5 grid size-12 shrink-0 place-items-center rounded-xl border border-line bg-raised text-brand hover:bg-brand-soft disabled:opacity-40">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="M8 3v15m-4-4 4 4 4-4M16 21V6m-4 4 4-4 4 4"/></svg>
       </button>
+    </div>
     </div>
     <p className="pl-6 text-xs text-muted">Choisissez une suggestion dans chaque champ. Le bouton permet d’inverser deux lieux sélectionnés.</p>
   </div>;
