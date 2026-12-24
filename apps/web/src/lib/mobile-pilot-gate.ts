@@ -19,8 +19,9 @@ const headers = () => new Headers({
 function respond(body: string, status: number, contentType = "text/plain; charset=utf-8") {
   const h = headers(); h.set("content-type", contentType); return new Response(body, { status, headers: h });
 }
-function redirect(location: string, cookie?: string) {
-  const h = headers(); h.set("location", location); if (cookie) h.set("set-cookie", cookie);
+function redirect(origin: string, location: string, cookie?: string) {
+  // Next/Vercel Edge exige une URL absolue ; l'origine est celle déjà validée du seul hôte mobile.
+  const h = headers(); h.set("location", new URL(location, origin).href); if (cookie) h.set("set-cookie", cookie);
   return new Response(null, {status:303,headers:h});
 }
 function form(invalid = false) {
@@ -76,14 +77,14 @@ export async function mobilePilotGate(req: Request, env: Env, now=Date.now()): P
     const key=await keyFor(secret);
     const valid=await validCookie(req,key,host,now);
     if (url.pathname===ACCESS_PATH) {
-      if (req.method==="GET" || req.method==="HEAD") return valid?redirect("/connexion"):form();
+      if (req.method==="GET" || req.method==="HEAD") return valid?redirect(url.origin,"/connexion"):form();
       if (req.method!=="POST") return respond("Méthode non autorisée.",405);
       if (req.headers.get("origin")!==url.origin) return respond("Requête refusée.",403);
       const input=await readCode(req);
       if (!input || !(await verify(key,`access:v1:${host}:${input}`,new Uint8Array(await sign(key,`access:v1:${host}:${code}`))))) return form(true);
       const until=now+LIFE_MS, nonce=crypto.randomUUID();
       const sig=hex(await sign(key,`cookie:v1:${host}:${until}.${nonce}`));
-      return redirect("/connexion",`${COOKIE}=${until}.${nonce}.${sig}; Path=/; Max-Age=${LIFE_MS/1000}; HttpOnly; Secure; SameSite=Lax`);
+      return redirect(url.origin,"/connexion",`${COOKIE}=${until}.${nonce}.${sig}; Path=/; Max-Age=${LIFE_MS/1000}; HttpOnly; Secure; SameSite=Lax`);
     }
     // Cette exception de la barrière n’est PAS une authentification. Le handler exact
     // vérifie la signature v2 et le consentement révocable en base. Drapeau off tant que 0083 n’est pas appliquée.
@@ -94,6 +95,6 @@ export async function mobilePilotGate(req: Request, env: Env, now=Date.now()): P
       return null;
     }
     if (req.method!=="GET" && req.method!=="HEAD" || url.pathname.startsWith("/api/")) return respond('{"ok":false}',401,"application/json; charset=utf-8");
-    return redirect(ACCESS_PATH);
+    return redirect(url.origin,ACCESS_PATH);
   } catch { return respond("Accès mobile pilote indisponible.",503); }
 }
