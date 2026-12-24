@@ -10,7 +10,7 @@ const get = (path: string, cookie = "", base = origin) => new Request(base + pat
 const post = (code: string, base = origin) => { const body = new URLSearchParams({code}).toString(); return new Request(base + access, {method:"POST",body, headers:{"content-type":"application/x-www-form-urlencoded", "content-length":String(body.length),origin:base,host:new URL(base).host}}); };
 
 it("exige un code pour l’hôte mobile, sur les pages et les API", async () => {
-  expect((await mobilePilotGate(get("/espace"),env,now))?.headers.get("location")).toBe(access);
+  expect((await mobilePilotGate(get("/espace"),env,now))?.headers.get("location")).toBe(origin+access);
   expect((await mobilePilotGate(get("/api/position"),env,now))?.status).toBe(401);
   expect((await mobilePilotGate(get("/admin"),env,now))?.status).toBe(303);
   expect((await mobilePilotGate(get("/connexion"),{...env,RELAIS_MOBILE_PILOT_GATE_CODE:""},now))?.status).toBe(503);
@@ -24,7 +24,7 @@ it("un code invalide ne crée pas de session, même avec une URL de retour", asy
 });
 it("le cookie signé est privé, expire et ne peut pas être modifié", async()=>{
   const r=await mobilePilotGate(post(env.RELAIS_MOBILE_PILOT_GATE_CODE),env,now);
-  expect(r?.status).toBe(303);expect(r?.headers.get("location")).toBe("/connexion");
+  expect(r?.status).toBe(303);expect(r?.headers.get("location")).toBe(origin+"/connexion");
   const cookie=r?.headers.get("set-cookie")??""; expect(cookie).toContain("HttpOnly");expect(cookie).toContain("Secure");expect(cookie).toContain("SameSite=Lax");expect(cookie).not.toContain("Domain=");expect(cookie).not.toContain(env.RELAIS_MOBILE_PILOT_GATE_CODE);
   const value=cookie.split(";")[0]!;expect(await mobilePilotGate(get("/espace",value),env,now+1000)).toBeNull();
   expect((await mobilePilotGate(get("/admin",value),env,now+1000))?.status).toBe(403);
@@ -61,3 +61,5 @@ it("l’hôte prévu pour l’APK est fermé si la configuration manque",async()
   const base="https://relais-vtc-mobile-pilote-goloire-cab.vercel.app";
   expect((await mobilePilotGate(get("/espace","",base),{},now))?.status).toBe(503);
 });
+
+it("émet des URL absolues compatibles Edge, sans retour arbitraire",async()=>{const r=await mobilePilotGate(get("/espace?next=https://evil.example.test"),env,now);expect(new URL(r!.headers.get("location")!).origin).toBe(origin);expect(new URL(r!.headers.get("location")!).pathname).toBe(access);const ok=await mobilePilotGate(post(env.RELAIS_MOBILE_PILOT_GATE_CODE),env,now);expect(new URL(ok!.headers.get("location")!).href).toBe(origin+"/connexion");});
