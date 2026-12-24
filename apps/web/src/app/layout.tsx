@@ -35,7 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {pilot ? "Pilote chauffeurs · Trajets fictifs uniquement. Aucun paiement réel." : "Version de test : aucun paiement réel, aucune course réelle."}
           {pilot && revision && <> · Version {revision}</>}
         </div>
-        <SiteHeader />
+        <SiteHeader pilot={pilot} />
         {children}
         <SiteFooter />
       </body>

@@ -8,7 +8,7 @@ export default async function middleware(request: NextRequest) {
   const gate = await mobilePilotGate(request, process.env);
   if (gate) return gate;
   const path = request.nextUrl.pathname;
-  const passenger = isDriverPilot(process.env) && (path === "/passager" || path.startsWith("/passager/"));
+  const passenger = isDriverPilot(process.env) && (path === "/reserver" || path === "/passager" || path.startsWith("/passager/"));
   const needsMobileAccount = mobilePilotNeedsAccount(request, process.env);
   const response = (protectedRelaisPath(path) || needsMobileAccount)
     ? await getAuth().middleware({ loginUrl: passenger ? "/connexion?espace=passager" : "/connexion" })(request)

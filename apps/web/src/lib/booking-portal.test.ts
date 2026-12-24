@@ -1,0 +1,23 @@
+import {expect,it} from "vitest";
+import {bookingModeForChoice,filterBookingDrivers,bookingPortalHub,type BookingDriverCard} from "./booking-portal";
+const d=(slug:string,city:string,seats:number|null,minimumCents:number,category="berline"):BookingDriverCard=>({slug,company:slug,city,vehicle:null,category,seats,minimumCents});
+const list=[d("petit","Nantes",2,1000),d("grand","Nantes",7,5000,"van"),d("inconnu","Nantes",null,100),d("autre","Rezé",5,2000)];
+it("filtre la ville, capacité et catégorie sans présumer la capacité inconnue",()=>{
+ expect(filterBookingDrivers(list,{city:"Nantes",category:"",passengers:4}).map(x=>x.slug)).toEqual(["grand","inconnu"]);
+ expect(filterBookingDrivers(list,{city:"reze",category:"",passengers:4}).map(x=>x.slug)).toEqual(["autre"]);
+ expect(filterBookingDrivers(list,{city:"Nantes",category:"van",passengers:4}).map(x=>x.slug)).toEqual(["grand"]);
+ expect(filterBookingDrivers(list,{city:"",category:"",passengers:99})).toEqual([]);
+ expect(list.map(x=>x.slug)).toEqual(["petit","grand","inconnu","autre"]);
+});
+it("un client rattaché ne contourne pas son référent; l'invité n'obtient aucun rattachement",()=>{
+ expect(bookingModeForChoice({kind:"linked",slug:"grand"},"grand")).toBe("linked");
+ expect(bookingModeForChoice({kind:"linked",slug:"grand"},"autre")).toBe("blocked");
+ expect(bookingModeForChoice({kind:"guest"},"autre")).toBe("guest");
+ expect(bookingModeForChoice({kind:"unlinked"},"autre")).toBe("guest");
+ expect(bookingModeForChoice({kind:"unverified"},"autre")).toBe("blocked");
+ expect(bookingModeForChoice({kind:"unavailable"},"autre")).toBe("blocked");
+});
+it("les liens aéroport et gare ne contiennent que des lieux prédéfinis",()=>{
+ expect(bookingPortalHub("aeroport")).toBe("/reserver?vers=aeroport-nantes-atlantique");
+ expect(bookingPortalHub("gare","depuis")).toBe("/reserver?depuis=gare-de-nantes");
+});

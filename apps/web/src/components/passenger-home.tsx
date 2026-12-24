@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { nantesEntry } from "@/lib/passenger-journey";
+import { bookingPortalHub, BOOKING_PORTAL_URL } from "@/lib/booking-portal";
 
 type Symbol = "pin" | "plane" | "train" | "person" | "clock";
 function Icon({kind}: {kind:Symbol}) {
@@ -36,9 +36,9 @@ function MobilityIllustration() {
 }
 
 const destinations = [
-  {kind:"pin",label:"Une adresse",detail:"Départ et destination de votre choix",href:nantesEntry("adresse")},
-  {kind:"plane",label:"Aéroport Nantes Atlantique",detail:"Aller ou retour",href:nantesEntry("aeroport")},
-  {kind:"train",label:"Gare de Nantes",detail:"Correspondance ou arrivée",href:nantesEntry("gare")},
+  {kind:"pin",label:"Une adresse",detail:"Départ et destination de votre choix",href:BOOKING_PORTAL_URL},
+  {kind:"plane",label:"Aéroport Nantes Atlantique",detail:"Aller ou retour",href:bookingPortalHub("aeroport")},
+  {kind:"train",label:"Gare de Nantes",detail:"Correspondance ou arrivée",href:bookingPortalHub("gare")},
 ] as const;
 
 export function PassengerHome() {
