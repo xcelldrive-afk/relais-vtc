@@ -63,3 +63,18 @@ it("l’hôte prévu pour l’APK est fermé si la configuration manque",async()
 });
 
 it("émet des URL absolues compatibles Edge, sans retour arbitraire",async()=>{const r=await mobilePilotGate(get("/espace?next=https://evil.example.test"),env,now);expect(new URL(r!.headers.get("location")!).origin).toBe(origin);expect(new URL(r!.headers.get("location")!).pathname).toBe(access);const ok=await mobilePilotGate(post(env.RELAIS_MOBILE_PILOT_GATE_CODE),env,now);expect(new URL(ok!.headers.get("location")!).href).toBe(origin+"/connexion");});
+
+it("le formulaire HTML conserve Origin en même origine sans divulguer le référent à un autre site",async()=>{
+  for(const page of [await mobilePilotGate(get(access),env,now),await mobilePilotGate(post("invalid"),env,now)]) {
+    expect(page?.headers.get("referrer-policy")).toBe("same-origin");
+    expect(page?.headers.get("content-security-policy")).toContain("form-action 'self'");
+  }
+  expect((await mobilePilotGate(get("/espace"),env,now))?.headers.get("referrer-policy")).toBe("no-referrer");
+  for(const untrusted of ["null","https://evil.example.test",""]) {
+    const req=new Request(origin+access,{method:"POST",body:new URLSearchParams({code:env.RELAIS_MOBILE_PILOT_GATE_CODE}),headers:{host,origin:untrusted,"content-type":"application/x-www-form-urlencoded"}});
+    const result=await mobilePilotGate(req,env,now);
+    expect(result?.status).toBe(403);
+    expect(result?.headers.get("set-cookie")).toBeNull();
+  }
+  expect((await mobilePilotGate(post(env.RELAIS_MOBILE_PILOT_GATE_CODE),env,now))?.status).toBe(303);
+});
