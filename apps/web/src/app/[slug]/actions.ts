@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { passengerIdentity } from "@/lib/passenger-identity";
 import { passengerClientLink } from "@/lib/client-links";
 import { isDriverPilot } from "@/lib/pilot-config";
+import {passengerTransportNote} from "@/lib/passenger-transport-note";
 
 const MESSAGES: Record<PublicBookingReason, string> = {
   not_found: "Ce chauffeur ne prend pas de réservation en ligne pour le moment.",
@@ -68,10 +69,10 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
   const displayedQuote = /^\d{1,12}$/.test(rawTotal) && (source === "google" || source === "estimation")
     ? { totalCents: Number(rawTotal), routeSource: source }
     : undefined;
-  const flight = field(form, "flight").slice(0, 20);
-  const rawTrain=isDriverPilot(process.env)?field(form,"train").trim():"";
-  const train=/^\d{1,6}$/.test(rawTrain)?rawTrain:"";
-  const message = [flight ? `Vol : ${flight}` : "", train&&!flight ? `Train : ${train}`:"", field(form, "message")].filter(Boolean).join(" · ");
+  const transport=passengerTransportNote({pilot:isDriverPilot(process.env),flight:field(form,"flight"),train:field(form,"train"),
+    arrivalDate:field(form,"transportArrivalDate"),location:field(form,"transportLocation"),departureDate:field(form,"transportDepartureDate"),message:field(form,"message")});
+  if("error" in transport)return {error:transport.error};
+  const message=transport.message;
   let linkedAccountId: string | undefined;
   if (field(form, "accountBooking") === "yes") {
     if (!isDriverPilot(process.env)) return { error: MESSAGES.account_link };

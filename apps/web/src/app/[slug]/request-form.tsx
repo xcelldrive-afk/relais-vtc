@@ -8,6 +8,7 @@ import { AddressField, type Place } from "@/components/address-field";
 import { Field, FormMessage, SubmitButton } from "@/components/form";
 import { BookingProgress, BookingRouteSummary, RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
 import { Stepper } from "@/components/stepper";
+import {TRANSPORT_LOCATIONS} from "@/lib/transport-types";
 import { estimateAction, submitRequestAction, type EstimateState, type RequestState } from "./actions";
 import { sendPilotSubmission, type PilotSubmission } from "./pilot-submission";
 
@@ -52,6 +53,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
   }, [pilot, state?.deliveryUnknown]);
   const [networkPreference,setNetworkPreference]=useState<"usual"|"network">("usual");
   const [contact, setContact] = useState({ clientName: "", phone: "", email: "", flight: "", train:"", message: "" });
+  const [flightContext,setFlightContext]=useState({date:"",location:"",departureDate:""});
+  const [trainContext,setTrainContext]=useState({date:"",location:""});
   const [reviewKey, setReviewKey] = useState<string | null>(null);
   const review = useRef<HTMLHeadingElement>(null);
   const priceAlert = useRef<HTMLParagraphElement>(null);
@@ -203,9 +206,19 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
               onChange={(e) => updateContact("flight", e.target.value)} hint="Il aide le chauffeur à préparer le rendez-vous à l’arrivée." />
           )}
           {trainPickup&&<Field disabled={sending||frozen||!!confirmationHref} label="Numéro de train (facultatif)" name="train" maxLength={6} value={contact.train} onChange={e=>updateContact("train",e.target.value.replace(/\D/g,""))} hint="Transmis à votre chauffeur pour vérifier l’arrivée en gare."/>}
+          {pilot&&((airportPickup&&contact.flight.trim())||(trainPickup&&contact.train.trim()))&&<details className="rounded-xl border border-line bg-sunken p-3">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-brand">Préciser l’arrivée du voyage (facultatif)</summary>
+            <div className="mt-2 grid gap-3">
+              <p className="text-xs text-muted">Indiquez la date et le lieu qui figurent sur votre billet. Ils peuvent différer de l’heure de prise en charge. Ces précisions sont transmises au chauffeur sans modifier votre trajet.</p>
+              <label className="grid gap-1 text-sm font-semibold">Date d’arrivée du voyage<input name="transportArrivalDate" type="date" disabled={sending||frozen||!!confirmationHref} value={airportPickup?flightContext.date:trainContext.date} onChange={e=>airportPickup?setFlightContext(v=>({...v,date:e.target.value})):setTrainContext(v=>({...v,date:e.target.value}))} className={`${inputClass} w-full min-w-0`}/></label>
+              <label className="grid gap-1 text-sm font-semibold">{airportPickup?"Aéroport d’arrivée":"Gare d’arrivée"}<select name="transportLocation" disabled={sending||frozen||!!confirmationHref} value={airportPickup?flightContext.location:trainContext.location} onChange={e=>airportPickup?setFlightContext(v=>({...v,location:e.target.value})):setTrainContext(v=>({...v,location:e.target.value}))} className={`${inputClass} w-full min-w-0`}><option value="">Choisir le lieu d’arrivée</option>{TRANSPORT_LOCATIONS[airportPickup?"flight":"train"].map(([code,label])=><option key={code} value={code}>{label} ({code})</option>)}</select></label>
+              {airportPickup&&<label className="grid gap-1 text-sm font-semibold">Date de départ du vol (si différente)<input name="transportDepartureDate" type="date" disabled={sending||frozen||!!confirmationHref} max={flightContext.date||undefined} value={flightContext.departureDate} onChange={e=>setFlightContext(v=>({...v,departureDate:e.target.value}))} className={`${inputClass} w-full min-w-0`}/></label>}
+              <p className="text-xs text-muted">Si vous ne connaissez pas le lieu ou la date d’arrivée, laissez ces précisions vides et conservez seulement le numéro.</p>
+            </div>
+          </details>}
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">Précisions (facultatif)</span>
-            <textarea disabled={sending || frozen || !!confirmationHref} name="message" maxLength={460} rows={2} placeholder="Point de rendez-vous, bagages volumineux…" value={contact.message}
+            <textarea disabled={sending || frozen || !!confirmationHref} name="message" maxLength={pilot&&((airportPickup&&flightContext.date&&flightContext.location)||(trainPickup&&trainContext.date&&trainContext.location))?410:460} rows={2} placeholder="Point de rendez-vous, bagages volumineux…" value={contact.message}
               onChange={(e) => updateContact("message", e.target.value)} className={`${inputClass} py-2`} />
           </label>
           <FormMessage state={state} />

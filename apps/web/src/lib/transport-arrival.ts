@@ -2,29 +2,17 @@ import "server-only";
 import { isDriverPilot } from "./pilot-config";
 import { lookupSncfOpenData } from "./sncf-open-data";
 
-import { TRANSPORT_LOCATIONS, type TransportQuery, type TransportProvider, type TransportResult } from "./transport-types";
+import { type TransportQuery, type TransportProvider, type TransportResult } from "./transport-types";
+import {transportDateValid} from "./transport-reference";
+export {parseTransportQuery} from "./transport-reference";
 
 const record=(v:unknown):Record<string,unknown>=>v!==null&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const arr=(v:unknown):unknown[]=>Array.isArray(v)?v:[];
-function actualDate(s:string):boolean{
- if(!/^20\d{2}-\d{2}-\d{2}$/.test(s))return false;
- const d=new Date(s+"T00:00:00Z");
- return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s;
-}
-export function parseTransportQuery(raw:unknown):TransportQuery|null{
- const {kind,number,date,location,departureDate}=record(raw);
- if((kind!=="flight"&&kind!=="train")||typeof number!=="string"||typeof date!=="string"||typeof location!=="string"||!actualDate(date))return null;
- const n=number.trim().toUpperCase().replace(/\s+/g,"");
- if(!(kind==="flight"?/^[A-Z0-9]{2}\d{1,4}[A-Z]?$/:/^\d{1,6}$/).test(n))return null;
- if(!TRANSPORT_LOCATIONS[kind].some(([code])=>code===location))return null;
- if(kind==="flight"&&departureDate!==undefined&&(typeof departureDate!=="string"||!actualDate(departureDate)||departureDate>date))return null;
- return {kind,number:n,date,location,...(kind==="flight"&&typeof departureDate==="string"?{departureDate}:{})};
-}
 /** Both pilot providers return French local wall-clock times for the selected French arrival point. Never infer UTC. */
 function localTime(v:unknown):string|null{
  if(typeof v!=="string")return null;
  const s=v.replace(/^([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})?$/,"$1-$2-$3T$4:$5").replace(" ","T").replace(/\.\d{3}$/,"");
- if(!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(s)||!actualDate(s.slice(0,10)))return null;
+ if(!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(s)||!transportDateValid(s.slice(0,10)))return null;
  return s.slice(0,16);
 }
 type Found=Extract<TransportResult,{status:"found"}>;
