@@ -156,3 +156,13 @@ it("pilote : numéro de train transmis au chauffeur, sans requête vers le fourn
  expect(lib.submitPublicRequest).toHaveBeenLastCalledWith("recette",expect.objectContaining({message:"Train : 8911 · Gare de Nantes"}));
  vi.unstubAllEnvs();
 });
+
+describe("réservation autonome pilote",()=>{
+ const requestId="9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3",id="11111111-1111-4111-8111-111111111111";
+ beforeEach(()=>{vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("VERCEL_GIT_COMMIT_REF","release/pilote-chauffeurs-v1");vi.stubEnv("RELAIS_PILOT_ACCOUNT_BOOKING","1");auth.mockResolvedValue({id,email:"verified@example.test",emailVerified:true});link.mockResolvedValue(null);lib.submitPublicRequest.mockResolvedValue({reference:"RV-2612-000020",trackingToken:null});});
+ const send=(extra:Record<string,string>)=>submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,...extra}));
+ it("utilise exclusivement l’identité de session",async()=>{expect(await send({accountBooking:"unlinked",historyAccountId:"forged"})).toHaveProperty("confirmationHref");expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab",expect.any(Object),undefined,undefined,false,id);});
+ it.each([{accountBooking:"unlinked",networkPreference:"network"},{}] as Record<string,string>[])("refuse réseau ou déclassement en invité pour un compte vérifié",async extra=>{expect(await send(extra)).toHaveProperty("error");expect(lib.submitPublicRequest).not.toHaveBeenCalled();});
+ it("ne contourne pas un référent nouveau",async()=>{link.mockResolvedValue({slug:"autre"});expect(await send({accountBooking:"unlinked"})).toHaveProperty("error");expect(lib.submitPublicRequest).not.toHaveBeenCalled();});
+ it("refuse la session absente ou fonctionnalité désactivée",async()=>{auth.mockResolvedValue(null);expect(await send({accountBooking:"unlinked"})).toHaveProperty("error");vi.stubEnv("RELAIS_PILOT_ACCOUNT_BOOKING","0");expect(await send({accountBooking:"unlinked"})).toHaveProperty("error");expect(lib.submitPublicRequest).not.toHaveBeenCalled();});
+});

@@ -1,4 +1,5 @@
 import "server-only";
+import {isPilotAccountBookingEnabled} from "./pilot-config";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {passengerClientLink} from "@/lib/client-links";
@@ -15,7 +16,7 @@ export async function readBookingContext():Promise<{account:BookingAccountState;
   const identity=passengerIdentity(user);
   if(!identity)return {account:{kind:"unverified"}};
   const link=await passengerClientLink(identity.id);
-  return link?{account:{kind:"linked",slug:link.slug},contact:bookingContactPrefill(identity,user.name)}:{account:{kind:"unlinked"}};
+  return link?{account:{kind:"linked",slug:link.slug},contact:bookingContactPrefill(identity,user.name)}:isPilotAccountBookingEnabled(process.env)?{account:{kind:"account"},contact:bookingContactPrefill(identity,user.name)}:{account:{kind:"unlinked"}};
  }catch{return {account:{kind:"unavailable"}};}
 }
 export async function readBookingAccount():Promise<BookingAccountState>{return (await readBookingContext()).account;}
