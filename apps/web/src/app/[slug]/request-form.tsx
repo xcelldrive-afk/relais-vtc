@@ -14,18 +14,18 @@ import { sendPilotSubmission, type PilotSubmission } from "./pilot-submission";
 
 type Props = {
   slug: string; seats: number | null; vehicle?: string | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
-  initialFrom?: Place | null; initialTo?: Place | null; pilot?: boolean; accountBooking?: boolean; initialRoute?: {from:string;to:string};
+  initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; initialRoute?: {from:string;to:string};
 };
 
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-base";
 
-export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, initialRoute }: Props) {
+export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, initialRoute, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1 }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [addressRevision, setAddressRevision] = useState(0);
-  const [pickupAt, setPickupAt] = useState("");
-  const [passengers, setPassengers] = useState(1);
-  const [luggage, setLuggage] = useState(1);
+  const [pickupAt, setPickupAt] = useState(initialPickupAt);
+  const [passengers, setPassengers] = useState(initialPassengers);
+  const [luggage, setLuggage] = useState(initialLuggage);
   const [chosen, setChosen] = useState<Partial<Record<OptionKind, number>>>({});
   const [result, setResult] = useState<{ key: string; value: EstimateState } | null>(null);
   const [attempt, setAttempt] = useState(0);
