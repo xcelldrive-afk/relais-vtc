@@ -93,6 +93,11 @@ describe("submitRequestAction", () => {
     expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,networkPreference:"network"}))).toMatchObject({error:expect.any(String)});
     expect(lib.submitPublicRequest).not.toHaveBeenCalled();
   });
+  it("conserve l'origine IGN dans le prix approuvé sans la présenter comme Google",async()=>{
+    lib.submitPublicRequest.mockResolvedValue({reference:"RV-2612-000020",trackingToken:null});
+    expect(await submitRequestAction(null,form({slug:"goloire-cab",ride:JSON.stringify(ride),requestId,displayedTotal:"3239",displayedRouteSource:"ign"}))).toHaveProperty("confirmationHref");
+    expect(lib.submitPublicRequest).toHaveBeenCalledWith("goloire-cab",expect.objectContaining({displayedQuote:{totalCents:3239,routeSource:"ign"}}));
+  });
   it("succès : page de confirmation avec la référence", async () => {
     lib.submitPublicRequest.mockResolvedValue({ reference: "RV-2612-000020", trackingToken: "AbCdEfGhIjKlMnOpQrStUv_-" });
     await expect(submitRequestAction(null, form({ slug: "goloire-cab", ride: JSON.stringify(ride), requestId, clientName: "Mme Durand", phone: "0600000009", partnerCode: "ab12cd34", channel: "qr" }))).resolves.toEqual({

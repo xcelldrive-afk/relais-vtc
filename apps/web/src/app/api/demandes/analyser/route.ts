@@ -6,8 +6,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { IntakeFormatError } from "@relais/shared";
-import { NoDriverProfileError, NotSignedInError, requireDriverId } from "@/lib/auth";
+import { getCurrentUser, NoDriverProfileError, NotSignedInError, requireDriverId } from "@/lib/auth";
 import { extractDraft, IntakeUnavailableError, type IntakeInput } from "@/lib/intake/extract";
+import { extractMistralDraft, isMistralIntakeAvailable } from "@/lib/intake/extract-mistral";
 import { findClientByPhone } from "@/lib/intake/match-client";
 import { transcribeAudio } from "@/lib/intake/transcribe";
 import { allowIntake } from "@/lib/rate-limit";
@@ -72,11 +73,22 @@ export async function POST(req: Request) {
       return fail(400, BAD_INPUT);
     }
 
-    const provider = client();
+    const mistral = isMistralIntakeAvailable(process.env);
+    const provider = mistral ? null : client();
+    // Le repli pilote ne transmet que du texte issu d'un compte chauffeur vérifié.
+    if (mistral) {
+      if (input?.image) return fail(502, UNAVAILABLE);
+      const user = await getCurrentUser();
+      if (!user || user.id !== driverId || (!user.emailVerified && !user.verifiedPhone)) {
+        return fail(403, "Vérifie ton adresse e-mail ou ton numéro de téléphone pour utiliser la lecture automatique.");
+      }
+    }
     if (!allowIntake(driverId)) return fail(429, TOO_MANY);
     if (vocal) input = { text: await transcribeAudio(vocal) };
     if (!input) return fail(400, BAD_INPUT);
-    const draft = await extractDraft(input, new Date(), provider);
+    const draft = provider
+      ? await extractDraft(input, new Date(), provider)
+      : await extractMistralDraft(input.text ?? "", new Date());
     const matched = draft.clientPhone ? await findClientByPhone(driverId, draft.clientPhone) : null;
     return NextResponse.json({ draft, client: matched });
   } catch (e) {

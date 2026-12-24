@@ -1,6 +1,7 @@
 "use server";
 
 import type { QuoteLine } from "@relais/shared";
+import type {RouteSource} from "@/lib/route";
 import { headers } from "next/headers";
 import { field, type FormState } from "@/lib/form-state";
 import { estimatePublicRide, isPublicRequestId, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
@@ -32,7 +33,7 @@ const MESSAGES: Record<PublicBookingReason, string> = {
   unavailable: "Le chauffeur n'est pas disponible à cette date. Choisissez une autre date ou un autre chauffeur.",
 };
 
-export type EstimateState = { totalCents: number; lines: QuoteLine[]; routeSource: "google" | "estimation" } | { error: string };
+export type EstimateState = { totalCents: number; lines: QuoteLine[]; routeSource: RouteSource } | { error: string };
 
 export async function estimateAction(slug: string, ride: unknown,networkRequested=false): Promise<EstimateState> {
   if (!allowRouteEstimate(clientKey(await headers()))) return { error: "Trop de calculs en peu de temps. Réessayez dans quelques minutes." };
@@ -66,7 +67,7 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
   if (!isPublicRequestId(requestId)) return { error: MESSAGES.request_invalid };
   const rawTotal = field(form, "displayedTotal");
   const source = field(form, "displayedRouteSource");
-  const displayedQuote = /^\d{1,12}$/.test(rawTotal) && (source === "google" || source === "estimation")
+  const displayedQuote = /^\d{1,12}$/.test(rawTotal) && (source === "google" || source === "ign" || source === "estimation")
     ? { totalCents: Number(rawTotal), routeSource: source }
     : undefined;
   const transport=passengerTransportNote({pilot:isDriverPilot(process.env),flight:field(form,"flight"),train:field(form,"train"),
