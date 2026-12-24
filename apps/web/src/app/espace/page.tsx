@@ -1,3 +1,4 @@
+import { Chevron } from "@/components/icons";
 import type { Metadata } from "next";
 import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
@@ -98,16 +99,16 @@ async function Space() {
           </nav>
         </details>
       </section>}
-      <details className="rounded-2xl bg-raised px-4 py-0.5 text-sm">
-        <summary className="min-h-11 cursor-pointer content-center font-semibold">Mettre Relais VTC sur ton téléphone</summary>
-        <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted">
+      <details className="border-t border-line text-sm">
+        <summary className="min-h-14 cursor-pointer content-center text-base font-medium">Mettre Relais VTC sur ton téléphone</summary>
+        <ul className="mb-4 flex list-disc flex-col gap-1 pl-5 text-muted">
           <li>iPhone (Safari) : bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».</li>
           <li>Android (Chrome) : menu ⋮, puis « Installer l&apos;application » ou « Ajouter à l&apos;écran d&apos;accueil ».</li>
           <li>L&apos;icône ouvre directement ton espace, en plein écran, sans barre de navigateur.</li>
         </ul>
       </details>
       <form action={signOutAction}>
-        <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-4 text-sm font-semibold text-ink hover:bg-sunken">
+        <button type="submit" className="min-h-11 text-sm font-semibold text-muted hover:text-ink hover:underline">
           Me déconnecter
         </button>
       </form>
@@ -126,7 +127,7 @@ async function Space() {
       {driver.status === "suspended" && (
         <p className="rounded-2xl bg-accent-soft p-4 text-ink">Ton compte est suspendu. Contacte XCELL pour en savoir plus.</p>
       )}
-      <section aria-labelledby="prochaine" className="rounded-3xl bg-ink p-5 text-surface sm:p-7">
+      <section aria-labelledby="prochaine" className="rounded-3xl bg-deep p-5 text-surface sm:p-7">
         <p className="text-sm font-semibold text-brand-soft">{driver.company_name}{driver.city ? ` · ${driver.city}` : ""}</p>
         <h2 id="prochaine" className="mt-1 text-2xl font-bold">
           {dash.nextRide && ["en_route", "arrived", "on_board"].includes(dash.nextRide.status) ? "Course en cours" : "Prochaine course"}
@@ -152,7 +153,7 @@ async function Space() {
             {todo.map((t) => (
               <li key={t.label}>
                 <Link href={t.href} className="flex min-h-12 items-center justify-between gap-2 rounded-2xl bg-accent-soft px-4 font-semibold">
-                  {t.label} <span aria-hidden>→</span>
+                  {t.label}<Chevron/>
                 </Link>
               </li>
             ))}
@@ -162,7 +163,7 @@ async function Space() {
       <section aria-labelledby="aujourdhui" className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <h2 id="aujourdhui" className="font-display text-xl font-bold">Aujourd&apos;hui</h2>
-          <Link href="/espace/agenda" className="min-h-11 content-center text-sm font-semibold text-brand">Mon agenda →</Link>
+          <Link href="/espace/agenda" className="min-h-11 content-center text-sm font-semibold text-brand">Mon agenda</Link>
         </div>
         {dash.today.length === 0 ? (
           <p className="rounded-2xl bg-raised p-4 text-muted">Rien de prévu aujourd&apos;hui.</p>
@@ -187,7 +188,7 @@ async function Space() {
       <section aria-labelledby="ce-mois" className="grid grid-cols-2 gap-2">
         <div className="col-span-2 flex items-center justify-between">
           <h2 id="ce-mois" className="font-display text-xl font-bold">Ce mois-ci</h2>
-          <Link href="/espace/chiffres" className="min-h-11 content-center text-sm font-semibold text-brand">Mes chiffres →</Link>
+          <Link href="/espace/chiffres" className="min-h-11 content-center text-sm font-semibold text-brand">Mes chiffres</Link>
         </div>
         <div className="rounded-2xl bg-raised p-4">
           <p className="text-sm text-muted">Courses terminées</p>
@@ -199,7 +200,7 @@ async function Space() {
         </Link>
       </section>
       {setup.length > 0 && (
-        <section aria-labelledby="demarrer" className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        <section aria-labelledby="demarrer" className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
           <h2 id="demarrer" className="font-display text-lg font-bold">Pour bien démarrer</h2>
           <ul className="flex flex-col gap-1">
             {setup.map((t) => (

@@ -1,0 +1,25 @@
+# Interface épurée du pilote
+
+Branche `ux/pilote-interface-epuree`, partie de `release/pilote-chauffeurs-v1` (75fc6a3). Aucune migration, aucun changement de prix, de droits ou de données.
+
+## Principes
+- Une seule chose forte par écran : le panneau vert profond (prochaine course, accueil public). Le reste est calme.
+- Une surface par liste, séparée par des filets (`components/ui.tsx` : `group`, `Row`), pas une carte par ligne.
+- Le fil du trajet (`RouteLine`) sert partout où il y a un départ et une arrivée.
+- Trois boutons seulement : `btn.primary`, `btn.secondary`, `btn.quiet`. Une action principale par écran.
+- Pas de petites majuscules, pas de flèches décoratives, pas d'apparition animée des blocs.
+- Icônes : `components/icons.tsx`, trait de 1,6.
+
+## Navigation
+`WorkspaceShell` : menu latéral à partir de 1024 px, barre du bas sur téléphone (4 onglets et Menu), rien en plein écran. Pages `/espace/menu` et `/admin/menu`.
+
+## Couleurs
+Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B948F (3:1). Vert, ambre et polices inchangés. À reporter dans le Design System et la maquette.
+
+## Corrections faites au passage
+- `web-push` 4 n'a pas d'export par défaut : les notifications du navigateur ne partaient jamais.
+- « \n » affiché en clair dans le bandeau de `/reserver`.
+- Fiche course et cartes de visite : débordement sur téléphone.
+- Lien « Agenda du réseau » du menu admin : 404 sans course précise, retiré.
+- Tutoiement dans l'espace passager.
+- Test SQL 0080 : à lancer avant 0083, qui remplace les fonctions testées (`rehearse-0080-0083.pglite.mjs`).

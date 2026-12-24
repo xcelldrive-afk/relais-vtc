@@ -13,18 +13,13 @@ export function PilotBookingCard({ state }: { state: PilotBookingPage }) {
   const ready = state.kind === "ready";
   const status = ready ? null : states[state.kind];
   return (
-    <section aria-label="Première réservation pilote" className="rounded-3xl border border-line bg-raised p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wide text-brand">Recette · Trajets fictifs</p>
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold text-ink ${ready ? "bg-brand-soft" : "bg-accent-soft"}`}>
-          {ready ? "Page accessible" : "Action nécessaire"}
-        </span>
-      </div>
-      <h2 className="mt-3 font-display text-xl font-bold">{ready ? "Teste ta première réservation" : status?.title}</h2>
+    <section aria-label="Première réservation pilote" className="rounded-2xl border border-line bg-raised p-5 sm:p-6">
+      <p className={`text-sm ${ready ? "text-brand" : "text-ink"}`}>{ready ? "Page accessible" : "Action nécessaire"}</p>
+      <h2 className="mt-1 text-xl">{ready ? "Teste ta première réservation" : status?.title}</h2>
       <p className="mt-2 text-sm text-muted">{ready ? "Simule une course Gare de Nantes → Aéroport Nantes Atlantique avec des coordonnées fictives. Le trajet reste une demande à traiter, pas une course confirmée." : status?.text}</p>
       {ready && <p className="mt-2 break-all text-sm font-semibold text-ink">/{state.slug}</p>}
       {ready ? (
-        <a href={state.href} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Ouvrir mon lien de test ↗</a>
+        <a href={state.href} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl border border-line px-5 font-semibold text-ink hover:bg-sunken">Ouvrir mon lien de test</a>
       ) : status && (
         <Link href={status.href} prefetch={false} className="mt-4 flex min-h-12 items-center justify-center rounded-xl border border-line px-4 font-semibold text-brand">{status.action}</Link>
       )}

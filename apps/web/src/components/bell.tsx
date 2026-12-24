@@ -17,9 +17,9 @@ export async function Bell({ adminLink = false, wrap = false }: { adminLink?: bo
     return null; // pas connecté ou fiche à compléter : les pages s'en chargent
   }
   return (
-    <div className={`flex items-center gap-1 ${wrap ? "min-w-0 flex-wrap" : ""}`}>
+    <div className={`flex items-center gap-1 ${wrap ? "min-w-0" : ""}`}>
       {admin && (
-        <Link href="/admin" className="flex min-h-11 items-center rounded-xl px-3 font-semibold hover:bg-sunken">
+        <Link href="/admin" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-muted hover:bg-sunken hover:text-ink">
           Administration
         </Link>
       )}

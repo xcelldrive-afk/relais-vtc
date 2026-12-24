@@ -1,6 +1,8 @@
+import { Chevron } from "@/components/icons";
 import Link from "next/link";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { PassengerHome } from "@/components/passenger-home";
+import { btn } from "@/components/ui";
 import { nantesEntry } from "@/lib/passenger-journey";
 
 const pillars = [
@@ -49,7 +51,7 @@ export default function Home() {
         <div className="relais-reveal relais-reveal-next rounded-[1.75rem] bg-deep p-5 text-surface shadow-[0_22px_48px_-32px_rgba(18,24,29,0.8)] sm:p-7">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-brand-soft">Votre trajet</p>
+              <p className="text-xs font-semibold text-brand-soft">Votre trajet</p>
               <h2 className="mt-1 text-2xl font-bold">Où allez-vous ?</h2>
             </div>
             <svg aria-hidden="true" viewBox="0 0 56 48" className="h-10 w-12 shrink-0 text-brand-soft" fill="none">
@@ -59,47 +61,50 @@ export default function Home() {
           </div>
           <div className="mt-5 grid gap-2.5">
             <Link href={nantesEntry("aeroport")} className="flex min-h-12 items-center justify-between gap-2 rounded-xl bg-brand-soft px-4 py-2.5 font-semibold text-ink transition-colors hover:bg-white motion-reduce:transition-none">
-              Aéroport Nantes Atlantique <span aria-hidden>→</span>
+              Aéroport Nantes Atlantique<Chevron/>
             </Link>
             <Link href={nantesEntry("gare")} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-white/30 px-4 py-2.5 font-semibold transition-colors hover:bg-white/10 motion-reduce:transition-none">
-              Gare de Nantes <span aria-hidden>→</span>
+              Gare de Nantes<Chevron/>
             </Link>
             <Link href={nantesEntry("adresse")} className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-white/30 px-4 py-2.5 font-semibold transition-colors hover:bg-white/10 motion-reduce:transition-none">
-              Autre adresse à Nantes <span aria-hidden>→</span>
+              Autre adresse à Nantes<Chevron/>
             </Link>
           </div>
           <p className="mt-4 text-sm text-brand-soft">Le chauffeur confirme votre course après réception de la demande.</p>
         </div>
       </section>}
 
-      <section id="chauffeurs" aria-labelledby="titre-chauffeur" className="mb-5 scroll-mt-6 rounded-[1.75rem] border border-line bg-raised p-5 sm:p-8">
-        <p className="text-sm font-semibold text-brand">Pour les chauffeurs VTC</p>
-        <h2 id="titre-chauffeur" className="mt-2 text-2xl font-bold sm:text-3xl">Garde la main sur tes courses.</h2>
-        <p className="mt-2 max-w-xl text-muted">Gère tes demandes, ton agenda et tes factures. Si tu ne peux pas rouler, propose la course à un collègue.</p>
-        <div className="mt-5 flex flex-wrap gap-2.5">
-          {pilot && <Link href="/inscription" className="relais-action inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand px-4 font-semibold text-brand-ink">Rejoindre le réseau <span aria-hidden="true">→</span></Link>}
-          <Link href="/connexion" className={`inline-flex min-h-12 items-center rounded-xl border border-brand px-4 font-semibold ${pilot ? "text-brand" : "bg-brand text-brand-ink"}`}>Espace chauffeur</Link>
-          <Link href="/simulateur" className="inline-flex min-h-12 items-center rounded-xl border border-line px-4 font-semibold">Simulateur de tarifs pro</Link>
+      <section id="chauffeurs" aria-labelledby="titre-chauffeur" className="grid scroll-mt-6 gap-10 border-t border-line py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12 lg:py-20">
+        <div>
+          <h2 id="titre-chauffeur" className="text-3xl leading-tight sm:text-4xl">Chauffeur VTC : garde la main sur tes courses.</h2>
+          <p className="mt-4 max-w-xl text-muted">Gère tes demandes, ton agenda et tes factures. Si tu ne peux pas rouler, propose la course à un collègue.</p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            {pilot && <Link href="/inscription" className={btn.primary}>Rejoindre le réseau</Link>}
+            <Link href="/connexion" className={pilot ? btn.secondary : btn.primary}>Espace chauffeur</Link>
+          </div>
+          <Link href="/simulateur" className={btn.quiet + " mt-3"}>Simulateur de tarifs pro<Chevron /></Link>
         </div>
+        <dl className="divide-y divide-line border-y border-line">
+          {pillars.map((p) => (
+            <div key={p.title} className="grid gap-1.5 py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:gap-6">
+              <dt className="font-display text-lg font-medium leading-snug">{p.title}</dt>
+              <dd className="text-muted">{p.text}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
-        {pillars.map((p) => (
-          <article key={p.title} className="rounded-2xl border border-hairline bg-raised p-6">
-            <h2 className="text-xl font-bold">{p.title}</h2>
-            <p className="mt-3 text-muted">{p.text}</p>
-          </article>
-        ))}
-      </section>
-
-      <section id="comment" className="mt-20">
-        <h2 className="text-3xl font-bold">Comment ça marche</h2>
-        <ol className="mt-8 grid gap-4 md:grid-cols-4">
+      <section id="comment" aria-labelledby="titre-comment" className="border-t border-line py-14 lg:py-20">
+        <h2 id="titre-comment" className="text-3xl sm:text-4xl">Une course, deux chauffeurs</h2>
+        <ol className="mt-10 grid md:grid-cols-4">
           {steps.map(([title, text], i) => (
-            <li key={title} className="rounded-2xl bg-sunken p-5">
-              <span className="font-display text-sm font-bold text-brand">Étape {i + 1}</span>
-              <h3 className="mt-2 text-lg font-bold">{title}</h3>
-              <p className="mt-2 text-sm text-muted">{text}</p>
+            <li key={title} className="relative grid grid-cols-[0.75rem_minmax(0,1fr)] gap-x-5 pb-8 md:block md:pb-0 md:pr-8">
+              <span aria-hidden="true" className={`absolute left-[0.3125rem] top-3 h-full w-0.5 bg-brand/25 md:left-0 md:top-[0.3125rem] md:h-0.5 md:w-full ${i === steps.length - 1 ? "hidden" : ""}`} />
+              <span aria-hidden="true" className={`relative mt-1.5 block size-3 rounded-full md:mt-0 ${i === steps.length - 1 ? "bg-accent" : "bg-brand"}`} />
+              <div className="md:mt-6">
+                <h3 className="text-lg font-medium">{title}</h3>
+                <p className="mt-1.5 text-muted">{text}</p>
+              </div>
             </li>
           ))}
         </ol>

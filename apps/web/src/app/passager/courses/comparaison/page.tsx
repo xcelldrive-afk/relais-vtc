@@ -24,12 +24,12 @@ export default async function PassengerQuoteComparisonPage({searchParams}:{searc
  return <main className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-5 px-4 py-8">
   <Link href="/passager/courses" className="min-h-11 content-center font-semibold text-brand underline">← Mes réservations</Link>
   <header className="relais-reveal rounded-[1.75rem] bg-deep p-6 text-sand sm:p-8">
-   <p className="text-xs font-bold uppercase tracking-widest text-mint">Propositions réseau · Pilote</p>
+   <p className="text-xs font-bold text-mint">Propositions réseau · Pilote</p>
    <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Choisissez votre trajet</h1>
    <p className="mt-3 text-mist">Comparez les propositions sélectionnées par votre chauffeur référent et suivez leur validation jusqu’à l’acceptation du chauffeur.</p>
   </header>
   {!data?<p role="alert" className="rounded-xl bg-accent-soft p-4">La comparaison est momentanément indisponible.</p>:<>
-   <section className="grid min-w-0 grid-cols-1 gap-2 rounded-[1.5rem] border border-hairline bg-raised p-5"><p className="text-xs font-bold uppercase tracking-widest text-muted">Votre demande · {data.reference}</p><p className="font-display text-xl font-bold">{formatParis(new Date(data.pickup_at))} · {labels[data.category]}</p><p className="break-words"><span className="text-xs text-muted">Départ · </span><strong>{data.pickup}</strong></p><p className="break-words"><span className="text-xs text-muted">Arrivée · </span><strong>{data.dropoff}</strong></p>{data.expires_at&&<p className="text-xs text-muted">Validité des propositions : {formatParis(new Date(data.expires_at))}.</p>}</section>
+   <section className="grid min-w-0 grid-cols-1 gap-2 rounded-[1.5rem] border border-hairline bg-raised p-5"><p className="text-xs font-bold text-muted">Votre demande · {data.reference}</p><p className="font-display text-xl font-bold">{formatParis(new Date(data.pickup_at))} · {labels[data.category]}</p><p className="break-words"><span className="text-xs text-muted">Départ · </span><strong>{data.pickup}</strong></p><p className="break-words"><span className="text-xs text-muted">Arrivée · </span><strong>{data.dropoff}</strong></p>{data.expires_at&&<p className="text-xs text-muted">Validité des propositions : {formatParis(new Date(data.expires_at))}.</p>}</section>
    {data.state==="none"?<p className="rounded-2xl bg-raised p-4 text-muted">Votre chauffeur n’a pas encore publié de propositions. Revenez sur cette page plus tard.</p>:null}
    {data.state!=="none"&&data.state!=="open"&&!review?.state.startsWith("offer_")&&<p role="status" className="rounded-xl bg-accent-soft p-4">Ces propositions ne sont plus actives. Votre chauffeur vous indiquera la suite.</p>}
    {review&&<NetworkQuoteReviewStatus review={review}/>}

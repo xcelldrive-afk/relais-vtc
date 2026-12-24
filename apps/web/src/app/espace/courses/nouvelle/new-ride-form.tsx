@@ -150,7 +150,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
 
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="payload" value={payload} />
-        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <AddressField
             key={`from-${version}`}
             label="Départ"
@@ -209,7 +209,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
 
         {transportPilot && <TransportArrivalPanel key={`transport-${version}-${pickupAt.slice(0,10)}`} date={pickupAt} reference={readTransportReference(notes)} onReference={value=>{if(notes.includes(value))return true;const next=[notes,value].filter(Boolean).join(" · ");if(next.length>500)return false;setNotes(next);return true;}}/>}
 
-        <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
           <h2 className="font-semibold">
             Options
             <Warn on={warn("options")} />
@@ -254,7 +254,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           ))}
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <h2 className="font-semibold">Client</h2>
           {client.kind === "existing" ? (
             <div className="flex items-center justify-between gap-3">
@@ -289,7 +289,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           </label>
         </section>
 
-        <section aria-live="polite" className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+        <section aria-live="polite" className="flex flex-col gap-1 rounded-2xl border border-line bg-raised p-4">
           {!from || !to ? (
             <p className="text-muted">Choisis le départ et l&apos;arrivée dans les suggestions pour voir le prix.</p>
           ) : !estimate ? (

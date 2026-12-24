@@ -9,6 +9,8 @@ import { getClientPortfolio, parsePortfolioPage } from "@/lib/client-portfolio";
 import {parsePortfolioFilters,PORTFOLIO_PERIOD_LABELS} from "@/lib/client-portfolio-filters";
 type Query={q?:string;efface?:string;page?:string;periode?:string;tri?:string;compte?:string};
 import { listClients } from "@/lib/clients";
+import { Chevron, Icon } from "@/components/icons";
+import { btn, PageHead } from "@/components/ui";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 
 export const metadata: Metadata = { title: "Mes clients" };
@@ -73,21 +75,26 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const filters=parsePortfolioFilters(params);
   const pilot=isDriverPilot(process.env);
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-3xl font-bold">Mes clients</h1>
-      {isDriverPilot(process.env) && <Link href="/espace/clients/nouveau" className="inline-flex min-h-12 items-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Ajouter un client</Link>}</div>
-      <p className="text-muted">Tes clients restent à toi : tes collègues ne les voient jamais.</p>
-      <form role="search" className="grid gap-3 rounded-2xl border border-line bg-raised p-3">
-        <label htmlFor="q" className="text-sm font-semibold">Rechercher un client</label>
-        <input id="q" name="q" type="search" placeholder="Nom, téléphone, société…" maxLength={80}
-          defaultValue={typeof params.q==="string"?params.q.slice(0,80):""}
-          className="min-h-12 min-w-0 rounded-xl border border-line bg-surface px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft" />
-        {pilot&&<div className="grid gap-3 sm:grid-cols-3">
-          <label className="grid min-w-0 gap-1 text-sm font-semibold">Période<select name="periode" defaultValue={filters.period} className="min-h-12 min-w-0 rounded-xl border border-line bg-surface px-2 font-normal">{Object.entries(PORTFOLIO_PERIOD_LABELS).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
-          <label className="grid min-w-0 gap-1 text-sm font-semibold">Comptes<select name="compte" defaultValue={filters.account} className="min-h-12 min-w-0 rounded-xl border border-line bg-surface px-2 font-normal"><option value="tout">Tous</option><option value="rattaches">Rattachés</option><option value="invites">Invitations en cours</option><option value="crm">Fiches CRM</option></select></label>
-          <label className="grid min-w-0 gap-1 text-sm font-semibold">Trier par<select name="tri" defaultValue={filters.sort} className="min-h-12 min-w-0 rounded-xl border border-line bg-surface px-2 font-normal"><option value="ca">CA généré</option><option value="commissions">Commissions test</option><option value="courses">Courses terminées</option><option value="nom">Nom</option></select></label>
-        </div>}
-        <div className="flex flex-wrap gap-2"><button type="submit" className="min-h-12 grow rounded-xl bg-brand px-4 font-bold text-brand-ink">Appliquer</button>{pilot&&<Link href="/espace/clients" className="inline-flex min-h-12 items-center rounded-xl border border-line px-3 text-sm font-semibold">Réinitialiser</Link>}</div>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
+      <PageHead title="Mes clients" lead="Tes collègues ne les voient jamais." actions={pilot && <Link href="/espace/clients/nouveau" className={btn.primary}><Icon name="plus"/>Ajouter un client</Link>}/>
+      <form role="search" className="grid gap-1">
+        <div className="relative">
+          <label htmlFor="q" className="sr-only">Rechercher un client</label>
+          <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 size-5 text-muted"/>
+          <input id="q" name="q" type="search" placeholder="Nom, téléphone, société…" maxLength={80}
+            defaultValue={typeof params.q==="string"?params.q.slice(0,80):""}
+            className="min-h-12 w-full rounded-xl border border-line bg-raised pl-11 pr-28 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft" />
+          <button type="submit" className="absolute right-0.5 top-0.5 min-h-11 rounded-lg px-4 text-sm font-semibold text-brand hover:bg-sunken">Appliquer</button>
+        </div>
+        {pilot&&<details open={filters.period!=="tout"||filters.account!=="tout"} className="group">
+          <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-brand [&::-webkit-details-marker]:hidden">Filtrer et trier<Chevron className="transition-transform group-open:rotate-90"/></summary>
+          <div className="grid gap-3 pb-2 sm:grid-cols-3">
+          <label className="grid min-w-0 gap-1 text-sm text-muted">Période<select name="periode" defaultValue={filters.period} className="min-h-12 min-w-0 rounded-xl border border-line bg-raised px-3 text-base text-ink">{Object.entries(PORTFOLIO_PERIOD_LABELS).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
+          <label className="grid min-w-0 gap-1 text-sm text-muted">Comptes<select name="compte" defaultValue={filters.account} className="min-h-12 min-w-0 rounded-xl border border-line bg-raised px-3 text-base text-ink"><option value="tout">Tous</option><option value="rattaches">Rattachés</option><option value="invites">Invitations en cours</option><option value="crm">Fiches CRM</option></select></label>
+          <label className="grid min-w-0 gap-1 text-sm text-muted">Trier par<select name="tri" defaultValue={filters.sort} className="min-h-12 min-w-0 rounded-xl border border-line bg-raised px-3 text-base text-ink"><option value="ca">CA généré</option><option value="commissions">Commissions test</option><option value="courses">Courses terminées</option><option value="nom">Nom</option></select></label>
+          </div>
+          <Link href="/espace/clients" className={btn.quiet}>Réinitialiser</Link>
+        </details>}
       </form>
       <Suspense fallback={<RelaisLoader />}>
         <List searchParams={searchParams} />

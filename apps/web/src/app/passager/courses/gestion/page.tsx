@@ -20,14 +20,14 @@ export default async function ManageBookingPage({searchParams}:{searchParams:Pro
  if(data===null)notFound();
  return <main className="mx-auto grid w-full max-w-xl gap-4 px-4 py-8">
   <Link href="/passager/courses" className="min-h-11 content-center font-semibold text-brand underline">← Mes réservations</Link>
-  <header className="relais-reveal rounded-3xl bg-deep p-6 text-sand"><p className="text-xs font-bold uppercase tracking-widest text-mint">Gestion de réservation</p><h1 className="mt-2 font-display text-3xl font-bold">Modifier ou annuler</h1><p className="mt-2 text-sm text-mist">Votre référent examine la demande avant tout changement.</p></header>
+  <header className="relais-reveal rounded-3xl bg-deep p-6 text-sand"><p className="text-xs font-bold text-mint">Gestion de réservation</p><h1 className="mt-2 font-display text-3xl font-bold">Modifier ou annuler</h1><p className="mt-2 text-sm text-mist">Votre référent examine la demande avant tout changement.</p></header>
   {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">La gestion est momentanément indisponible. Retrouvez le suivi de votre réservation.</p>:<>
    <section className="grid min-w-0 gap-2 rounded-3xl border border-line bg-raised p-5">
     <h2 className="font-display text-xl font-bold">{data.reference}</h2><p>{formatParis(new Date(data.pickup_at))} · {data.company}</p>
     <p className="break-words text-sm"><strong>Départ</strong> · {data.pickup}</p><p className="break-words text-sm"><strong>Arrivée</strong> · {data.dropoff}</p>
    </section>
    {data.request&&<section aria-label="Dernière demande" className="grid min-w-0 gap-2 rounded-3xl border border-line bg-raised p-5">
-    <p className="text-xs font-bold uppercase text-brand">{data.request.read_at?"Lue par le référent":"En attente de lecture"}</p><h2 className="font-display text-xl font-bold">Demande {data.request.kind==="cancel"?"d’annulation":"de modification"}</h2>
+    <p className="text-xs font-bold text-brand">{data.request.read_at?"Lue par le référent":"En attente de lecture"}</p><h2 className="font-display text-xl font-bold">Demande {data.request.kind==="cancel"?"d’annulation":"de modification"}</h2>
     <p className="whitespace-pre-wrap break-words text-sm">{data.request.note}</p><p className="text-xs text-muted">Enregistrée le {formatParis(new Date(data.request.created_at))}. La lecture ne constitue pas un accord.</p>
    </section>}
    {data.can_request&&(!data.request||data.request.read_at)?<ChangeForm reference={data.reference} request={randomUUID()}/>:<p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">{data.can_request?"Une demande attend déjà la lecture de votre référent.":"Le dossier ne permet plus de nouvelle demande en ligne. Retrouvez votre suivi pour contacter le chauffeur si nécessaire."}</p>}

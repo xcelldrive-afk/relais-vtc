@@ -17,6 +17,8 @@ import { getNetworkQuoteComparison } from "@/lib/network-quotes";
 import { NetworkQuoteComparison } from "@/components/network-quote-comparison";
 import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import {readTransportReference} from "@/lib/transport-reference";
+import { Icon } from "@/components/icons";
+import { btn, group, RouteLine, Row } from "@/components/ui";
 import { ContactActions } from "@/components/contact-actions";
 import { DispatchCommissionChoice } from "./commission-choice";
 import { getBooking } from "@/lib/bookings/list";
@@ -87,6 +89,14 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const clientLink = b.trackingToken && !fromPlatform && !isMission ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
   return (
     <>
+      <header className="grid gap-1.5">
+        <Link href="/espace/courses" className={btn.quiet + " -ml-1 w-fit"}><Icon name="back" className="size-4" />Mes courses</Link>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-[2rem] leading-[1.1] tabular-nums sm:text-[2.5rem]">{formatParis(b.pickupAt)}</h1>
+          <span className="rounded-lg bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand">{awaitingPayment&&payment?paymentLabel(payment):STATUS_LABELS[b.status] ?? b.status}</span>
+        </div>
+        <p className="text-sm text-muted">{b.reference}</p>
+      </header>
       {suivi && FEEDBACK[suivi] && (
         <p role="status" className={`rounded-2xl p-4 font-semibold ${["annulee", "confirmee", "refusee"].includes(suivi) ? "bg-brand-soft" : "bg-accent-soft"}`}>
           {networkRequested && suivi==="confirmee" ? "Demande réseau validée. Choisis la commission et lance la recherche d’un collègue ; aucune attribution confirmée pour le moment." : FEEDBACK[suivi]}
@@ -146,7 +156,6 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </button>
         </form>
       )}
-      {b.isOwner&&isDriverPilot(process.env)&&<Link href="/espace/propositions/partages" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 text-sm font-semibold text-brand">Suivre mes partages →</Link>}
       {b.isOwner && share?.status === "accepted" && (
         <p className="rounded-2xl bg-brand-soft p-4">
           Prise par <strong>{share.acceptedByCompany}</strong> · ta commission {share.commissionBp / 100} %
@@ -162,24 +171,18 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <Withdraw bookingId={id} late={b.pickupAt.getTime() - Date.now() < 24 * 3600_000} />
       )}
       {isDriverPilot(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
-      <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted">{b.reference}</span>
-          <span className="rounded-lg bg-sunken px-2 py-1 text-sm font-semibold">{awaitingPayment&&payment?paymentLabel(payment):STATUS_LABELS[b.status] ?? b.status}</span>
-        </div>
-        <p className="font-display text-2xl font-bold">{formatParis(b.pickupAt)}</p>
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+      <section aria-label="Trajet" className="grid min-w-0 gap-5 rounded-2xl border border-line bg-raised p-5 sm:p-6">
+        <RouteLine from={b.pickupAddress} to={b.dropoffAddress} large />
         {b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date() && (
           <Reschedule bookingId={id} current={toParisLocal(b.pickupAt)} offerOpen={share?.status === "offered"} />
         )}
-        <p>
-          <strong>{b.pickupAddress}</strong>
-          <br />→ {b.dropoffAddress}
-        </p>
         {navigation && (
-          <div className="mb-1 flex flex-col gap-1">
+          <div className="flex flex-col gap-1.5">
             <a href={navigation.href} target="_blank" rel="noopener noreferrer"
               aria-describedby="gps-information"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-brand px-4 font-semibold text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+              className={btn.secondary}>
               {navigation.label}
             </a>
             <p id="gps-information" className="text-xs text-muted">
@@ -187,9 +190,10 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             </p>
           </div>
         )}
-        <p className="text-sm text-muted">
-          {b.passengers} passager{b.passengers > 1 ? "s" : ""} · {b.luggage} bagage{b.luggage > 1 ? "s" : ""}
-          {options.length > 0 && ` · ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
+        <div className="grid gap-1.5">
+        <p className="text-muted">
+          {b.passengers} passager{b.passengers > 1 ? "s" : ""}, {b.luggage} bagage{b.luggage > 1 ? "s" : ""}
+          {options.length > 0 && `, ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
         </p>
         {isMission ? (
           <p className="text-sm">
@@ -205,45 +209,32 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             {b.passengerName && ` · passager : ${b.passengerName}`}
           </p>
         ) : (
-          <p className="text-sm">
+          <p>
             Client : <strong>{b.clientName ?? (b.isOwner ? "—" : "client de ton collègue")}</strong>
             {b.passengerName && b.passengerName !== b.clientName && ` · passager : ${b.passengerName}`}
           </p>
         )}
+        </div>
         {b.notes && <p className="rounded-xl bg-sunken p-3 text-sm">{b.notes}</p>}
-        {b.isOwner && <div className="mt-2 border-t border-hairline pt-2">
+        {b.isOwner && <div className="grid gap-1.5 border-t border-hairline pt-4">
           {b.lines.map((l) => (
             <p key={l.label} className="flex justify-between text-sm">
               <span>{l.label}</span>
               <span className="tabular-nums">{formatEuros(l.cents)}</span>
             </p>
           ))}
-          <p className="flex justify-between font-bold">
+          <p className="flex items-baseline justify-between gap-4 font-medium">
             <span>{fromPlatform ? "Montant versé par la plateforme" : "Total"}</span>
-            <span className="tabular-nums">{formatEuros(b.totalCents)}</span>
+            <span className="font-display text-2xl font-medium tabular-nums">{formatEuros(b.totalCents)}</span>
           </p>
         </div>}
-        {shareCandidate&&!canShare&&<p className="mt-2 rounded-xl bg-accent-soft p-3 text-sm">{shareWindow==="past"?"Départ passé : vérifie la course avant de la confier.":shareWindow==="too_late"?"La prise en charge est dans une heure ou moins. Aucun nouveau partage en ligne n’est possible.":"Horaire à vérifier avant le partage."}</p>}
+        {shareCandidate&&!canShare&&<p className="rounded-xl bg-accent-soft p-3 text-sm">{shareWindow==="past"?"Départ passé : vérifie la course avant de la confier.":shareWindow==="too_late"?"La prise en charge est dans une heure ou moins. Aucun nouveau partage en ligne n’est possible.":"Horaire à vérifier avant le partage."}</p>}
         {canShare && (
-          <Link href={`/espace/courses/${id}/partager`} className="mt-2 flex min-h-12 items-center justify-center rounded-xl bg-ink px-4 font-bold text-surface">
-            Partager
+          <Link href={`/espace/courses/${id}/partager`} className={btn.primary}>
+            Partager à un collègue
           </Link>
         )}
       </section>
-      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
-      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} reference={transportReference}/>}
-      {networkQuote && <NetworkQuoteComparison data={networkQuote}/>}
-      {publication && <NetworkPublicationForm reference={b.reference} data={publication} converted={!!review&&review.invite_id===publication.selected_id&&review.state.startsWith("offer_")}/> }
-      {review && review.invite_id===publication?.selected_id && <><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={b.reference} mode="owner"/></>}
-      {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
-      {isDriverPilot(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Vérifie la migration 0055 du pilote.</p>}
-      {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
-        <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} />
-      )}
-      {b.isOwner && (
-        <BookingPartner bookingId={id} current={b.partner} choices={partnerChoices}
-          closed={["completed", "no_show", "cancelled"].includes(b.status)} />
-      )}
       <RideProgress
         bookingId={id}
         networkRequested={networkRequested}
@@ -267,23 +258,14 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           email={b.clientEmail}
         />
       )}
-      {(b.assignedToMe || (b.isOwner && !networkRequested && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (
-        <Link href={`/espace/courses/${id}/pancarte`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Pancarte d&apos;accueil (nom du passager en grand)
-        </Link>
+      {networkQuote && <NetworkQuoteComparison data={networkQuote}/>}
+      {publication && <NetworkPublicationForm reference={b.reference} data={publication} converted={!!review&&review.invite_id===publication.selected_id&&review.state.startsWith("offer_")}/> }
+      {review && review.invite_id===publication?.selected_id && <><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={b.reference} mode="owner"/></>}
+      {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
+      {isDriverPilot(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Vérifie la migration 0055 du pilote.</p>}
+      {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
+        <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} />
       )}
-      <Notify
-        phone={b.passengerPhone}
-        name={b.passengerName ?? b.clientName ?? ""}
-        pickupAddress={b.pickupAddress}
-        pickupAt={b.pickupAt.toISOString()}
-        vehicleLabel={b.vehicleLabel}
-        welcomeSign={Boolean(b.options.welcome_sign)}
-        trackingUrl={clientLink}
-        reviewUrl={b.isOwner ? reviewLink({ gbpUrl, trackingUrl: clientLink, fromPlatform }) : null}
-        initialStep={b.status === "completed" ? "done" : "confirm"}
-        templates={templates}
-      />
       {isMission && !b.isOwner && b.status === "completed" && (
         <p className="text-sm text-muted">
           {b.assistancePaidOn
@@ -296,26 +278,47 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           Pas de facture au passager : la plateforme le facture. Ta facture à la plateforme dépend de ton contrat avec elle.
         </p>
       )}
-      {b.isOwner && !fromPlatform && !isMission && (
-        <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Link href={`/espace/courses/nouvelle?depuis=${id}&type=retour`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-            Créer la course retour
-          </Link>
-          <Link href={`/espace/courses/nouvelle?depuis=${id}&type=refaire`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-            Refaire cette course
-          </Link>
-        </section>
+        </div>
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
+      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} reference={transportReference}/>}
+      <Notify
+        phone={b.passengerPhone}
+        name={b.passengerName ?? b.clientName ?? ""}
+        pickupAddress={b.pickupAddress}
+        pickupAt={b.pickupAt.toISOString()}
+        vehicleLabel={b.vehicleLabel}
+        welcomeSign={Boolean(b.options.welcome_sign)}
+        trackingUrl={clientLink}
+        reviewUrl={b.isOwner ? reviewLink({ gbpUrl, trackingUrl: clientLink, fromPlatform }) : null}
+        initialStep={b.status === "completed" ? "done" : "confirm"}
+        templates={templates}
+      />
+      {(b.assignedToMe || (b.isOwner && !networkRequested && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (
+        <Link href={`/espace/courses/${id}/pancarte`} className={btn.secondary}>
+          Afficher la pancarte d&apos;accueil
+        </Link>
       )}
+      {b.isOwner && (
+        <BookingPartner bookingId={id} current={b.partner} choices={partnerChoices}
+          closed={["completed", "no_show", "cancelled"].includes(b.status)} />
+      )}
+      {b.isOwner && !fromPlatform && !isMission && (
+        <nav aria-label="Réutiliser cette course" className={group}>
+          <Row href={`/espace/courses/nouvelle?depuis=${id}&type=retour`}>Créer la course retour</Row>
+          <Row href={`/espace/courses/nouvelle?depuis=${id}&type=refaire`}>Refaire cette course</Row>
+          {isDriverPilot(process.env) && <Row href="/espace/propositions/partages">Suivre mes partages</Row>}
+        </nav>
+      )}
+        </div>
+      </div>
     </>
   );
 }
 
 export default function RidePage(props: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <Link href="/espace/courses" className="text-sm font-semibold text-brand underline">
-        ← Mes courses
-      </Link>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-10 pt-4 sm:px-6">
       <Suspense fallback={<RelaisLoader />}>
         <Detail {...props} />
       </Suspense>

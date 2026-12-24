@@ -23,9 +23,8 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   };
   return (
     <button type="button" onClick={change} aria-label={`Affichage : ${LABELS[choice]}. Changer`}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-semibold hover:bg-sunken ${className}`}>
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PATHS[choice]} /></svg>
-      {LABELS[choice]}
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted hover:bg-sunken hover:text-ink ${className}`}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={PATHS[choice]} /></svg>
     </button>
   );
 }

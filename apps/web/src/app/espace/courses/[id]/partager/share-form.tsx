@@ -41,7 +41,7 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
       <input type="hidden" name="target" value={target} />
       <input type="hidden" name="colleagueId" value={colleague?.id ?? ""} />
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-semibold">À qui ?</h2>
         <div role="group" aria-label="Destinataire" className="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1">
           <button type="button" aria-pressed={target === "network"} onClick={() => setTarget("network")} className={tab(target === "network")}>
@@ -110,7 +110,7 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
           ))}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         {allowZeroCommission && <>
           <fieldset className="grid gap-2">
             <legend className="mb-2 font-semibold">Commission de cette course</legend>

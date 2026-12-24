@@ -34,8 +34,8 @@ export default async function DeadlinesPage({searchParams}:{searchParams:Promise
  const filtered=items===null?null:filterFleetDeadlines(items,q);
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
   <Link href={inventory} className="inline-flex min-h-11 w-fit items-center font-semibold text-brand underline">← Mes véhicules</Link>
-  <header className="relais-reveal grid gap-3 rounded-3xl bg-ink px-5 py-6 text-surface sm:p-8">
-   <p className="text-xs font-bold uppercase tracking-widest text-brand-soft">Mon parc · Centre de suivi</p>
+  <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
+   <p className="text-xs font-bold text-brand-soft">Mon parc · Centre de suivi</p>
    <h1 className="font-display text-3xl font-bold sm:text-4xl">Échéances du parc</h1>
    <p className="text-sm leading-relaxed opacity-90">Prépare les renouvellements sans ouvrir chaque fiche. Les dates déclarées et l’état des justificatifs sont indépendants : ce suivi ne confirme pas la validité ni la disponibilité d’un véhicule.</p>
    {scoped&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{views.slice(1).map(([v,label])=><div key={v} className="rounded-xl bg-white/10 p-3"><strong className="block font-display text-2xl tabular-nums">{scoped.filter(x=>x.bucket===v).length}</strong><span className="text-xs font-semibold">{label}</span></div>)}</div>}

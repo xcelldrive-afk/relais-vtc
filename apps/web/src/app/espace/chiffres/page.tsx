@@ -108,7 +108,7 @@ async function Content() {
       {pilot&&<PilotRevenuePanel report={report}/>}
       {pilot?<details className="rounded-2xl border border-line bg-raised px-3"><summary className="min-h-12 content-center cursor-pointer font-semibold">Activité historique et estimations de commissions</summary><div className="grid gap-4 pb-3">{legacy}<p className="text-xs text-muted">Le partage et les commissions partenaires de ce tableau sont calculés d’après les tarifs figés ; ils ne sont pas un rapprochement du registre test.</p></div></details>:legacy}
       {origins.length > 0 && (
-        <section aria-labelledby="origines" className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        <section aria-labelledby="origines" className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
           <h2 id="origines" className="font-semibold">D&apos;où viennent mes courses (12 derniers mois)</h2>
           <table className="w-full text-sm">
             <thead className="text-left text-muted">
@@ -132,7 +132,7 @@ async function Content() {
         </section>
       )}
       {mine && (
-        <section aria-labelledby="fiabilite" className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+        <section aria-labelledby="fiabilite" className="flex flex-col gap-1 rounded-2xl border border-line bg-raised p-4">
           <h2 id="fiabilite" className="font-semibold">Ma fiabilité (12 derniers mois)</h2>
           <p>{reliabilityLabel(mine)}</p>
           <p className="text-xs text-muted">

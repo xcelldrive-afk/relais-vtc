@@ -53,8 +53,8 @@ export default async function DispatchWatchlistPage({searchParams}:{searchParams
  const maxPage=data?Math.max(1,Math.min(9999,Math.ceil(data.counts[view]/30))):1;
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
   <Link href="/admin/dispatch/suivi" className="inline-flex min-h-11 w-fit items-center font-semibold text-brand underline">← File du dispatch</Link>
-  <header className="relais-reveal grid gap-3 rounded-3xl bg-ink px-5 py-6 text-surface sm:p-8">
-   <p className="text-xs font-bold uppercase tracking-widest text-brand-soft">Administration · Pilote</p>
+  <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
+   <p className="text-xs font-bold text-brand-soft">Administration · Pilote</p>
    <h1 className="font-display text-3xl font-bold sm:text-4xl">Vigilance dispatch</h1>
    <p className="text-sm leading-relaxed opacity-90">Les situations qui demandent un contrôle humain, y compris les départs passés qui ne figurent plus dans la file d’offres. Aucune action automatique.</p>
    {data&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

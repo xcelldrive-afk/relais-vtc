@@ -10,8 +10,8 @@ export function PilotOwnerShares({data,query}:{data:OwnerShareData|null;query:Ow
  const tabs=[["suivre","À suivre",suivre],["reprendre","À reprendre",reprendre],["actives","En attente",actives],["attribuees","Attribuées",c.assigned],["closes","Historique",closes],["tout","Tous",suivre+closes]] as const;
  const href=(page:number)=>ownerSharesHref({...query,page});
  return <section className="grid gap-4">
-  <div className="grid gap-3 rounded-2xl bg-ink p-4 text-surface">
-   <div><p className="text-xs font-semibold uppercase tracking-wide opacity-75">Suivi de mes partages</p><p className="font-display text-3xl font-bold tabular-nums">{suivre}</p><p className="text-sm opacity-90">dossier(s) à suivre</p></div>
+  <div className="grid gap-3 rounded-2xl bg-deep p-4 text-surface">
+   <div><p className="text-xs font-semibold opacity-75">Suivi de mes partages</p><p className="font-display text-3xl font-bold tabular-nums">{suivre}</p><p className="text-sm opacity-90">dossier(s) à suivre</p></div>
    <div className="grid grid-cols-2 gap-3 text-sm"><div><strong className="font-display text-2xl tabular-nums">{reprendre}</strong><p>À reprendre / vérifier</p></div><div><strong className="font-display text-2xl tabular-nums">{c.assigned}</strong><p>Attribuées</p></div></div>
   </div>
   <p className="text-sm text-muted">Un dossier par course, dernière offre active ou dernière proposition. Une offre en attente ne réserve pas un collègue. Les commissions sont les taux de partage enregistrés, pas des versements.</p>
@@ -27,7 +27,7 @@ export function PilotOwnerShares({data,query}:{data:OwnerShareData|null;query:Ow
       {item.withdrawnLate&&item.state==="returned"&&<span className="text-xs font-semibold text-ink">Désistement tardif</span>}
       {["open","soon","expired"].includes(item.state)&&<span className="text-xs text-muted">Échéance de l’offre : {formatParis(item.expiresAt)}</span>}
       <span className="text-xs text-muted">{details[item.state]}</span>
-      <span className="text-sm font-bold text-brand">Ouvrir le dossier →</span>
+      <span className="text-sm font-bold text-brand">Ouvrir le dossier</span>
     </Link>
   </li>)}</ul>}
   {(query.page>1||query.page*OWNER_SHARE_PAGE_SIZE<data.matched)&&<nav aria-label="Pages des partages" className="flex flex-wrap items-center justify-between gap-2">{query.page>1?<Link href={href(query.page-1)} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Précédente</Link>:<span/>}<span className="text-sm text-muted">Page {query.page}</span>{query.page*OWNER_SHARE_PAGE_SIZE<data.matched&&<Link href={href(query.page+1)} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Suivante</Link>}</nav>}

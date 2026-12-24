@@ -140,7 +140,7 @@ export default async function AdminDriversPage({ searchParams }: { searchParams:
               key={f.label}
               href={f.value ? `/admin/chauffeurs?statut=${f.value}` : "/admin/chauffeurs?statut=tous"}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold ${active ? "bg-ink text-surface" : "border border-line bg-raised"}`}
+              className={`flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold ${active ? "bg-deep text-surface" : "border border-line bg-raised"}`}
             >
               {f.label}
             </Link>

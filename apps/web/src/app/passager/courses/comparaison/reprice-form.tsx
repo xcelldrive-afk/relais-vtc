@@ -6,7 +6,7 @@ import {consentPassengerRepriceAction} from "./actions";
 export function PassengerRepriceForm({reference,invite,previous,cents}:{reference:string;invite:string;previous:number;cents:number}){
  const [state,action]=useActionState(consentPassengerRepriceAction,null);
  return <form action={action} className="relais-reveal grid min-w-0 grid-cols-1 gap-4 rounded-[1.4rem] border border-brand/30 bg-raised p-5">
-  <div><p className="text-xs font-bold uppercase tracking-widest text-brand">Un nouveau prix</p><h2 className="mt-1 font-display text-2xl font-bold">Vérifiez le nouveau devis</h2><p className="mt-2 text-sm text-muted">Le montant proposé diffère du prix initial. Votre accord ne remplace pas encore la réservation.</p></div>
+  <div><p className="text-xs font-bold text-brand">Un nouveau prix</p><h2 className="mt-1 font-display text-2xl font-bold">Vérifiez le nouveau devis</h2><p className="mt-2 text-sm text-muted">Le montant proposé diffère du prix initial. Votre accord ne remplace pas encore la réservation.</p></div>
   <div className="grid min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-2">
    <div className="min-w-0 rounded-xl bg-sunken p-3"><p className="text-xs font-semibold text-muted">Prix initial confirmé</p><p className="break-words font-display text-xl font-bold">{formatEuros(previous)} TTC</p></div>
    <div className="min-w-0 rounded-xl bg-brand-soft p-3"><p className="text-xs font-semibold text-brand">Nouveau prix proposé</p><p className="break-words font-display text-xl font-bold text-brand">{formatEuros(cents)} TTC</p><p className="mt-1 text-xs text-brand">{cents<previous?"Économie":"Supplément"} : {formatEuros(Math.abs(cents-previous))}</p></div>

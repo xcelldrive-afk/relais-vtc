@@ -23,7 +23,7 @@ async function Content() {
         </p>
       )}
       <BillingForm values={values} />
-      <section aria-labelledby="photos" className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section aria-labelledby="photos" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 id="photos" className="font-display text-lg font-bold">Photos du véhicule</h2>
         <VehiclePhotos photos={photos?.photos ?? []} enabled={storageConfigured()} hasVehicle={!!photos} />
       </section>

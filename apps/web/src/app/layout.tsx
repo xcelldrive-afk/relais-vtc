@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Relais VTC", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#F4F3EF", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#F7F7F4", viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const pilot = isDriverPilot(process.env);
@@ -32,8 +32,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="min-h-dvh bg-surface text-ink">
         <div className="bg-accent-soft text-center text-xs text-ink py-1.5 px-4 print:hidden">
-          {pilot ? "Pilote chauffeurs · Trajets fictifs uniquement. Aucun paiement réel." : "Version de test : aucun paiement réel, aucune course réelle."}
-          {pilot && revision && <> · Version {revision}</>}
+          {pilot ? <>Pilote chauffeurs : trajets fictifs, aucun paiement réel{revision && <span className="max-sm:hidden"> (version {revision})</span>}</> : "Version de test : aucun paiement réel, aucune course réelle."}
         </div>
         <SiteHeader pilot={pilot} />
         {children}

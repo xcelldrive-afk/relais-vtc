@@ -60,8 +60,8 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
   const href = (v:BusinessDraftView,page=1) => `/entreprises/${org}/brouillons?vue=${v}&page=${page}`;
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     {back}
-    <header className="relais-reveal grid gap-3 rounded-3xl bg-ink px-5 py-6 text-surface sm:p-8">
-      <p className="break-words text-xs font-bold tracking-widest uppercase text-brand-soft">Pilote · {data.member.name}</p>
+    <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
+      <p className="break-words text-xs font-bold text-brand-soft">Pilote · {data.member.name}</p>
       <h1 className="font-display text-3xl font-bold sm:text-4xl">Déplacements de l’entreprise</h1>
       <p className="text-sm leading-relaxed opacity-90">Prépare, valide en interne et suis les demandes transmises. Aucun de ces états ne confirme une réservation, un chauffeur ou un paiement.</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

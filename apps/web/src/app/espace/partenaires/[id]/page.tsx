@@ -44,7 +44,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
 
       {isDriverPilot(process.env) && <ContactActions title="Contacter le partenaire" phone={p.phone} email={p.email} message="Bonjour, je vous contacte au sujet de notre partenariat Relais VTC." />}
 
-      <section aria-labelledby="lien" className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section aria-labelledby="lien" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 id="lien" className="font-display text-lg font-bold">Son lien de réservation</h2>
         <p className="break-all rounded-xl bg-sunken p-3 text-sm">{link}</p>
         <p className="text-sm text-muted">

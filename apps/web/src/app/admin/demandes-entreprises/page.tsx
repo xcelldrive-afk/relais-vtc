@@ -37,7 +37,7 @@ export default async function BusinessOpsQueue({ searchParams }: { searchParams:
   return <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 sm:px-8 sm:py-10">
     <Link href="/admin" className="text-sm font-bold text-brand hover:underline">← Administration</Link>
     <header className="grid gap-2 rounded-3xl border border-brand/15 bg-brand-soft px-5 py-6 sm:px-8 sm:py-8">
-      <p className="text-xs font-bold tracking-widest text-brand uppercase">Pilote · Administration</p>
+      <p className="text-xs font-bold tracking-widest text-brand">Pilote · Administration</p>
       <h1 className="font-display text-3xl font-bold sm:text-4xl">Demandes entreprises</h1>
       <p className="max-w-prose text-sm text-ink sm:text-base">Suis les demandes transmises et les réponses aux devis. Une lecture ou une réponse ne confirme pas le trajet.</p>
     </header>

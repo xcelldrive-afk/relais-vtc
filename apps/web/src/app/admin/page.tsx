@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { group, PageHead, Row } from "@/components/ui";
 import { MonthBars } from "@/components/month-bars";
 import { getAdminOverview, getAdminTrend } from "@/lib/admin";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
@@ -14,15 +15,17 @@ export const metadata: Metadata = { title: "Vue d'ensemble", robots: { index: fa
 
 const monthLabel = (m: string) => new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`));
 
+const Count = ({ n }: { n: number }) => <span className={`grid h-7 min-w-7 place-items-center rounded-full px-2 text-sm font-medium tabular-nums ${n > 0 ? "bg-accent text-deep" : "bg-sunken text-muted"}`}>{n}</span>;
+
 function Tile({ label, value, href, hint }: { label: string; value: string | number; href?: string; hint?: string }) {
   const body = (
     <>
       <p className="text-sm text-muted">{label}</p>
-      <p className="font-display text-2xl font-bold tabular-nums">{value}</p>
+      <p className="font-display text-2xl font-medium tabular-nums">{value}</p>
       {hint && <p className="text-xs text-muted">{hint}</p>}
     </>
   );
-  return href ? <Link href={href} className="rounded-2xl bg-raised p-4 hover:bg-sunken">{body}</Link> : <div className="rounded-2xl bg-raised p-4">{body}</div>;
+  return href ? <Link href={href} className="rounded-2xl border border-line bg-raised p-4 hover:bg-sunken">{body}</Link> : <div className="rounded-2xl border border-line bg-raised p-4">{body}</div>;
 }
 
 async function Overview({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
@@ -33,41 +36,20 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
   const [o, trend] = await Promise.all([getAdminOverview(adminId, month), getAdminTrend(adminId)]);
   return (
     <>
-      <section aria-labelledby="priorites" className="rounded-3xl bg-ink p-5 text-surface sm:p-7">
-        <p className="text-sm font-semibold text-brand-soft">Opérations</p>
-        <h2 id="priorites" className="mt-1 text-2xl font-bold">À traiter en priorité</h2>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          <Link href="/admin/reservations" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
-            Suivre les réservations web <span className="text-sm font-normal">De la demande à la course</span>
-          </Link>
-          <Link href="/admin/chauffeurs?statut=pending" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
-            Vérifier les chauffeurs <span className="text-sm font-normal">{o.driversPending} en attente</span>
-          </Link>
-          {isDriverPilot(process.env) && (
-            <>
-              <Link href="/admin/paiements" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
-                Règlements de test <span className="text-sm font-normal">Suivre les tentatives et les anomalies</span>
-              </Link>
-              <Link href="/admin/pilote" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
-                Préparation du pilote <span className="text-sm font-normal">Contrôler les fiches et les fonctions de réservation</span>
-              </Link>
-              <Link href="/admin/entreprises" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
-                Comptes entreprises <span className="text-sm font-normal">Créer une société et gérer ses accès</span>
-              </Link>
-              <Link href="/admin/demandes-entreprises" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
-                Demandes entreprises <span className="text-sm font-normal">Consulter les trajets transmis par les référents</span>
-              </Link>
-              <Link href="/admin/dispatch/suivi" className="flex min-h-12 flex-col justify-center rounded-xl bg-brand-soft px-4 py-2 font-semibold text-ink">
-                Suivre le dispatch <span className="text-sm font-normal">Offres en attente et courses à reprendre</span>
-              </Link>
-              <Link href="/admin/dispatch" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">
-                Simuler le dispatch
-              </Link>
-            </>
-          )}
-          <Link href="/admin/assistance" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Missions d’assistance</Link>
-          <Link href="/admin/retours" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Retours des testeurs</Link>
-          <Link href="/admin/avis" className="flex min-h-12 items-center rounded-xl border border-white/30 px-4 py-2 font-semibold hover:bg-white/10">Avis des passagers</Link>
+      <section aria-labelledby="priorites" className="grid gap-3">
+        <h2 id="priorites" className="text-xl">À traiter en priorité</h2>
+        <div className={group}>
+          <Row href="/admin/chauffeurs?statut=pending" detail="Contrôler la fiche et les pièces" end={<Count n={o.driversPending} />}>Chauffeurs à vérifier</Row>
+          <Row href="/admin/reservations" detail="De la demande à la course">Réservations web</Row>
+          {isDriverPilot(process.env) && <>
+            <Row href="/admin/dispatch/suivi" detail="Offres en attente et courses à reprendre">Suivi du dispatch</Row>
+            <Row href="/admin/demandes-entreprises" detail="Trajets transmis par les référents">Demandes entreprises</Row>
+          </>}
+          <Row href="/admin/retours" detail="Problèmes, idées et questions">Retours des testeurs</Row>
+          {!isDriverPilot(process.env) && <>
+            <Row href="/admin/assistance">Missions d’assistance</Row>
+            <Row href="/admin/avis">Avis des passagers</Row>
+          </>}
         </div>
       </section>
       <section aria-labelledby="reseau" className="flex flex-col gap-2">
@@ -140,8 +122,8 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
 
 export default function AdminHome({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-5 py-6">
-      <h1 className="font-display text-3xl font-bold">Pilotage du réseau</h1>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-5 py-6">
+      <PageHead title="Pilotage du réseau" />
       <Suspense fallback={<RelaisLoader />}>
         <Overview searchParams={searchParams} />
       </Suspense>

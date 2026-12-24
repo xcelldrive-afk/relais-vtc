@@ -36,7 +36,7 @@ export function PastePanel({ onDraft }: { onDraft: (draft: RideDraft, client: Ma
   }
 
   return (
-    <section id="coller-demande" className="flex scroll-mt-5 flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section id="coller-demande" className="flex scroll-mt-5 flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-display text-lg font-bold">Coller une demande</h2>
       <p className="text-sm text-muted">Le texte et les captures sont analysés par Anthropic. Les vocaux sont transcrits par Mistral puis analysés par Anthropic. Ne transmets que les éléments utiles à la course.</p>
       <label htmlFor="paste" className="sr-only">
@@ -56,7 +56,7 @@ export function PastePanel({ onDraft }: { onDraft: (draft: RideDraft, client: Ma
           type="button"
           disabled={busy || !text.trim()}
           onClick={() => send("text", text)}
-          className="min-h-11 rounded-xl bg-ink px-4 font-semibold text-surface disabled:opacity-50"
+          className="min-h-11 rounded-xl bg-deep px-4 font-semibold text-surface disabled:opacity-50"
         >
           {busy ? "Lecture…" : "Lire le message"}
         </button>

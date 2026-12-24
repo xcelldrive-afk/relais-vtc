@@ -21,7 +21,7 @@ function Trip({ q }: { q: PublicQuote }) {
   const options = Object.entries(q.options) as [OptionKind, number][];
   const chip = "rounded-lg bg-sunken px-2.5 py-1.5";
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <div className="flex gap-3">
         <span className="w-16 shrink-0 text-sm text-muted">Départ</span>
         <span>
@@ -74,8 +74,8 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pb-10">
-      <header className="flex flex-col gap-1 rounded-2xl bg-ink p-5 text-surface">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-soft">{q.company} · chauffeur privé</p>
+      <header className="flex flex-col gap-1 rounded-2xl bg-deep p-5 text-surface">
+        <p className="text-xs font-semibold text-brand-soft">{q.company} · chauffeur privé</p>
         <h1 className="font-display text-2xl font-bold">{q.state === "accepted" ? "Réservation confirmée" : "Votre devis"}</h1>
         {q.state === "open" && <p className="text-sm opacity-80">Valable jusqu&apos;au {stamp(q.expiresAt)}</p>}
       </header>

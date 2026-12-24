@@ -35,7 +35,7 @@ async function Content() {
         const d = byKind.get(kind);
         const st = d ? STATE[d.state] : null;
         return (
-          <section key={kind} aria-labelledby={`p-${kind}`} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+          <section key={kind} aria-labelledby={`p-${kind}`} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
             <div className="flex items-start justify-between gap-2">
               <h2 id={`p-${kind}`} className="font-semibold">{label}</h2>
               <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${st?.tone ?? "bg-sunken"}`}>{st?.label ?? "À envoyer"}</span>

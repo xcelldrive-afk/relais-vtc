@@ -8,7 +8,7 @@ export function NetworkPublicationForm({data,reference,converted=false}:{data:Ow
  const [state,action]=useActionState(publishQuotesAction,null);
  const published=data.items.filter(i=>i.published),available=data.items.filter(i=>i.available);
  return <section className="grid min-w-0 grid-cols-1 gap-3 rounded-[1.5rem] border border-hairline bg-raised p-5">
-  <p className="text-xs font-bold uppercase tracking-widest text-brand">Choix du passager · Pilote</p>
+  <p className="text-xs font-bold text-brand">Choix du passager · Pilote</p>
   <h2 className="font-display text-xl font-bold">{converted?"Proposition retenue":data.selected_id?"Préférence du passager reçue":data.published_at?"Propositions publiées":"Partager les propositions"}</h2>
   {data.state==="ready"&&available.length>0?<form action={action} className="grid min-w-0 grid-cols-1 gap-3">
    <input type="hidden" name="reference" value={reference}/>

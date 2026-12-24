@@ -56,7 +56,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ mois?: string
         <Link href={`/espace/documents?mois=${shiftMonth(month, -1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">← Précédent</Link>
         <h2 className="font-display text-xl font-bold first-letter:uppercase">{monthLabel(month)}</h2>
         {month < current ? (
-          <Link href={`/espace/documents?mois=${shiftMonth(month, 1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Suivant →</Link>
+          <Link href={`/espace/documents?mois=${shiftMonth(month, 1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Suivant</Link>
         ) : (
           <span className="min-w-24" />
         )}

@@ -14,7 +14,7 @@ export function AddCompany() {
       </button>
     );
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <Field label="Nom" name="name" required minLength={2} maxLength={80} autoComplete="organization" />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Délai de paiement (jours)" name="paymentDays" inputMode="numeric" maxLength={3} defaultValue="45" hint="De 0 à 180." />

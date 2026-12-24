@@ -66,7 +66,7 @@ export default async function DispatchQueuePage({ searchParams }: { searchParams
         <h1 className="font-display text-3xl font-bold">Suivi du dispatch</h1>
         <p className="text-muted">Réservations web confirmées des sept prochains jours, sans chauffeur affecté ou déjà suivies par le dispatch sans acceptation. Les départs dans l’heure sont à traiter manuellement.</p>
       </header>
-      <Link href="/admin/dispatch/vigilance" className="flex min-h-12 flex-col justify-center rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 font-semibold text-brand"><span>Vigilance dispatch →</span><span className="text-sm font-normal text-ink">Départs passés, offres et attributions à vérifier.</span></Link>
+      <Link href="/admin/dispatch/vigilance" className="flex min-h-12 flex-col justify-center rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 font-semibold text-brand"><span>Vigilance dispatch</span><span className="text-sm font-normal text-ink">Départs passés, offres et attributions à vérifier.</span></Link>
       {!queue ? (
         <p className="rounded-xl bg-accent-soft p-4">Impossible de vérifier les courses à traiter. Réessayez dans un instant.</p>
       ) : (

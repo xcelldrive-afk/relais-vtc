@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const owner = vi.fn(), send = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner, withUser: vi.fn(async () => [[{ id: "s1" }]]) }));
-vi.mock("web-push", () => ({ default: { sendNotification: (...a: unknown[]) => send(...a) } }));
+vi.mock("web-push", () => ({ sendNotification: (...a: unknown[]) => send(...a) }));
 const { allowedEndpoint, flushPush, pushPayload, subscribePush } = await import("./push");
 
 const body = "24/12 à 15:30 · 1 rue Secrète → Aéroport · pour toi 54,95 €";
@@ -40,11 +40,10 @@ it("pilote : la même paire de clés valable à chaque démarrage, différente s
   const a = pushPublicKey()!;
   expect(pushPublicKey()).toBe(a);
   expect(Buffer.from(a, "base64url")).toHaveLength(65);
-  const real = (await vi.importActual<typeof import("web-push")>("web-push"));
+  const api = await vi.importActual<typeof import("web-push")>("web-push");
   owner.mockResolvedValueOnce([offer]).mockResolvedValue([]); send.mockResolvedValue({});
   await flushPush();
   const { vapidDetails: v } = send.mock.calls[0]![2] as { vapidDetails: { subject: string; publicKey: string; privateKey: string } };
-  const api = (real as unknown as { default?: typeof real }).default ?? real;
   expect(() => api.getVapidHeaders("https://fcm.googleapis.com", v.subject, v.publicKey, v.privateKey, "aes128gcm")).not.toThrow();
   vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "z".repeat(40));
   expect(pushPublicKey()).not.toBe(a);
@@ -53,4 +52,7 @@ it("hors pilote : jamais de clé automatique", async () => {
   vi.stubEnv("RELAIS_PILOT", "0"); vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "s".repeat(40));
   const { pushPublicKey } = await import("./push");
   expect(pushPublicKey()).toBeNull();
+});
+it("la vraie bibliothèque fournit la fonction d'envoi utilisée", async () => {
+  expect(typeof (await vi.importActual<typeof import("web-push")>("web-push")).sendNotification).toBe("function");
 });

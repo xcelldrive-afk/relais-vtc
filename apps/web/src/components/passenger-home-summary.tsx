@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {group,RouteLine,Row} from "./ui";
 import {dayLabel,timeLabel,STATUS_LABELS} from "@/lib/booking-labels";
 import type {passengerBookings} from "@/lib/passenger-bookings";
 import {paymentBlocksDeparture,paymentLabel,type PaymentStatus} from "@/lib/payments/required-payment";
@@ -27,14 +28,6 @@ function statusFor(item:Item,payment?:PaymentStatus){
  return item.status==="draft"?"Demande reçue":STATUS_LABELS[item.status]??"État à vérifier";
 }
 
-function Route({item}:{item:Item}){
- return <div className="relative grid gap-4 rounded-2xl bg-surface p-4">
-  <span aria-hidden="true" className="absolute bottom-10 left-[21px] top-8 w-px bg-brand/35"/>
-  <div className="relative flex min-w-0 items-start gap-3"><span aria-hidden="true" className="mt-1 size-3 shrink-0 rounded-full border-2 border-brand bg-raised"/><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted">Départ</p><p className="break-words font-bold">{item.pickup}</p></div></div>
-  <div className="relative flex min-w-0 items-start gap-3"><span aria-hidden="true" className="mt-1 size-3 shrink-0 rounded-sm bg-brand"/><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-muted">Arrivée</p><p className="break-words font-bold">{item.dropoff}</p></div></div>
- </div>;
-}
-
 export function PassengerHomeSummary({history,spotlight,payment,checkoutEnabled}:{history:History|null;spotlight:Item|null;payment?:PaymentStatus;checkoutEnabled:boolean}){
  const historyHref="/passager/courses";
  if(!history)return <section aria-label="Mes réservations" className="grid gap-3 rounded-3xl border border-line bg-raised p-5"><p role="status" className="font-semibold">Réservations momentanément indisponibles.</p><p className="text-sm text-muted">Réessayez plus tard, sans envoyer une deuxième demande.</p><Link href={historyHref} className="min-h-12 content-center rounded-xl border border-brand px-3 text-center font-semibold text-brand">Ouvrir mes réservations</Link></section>;
@@ -44,19 +37,22 @@ export function PassengerHomeSummary({history,spotlight,payment,checkoutEnabled}
  const compare=item?.networkRequested?`/passager/courses/comparaison?reference=${encodeURIComponent(item.reference)}`:null;
  const checkout=item&&checkoutEnabled&&item.status==="accepted"&&payment&&paymentBlocksDeparture(payment)?`/passager/courses/paiement?reference=${encodeURIComponent(item.reference)}`:null;
  const action=item?inProgress&&tracking?{href:tracking,label:"Suivre cette course"}:item.networkPending&&compare?{href:compare,label:"Voir les propositions"}:checkout?{href:checkout,label:"Vérifier le règlement de test"}:tracking?{href:tracking,label:"Suivre cette course"}:compare?{href:compare,label:"Voir les propositions"}:{href:historyHref,label:"Voir ma demande"}:null;
- return <section aria-labelledby="passenger-overview-title" className="relais-reveal grid min-w-0 gap-3">
-   <h2 id="passenger-overview-title" className="font-display text-xl font-bold">Vos trajets</h2>
-   {item?<article className="grid min-w-0 gap-3 rounded-3xl border border-line bg-raised p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-widest text-muted">{inProgress?"Course en cours":"Prochaine course"}</p><p className="mt-1 font-display text-xl font-bold first-letter:uppercase">{dayLabel(item.pickupAt)} · {timeLabel(item.pickupAt)}</p></div><p className="w-fit rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">{statusFor(item,payment)}</p></div>
-      <Route item={item}/>
-      <p className="text-xs text-muted">Dossier {item.reference}{item.networkPending?" · Chauffeur à confirmer":""}</p>
-      {item.networkPending&&<p className="text-sm text-muted">Votre référent recherche un collègue disponible. Aucune attribution n’est encore confirmée.</p>}
-      {action&&<Link prefetch={false} href={action.href} className="relais-action min-h-12 content-center rounded-xl bg-brand px-4 text-center font-bold text-brand-ink">{action.label}</Link>}
-      {!inProgress&&compare&&action?.href!==compare&&<Link prefetch={false} href={compare} className="min-h-11 content-center text-center text-sm font-semibold text-brand underline">Voir les propositions réseau</Link>}
-    </article>:<div className="grid gap-2 rounded-3xl border border-line bg-raised p-5"><p className="font-semibold">{history.counts.upcoming===0?"Aucune course à venir":"Consultez vos demandes en cours"}</p><p className="text-sm text-muted">{history.counts.upcoming===0?"Vous pourrez retrouver vos trajets passés et réserver à nouveau.":"Les détails sont disponibles dans vos réservations."}</p></div>}
-   <nav aria-label="Mes réservations et mon historique" className="grid grid-cols-2 gap-2">
-     <Link href={historyHref+"?vue=upcoming"} prefetch={false} className="relais-action grid min-w-0 gap-1 rounded-2xl border border-line bg-raised p-4"><span className="text-xs font-semibold text-muted">À venir</span><strong className="font-display text-3xl tabular-nums text-brand">{history.counts.upcoming}</strong><span className="text-xs font-semibold text-brand">Voir mes demandes →</span></Link>
-     <Link href={historyHref+"?vue=past"} prefetch={false} className="relais-action grid min-w-0 gap-1 rounded-2xl border border-line bg-raised p-4"><span className="text-xs font-semibold text-muted">Historique</span><strong className="font-display text-3xl tabular-nums text-brand">{history.counts.past}</strong><span className="text-xs font-semibold text-brand">Retrouver mes trajets →</span></Link>
+ return <section aria-labelledby="passenger-overview-title" className="grid min-w-0 grid-cols-1 gap-6">
+   <h2 id="passenger-overview-title" className="sr-only">Vos trajets</h2>
+   {item?<article className="grid min-w-0 gap-6 rounded-3xl bg-deep p-5 text-surface sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-display font-medium text-mist">{inProgress?"Course en cours":"Prochaine course"}</p><p className="text-sm text-mist">{statusFor(item,payment)}</p></div>
+      <p className="flex flex-wrap items-baseline gap-x-4"><span className="font-display text-6xl font-medium leading-none tracking-tight tabular-nums">{timeLabel(item.pickupAt)}</span><span className="text-lg text-mist">{dayLabel(item.pickupAt)}</span></p>
+      <RouteLine from={item.pickup} to={item.dropoff} dark large/>
+      {item.networkPending&&<p className="text-sm text-mist">Votre référent recherche un collègue disponible. Aucune attribution n’est encore confirmée.</p>}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+       {action&&<Link prefetch={false} href={action.href} className="relais-action inline-flex min-h-14 grow items-center justify-center rounded-xl bg-mint px-6 text-center font-semibold text-deep focus-visible:outline-white sm:grow-0">{action.label}</Link>}
+       {!inProgress&&compare&&action?.href!==compare&&<Link prefetch={false} href={compare} className="inline-flex min-h-11 items-center font-medium text-mist hover:text-white focus-visible:outline-white">Voir les propositions réseau</Link>}
+      </div>
+      <p className="text-xs text-mist">Dossier {item.reference}{item.networkPending?", chauffeur à confirmer":""}</p>
+    </article>:<div><p className="text-xl">{history.counts.upcoming===0?"Aucune course à venir":"Consultez vos demandes en cours"}</p><p className="mt-1 text-muted">{history.counts.upcoming===0?"Vous pourrez retrouver vos trajets passés et réserver à nouveau.":"Les détails sont disponibles dans vos réservations."}</p></div>}
+   <nav aria-label="Mes réservations et mon historique" className={group}>
+     <Row href={historyHref+"?vue=upcoming"} prefetch={false} end={<span className="font-display text-lg font-medium tabular-nums">{history.counts.upcoming}</span>}>Trajets à venir</Row>
+     <Row href={historyHref+"?vue=past"} prefetch={false} end={<span className="font-display text-lg font-medium tabular-nums">{history.counts.past}</span>}>Historique</Row>
    </nav>
  </section>;
 }

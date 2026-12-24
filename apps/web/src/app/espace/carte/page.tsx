@@ -43,9 +43,9 @@ async function Content() {
           </Link>
         </div>
       </div>
-      <div className="grid grid-cols-2 justify-center gap-[4mm] print:gap-0" style={{ gridTemplateColumns: "repeat(2, 85mm)" }}>
+      <div className="grid grid-cols-[repeat(auto-fill,85mm)] gap-[4mm] print:grid-cols-[repeat(2,85mm)] print:justify-center print:gap-0">
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="flex h-[55mm] w-[85mm] items-center gap-[4mm] border border-dashed border-line bg-white p-[4mm] text-black print:border-gray-300">
+          <div key={i} className="flex h-[55mm] w-[85mm] max-md:[&:nth-child(n+2)]:hidden max-md:print:[&:nth-child(n+2)]:flex items-center gap-[4mm] border border-dashed border-line bg-white p-[4mm] text-black print:border-gray-300">
             <div className="flex grow flex-col gap-[1.5mm]">
               <p className="font-display text-[13pt] leading-tight font-bold">{card.title}</p>
               <p className="text-[8pt]">{card.subtitle}</p>

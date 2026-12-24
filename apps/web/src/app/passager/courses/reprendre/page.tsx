@@ -38,8 +38,8 @@ export default async function RepeatRidePage({searchParams}:{searchParams:Promis
   if(!driver||driver.slug!==link.slug)return <Unavailable title="Réservation indisponible" description="La réservation en ligne de votre chauffeur référent n’est pas disponible actuellement." to="/passager"/>;
   return <main className="mx-auto grid w-full max-w-xl gap-5 px-4 py-8">
     <Link href={back} className="inline-flex min-h-11 items-center font-semibold text-brand underline">← Mon historique</Link>
-    <header className="relais-reveal grid gap-2 rounded-3xl bg-ink px-5 py-6 text-surface">
-      <p className="text-xs font-bold uppercase tracking-widest text-brand-soft">Espace passager · Nouvelle demande</p>
+    <header className="relais-reveal grid gap-2 rounded-3xl bg-deep px-5 py-6 text-surface">
+      <p className="text-xs font-bold text-brand-soft">Espace passager · Nouvelle demande</p>
       <h1 className="font-display text-3xl font-bold">{params.sens==="retour"?"Réserver le retour":"Réserver à nouveau"}</h1>
       <p className="text-sm opacity-90">Votre chauffeur référent actuel : <strong>{driver.company}</strong>.</p>
     </header>

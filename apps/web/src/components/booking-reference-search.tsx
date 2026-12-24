@@ -1,8 +1,8 @@
 export function BookingReferenceSearch({ action, value = "", error }: { action: string; value?: string; error?: string }) {
   return (
-    <section aria-labelledby="reference-title" className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
+    <section aria-labelledby="reference-title" className="grid gap-3 pb-5">
       <div>
-        <h2 id="reference-title" className="font-display text-lg font-bold">Retrouver une réservation</h2>
+        <h2 id="reference-title" className="sr-only">Retrouver une réservation</h2>
         <p className="text-sm text-muted">Recherche par référence exacte, indépendamment de la date et de l’état.</p>
       </div>
       <form method="get" action={action} role="search" className="grid gap-2 sm:grid-cols-[1fr_auto]">

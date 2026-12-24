@@ -2,6 +2,7 @@
 
 import { formatEuros, OPTION_LABELS, toParisLocal, type OptionKind } from "@relais/shared";
 import Link from "next/link";
+import { localDateLabel } from "@/lib/local-date-label";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { AddressField, type Place } from "@/components/address-field";
@@ -17,11 +18,13 @@ export type RetainedBookingJourney={from:Place|null;to:Place|null;pickupAt:strin
 type Props = {
   slug: string; seats: number | null; vehicle?: string | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
   initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; initialRoute?: {from:string;to:string}; initialContact?:BookingContactPrefill; onChangeDriver?:(journey:RetainedBookingJourney)=>void;
+  /** Dans le portail, qui affiche déjà les étapes. */
+  embedded?: boolean;
 };
 
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-base";
 
-export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, initialRoute, initialContact, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1, onChangeDriver }: Props) {
+export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, initialRoute, initialContact, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1, onChangeDriver , embedded = false }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [addressRevision, setAddressRevision] = useState(0);
@@ -103,8 +106,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
 
   return (
     <div className="flex flex-col gap-5">
-      {onChangeDriver&&<button type="button" disabled={sending||frozen||!!confirmationHref} onClick={()=>onChangeDriver({from,to,pickupAt,passengers,luggage})} className="relais-action min-h-11 w-fit rounded-xl border border-brand px-3 text-sm font-semibold text-brand disabled:opacity-40">← Choisir un autre chauffeur</button>}
-      {pilot ? <BookingProgress review={showReview}/> : <ol aria-label="Étapes de la réservation" className="grid grid-cols-2 gap-2 text-sm font-semibold">
+      {onChangeDriver&&<button type="button" disabled={sending||frozen||!!confirmationHref} onClick={()=>onChangeDriver({from,to,pickupAt,passengers,luggage})} className="relais-action min-h-11 w-fit rounded-xl border border-brand px-3 text-sm font-semibold text-brand disabled:opacity-40">Choisir un autre chauffeur</button>}
+      {embedded ? null : pilot ? <BookingProgress review={showReview}/> : <ol aria-label="Étapes de la réservation" className="grid grid-cols-2 gap-2 text-sm font-semibold">
         <li aria-current={!showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${!showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>1. Trajet et options</li>
         <li aria-current={showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>2. Récapitulatif</li>
       </ol>}
@@ -123,7 +126,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         <label className="flex min-w-0 flex-col gap-1.5">
           <span className="text-sm font-semibold text-muted">Date et heure de prise en charge</span>
           <input type="datetime-local" value={pickupAt} min={minDate} onChange={(e) => setPickupAt(e.target.value)} className={`${inputClass} w-full min-w-0`} />
-          <span className="text-xs text-muted">Heure de Paris · au moins une heure à l’avance.</span>
+          <span className="text-xs text-muted">Heure de Paris, au moins une heure à l’avance.</span>
         </label>
         <div className="grid grid-cols-2 gap-3">
           <Stepper label="Passagers" value={passengers} min={1} max={seats ?? 8} onChange={setPassengers} />
@@ -146,7 +149,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         )}
       </fieldset>
       {!showReview && (
-        <section aria-label="Prix du trajet" className="sticky bottom-2 z-20 rounded-2xl bg-ink p-4 text-surface shadow-lg">
+        <section aria-label="Prix du trajet" className="sticky bottom-2 z-20 rounded-2xl bg-deep p-4 text-surface">
           <div aria-live="polite">
             {!ride && <p className="text-sm">Indiquez les adresses, la date et l’heure pour voir le prix.</p>}
             {ride && !estimate && <p className="text-sm">Calcul du prix…</p>}
@@ -157,8 +160,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             </div>}
           </div>
           {estimate && "error" in estimate && <button type="button" className="mt-1 min-h-11 text-sm font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Recalculer</button>}
-          {pilot && priced?.routeSource==="estimation" && <p className="mt-2 text-xs text-brand-soft">Prix indicatif : le chauffeur devra confirmer le prix final.</p>}
-          {priced && <button type="button" className="relais-action mt-3 min-h-12 w-full rounded-xl bg-brand-soft px-4 font-bold text-ink" onClick={() => setReviewKey(resultKey)}>Vérifier ma demande</button>}
+          {pilot && priced?.routeSource==="estimation" && <p className="mt-2 text-xs text-mist">Prix indicatif : le chauffeur devra confirmer le prix final.</p>}
+          {priced && <button type="button" className="relais-action mt-3 min-h-12 w-full rounded-xl bg-mint px-4 font-semibold text-deep" onClick={() => setReviewKey(resultKey)}>Vérifier ma demande</button>}
         </section>
       )}
       {showReview && priced && ride && (
@@ -169,8 +172,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           </div>
           {pilot ? <BookingRouteSummary from={from?.label??""} to={to?.label??""} pickupAt={pickupAt} passengers={passengers} luggage={luggage} vehicle={vehicle} seats={seats} network={accountBooking?networkPreference:undefined}/> : <div className="grid gap-1 rounded-xl bg-sunken p-4 text-sm">
             <p className="font-semibold">{from?.label} → {to?.label}</p>
-            <p>{pickupAt.replace("T", " à ")} · heure de Paris</p>
-            <p>{passengers} passager(s) · {luggage} bagage(s){vehicle ? ` · ${vehicle}` : ""}</p>
+            <p>{localDateLabel(pickupAt)}, heure de Paris</p>
+            <p>{passengers} passager{passengers > 1 ? "s" : ""}, {luggage} bagage{luggage > 1 ? "s" : ""}{vehicle ? ` · ${vehicle}` : ""}</p>
             {accountBooking && <p className="font-semibold text-brand">{networkPreference==="network"?"Demande à un autre chauffeur du réseau":"Demande à votre chauffeur référent"}</p>}
             {seats && <p className="text-muted">Véhicule : {seats} places. Le chauffeur confirme la capacité bagages.</p>}
           </div>}

@@ -12,7 +12,7 @@ const input = "min-h-11 w-full rounded-xl border border-line bg-raised px-3 text
 export function AbsencesPanel({ items, today }: { items: Item[]; today: string }) {
   const [state, action] = useActionState(addAbsenceAction, null);
   return (
-    <section aria-labelledby="absences" className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section aria-labelledby="absences" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 id="absences" className="font-display text-lg font-bold">Mes absences</h2>
       <p className="text-sm text-muted">Congés, repos, véhicule au garage : ta page de réservation refuse les demandes sur ces jours. Tu peux toujours créer une course toi-même.</p>
       {items.length > 0 && (

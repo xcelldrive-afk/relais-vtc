@@ -1,7 +1,7 @@
 import "server-only";
 import { createECDH } from "node:crypto";
 import { after } from "next/server";
-import webpush from "web-push";
+import { sendNotification } from "web-push";
 import { sqlOwner, withUser } from "@/lib/db";
 import { derivedKey } from "@/lib/derived-secret";
 import { isDriverPilot } from "@/lib/pilot-config";
@@ -76,7 +76,7 @@ export async function flushPush(): Promise<number> {
   const toApp = sendToApp(rows.filter((r) => isAppToken(r.endpoint)).map((r) => ({ token: r.endpoint, ...pushPayload(r) })));
   const results = await Promise.allSettled(rows.filter((r) => allowedEndpoint(r.endpoint) && r.p256dh && r.auth).map(async (r) => {
     try {
-      await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh!, auth: r.auth! } }, JSON.stringify(pushPayload(r)), { vapidDetails, TTL: 900, urgency: "high", timeout: 5000 });
+      await sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh!, auth: r.auth! } }, JSON.stringify(pushPayload(r)), { vapidDetails, TTL: 900, urgency: "high", timeout: 5000 });
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
       // Appareil désinscrit : on l'oublie. Autre panne : la notification reste visible dans l'appli.

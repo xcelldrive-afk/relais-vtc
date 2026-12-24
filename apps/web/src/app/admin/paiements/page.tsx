@@ -29,7 +29,7 @@ function RegisterStatus({split}:{split:CommissionPreview}){
 function SplitCard({split}:{split:CommissionPreview}){
  const valid=split.state==="estimated"||split.state==="recorded";
  return <section aria-label="Répartition simulée" className="grid gap-3 rounded-2xl border border-line bg-raised p-5">
-  <div><p className="text-xs font-bold uppercase tracking-widest text-brand">Commissions · Test</p><h2 className="font-display text-xl font-bold">Répartition simulée</h2></div>
+  <div><p className="text-xs font-bold text-brand">Commissions · Test</p><h2 className="font-display text-xl font-bold">Répartition simulée</h2></div>
   {valid?<><p className="text-sm text-muted">{split.state==="recorded"?"Course terminée : concordance avec le registre de test.":"Règlement de test validé : estimation avant clôture."} Les frais de carte sont ceux du modèle de simulation, pas une facture Stripe.</p>
   <div className="grid gap-2 rounded-xl bg-brand-soft p-4 text-brand"><span className="text-sm font-semibold">Net chauffeur exécutant</span><strong className="font-display text-3xl tabular-nums">{formatEuros(split.driverCents)}</strong></div>
   <dl className="grid gap-2 text-sm">{[["Montant TTC",split.totalCents],["Commission référent · "+split.commissionBp/100+" %",split.sharerCents],["Plateforme · "+split.platformBp/100+" %",split.platformCents],["Frais de carte simulés",split.stripeCents]].map(([label,cents])=><div key={label} className="flex flex-wrap justify-between gap-2 border-b border-line py-2"><dt>{label}</dt><dd className="font-bold tabular-nums">{formatEuros(Number(cents))}</dd></div>)}</dl></>:<p role="status" className="rounded-xl bg-sunken p-3 text-sm">{split.state==="unverified"?"Aucune répartition avant un règlement de test validé.":split.state==="review"?"Dossier incohérent : répartition à vérifier avant toute suite.":"Répartition indisponible."}</p>}
@@ -59,8 +59,8 @@ export default async function AdminPaymentsPage({searchParams}:{searchParams:Pro
  const maxPage=data?Math.max(1,Math.ceil(data.matched/PAYMENT_PAGE_SIZE)):1;
  return <main className="mx-auto grid w-full max-w-5xl gap-5 px-5 py-8">
   <Link href="/admin" className="inline-flex min-h-11 items-center font-semibold text-brand underline">← Administration</Link>
-  <header className="relais-reveal grid gap-3 rounded-3xl bg-ink px-5 py-6 text-surface sm:p-8">
-   <p className="text-xs font-bold uppercase tracking-widest text-brand-soft">Pilotage · Préproduction</p>
+  <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
+   <p className="text-xs font-bold text-brand-soft">Pilotage · Préproduction</p>
    <h1 className="font-display text-3xl font-bold sm:text-4xl">Règlements de test</h1>
    <p className="text-sm leading-relaxed opacity-90">Aucun fonds réel ni montant comptable. Suivez les tentatives et les dossiers à vérifier, sans modifier les paiements.</p>
    <div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-white/10 px-3 py-2">{isPilotCheckoutEnabled(process.env)?"Configuration Stripe de test présente":"Paiement Stripe désactivé"}</span>{data&&<span className="rounded-full bg-white/10 px-3 py-2">{data.policyEnabled?"Règlement requis pour les réservations éligibles":"Obligation de paiement désactivée"}</span>}</div>

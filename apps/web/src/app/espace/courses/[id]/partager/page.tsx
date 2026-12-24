@@ -37,7 +37,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
     me?.status !== "verified" ? SHARE_MESSAGES.not_verified : b.status !== "confirmed" || b.source === "share" || state ? SHARE_MESSAGES.not_shareable : shareWindow==="available"?null:shareWindow==="past"?"Départ passé : vérifie le dossier.":shareWindow==="too_late"?"La prise en charge est dans une heure ou moins : aucun nouveau partage en ligne.":"Horaire à vérifier avant le partage.";
   return (
     <>
-      <section className="rounded-2xl bg-raised p-4">
+      <section className="rounded-2xl border border-line bg-raised p-4">
         <p className="font-display text-xl font-bold">{formatParis(b.pickupAt)}</p>
         <p className="text-sm">
           {b.pickupAddress} → {b.dropoffAddress}
@@ -50,7 +50,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         </p>
       )}
       {blocked ? (
-        <div className="grid gap-2 rounded-2xl bg-accent-soft p-4"><p>{expired?"La proposition précédente a expiré. Vérifie son état et retire-la dans le dossier avant un nouveau partage, s’il est autorisé.":blocked}</p><Link href={`/espace/courses/${id}`} className="inline-flex min-h-11 w-fit items-center font-semibold text-brand">Revenir au dossier →</Link></div>
+        <div className="grid gap-2 rounded-2xl bg-accent-soft p-4"><p>{expired?"La proposition précédente a expiré. Vérifie son état et retire-la dans le dossier avant un nouveau partage, s’il est autorisé.":blocked}</p><Link href={`/espace/courses/${id}`} className="inline-flex min-h-11 w-fit items-center font-semibold text-brand">Revenir au dossier</Link></div>
       ) : (
         <ShareForm allowZeroCommission={isDriverPilot(process.env)} bookingId={id} totalCents={b.totalCents} defaultCommission={Math.round(Number(me!.default_share_commission_bp) / 100)} recent={recent} />
       )}

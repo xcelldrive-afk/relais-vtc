@@ -41,16 +41,16 @@ export function ContactActions({ title, phone, email, message = "Bonjour, je vou
     );
   }
   if (address) actions.push({channel: "email", label: emailLabel, href: `mailto:${address}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`});
-  return <section className="relais-reveal grid gap-3 rounded-3xl border border-line bg-raised p-4 sm:p-5">
-    <div><p className="text-xs font-semibold tracking-widest uppercase text-brand">Communication</p><h2 className="mt-1 text-lg font-bold">{title}</h2></div>
+  return <section className="grid gap-3">
+    <h2 className="text-lg">{title}</h2>
     {actions.length ? <>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid auto-cols-fr grid-flow-col divide-x divide-hairline overflow-hidden rounded-2xl border border-line bg-raised">
         {actions.map(action => <a key={action.channel} href={action.href} target={action.external ? "_blank" : undefined} rel={action.external ? "noopener noreferrer" : undefined}
-          className="relais-action flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-2 py-3 text-center text-sm font-semibold text-ink hover:border-brand hover:bg-brand-soft">
-          <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><Icon channel={action.channel}/></span>{action.label}
+          className="relais-action flex min-h-18 min-w-0 flex-col items-center justify-center gap-1.5 px-1 py-3 text-center text-xs font-medium text-ink hover:bg-sunken">
+          <span className="text-brand"><Icon channel={action.channel}/></span>{action.label}
         </a>)}
       </div>
-      <p className="text-xs leading-relaxed text-muted">Aucun message n’est envoyé automatiquement. Le canal choisi s’ouvre dans une autre application. Vérifier le destinataire et le texte avant l’envoi.</p>
+      <p className="text-xs leading-relaxed text-muted">S’ouvre dans une autre application. Aucun message n’est envoyé automatiquement.</p>
     </> : <p className="rounded-xl bg-sunken p-3 text-sm text-muted">Aucune coordonnée valide disponible pour ce contact.</p>}
   </section>;
 }

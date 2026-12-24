@@ -16,7 +16,7 @@ export function MonthBars({ title, items }: { title: string; items: { month: str
           return (
             <div key={it.month} className="group relative flex h-full flex-1 items-end justify-center" tabIndex={0} aria-label={`${monthLong(it.month)} : ${it.label}`}>
               <div className={`w-full max-w-6 rounded-t ${i === items.length - 1 ? "bg-brand" : "bg-brand/70"}`} style={{ height: `${h}%` }} />
-              <span className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-xs text-surface group-hover:block group-focus:block">
+              <span className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-deep px-2 py-1 text-xs text-surface group-hover:block group-focus:block">
                 {monthLong(it.month)} · {it.label}
               </span>
             </div>
