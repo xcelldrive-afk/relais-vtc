@@ -36,7 +36,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <h1 className="font-display text-3xl font-bold">{c.fullName}</h1>
       <p className="text-muted">
         {c.rides === 0 ? "Aucune course" : `${c.rides} course${c.rides > 1 ? "s" : ""}`}
-        {done.length > 0 ? ` · ${formatEuros(spent)} de courses terminées` : ""}
+        {!pilot && done.length > 0 ? ` · ${formatEuros(spent)} de courses terminées dans l’historique affiché` : ""}
       </p>
       <Link href={`/espace/courses/nouvelle?client=${c.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
         Nouvelle course pour ce client
@@ -48,21 +48,24 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       {linkStatus && <ClientLinkPanel key={id} clientId={id} status={linkStatus} hasEmail={Boolean(c.email)} hasPhone={Boolean(c.phone&&normalizePhone(c.phone))} phoneEnabled={isPilotPhoneAuthEnabled(process.env)}/>}
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold">Historique</h2>
+        {c.history.length>=100&&<p className="text-xs text-muted">Les 100 derniers dossiers sont affichés. Les indicateurs incluent tout l’historique.</p>}
         {c.history.length === 0 ? (
           <p className="rounded-2xl bg-raised p-4 text-muted">Aucune course pour ce client.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {c.history.map((r) => (
               <li key={r.id}>
-                <Link href={`/espace/courses/${r.id}`} className="flex items-center gap-3 rounded-2xl bg-raised p-4 hover:bg-sunken">
+                <Link href={`/espace/courses/${r.id}`} className="grid gap-2 rounded-2xl border border-line bg-raised p-4 hover:bg-sunken sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <span className="flex min-w-0 grow flex-col">
                     <span className="font-semibold">{when(r.pickupAt)}</span>
-                    <span className="truncate text-sm text-muted">{r.pickupAddress} → {r.dropoffAddress}</span>
+                    <span className="break-words text-sm text-muted">{r.pickupAddress} → {r.dropoffAddress}</span>
                   </span>
-                  <span className="flex flex-col items-end">
+                  <span className="flex flex-col items-start sm:items-end">
                     <span className="font-semibold tabular-nums">{formatEuros(r.totalCents)}</span>
                     <span className="text-xs text-muted">{STATUS_LABELS[r.status] ?? r.status}</span>
-                    {isDriverPilot(process.env) && r.share && <span className="text-xs font-semibold text-brand">{r.share.commissionBp === 0 ? "Sans commission" : `Commission ${r.share.commissionBp / 100} %`} · {r.share.status === "offered" ? "proposée" : "fixée"}</span>}
+                    {pilot && r.share && <span className="text-xs font-semibold text-brand">{r.share.commissionBp === 0 ? "Sans commission" : `Commission ${r.share.commissionBp / 100} %`} · {r.share.status === "offered" ? "proposée" : "fixée"}</span>}
+                    {pilot && r.status==="completed" && r.commissionCents!=null && <span className="text-xs font-semibold text-brand">Registre test : {formatEuros(r.commissionCents)}</span>}
+                    {pilot && r.status==="completed" && r.share?.status==="accepted" && r.share.commissionBp>0 && r.commissionCents==null && <span className="text-xs text-muted">Commission non inscrite au registre test</span>}
                   </span>
                 </Link>
               </li>
