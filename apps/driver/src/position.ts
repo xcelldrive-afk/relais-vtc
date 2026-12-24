@@ -25,3 +25,10 @@ export async function sendFix(site: string, s: Session, f: Fix, fetchFn: typeof 
     return res.ok ? "sent" : mustStop(res.status) ? "stop" : "retry";
   } catch { return "retry"; } finally { clearTimeout(timer); }
 }
+
+/** Ne révoque que la session du jeton, jamais une nouvelle activation. */
+export async function revokeFix(site: string, s: Session, fetchFn: typeof fetch = fetch): Promise<boolean> {
+  const abort = new AbortController(); const timer=setTimeout(()=>abort.abort(),8000);
+  try { const r=await fetchFn(`${site}/api/position`,{method:"DELETE",credentials:"omit",redirect:"error",signal:abort.signal,headers:{authorization:`Bearer ${s.token}`}}); return r.ok || mustStop(r.status); }
+  catch { return false; } finally { clearTimeout(timer); }
+}

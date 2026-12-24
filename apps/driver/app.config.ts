@@ -9,6 +9,11 @@ if (process.env.EXPO_PUBLIC_VERCEL_BYPASS) {
   throw new Error("EXPO_PUBLIC_VERCEL_BYPASS interdit : utiliser un accès pilote authentifié, sans secret partagé dans l’application.");
 }
 
+// En build distant, refuser une URL absente, publique de production ou étrangère.
+if (process.env.EAS_BUILD === "true" && ["pilote", "pilote-dev"].includes(process.env.EAS_BUILD_PROFILE ?? "") && process.env.EXPO_PUBLIC_RELAIS_URL !== "https://relais-vtc-mobile-pilote-goloire-cab.vercel.app") {
+  throw new Error("Adresse mobile du pilote à configurer et vérifier avant compilation.");
+}
+
 const config: ExpoConfig = {
   name: "Relais VTC",
   slug: "relais-vtc",

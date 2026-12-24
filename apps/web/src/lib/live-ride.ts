@@ -12,10 +12,23 @@ const TOKEN = /^[A-Za-z0-9_-]{16,64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const LIVE_STATUSES = new Set(["en_route", "arrived", "on_board"]);
 
-export async function setRidePosition(driverId: string, bookingId: string, p: unknown): Promise<boolean> {
-  if (!UUID.test(bookingId) || !validPoint(p)) return false;
-  const [rows] = await withUser(driverId, (sql) => [sql`SELECT app.ride_position_set(${bookingId}, ${p.lat}, ${p.lon}) AS ok`]);
+export async function beginRidePosition(driverId: string, bookingId: string): Promise<string | null> {
+  if (!UUID.test(bookingId)) return null;
+  const [rows] = await withUser(driverId, (sql) => [sql`SELECT app.ride_position_begin(${bookingId}) AS session_id`]);
+  const sessionId=(rows as {session_id:string|null}[])[0]?.session_id;
+  return sessionId && UUID.test(sessionId) ? sessionId : null;
+}
+
+export async function setRidePosition(driverId: string, bookingId: string, sessionId: string, p: unknown): Promise<boolean> {
+  if (!UUID.test(bookingId) || !UUID.test(sessionId) || !validPoint(p)) return false;
+  const [rows] = await withUser(driverId, (sql) => [sql`SELECT app.ride_position_set_authorized(${bookingId}, ${sessionId}, ${p.lat}, ${p.lon}) AS ok`]);
   return (rows as { ok: boolean }[])[0]?.ok === true;
+}
+
+export async function stopAuthorizedRidePosition(driverId: string, bookingId: string, sessionId: string): Promise<boolean> {
+  if (!UUID.test(bookingId) || !UUID.test(sessionId)) return false;
+  const [rows]=await withUser(driverId,(sql)=>[sql`SELECT app.ride_position_stop_authorized(${bookingId},${sessionId}) AS ok`]);
+  return (rows as {ok:boolean}[])[0]?.ok===true;
 }
 
 export async function stopRidePosition(driverId: string, bookingId: string): Promise<void> {
