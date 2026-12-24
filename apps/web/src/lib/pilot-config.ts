@@ -144,3 +144,6 @@ export function isPilotPhoneAuthEnabled(env: Env): boolean { return isDriverPilo
 
 /** Activé seulement après configuration du fournisseur de liens sur Auth pilote. */
 export function isPilotMagicLinkEnabled(env: Env): boolean { return isDriverPilot(env) && env.RELAIS_PILOT_MAGIC_LINK === "1"; }
+
+/** Historique autonome : activable après migration 0084, seulement sur la release pilote. */
+export function isPilotAccountBookingEnabled(env:Env):boolean{return env.VERCEL_ENV==="preview"&&env.VERCEL_GIT_COMMIT_REF===PILOT_BRANCH&&isDriverPilot(env)&&env.RELAIS_PILOT_ACCOUNT_BOOKING==="1";}
