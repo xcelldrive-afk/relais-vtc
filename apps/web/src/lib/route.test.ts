@@ -59,6 +59,27 @@ describe("computeRoute", () => {
     expect(JSON.parse(fetchFn.mock.calls[0]![1].body)).not.toHaveProperty("departureTime");
   });
 
+  it("pilote préproduction : itinéraire IGN si Google non configuré",async()=>{
+    vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_IGN_ROUTES","1");
+    vi.stubEnv("GOOGLE_ROUTES_API_KEY","");vi.stubEnv("GOOGLE_MAPS_API_KEY","");
+    const fetchFn=vi.fn().mockResolvedValue(new Response(JSON.stringify({resource:"bdtopo-osrm",profile:"car",optimization:"fastest",distanceUnit:"meter",timeUnit:"second",distance:17206.5,duration:2070.3})));
+    expect(await computeRoute(gare,aeroport,fetchFn)).toEqual({distanceM:17207,durationS:2071,source:"ign"});
+    expect(fetchFn.mock.calls[0]?.[0]).toBe("https://data.geopf.fr/navigation/itineraire");
+  });
+  it("Google reste prioritaire ; erreur des deux fournisseurs = estimation",async()=>{
+    vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_IGN_ROUTES","1");vi.stubEnv("GOOGLE_ROUTES_API_KEY","cle");
+    vi.spyOn(console,"error").mockImplementation(()=>{});
+    const good=vi.fn().mockResolvedValue(new Response(JSON.stringify({routes:[{distanceMeters:12400,duration:"1440s"}]})));
+    expect((await computeRoute(gare,aeroport,good)).source).toBe("google");expect(good).toHaveBeenCalledTimes(1);
+    const bad=vi.fn().mockResolvedValue(new Response("{}",{status:429}));
+    expect((await computeRoute(gare,aeroport,bad)).source).toBe("estimation");expect(bad).toHaveBeenCalledTimes(2);
+  });
+  it("hors Preview, le drapeau ne déclenche aucun nouveau fournisseur",async()=>{
+    vi.stubEnv("VERCEL_ENV","production");vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_IGN_ROUTES","1");vi.stubEnv("GOOGLE_ROUTES_API_KEY","");vi.stubEnv("GOOGLE_MAPS_API_KEY","");
+    const fetchFn=vi.fn();
+    expect((await computeRoute(gare,aeroport,fetchFn)).source).toBe("estimation");expect(fetchFn).not.toHaveBeenCalled();
+  });
+
   it("inFrance", () => {
     expect(inFrance(gare)).toBe(true);
     expect(inFrance({ lon: 13.4, lat: 52.5 })).toBe(false);
