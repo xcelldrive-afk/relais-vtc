@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -36,12 +37,12 @@ async function Space() {
   const now = new Date();
   const pilot = isDriverPilot(process.env);
   const [offersRead, dash, followupsRead, priorities] = await Promise.all([
-    listMyOffers(id).then((o) => o.length).catch(() => null),
+    listMyOffers(id).catch(() => null),
     getDashboard(id, now, pilot),
     countDueFollowups(id).catch(() => null),
     pilot ? getPilotDriverPriorities(id, now).catch(() => null) : Promise.resolve(undefined),
   ]);
-  const offerCount = offersRead ?? 0;
+  const offerCount = offersRead?.length ?? 0;
   const followups = followupsRead ?? 0;
   const tight = flagTight(dash.today);
   const otherDrafts = Math.max(0, dash.pendingRequests - dash.webRequests);
@@ -62,7 +63,7 @@ async function Space() {
   const driver = (rows as Driver[])[0]!;
   const bookingPage = pilot ? await getPilotBookingPage(id) : null;
   const footer = <>
-      <section id="outils" aria-labelledby="outils-titre" className="grid scroll-mt-5 gap-3">
+      {!pilot && <section id="outils" aria-labelledby="outils-titre" className="grid scroll-mt-5 gap-3">
         <h2 id="outils-titre" className="text-xl font-bold">Tous mes outils</h2>
         {!pilot && <p className="text-sm text-muted">Ton lien public : <span className="font-semibold text-ink">/{driver.slug}</span></p>}
         <details className="rounded-2xl border border-hairline bg-raised px-4">
@@ -96,8 +97,8 @@ async function Space() {
             <Link href="/espace/profil" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mon profil</Link>
           </nav>
         </details>
-      </section>
-      <details className="rounded-2xl bg-raised p-4 text-sm">
+      </section>}
+      <details className="rounded-2xl bg-raised px-4 py-0.5 text-sm">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">Mettre Relais VTC sur ton téléphone</summary>
         <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted">
           <li>iPhone (Safari) : bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».</li>
@@ -111,9 +112,11 @@ async function Space() {
         </button>
       </form>
   </>;
+  // L'offre qui expire en premier est mise en avant.
+  const topOffer = [...(offersRead ?? [])].filter((o) => o.expiresAt > now).sort((a, b) => +a.expiresAt - +b.expiresAt)[0] ?? null;
   const nextPayment=pilot&&dash.nextRide&&["confirmed","accepted"].includes(dash.nextRide.status)
     ? (await pilotPaymentStates(id,[dash.nextRide.reference]))[dash.nextRide.reference]??"unavailable" : undefined;
-  if (pilot) return <PilotDriverCockpit firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
+  if (pilot) return <PilotDriverCockpit firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead?.length ?? null} topOffer={topOffer} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Bonjour {user?.name.split(" ")[0]}</h1>
@@ -214,7 +217,7 @@ async function Space() {
 
 export default function SpacePage() {
   return (
-    <Suspense fallback={<p className="px-5 py-8 text-muted">Chargement…</p>}>
+    <Suspense fallback={<RelaisLoader className="px-5 py-8" />}>
       <Space />
     </Suspense>
   );

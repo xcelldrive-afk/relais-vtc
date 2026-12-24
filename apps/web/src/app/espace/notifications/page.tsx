@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { listNotifications } from "@/lib/notifications";
+import { pushPublicKey } from "@/lib/push";
+import { PushToggle } from "./push-toggle";
 import { markAllReadAction, openNotificationAction } from "./actions";
 
 export const metadata: Metadata = { title: "Notifications" };
@@ -44,11 +47,14 @@ async function List() {
   );
 }
 
-export default function NotificationsPage() {
+export default async function NotificationsPage() {
+  await connection(); // la clé publique dépend de l'environnement
+  const pushKey = pushPublicKey();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-6">
       <h1 className="font-display text-3xl font-bold">Notifications</h1>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      {pushKey && <PushToggle publicKey={pushKey} />}
+      <Suspense fallback={<RelaisLoader />}>
         <List />
       </Suspense>
     </main>

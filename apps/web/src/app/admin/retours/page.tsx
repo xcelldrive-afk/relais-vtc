@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
@@ -49,7 +50,7 @@ export default function AdminFeedbackPage({ searchParams }: { searchParams: Prom
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Retours des testeurs</h1>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </main>

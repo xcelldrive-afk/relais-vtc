@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -88,7 +89,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </div>}
         <div className="flex flex-wrap gap-2"><button type="submit" className="min-h-12 grow rounded-xl bg-brand px-4 font-bold text-brand-ink">Appliquer</button>{pilot&&<Link href="/espace/clients" className="inline-flex min-h-12 items-center rounded-xl border border-line px-3 text-sm font-semibold">Réinitialiser</Link>}</div>
       </form>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <List searchParams={searchParams} />
       </Suspense>
     </main>

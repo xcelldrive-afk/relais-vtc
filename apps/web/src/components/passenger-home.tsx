@@ -14,7 +14,7 @@ function Icon({kind}: {kind:Symbol}) {
 
 /** Schéma de mobilité original, volontairement non géographique : pas de GPS simulé. */
 function MobilityIllustration() {
-  return <div className="relative min-h-60 overflow-hidden rounded-[1.75rem] bg-[#123e3c] sm:min-h-80">
+  return <div className="relative min-h-60 overflow-hidden rounded-[1.75rem] bg-deep sm:min-h-80">
     <svg aria-hidden="true" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
       <defs><pattern id="mobility-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#71958a" strokeOpacity=".12" fill="none"/></pattern></defs>
       <rect width="480" height="320" fill="url(#mobility-grid)"/>
@@ -30,8 +30,8 @@ function MobilityIllustration() {
       <circle cx="392" cy="107" r="19" fill="#f3efe0"/><path d="m384 107 5 5 10-12" stroke="#123e3c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
       <g transform="translate(214 145) rotate(-90 18 18)"><rect x="0" y="0" width="36" height="36" rx="12" fill="#f3efe0"/><path d="M8 20l3-7h14l3 7v7H8v-7Z" fill="#123e3c"/><path d="M12 19h12" stroke="#f3efe0" strokeWidth="2"/></g>
     </svg>
-    <div className="absolute left-4 top-4 rounded-full border border-white/20 bg-[#123e3c] px-3 py-1.5 text-xs font-semibold tracking-wide text-[#d0e8df]">Relais VTC · mobilité sur réservation</div>
-    <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-2"><div className="rounded-2xl bg-[#f3efe0] px-3 py-2.5 text-[#123e3c]"><p className="text-xs font-semibold">Votre trajet</p><p className="text-sm font-bold">À votre rythme.</p></div><p className="rounded-lg bg-[#123e3c] px-2 py-1 text-[10px] text-[#c5e1d7]">Illustration, non cartographique</p></div>
+    <div className="absolute left-4 top-4 rounded-full border border-white/20 bg-deep px-3 py-1.5 text-xs font-semibold tracking-wide text-mist">Relais VTC · mobilité sur réservation</div>
+    <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-2"><div className="rounded-2xl bg-sand px-3 py-2.5 text-deep"><p className="text-xs font-semibold">Votre trajet</p><p className="text-sm font-bold">À votre rythme.</p></div><p className="rounded-lg bg-deep px-2 py-1 text-[10px] text-mist">Illustration, non cartographique</p></div>
   </div>;
 }
 
@@ -52,7 +52,7 @@ export function PassengerHome() {
         <div className="grid gap-2">
           {destinations.map((d,i)=><Link key={d.kind} href={d.href} className={`relais-action flex min-h-16 items-center gap-3 rounded-2xl px-3 py-2.5 ${i===0?"bg-brand text-brand-ink":"border border-hairline bg-surface hover:bg-brand-soft"}`}>
             <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${i===0?"bg-white/15":"bg-brand-soft text-brand"}`}><Icon kind={d.kind}/></span>
-            <span className="min-w-0 flex-1"><span className="block font-semibold">{d.label}</span><span className={`block text-xs ${i===0?"text-white/90":"text-muted"}`}>{d.detail}</span></span><span aria-hidden="true" className="text-lg">→</span>
+            <span className="min-w-0 flex-1"><span className="block font-semibold">{d.label}</span><span className={`block text-xs ${i===0?"text-brand-ink":"text-muted"}`}>{d.detail}</span></span><span aria-hidden="true" className="text-lg">→</span>
           </Link>)}
         </div>
         <p className="mt-3 text-xs leading-relaxed text-muted">Votre demande doit être confirmée par le chauffeur. Aucun paiement réel pendant le pilote.</p>

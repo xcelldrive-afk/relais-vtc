@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -34,7 +35,7 @@ async function Gate() {
 
 export default function WelcomePage() {
   return (
-    <Suspense fallback={<p className="px-5 py-8 text-muted">Chargement…</p>}>
+    <Suspense fallback={<RelaisLoader className="px-5 py-8" />}>
       <Gate />
     </Suspense>
   );

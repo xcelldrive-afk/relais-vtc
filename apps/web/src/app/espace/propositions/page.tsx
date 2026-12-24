@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -41,13 +42,13 @@ async function Offers({query}:{query:OfferFeedQuery}) {
 export default async function OffersPage({searchParams}:{searchParams:Promise<{vue?:string|string[];tri?:string|string[]}>}) {
   const query=offerFeedQuery(await searchParams);
   return <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-5">
-    <header className="relais-reveal rounded-[1.75rem] bg-[#123e3c] p-6 text-[#f3efe0] sm:p-8">
-      <p className="text-xs font-bold uppercase tracking-widest text-[#c0ebd2]">Réseau Relais VTC</p>
+    <header className="relais-reveal rounded-[1.75rem] bg-deep p-6 text-sand sm:p-8">
+      <p className="text-xs font-bold uppercase tracking-widest text-mint">Réseau Relais VTC</p>
       <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Courses proposées</h1>
-      <p className="mt-2 leading-relaxed text-[#d0e8df]">Choisis les courses adaptées à ton planning. Le client reste rattaché au chauffeur qui partage la course.</p>
+      <p className="mt-2 leading-relaxed text-mist">Choisis les courses adaptées à ton planning. Le client reste rattaché au chauffeur qui partage la course.</p>
     </header>
     {isDriverPilot(process.env)&&<Link href="/espace/propositions/partages" className="relais-action flex min-h-12 items-center justify-between rounded-xl bg-brand px-4 font-semibold text-brand-ink">Suivre mes courses confiées <span aria-hidden="true">→</span></Link>}
     {isDriverPilot(process.env)&&<Link href="/espace/propositions/comparaison" className="relais-action flex min-h-12 items-center justify-between rounded-xl border border-line bg-raised px-4 font-semibold text-brand">Demandes de prix réseau <span aria-hidden="true">→</span></Link>}
-    <Suspense fallback={<p className="rounded-2xl bg-raised p-5 text-muted">Chargement des offres…</p>}><Offers query={query}/></Suspense>
+    <Suspense fallback={<RelaisLoader label="Chargement des offres…" className="rounded-2xl bg-raised p-5" />}><Offers query={query}/></Suspense>
   </main>;
 }

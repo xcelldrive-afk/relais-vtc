@@ -1,4 +1,5 @@
 import { formatEuros } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -150,7 +151,7 @@ export default function StatsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Mes chiffres</h1>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>
     </main>

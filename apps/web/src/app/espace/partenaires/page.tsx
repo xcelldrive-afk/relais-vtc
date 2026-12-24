@@ -1,4 +1,5 @@
 import { formatEuros } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -65,7 +66,7 @@ export default function PartnersPage({ searchParams }: { searchParams: Promise<{
         Hôtels, restaurants, agences, campings… Chacun reçoit un lien et un QR code vers ta page de réservation : les courses venues par là sont
         rattachées à lui, avec sa commission.
       </p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <List searchParams={searchParams} />
       </Suspense>
       <details className="rounded-2xl bg-raised p-4">

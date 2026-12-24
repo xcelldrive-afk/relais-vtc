@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Bell } from "@/components/bell";
+import { RelaisMark } from "@/components/relais-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { WorkspaceNav } from "@/components/workspace-nav";
 import { ADMIN_LINKS } from "@/lib/workspace-navigation";
 import { PilotWorkspaceTools } from "@/components/pilot-workspace-tools";
@@ -14,9 +16,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <>
       <div className="mx-auto grid w-full max-w-5xl gap-2 px-5 pt-2 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-display text-lg font-bold text-ink">Administration Relais VTC</p>
+          <p className="flex min-h-11 items-center gap-2 font-display text-lg font-bold text-ink"><RelaisMark /> Administration</p>
           <div className={`flex items-center gap-1 ${pilot ? "min-w-0 flex-wrap" : ""}`}>
             <Link href="/espace" className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-brand hover:underline">Espace chauffeur</Link>
+            <ThemeToggle />
             <Suspense fallback={null}><Bell wrap={pilot} /></Suspense>
           </div>
         </div>

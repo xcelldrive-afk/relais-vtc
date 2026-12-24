@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -79,7 +80,7 @@ export default function DriverDocsAdminPage(props: { params: Promise<{ id: strin
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-6">
       <Link href="/admin/chauffeurs" className="min-h-11 content-center text-sm font-semibold text-brand">← Chauffeurs</Link>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content {...props} />
       </Suspense>
     </main>

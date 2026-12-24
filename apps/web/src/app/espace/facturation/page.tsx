@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
@@ -35,7 +36,7 @@ export default function BillingPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Ma facturation</h1>
       <p className="text-muted">Ces informations figurent sur tes factures et tes bons de réservation.</p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>
     </main>

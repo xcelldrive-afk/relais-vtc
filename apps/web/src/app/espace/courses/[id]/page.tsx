@@ -1,4 +1,5 @@
 import { formatEuros, formatParis, OPTION_LABELS, platformLabel, toParisLocal, type OptionKind } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -315,7 +316,7 @@ export default function RidePage(props: { params: Promise<{ id: string }>; searc
       <Link href="/espace/courses" className="text-sm font-semibold text-brand underline">
         ← Mes courses
       </Link>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Detail {...props} />
       </Suspense>
     </main>

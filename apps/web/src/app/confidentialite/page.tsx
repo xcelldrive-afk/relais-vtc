@@ -24,6 +24,7 @@ export default function PrivacyPage() {
         <li>Le prix et les documents de la course (bon de réservation, facture).</li>
       </ul>
       <p>Aucune donnée de santé n&apos;est demandée. Votre position n&apos;est jamais suivie en dehors de la course.</p>
+      <p>Pendant la course, votre chauffeur peut choisir de vous montrer sa position. Seule la dernière est gardée ; elle est effacée à la fin de la course. Elle est envoyée à l&apos;IGN pour estimer l&apos;heure d&apos;arrivée, et votre appareil charge le fond de carte auprès de l&apos;IGN.</p>
 
       <h2 className="font-display text-xl font-bold">Pourquoi ?</h2>
       <ul className="list-disc pl-5">

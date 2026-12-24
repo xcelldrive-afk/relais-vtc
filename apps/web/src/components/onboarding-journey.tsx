@@ -14,11 +14,11 @@ export function OnboardingJourney({ children }: { children?: ReactNode }) {
         {children}
         <p className="border-t border-hairline pt-4 text-xs leading-relaxed text-muted">La validation du profil est nécessaire avant de pouvoir recevoir des demandes. Le pilote reste réservé aux essais fictifs.</p>
       </section>
-      <section className="relais-reveal order-2 relative isolate overflow-hidden rounded-[2rem] bg-[#123e3c] p-7 text-white sm:p-10 lg:order-1" aria-labelledby="onboarding-benefits">
+      <section className="relais-reveal order-2 relative isolate overflow-hidden rounded-[2rem] bg-deep p-7 text-white sm:p-10 lg:order-1" aria-labelledby="onboarding-benefits">
         <div aria-hidden="true" className="relais-orbit absolute -right-36 -top-32 -z-10 h-96 w-96 rounded-full bg-[#528f7f]/30 blur-3xl" />
-        <p className="text-sm font-semibold tracking-widest text-[#c5e1d7] uppercase">Relais VTC · Espace pro</p>
+        <p className="text-sm font-semibold tracking-widest text-mist uppercase">Relais VTC · Espace pro</p>
         <h2 id="onboarding-benefits" className="mt-5 max-w-[13ch] text-4xl font-bold leading-[1.08] sm:text-5xl">Ton activité. Ton réseau. Tes règles.</h2>
-        <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#e2f0e9]">Un espace pour organiser tes courses, entretenir ta relation client et travailler avec des collègues de confiance.</p>
+        <p className="mt-4 max-w-md text-[15px] leading-relaxed text-mist">Un espace pour organiser tes courses, entretenir ta relation client et travailler avec des collègues de confiance.</p>
         <div aria-hidden="true" className="relative my-8 overflow-hidden rounded-[1.5rem] border border-white/15 bg-[#0e3331] p-3 sm:p-5">
           <svg viewBox="0 0 360 146" className="w-full" fill="none">
             <g stroke="#578079" strokeOpacity=".24" strokeWidth="1">
@@ -31,7 +31,7 @@ export function OnboardingJourney({ children }: { children?: ReactNode }) {
             <circle cx="316" cy="107" r="12" fill="#bce6ce" /><path d="M311 107l3 3 6-7" stroke="#123e3c" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             <g transform="translate(165 34)"><rect width="43" height="32" rx="10" fill="#f2f1e7"/><path d="M11 18l3-6h15l3 6v7H11z" fill="#21645e"/><path d="M14 18h15" stroke="#f2f1e7" strokeWidth="2"/><circle cx="15" cy="24" r="2" fill="#123e3c"/><circle cx="28" cy="24" r="2" fill="#123e3c"/></g>
           </svg>
-          <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#c5e1d7]"><span>Ton client</span><span>Ton réseau</span><span>Son trajet</span></div>
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-mist"><span>Ton client</span><span>Ton réseau</span><span>Son trajet</span></div>
         </div>
         <ul className="grid gap-3">
           {[
@@ -40,8 +40,8 @@ export function OnboardingJourney({ children }: { children?: ReactNode }) {
             ["03", "Suis ton activité", "Retrouve tes réservations, ton agenda et tes revenus prévus."],
           ].map(([number, title, description]) => (
             <li key={number} className="flex gap-3 rounded-2xl border border-white/15 bg-white/5 p-3">
-              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#bce6ce] text-xs font-bold text-[#123e3c]">{number}</span>
-              <div><h3 className="font-bold">{title}</h3><p className="mt-0.5 text-sm text-[#d2e8df]">{description}</p></div>
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-xl bg-mint text-xs font-bold text-deep">{number}</span>
+              <div><h3 className="font-bold">{title}</h3><p className="mt-0.5 text-sm text-mist">{description}</p></div>
             </li>
           ))}
         </ul>

@@ -1,4 +1,5 @@
 import { PROSPECT_KINDS, PROSPECT_STATUSES } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -73,7 +74,7 @@ export default function ProspectsPage({ searchParams }: { searchParams: Promise<
         Les établissements que tu démarches. Après le premier contact, l&apos;appli te rappelle une relance à 5 jours puis à 14 jours, et
         s&apos;arrête dès qu&apos;un prospect dit non.
       </p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <List searchParams={searchParams} />
       </Suspense>
     </main>

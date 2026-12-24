@@ -1,4 +1,5 @@
 import { formatParis } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -64,7 +65,7 @@ export default function SharePage(props: { params: Promise<{ id: string }> }) {
         ← Mes courses
       </Link>
       <h1 className="font-display text-3xl font-bold">Partager la course</h1>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content {...props} />
       </Suspense>
     </main>

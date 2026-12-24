@@ -1,4 +1,5 @@
 import {isDriverPilot} from "@/lib/pilot-config";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -146,7 +147,7 @@ export default async function AdminDriversPage({ searchParams }: { searchParams:
           );
         })}
       </nav>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <List filtre={filtre} />
       </Suspense>
     </main>

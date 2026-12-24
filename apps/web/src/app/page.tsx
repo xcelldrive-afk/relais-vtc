@@ -46,7 +46,7 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="relais-reveal relais-reveal-next rounded-[1.75rem] bg-[#123e3c] p-5 text-surface shadow-[0_22px_48px_-32px_rgba(18,24,29,0.8)] sm:p-7">
+        <div className="relais-reveal relais-reveal-next rounded-[1.75rem] bg-deep p-5 text-surface shadow-[0_22px_48px_-32px_rgba(18,24,29,0.8)] sm:p-7">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-brand-soft">Votre trajet</p>

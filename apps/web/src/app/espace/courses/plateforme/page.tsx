@@ -1,4 +1,5 @@
 import { isDriverPilot } from "@/lib/pilot-config";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -21,7 +22,7 @@ export default function PlatformRidePage() {
         Une course reçue de ton compte Booking.com Taxi, Transferz, Welcome Pickups ou d&apos;une autre plateforme. Elle entre dans ton agenda
         et tes chiffres, et tu peux la confier à un collègue si ton contrat avec la plateforme le permet.
       </p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>
     </main>

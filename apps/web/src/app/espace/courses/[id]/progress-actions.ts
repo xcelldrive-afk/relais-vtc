@@ -29,6 +29,21 @@ export async function advanceRideAction(form: FormData): Promise<void> {
   await run(form, (d, b) => advanceRide(d, b, step));
 }
 
+/** Même contrôle que la fiche, mais reste sur l'écran de conduite jusqu'à la fin de la course. */
+export async function advanceDrivingAction(form: FormData): Promise<void> {
+  const step = field(form, "step"), bookingId = field(form, "bookingId");
+  const driverId = await driverIdOrRedirect();
+  let reason: string | null = null;
+  try {
+    await advanceRide(driverId, bookingId, step);
+  } catch (e) {
+    if (!(e instanceof RideError)) throw e;
+    reason = e.reason;
+  }
+  if (reason) redirect(`/espace/conduite?suivi=${reason}`);
+  redirect(step === "completed" && UUID.test(bookingId) ? `/espace/courses/${bookingId}` : "/espace/conduite");
+}
+
 export async function takeRideAction(form: FormData): Promise<void> {
   await run(form, takeRideMyself);
 }

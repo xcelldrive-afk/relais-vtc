@@ -3,6 +3,7 @@
 import { computeSplit, formatEuros, PLATFORM_FEE_BP } from "@relais/shared";
 import { useActionState, useEffect, useState } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
+import { SplitBar } from "@/components/split-bar";
 import type { Colleague } from "@/lib/sharing/shares";
 import { searchColleaguesAction, shareAction } from "./actions";
 
@@ -32,7 +33,7 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
   }, [q, target, colleague]);
 
   const split = computeSplit({ totalCents, platformFeeBp: PLATFORM_FEE_BP.share, sharerCommissionBp: selectedCommission * 100 });
-  const tab = (on: boolean) => `min-h-11 rounded-lg font-semibold ${on ? "bg-raised" : ""}`;
+  const tab = (on: boolean) => `min-h-11 rounded-lg font-semibold ${on ? "bg-raised ring-1 ring-line" : ""}`;
 
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -132,6 +133,7 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
           <input id="commission" name={allowZeroCommission ? undefined : "commission"} type="range" min={5} max={20} step={1} value={commission} onChange={(e) => setCommission(Number(e.target.value))} className="h-11 accent-brand" />
         </>}
         {choice === null ? <p className="text-sm text-muted">Choisis une option pour afficher la répartition.</p> : <>
+        <SplitBar driver={split.driverCents} sharer={split.sharerCents} fees={split.stripeCents + split.platformCents} />
         <dl className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-sunken p-2">
             <dt className="text-xs text-muted">Pour toi</dt>

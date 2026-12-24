@@ -1,4 +1,5 @@
 import { formatEuros, toParisLocal } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -121,7 +122,7 @@ export default function AgendaPage({ searchParams }: { searchParams: Promise<{ s
         <h1 className="font-display text-3xl font-bold">Mon agenda</h1>
         <Link href="/espace/courses/nouvelle" className="flex min-h-11 items-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Nouvelle course</Link>
       </div>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Week searchParams={searchParams} />
       </Suspense>
     </main>

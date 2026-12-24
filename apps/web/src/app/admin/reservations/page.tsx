@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { connection } from "next/server";
 import { BookingReferenceSearch } from "@/components/booking-reference-search";
@@ -118,7 +119,7 @@ export default function ReservationsPage({ searchParams }: { searchParams: Searc
           Suivi des demandes faites via les pages passager. Dates de prise en charge : des 7 derniers jours aux 30 prochains, en heure de Paris.
         </p>
       </header>
-      <Suspense fallback={<p className="text-muted">Chargement des réservations…</p>}>
+      <Suspense fallback={<RelaisLoader label="Chargement des réservations…" />}>
         <ReservationList searchParams={searchParams} />
       </Suspense>
     </main>

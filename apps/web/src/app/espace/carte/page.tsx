@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -64,7 +65,7 @@ export default function CardPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-8 print:max-w-none print:p-0">
       <h1 className="font-display text-3xl font-bold print:hidden">Cartes de visite</h1>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>
     </main>

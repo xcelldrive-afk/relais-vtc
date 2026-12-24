@@ -15,7 +15,7 @@ const links=[
 /** Navigation pilote dédiée : aucune modification des destinations ou droits des autres espaces. */
 export function PilotDriverNav(){
  const path=usePathname();
- return <nav aria-label="Navigation chauffeur" className="grid min-w-0 grid-cols-5 gap-1 rounded-2xl border border-line bg-raised p-1.5 sm:gap-2">
+ return <nav aria-label="Navigation chauffeur" className="fixed inset-x-0 bottom-0 z-40 grid min-w-0 grid-cols-5 gap-1 border-t border-line bg-raised px-2 pt-1.5 pb-[max(.375rem,env(safe-area-inset-bottom))] sm:static sm:gap-2 sm:rounded-2xl sm:border sm:p-1.5">
   {links.map(link=>{
    const active=workspaceLinkActive(path,link.href);
    return <Link key={link.href} href={link.href} aria-current={active?(path===link.href?"page":"location"):undefined}

@@ -12,7 +12,7 @@ vi.mock("@/lib/rides/progress", async (orig) => ({
   cancelRide: (...a: unknown[]) => lib.cancelRide(...a),
 }));
 
-const { advanceRideAction, cancelRideAction, takeRideAction } = await import("./progress-actions");
+const { advanceDrivingAction, advanceRideAction, cancelRideAction, takeRideAction } = await import("./progress-actions");
 const { RideError } = await import("@/lib/rides/progress");
 
 const BK = "22222222-2222-2222-2222-222222222222";
@@ -55,5 +55,17 @@ describe("cancelRideAction", () => {
   it("succès : la fiche confirme l'annulation", async () => {
     await expect(cancelRideAction(form({ bookingId: BK }))).rejects.toThrow(`REDIRECT:/espace/courses/${BK}?suivi=annulee`);
     expect(lib.cancelRide).toHaveBeenCalledWith("d1", BK);
+  });
+});
+
+describe("advanceDrivingAction", () => {
+  it("reste en conduite entre les étapes, ouvre la fiche à la fin", async () => {
+    lib.advanceRide.mockResolvedValue(undefined);
+    await expect(advanceDrivingAction(form({ bookingId: BK, step: "arrived" }))).rejects.toThrow("REDIRECT:/espace/conduite");
+    await expect(advanceDrivingAction(form({ bookingId: BK, step: "completed" }))).rejects.toThrow(`REDIRECT:/espace/courses/${BK}`);
+  });
+  it("étape refusée : raison affichée sur l'écran de conduite", async () => {
+    lib.advanceRide.mockRejectedValue(new RideError("not_allowed"));
+    await expect(advanceDrivingAction(form({ bookingId: BK, step: "completed" }))).rejects.toThrow("REDIRECT:/espace/conduite?suivi=not_allowed");
   });
 });

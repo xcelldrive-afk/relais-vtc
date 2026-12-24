@@ -1,4 +1,5 @@
 import { formatEuros } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -158,7 +159,7 @@ export default function RidesPage({ searchParams }: { searchParams: Promise<Sear
       <Link href="/espace/courses/plateforme" className="-mt-3 self-end text-sm font-semibold text-brand underline">
         Ajouter une course d&apos;une plateforme
       </Link>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <List searchParams={searchParams} />
       </Suspense>
     </main>

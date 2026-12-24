@@ -1,4 +1,5 @@
 import { phoneScript, prospectMessage, PROSPECT_KINDS, type ProspectStep } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -86,7 +87,7 @@ export default function ProspectPage({ params }: { params: Promise<{ id: string 
       <Link href="/espace/prospects" className="min-h-11 content-center text-sm font-semibold text-brand">
         ← Mes prospects
       </Link>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Detail params={params} />
       </Suspense>
     </main>

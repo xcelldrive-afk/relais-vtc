@@ -76,3 +76,5 @@ Branche `main` = production future. Branche `dev` = essais. Une branche par aper
 | 0042_business_accounts | Comptes, organisations et rattachements séparés avec RLS ; administration journalisée | appliquée sur la base isolée du pilote, 21/12/2026 | non appliquée |
 | 0058_network_quote_round | Tours d’indications de prix réseau, cibles qualifiées, réponses isolées et comparaison référent/admin, sans attribution | à appliquer sur la base pilote isolée | non appliquée |
 | 0059_passenger_quote_choice | Publication explicite du référent et préférence privée du compte passager, aucune affectation/prix/paiement | à appliquer sur la base pilote isolée | non appliquée |
+| 0080_ride_live_position | Position du chauffeur pendant la course seulement : une seule par course, lue avec le jeton de suivi (serveur), masquée après 5 minutes, effacée à la fin ou au changement de chauffeur | non appliquée ; test 0080 vert sur base jetable | non appliquée |
+| 0081_push_subscriptions | Appareils inscrits aux notifications push, file d'envoi sans doublon (serveur), `notifications.pushed_at` | non appliquée ; test 0081 vert sur base jetable | non appliquée |

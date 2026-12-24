@@ -1,4 +1,5 @@
 import { socialPosts } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -42,7 +43,7 @@ export default function PublicationsPage() {
         Une publication par semaine pour Facebook, Instagram, LinkedIn ou ta fiche Google, avec le lien de ta page. Copie-la, ajoute une
         photo de ta voiture si tu veux, et publie. Le calendrier avance tout seul chaque lundi.
       </p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Posts />
       </Suspense>
     </main>

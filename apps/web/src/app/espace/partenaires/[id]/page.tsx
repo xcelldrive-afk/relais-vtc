@@ -1,4 +1,5 @@
 import { formatEuros } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -129,7 +130,7 @@ export default function PartnerPage({ params, searchParams }: { params: Promise<
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <Link href="/espace/partenaires" className="min-h-11 content-center text-sm font-semibold text-brand">← Mes partenaires</Link>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Detail params={params} searchParams={searchParams} />
       </Suspense>
     </main>

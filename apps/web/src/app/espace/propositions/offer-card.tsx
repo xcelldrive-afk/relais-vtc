@@ -1,4 +1,5 @@
 import { formatEuros, formatParis, OPTION_LABELS, type OptionKind } from "@relais/shared";
+import Link from "next/link";
 import type { OfferFeedItem } from "@/lib/dispatch/offer-agenda";
 import type { Offer } from "@/lib/sharing/shares";
 import { AcceptButton } from "./accept-button";
@@ -33,6 +34,7 @@ export function OfferCard({item,now}:{item:OfferFeedItem<Offer>;now:Date}) {
       <p className="mt-1 text-xs">{conflict===null?"Contrôle indicatif sur la durée estimée. Vérifie ton trajet et ton planning.":"Vérifie ton planning avant d’accepter."}</p>
     </div>
     <p className="text-sm text-muted">Partagée par <strong className="text-ink">{o.fromCompany}</strong></p>
+    <Link href={`/espace/propositions/offre/${o.shareId}`} className="flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-brand">Voir en plein écran</Link>
     <AcceptButton shareId={o.shareId}/>
   </li>;
 }

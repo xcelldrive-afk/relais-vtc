@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -26,7 +27,7 @@ export default function NewMissionPage() {
       <p className="text-muted">
         La mission entre dans tes courses, confirmée, au montant accordé. Tu peux ensuite la faire ou la partager au réseau.
       </p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>
     </main>

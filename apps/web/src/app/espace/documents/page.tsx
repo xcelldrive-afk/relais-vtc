@@ -1,4 +1,5 @@
 import { formatEuros } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -91,7 +92,7 @@ export default function DocumentsPage({ searchParams }: { searchParams: Promise<
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Mes documents</h1>
       <p className="text-muted">Tes factures et bons du mois, et les factures de tes collègues pour les courses que tu leur as confiées.</p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </main>

@@ -1,4 +1,5 @@
 import { MESSAGE_PLACEHOLDERS, MESSAGE_STEPS, type MessageLang } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -46,7 +47,7 @@ export default function MessagesPage({ searchParams }: { searchParams: Promise<{
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Mes messages</h1>
       <p className="text-muted">Les messages que tu envoies à tes clients par WhatsApp ou SMS depuis une course. Écris-les à ta façon, en gardant le vouvoiement.</p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </main>

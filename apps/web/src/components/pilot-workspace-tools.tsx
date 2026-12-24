@@ -19,7 +19,7 @@ export function PilotWorkspaceTools({ groups, label }: { groups: readonly ToolGr
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-ink">Tous mes outils</span>
-          <span className="block break-words text-xs text-muted">{current ? `Section active : ${current.label}` : "Retrouver toutes les fonctions de votre espace"}</span>
+          <span className={`break-words text-xs text-muted ${current ? "block" : "hidden sm:block"}`}>{current ? `Section active : ${current.label}` : "Retrouver toutes les fonctions de ton espace"}</span>
         </span>
         <svg aria-hidden="true" focusable="false" className="relais-tools-chevron size-5 shrink-0 text-brand group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
       </summary>

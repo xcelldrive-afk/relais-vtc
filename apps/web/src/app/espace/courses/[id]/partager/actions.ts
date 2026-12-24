@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { sendNewOfferEmails } from "@/lib/email/share-emails";
+import { schedulePush } from "@/lib/push";
 import { field, type FormState } from "@/lib/form-state";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { cancelShare, findColleagues, shareBooking, ShareError, type Colleague } from "@/lib/sharing/shares";
@@ -32,6 +33,7 @@ export async function shareAction(_prev: FormState, form: FormData): Promise<For
   await Promise.resolve()
     .then(() => sendNewOfferEmails(shareId))
     .catch((e: unknown) => console.error("[e-mail] notification de partage :", (e as Error).name));
+  schedulePush();
   redirect(`/espace/courses/${bookingId}?partagee=1`);
 }
 

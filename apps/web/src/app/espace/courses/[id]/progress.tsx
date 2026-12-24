@@ -1,5 +1,6 @@
 import { formatEuros } from "@relais/shared";
 import Link from "next/link";
+import { CountUp } from "@/components/count-up";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { paymentBlocksDeparture,paymentLabel,type PaymentStatus } from "@/lib/payments/required-payment";
 import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
@@ -60,6 +61,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
       {payment!=="not_required"&&<p role="status" className={`rounded-xl p-3 text-sm font-semibold ${awaitingPayment?"bg-accent-soft":"bg-brand-soft"}`}>{paymentLabel(payment)}{awaitingPayment?" · Ne démarre pas la course tant que le règlement de test n’est pas validé.":""}</p>}
       {steps.length > 0 && (
         <div className="flex flex-col gap-2">
+          <Link href="/espace/conduite" className="flex min-h-12 items-center justify-center rounded-xl border border-brand px-4 font-semibold text-brand">Ouvrir le mode conduite</Link>
           {steps.map((s, i) => (
             <form key={s} action={advanceRideAction}>
               <input type="hidden" name="bookingId" value={bookingId} />
@@ -105,7 +107,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
           {closing.myEarningsCents !== null && (
             <p className="flex items-baseline justify-between">
               <span className="font-semibold">Ton gain sur cette course</span>
-              <span className="font-display text-xl font-bold tabular-nums">{formatEuros(closing.myEarningsCents)}</span>
+              <span className="font-display text-xl font-bold tabular-nums"><CountUp cents={closing.myEarningsCents} /></span>
             </p>
           )}
           {closing.documents.length > 0 && (

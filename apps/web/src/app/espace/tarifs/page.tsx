@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { parseRideContinuation } from "@/lib/bookings/tariff-continuation";
@@ -34,7 +35,7 @@ export default function TariffsPage({ searchParams }: { searchParams: Promise<Se
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Mes tarifs et options</h1>
       <p className="text-muted">Le simulateur et tes devis utilisent cette grille. Une course déjà confirmée garde son prix.</p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </main>
