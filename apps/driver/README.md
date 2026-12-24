@@ -26,9 +26,9 @@ Il faut une version compilée : Expo Go ne permet pas la position en arrière-pl
 3. Android : `eas build --profile pilote --platform android` donne un fichier APK à installer.
 4. iPhone : compte Apple Developer payant nécessaire.
 
-`EXPO_PUBLIC_RELAIS_URL` fixe l'adresse du site (déjà dans `eas.json`). Le site pilote est protégé par Vercel : sans domaine de test ouvert,
-l'envoi de position sera refusé. Pour un essai interne seulement, définir `EXPO_PUBLIC_VERCEL_BYPASS` dans l'environnement EAS. Cette valeur est
-lisible dans l'appli compilée : la révoquer après l'essai et ne jamais l'utiliser pour une version publique.
+`EXPO_PUBLIC_RELAIS_URL` fixe l'adresse du site (déjà dans `eas.json`). Le site pilote est protégé par Vercel : l’accès mobile doit être configuré et testé séparément avant distribution de l’APK. Le partage GPS natif doit être autorisé par le serveur avec le jeton limité à la course.
+Ne jamais intégrer de secret global Vercel dans `EXPO_PUBLIC_*` : la compilation refuse explicitement `EXPO_PUBLIC_VERCEL_BYPASS`.
+Le profil `pilote` utilise uniquement l’environnement EAS `preview` et `pilote-dev` l’environnement `development`. Ne pas publier sur les stores ni utiliser les secrets de production.
 
 ## Pas encore là
 - Notifications : le code est prêt, les clés manquent (voir ci-dessous).

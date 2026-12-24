@@ -4,7 +4,7 @@ import { BackHandler, Linking, Platform, Pressable, StyleSheet, Text, useColorSc
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import { canOpenOutside, goScript, HELLO, openInside, originOf, parseMessage, pushScript, stateScript, type PositionState } from "./bridge";
-import { pageHeaders, SITE } from "./config";
+import { SITE } from "./config";
 import { onPosition, positionStatus, startPosition, stopPosition } from "./position-task";
 import { onPushOpened, openedFrom, pushState } from "./push";
 
@@ -43,7 +43,7 @@ function Space({ site }: { site: string }) {
   return (
     <WebView<object>
       ref={web}
-      source={{ uri: `${site}${first}`, headers: pageHeaders }}
+      source={{ uri: `${site}${first}` }}
       style={styles.web}
       injectedJavaScriptBeforeContentLoaded={HELLO}
       onMessage={(e) => void onMessage(e)}
