@@ -6,6 +6,7 @@ import { sqlOwner, withUser } from "@/lib/db";
 import { derivedKey } from "@/lib/derived-secret";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { emailSummary } from "@/lib/email/share-emails";
+import { checkAppReceipts, isAppToken, sendToApp } from "@/lib/push-app";
 
 /**
  * Notifications push (migration 0081). Clés VAPID : automatiques sur le pilote, à définir dans l'environnement en production.
@@ -45,6 +46,12 @@ const keys = (): Keys | null => {
 export const pushPublicKey = (): string | null => keys()?.publicKey ?? null;
 
 export async function subscribePush(driverId: string, body: unknown): Promise<string | null> {
+  const appToken = (body as { appToken?: unknown } | null)?.appToken;
+  if (appToken !== undefined) {
+    if (!isAppToken(appToken)) return null;
+    const [found] = await withUser(driverId, (sql) => [sql`SELECT app.push_subscribe_app(${appToken}) AS id`]);
+    return (found as { id: string }[])[0]?.id ?? null;
+  }
   const s = body as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | null;
   const p256dh = s?.keys?.p256dh, auth = s?.keys?.auth, endpoint = s?.endpoint;
   if (!allowedEndpoint(endpoint) || typeof p256dh !== "string" || !/^[\w-]{40,200}=*$/.test(p256dh) || typeof auth !== "string" || !/^[\w-]{10,100}=*$/.test(auth)) return null;
@@ -56,7 +63,7 @@ export async function unsubscribePush(driverId: string, id: string): Promise<voi
   if (/^[0-9a-f-]{36}$/i.test(id)) await withUser(driverId, (sql) => [sql`SELECT app.push_unsubscribe(${id})`]);
 }
 
-type Claimed = { kind: string; title: string; body: string; link: string | null; share_id: string | null; endpoint: string; p256dh: string; auth: string };
+type Claimed = { kind: string; title: string; body: string; link: string | null; share_id: string | null; endpoint: string; p256dh: string | null; auth: string | null };
 export const pushPayload = (r: Pick<Claimed, "kind" | "title" | "body" | "link" | "share_id">) => r.kind === "new_offer"
   ? { title: r.title, body: emailSummary(r.body), url: r.share_id ? `/espace/propositions/offre/${r.share_id}` : "/espace/propositions" }
   : { title: r.title, body: "Ouvre Relais VTC pour voir la course.", url: r.link ?? "/espace/notifications" };
@@ -66,9 +73,10 @@ export async function flushPush(): Promise<number> {
   const vapidDetails = keys();
   if (!vapidDetails) return 0;
   const rows = (await sqlOwner()`SELECT * FROM app.claim_push_batch()`) as Claimed[];
-  const results = await Promise.allSettled(rows.filter((r) => allowedEndpoint(r.endpoint)).map(async (r) => {
+  const toApp = sendToApp(rows.filter((r) => isAppToken(r.endpoint)).map((r) => ({ token: r.endpoint, ...pushPayload(r) })));
+  const results = await Promise.allSettled(rows.filter((r) => allowedEndpoint(r.endpoint) && r.p256dh && r.auth).map(async (r) => {
     try {
-      await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, JSON.stringify(pushPayload(r)), { vapidDetails, TTL: 900, urgency: "high", timeout: 5000 });
+      await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh!, auth: r.auth! } }, JSON.stringify(pushPayload(r)), { vapidDetails, TTL: 900, urgency: "high", timeout: 5000 });
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
       // Appareil désinscrit : on l'oublie. Autre panne : la notification reste visible dans l'appli.
@@ -76,12 +84,13 @@ export async function flushPush(): Promise<number> {
       throw e;
     }
   }));
-  return results.filter((r) => r.status === "fulfilled").length;
+  return results.filter((r) => r.status === "fulfilled").length + (await toApp);
 }
 
 /** Après la réponse au chauffeur, sans jamais bloquer ni faire échouer son action. */
 export function schedulePush(): void {
   if (!keys()) return;
-  const run = () => flushPush().then(() => {}, (e: unknown) => console.error("[push]", (e as Error).name));
+  const log = (e: unknown) => console.error("[push]", (e as Error).name);
+  const run = () => flushPush().then(() => checkAppReceipts()).catch(log);
   try { after(run); } catch { void run(); }
 }

@@ -2,7 +2,11 @@
 export type PageMessage =
   | { type: "position-start"; bookingId: string; token: string }
   | { type: "position-stop" }
-  | { type: "position-status" };
+  | { type: "position-status" }
+  /** start : demande l'autorisation. status : ne demande jamais rien. */
+  | { type: "push-start" }
+  | { type: "push-status" };
+export type PushState = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
 export type PositionState = { bookingId: string | null; state: "off" | "on" | "denied" | "error" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,7 +22,7 @@ export function parseMessage(data: string, pageUrl: string, site: string): PageM
   try { m = JSON.parse(data); } catch { return null; }
   if (!m || typeof m !== "object") return null;
   const { type, bookingId, token } = m as Record<string, unknown>;
-  if (type === "position-stop" || type === "position-status") return { type };
+  if (type === "position-stop" || type === "position-status" || type === "push-start" || type === "push-status") return { type };
   if (type === "position-start" && typeof bookingId === "string" && UUID.test(bookingId) && typeof token === "string" && /^[\w-]+\.[\w-]+$/.test(token) && token.length <= 600) return { type, bookingId, token };
   return null;
 }
@@ -33,4 +37,14 @@ export const canOpenOutside = (url: string): boolean => /^(https|tel|sms|mailto|
 /** Prévient la page. L'état est encodé en JSON : rien d'autre n'est exécuté. */
 export const stateScript = (s: PositionState): string =>
   `window.dispatchEvent(new CustomEvent("relais-position",{detail:${JSON.stringify(s)}}));true;`;
-export const HELLO = "window.RelaisNative={version:1};true;";
+export const pushScript = (s: PushState): string =>
+  `window.dispatchEvent(new CustomEvent("relais-push",{detail:${JSON.stringify(s)}}));true;`;
+/** Version 2 : notifications natives. */
+export const HELLO = "window.RelaisNative={version:2};true;";
+
+/** Page à ouvrir depuis une notification : l'espace chauffeur seulement, jamais une adresse complète. */
+export function pushPath(data: unknown): string | null {
+  const url = data && typeof data === "object" ? (data as Record<string, unknown>).url : null;
+  return typeof url === "string" && url.length <= 300 && !url.includes("..") && /^\/espace(?:[/?][\w\-./?=&%]*)?$/.test(url) ? url : null;
+}
+export const goScript = (path: string): string => `window.location.assign(${JSON.stringify(path)});true;`;

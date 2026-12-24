@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { canOpenOutside, openInside, originOf, parseMessage } from "./bridge";
+import { canOpenOutside, openInside, originOf, parseMessage, pushPath } from "./bridge";
 
 const SITE = "https://relais.example.test", ID = "22222222-2222-2222-2222-222222222222";
 const start = JSON.stringify({ type: "position-start", bookingId: ID, token: "abc.def" });
@@ -19,3 +19,12 @@ it("GPS et téléphone s'ouvrent dehors, les pages dedans", () => {
   expect(canOpenOutside("file:///etc/passwd")).toBe(false);
 });
 it("lit l'origine sans se laisser tromper", () => { expect(originOf("https://a.test/x?y=https://b.test")).toBe("https://a.test"); });
+it("notifications : seule une page de notre site peut les demander", () => {
+  expect(parseMessage('{"type":"push-start"}', `${SITE}/espace/notifications`, SITE)).toEqual({ type: "push-start" });
+  expect(parseMessage('{"type":"push-status"}', "https://pirate.test/", SITE)).toBeNull();
+});
+it("une notification n'ouvre que l'espace chauffeur", () => {
+  for (const url of ["/espace", `/espace/propositions/offre/${ID}`, "/espace/courses?vue=a-traiter"]) expect(pushPath({ url })).toBe(url);
+  for (const url of ["https://pirate.test/", "//pirate.test", "/espaces", "/admin", "/espace/../admin", "/espace/'+alert(1)", 3, undefined]) expect(pushPath({ url })).toBeNull();
+  expect(pushPath(null)).toBeNull();
+});

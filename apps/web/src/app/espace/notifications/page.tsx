@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { RelaisLoader } from "@/components/relais-mark";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { listNotifications } from "@/lib/notifications";
 import { pushPublicKey } from "@/lib/push";
+import { PUSH_COOKIE } from "@/lib/push-cookie";
 import { PushToggle } from "./push-toggle";
 import { markAllReadAction, openNotificationAction } from "./actions";
 
@@ -53,7 +55,7 @@ export default async function NotificationsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-6">
       <h1 className="font-display text-3xl font-bold">Notifications</h1>
-      {pushKey && <PushToggle publicKey={pushKey} />}
+      {pushKey && <PushToggle publicKey={pushKey} registered={(await cookies()).has(PUSH_COOKIE)} />}
       <Suspense fallback={<RelaisLoader />}>
         <List />
       </Suspense>

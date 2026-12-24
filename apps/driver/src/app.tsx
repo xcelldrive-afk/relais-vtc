@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Linking, Platform, Pressable, StyleSheet, Text, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
-import { canOpenOutside, HELLO, openInside, originOf, parseMessage, stateScript, type PositionState } from "./bridge";
+import { canOpenOutside, goScript, HELLO, openInside, originOf, parseMessage, pushScript, stateScript, type PositionState } from "./bridge";
 import { pageHeaders, SITE } from "./config";
 import { onPosition, positionStatus, startPosition, stopPosition } from "./position-task";
+import { onPushOpened, openedFrom, pushState } from "./push";
 
 function Notice({ title, text, action, onPress }: { title: string; text: string; action?: string; onPress?: () => void }) {
   return (
@@ -19,10 +20,12 @@ function Notice({ title, text, action, onPress }: { title: string; text: string;
 
 function Space({ site }: { site: string }) {
   const web = useRef<WebView<object>>(null);
+  const [first] = useState(() => openedFrom() ?? "/espace");
   const [canGoBack, setCanGoBack] = useState(false);
   const send = useCallback((s: PositionState) => web.current?.injectJavaScript(stateScript(s)), []);
 
   useEffect(() => onPosition(send), [send]);
+  useEffect(() => onPushOpened((path) => web.current?.injectJavaScript(goScript(path))), []);
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => { if (canGoBack) web.current?.goBack(); return canGoBack; });
@@ -34,12 +37,13 @@ function Space({ site }: { site: string }) {
     if (m?.type === "position-start") await startPosition({ bookingId: m.bookingId, token: m.token });
     else if (m?.type === "position-stop") await stopPosition();
     else if (m?.type === "position-status") send(await positionStatus());
+    else if (m) web.current?.injectJavaScript(pushScript(await pushState(m.type === "push-start")));
   };
 
   return (
     <WebView<object>
       ref={web}
-      source={{ uri: `${site}/espace`, headers: pageHeaders }}
+      source={{ uri: `${site}${first}`, headers: pageHeaders }}
       style={styles.web}
       injectedJavaScriptBeforeContentLoaded={HELLO}
       onMessage={(e) => void onMessage(e)}
