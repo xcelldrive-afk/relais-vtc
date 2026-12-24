@@ -161,3 +161,6 @@ Copier `.env.example` en `apps/web/.env.local`. Aucune clé réelle dans le dép
 - Réservé aux comptes dont `app.profiles.role = 'admin'` ; tout autre compte reçoit « introuvable » (404) et la base refuse les fonctions d'administration.
 - Donner le rôle (une fois, sur la branche voulue, avec l'accord de Mehdi) : `UPDATE app.profiles SET role = 'admin' WHERE email = '<adresse>';`
 - `/admin` montre aussi les 12 derniers mois : histogramme des courses terminées et tableau (courses, chiffre TTC, frais de plateforme, nouveaux chauffeurs, demandes en ligne), chaque mois cliquable.
+
+## Pilote : retrouver un trajet déjà effectué
+Dans « Mes réservations » → « Historique », une course terminée non remplacée propose « Réserver à nouveau » ou « Réserver le retour ». Le compte vérifié relit seulement ses propres courses et utilise le chauffeur référent actuel. Les adresses sont préremplies comme texte à confirmer, dans le sens choisi ; aucune recherche externe n'est lancée avant interaction sur les champs. Nouvelle date, nouveaux choix et nouveau prix sont requis ; la demande n'est créée qu'à l'envoi explicite. Aucun ancien paiement, tarif, chauffeur assigné, contact, ou commission ne sont réutilisés. Aucun changement de schéma.

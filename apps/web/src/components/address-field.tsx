@@ -12,6 +12,7 @@ export function AddressField({
   onSelect,
   initialText,
   warning,
+  deferInitialSearch = false,
 }: {
   label: string;
   value: Place | null;
@@ -20,9 +21,12 @@ export function AddressField({
   initialText?: string;
   /** Bordure ambre et mention « À vérifier ». */
   warning?: boolean;
+  /** Ne rechercher un texte repris de l’historique qu’après interaction. */
+  deferInitialSearch?: boolean;
 }) {
   const id = useId();
   const [text, setText] = useState(value?.label ?? initialText ?? "");
+  const [searchReady,setSearchReady]=useState(!deferInitialSearch);
   const [places, setPlaces] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -48,7 +52,7 @@ export function AddressField({
   }
 
   useEffect(() => {
-    if (value && value.label === text) return;
+    if (!searchReady || (value && value.label === text)) return;
     const q = text.trim();
     if (q.length < 3) {
       setPlaces([]);
@@ -72,7 +76,7 @@ export function AddressField({
       }
     }, 350);
     return () => { clearTimeout(t); request.abort(); };
-  }, [text, value, origin, ignOnly]);
+  }, [text, value, origin, ignOnly, searchReady]);
 
   async function choose(p: Suggestion) {
     if(resolving)return;
@@ -112,10 +116,11 @@ export function AddressField({
         onChange={(e) => {
           selection.current++; setResolving(false); setPlaces([]); setOpen(false);
           if(e.target.value.trim().length<3)session.current=null;
+          setSearchReady(true);
           setText(e.target.value);
           if (value) onSelect(null);
         }}
-        onFocus={() => places.length && setOpen(true)}
+        onFocus={() => {setSearchReady(true);if(places.length)setOpen(true);}}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
         onKeyDown={(e) => {
           if (!open || !places.length) return;

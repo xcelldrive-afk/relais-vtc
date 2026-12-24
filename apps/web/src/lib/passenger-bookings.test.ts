@@ -28,3 +28,36 @@ describe("mes réservations côté passager",()=>{
   });
   it("panne ≠ historique vide", async()=>{db.replies.push([[]]);await expect(passengerBookings(id)).rejects.toThrow("Historique indisponible");});
 });
+
+describe("reprise de trajet privé",()=>{
+  const past={reference:"RV-2612-000042",pickup_at:"2026-12-24T11:00:00Z",status:"completed",pickup:"Gare de Nantes",dropoff:"Aéroport Nantes Atlantique",company:"Société fictive",tracking_token:"a".repeat(24)};
+  it("retrouve le trajet seulement sous l’identité authentifiée et ne retourne que les deux adresses",async()=>{
+    db.replies.push([[{data:{counts:{upcoming:0,past:1},items:[past]}}]]);
+    const {repeatPassengerRoute}=await import("./passenger-bookings");
+    expect(await repeatPassengerRoute(id,{reference:past.reference,page:"2"})).toEqual({from:"Gare de Nantes",to:"Aéroport Nantes Atlantique"});
+    expect(db.calls[0]!.userId).toBe(id);
+    expect(db.calls[0]!.queries[0]!.values).toEqual(["past",2]);
+  });
+  it("inverse les deux adresses pour une demande retour",async()=>{
+    db.replies.push([[{data:{counts:{upcoming:0,past:1},items:[past]}}]]);
+    const {repeatPassengerRoute}=await import("./passenger-bookings");
+    expect(await repeatPassengerRoute(id,{reference:past.reference,sens:"retour"})).toEqual({from:past.dropoff,to:past.pickup});
+  });
+  it("refuse un numéro malformé, les paramètres multiples et les pages hors limite",async()=>{
+    const {repeatPassengerRoute}=await import("./passenger-bookings");
+    for(const input of [{reference:"https://evil.test"},{reference:[past.reference]},{reference:past.reference,page:"10000"},{reference:past.reference,sens:"other"}]){
+      expect(await repeatPassengerRoute(id,input)).toBeNull();
+    }
+    expect(db.calls).toHaveLength(0);
+  });
+  it("ne retrouve pas le dossier d'un autre compte ou d'une page périmée",async()=>{
+    db.replies.push([[{data:{counts:{upcoming:0,past:1},items:[{...past,reference:"RV-2612-000043"}]}}]]);
+    const {repeatPassengerRoute}=await import("./passenger-bookings");
+    expect(await repeatPassengerRoute(id,{reference:past.reference})).toBeNull();
+  });
+  it.each([{status:"cancelled"},{status:"draft"},{replacement_reference:"RV-2612-000043"},{pickup:""},{dropoff:"x".repeat(201)}])("ne reprend pas une course non terminée, remplacée ou aux adresses invalides",async patch=>{
+    db.replies.push([[{data:{counts:{upcoming:0,past:1},items:[{...past,...patch}]}}]]);
+    const {repeatPassengerRoute}=await import("./passenger-bookings");
+    expect(await repeatPassengerRoute(id,{reference:past.reference})).toBeNull();
+  });
+});

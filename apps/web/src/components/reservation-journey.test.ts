@@ -36,3 +36,12 @@ describe("réservation guidée",()=>{
     expect(html).toMatch(/<button[^>]*disabled[^>]*>/);
   });
 });
+
+describe("trajet repris : adresses à confirmer",()=>{
+  it("préremplit les textes sans inventer des coordonnées et garde l’inversion désactivée",()=>{
+    const html=renderToStaticMarkup(createElement(RouteAddressFields,{from:null,to:null,onFrom:()=>{},onTo:()=>{},onSwap:()=>{},revision:0,disabled:false,initialFromText:station.label,initialToText:airport.label}));
+    expect(html).toContain('value="Gare de Nantes"');
+    expect(html).toContain('value="Aéroport Nantes Atlantique"');
+    expect(html).toMatch(/<button[^>]*disabled[^>]*aria-label="Inverser le départ et l’arrivée"/);
+  });
+});

@@ -40,3 +40,21 @@ describe("écran historique passager",()=>{
     expect(html).toContain("Demande reçue");expect(html).toContain("/suivi/"+"a".repeat(24));expect(html).toContain("pas encore une réservation confirmée");
   });
 });
+
+describe("reprise depuis une course terminée",()=>{
+  it("propose l’aller et le retour, sans exposer les adresses dans les liens",async()=>{
+    user.mockResolvedValue({id:"passenger",emailVerified:true,email:"passager@example.test"});
+    bookings.mockResolvedValue({counts:{upcoming:0,past:1},items:[{reference:"RV-2612-000042",pickupAt:new Date("2026-12-24T11:00:00Z"),pickup:"Adresse privée de départ",dropoff:"Adresse privée d’arrivée",company:"Chauffeur fictif",status:"completed"}]});
+    const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({vue:"past",page:"2"})}));
+    expect(html).toContain("Réserver à nouveau");
+    expect(html).toContain("Réserver le retour");
+    expect(html).toContain("/passager/courses/reprendre?reference=RV-2612-000042&amp;page=2");
+    expect(html).toContain("sens=retour");
+    expect(html).not.toContain("Adresse%20priv");
+  });
+  it("ne propose pas de reprise pour un dossier actif ou remplacé",async()=>{
+    user.mockResolvedValue({id:"passenger",emailVerified:true,email:"passager@example.test"});
+    bookings.mockResolvedValue({counts:{upcoming:1,past:1},items:[{reference:"RV-2612-000042",pickupAt:new Date("2026-12-24T11:00:00Z"),pickup:"Gare",dropoff:"Aéroport",company:"Chauffeur fictif",status:"cancelled",replacementReference:"RV-2612-000043"}]});
+    expect(renderToStaticMarkup(await Page({searchParams:Promise.resolve({vue:"past"})}))).not.toContain("Réserver à nouveau");
+  });
+});
