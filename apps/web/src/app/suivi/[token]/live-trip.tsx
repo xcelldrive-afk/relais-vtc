@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { RibbonMap } from "@/components/ribbon-map";
 import type { LiveTrip } from "@/lib/live-ride-types";
-import { liveSummary } from "@/lib/live-summary";
+import { freshLiveTrip, liveSummary } from "@/lib/live-summary";
 
 const EVERY_MS = 10_000;
 
@@ -30,11 +30,12 @@ export function LiveTripPanel({ token, initial }: { token: string; initial: Live
     return () => { stopped = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", read); };
   }, [token, live]);
 
-  if (!trip.pickup && !trip.car) return null;
-  const text = liveSummary(trip, now);
+  const visibleTrip=freshLiveTrip(trip,now);
+  if (!visibleTrip.pickup && !visibleTrip.car) return null;
+  const text = liveSummary(visibleTrip, now);
   return (
     <section aria-label="Suivi sur la carte" className="relais-reveal overflow-hidden rounded-[1.5rem] border border-hairline bg-raised">
-      <RibbonMap trip={trip} />
+      <RibbonMap trip={visibleTrip} />
       <div className="p-5">
         <p className="font-display text-2xl font-bold">{text.title}</p>
         <p className="mt-1 text-sm text-muted">{text.detail}</p>

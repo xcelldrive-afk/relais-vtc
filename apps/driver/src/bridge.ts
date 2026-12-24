@@ -7,7 +7,7 @@ export type PageMessage =
   | { type: "push-start" }
   | { type: "push-status" };
 export type PushState = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
-export type PositionState = { bookingId: string | null; state: "off" | "on" | "denied" | "error" };
+export type PositionState = { bookingId: string | null; state: "off" | "on" | "denied" | "error" | "stop-error" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

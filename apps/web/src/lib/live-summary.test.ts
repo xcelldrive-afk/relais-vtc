@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { LiveTrip } from "./live-ride-types";
-import { liveSummary } from "./live-summary";
+import { freshLiveTrip, liveSummary } from "./live-summary";
 
 const at = Date.parse("2026-12-24T12:00:00Z");
 const t: LiveTrip = { status: "en_route", pickup: { lat: 1, lon: 1 }, dropoff: { lat: 2, lon: 2 }, car: { lat: 1, lon: 1 }, recordedAt: new Date(at).toISOString(), route: { durationS: 600, source: "ign", line: [] } };
@@ -18,3 +18,5 @@ it("sans position : le dit, sans inventer d'arrivée", () => {
   expect(s.title).not.toContain("chauffeur est à");
 });
 it("sur place : pas de durée", () => { expect(liveSummary({ ...t, status: "arrived", route: null }, at).title).toContain("sur place"); });
+
+it("masque la voiture et toute ETA devenue périmée après cinq minutes sans réseau",()=>{const result=freshLiveTrip(t,at+300000);expect(result.car).toBeNull();expect(result.route).toBeNull();expect(result.recordedAt).toBeNull();expect(liveSummary(t,at+300000).detail).toContain("ne partage pas");expect(freshLiveTrip(t,at+299999).car).toEqual(t.car);expect(freshLiveTrip({...t,recordedAt:"invalid"},at).car).toBeNull();});
