@@ -70,6 +70,7 @@ async function Space() {
           <nav aria-label="Courses et clients" className="grid gap-1.5 pb-3 sm:grid-cols-2">
             <Link href="/espace/courses/plateforme" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Importer une course de plateforme</Link>
             <Link href="/espace/propositions" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Courses proposées{offerCount > 0 ? ` (${offerCount})` : ""}</Link>
+            {pilot&&<Link href="/espace/propositions/partages" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Suivre mes partages</Link>}
             <Link href="/espace/clients" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes clients</Link>
             <Link href="/espace/messages" className="flex min-h-11 items-center rounded-lg border border-line px-3 text-sm font-semibold hover:bg-sunken">Mes messages</Link>
           </nav>

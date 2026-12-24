@@ -31,6 +31,7 @@ import { getRideClosing } from "@/lib/rides/progress";
 import { listPartnerChoices } from "@/lib/partners";
 import { getTakerReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { getShareState } from "@/lib/sharing/shares";
+import { offeredShareTiming,shareWindowStatus } from "@/lib/sharing/pilot-owner-followup";
 import { siteOrigin } from "@/lib/site-origin";
 import { trackingUrl } from "@/lib/tracking";
 import { Notify } from "./notify";
@@ -68,7 +69,10 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const [networkQuote, publication] = networkRequested && b.isOwner ? await Promise.all([getNetworkQuoteComparison(driverId,b.reference).catch(()=>null), getOwnerPublication(driverId,b.reference).catch(()=>null)]) : [null,null];
   const review = publication?.selected_id ? await getNetworkQuoteReview(driverId,b.reference,"private").catch(()=>null) : null;
   const commissionChoice = isDriverPilot(process.env) && b.isOwner && b.channel ? await getDispatchCommissionChoice(driverId,id).catch(()=>null) : null;
-  const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share && !(publication?.selected_id && publication.state==="open") && !review?.consented_at && !networkQuote?.has_final_consent && networkQuote?.state!=="open";
+  const shareWindow=shareWindowStatus(b.pickupAt,new Date());
+  const shareCandidate = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share && !(publication?.selected_id && publication.state==="open") && !review?.consented_at && !networkQuote?.has_final_consent && networkQuote?.state!=="open";
+  const canShare=shareCandidate&&shareWindow==="available";
+  const offerTiming=share?.status==="offered"?offeredShareTiming(b.pickupAt,share.expiresAt,new Date()):null;
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
   const taker = b.isOwner && share?.status === "accepted" ? await getTakerReliability(driverId, id) : null;
@@ -132,13 +136,17 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           <input type="hidden" name="bookingId" value={id} />
           <input type="hidden" name="shareId" value={share.shareId} />
           <span>
-            {share.toCompany ? `Proposée à ${share.toCompany}` : "Proposée à tout le réseau"} jusqu&apos;au {until} · commission {share.commissionBp / 100} %
+            {offerTiming==="expired"||offerTiming==="past"||offerTiming==="review"?<>
+              <strong className="block">{offerTiming==="expired"?"Offre expirée":offerTiming==="past"?"Départ passé":"Offre à vérifier"}</strong>
+              <span className="text-sm">Échéance de l’offre : {until}. Vérifie le dossier ; retire la proposition si nécessaire avant un nouveau partage autorisé.</span>
+            </>:<>{share.toCompany ? `Proposée à ${share.toCompany}` : "Proposée à tout le réseau"} jusqu&apos;au {until} · commission {share.commissionBp / 100} %{offerTiming==="soon"&&<span className="block text-xs font-semibold">Échéance proche : attribution non confirmée.</span>}</>}
           </span>
           <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-3 text-sm font-semibold">
             Retirer la proposition
           </button>
         </form>
       )}
+      {b.isOwner&&isDriverPilot(process.env)&&<Link href="/espace/propositions/partages" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 text-sm font-semibold text-brand">Suivre mes partages →</Link>}
       {b.isOwner && share?.status === "accepted" && (
         <p className="rounded-2xl bg-brand-soft p-4">
           Prise par <strong>{share.acceptedByCompany}</strong> · ta commission {share.commissionBp / 100} %
@@ -215,6 +223,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             <span className="tabular-nums">{formatEuros(b.totalCents)}</span>
           </p>
         </div>}
+        {shareCandidate&&!canShare&&<p className="mt-2 rounded-xl bg-accent-soft p-3 text-sm">{shareWindow==="past"?"Départ passé : vérifie la course avant de la confier.":shareWindow==="too_late"?"La prise en charge est dans une heure ou moins. Aucun nouveau partage en ligne n’est possible.":"Horaire à vérifier avant le partage."}</p>}
         {canShare && (
           <Link href={`/espace/courses/${id}/partager`} className="mt-2 flex min-h-12 items-center justify-center rounded-xl bg-ink px-4 font-bold text-surface">
             Partager

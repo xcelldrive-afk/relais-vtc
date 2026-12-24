@@ -30,6 +30,7 @@ export async function checkOfferAgenda(driverId: string, offers: readonly Agenda
               LEFT JOIN app.price_versions pv ON b.price_version_id = pv.id
               WHERE COALESCE(b.assigned_driver_id, b.owner_driver_id) = ${driverId}
                 AND b.status IN ('confirmed', 'accepted', 'en_route', 'arrived', 'on_board')
+                AND (b.assigned_driver_id IS NOT NULL OR app.booking_network_requested(b.id) IS FALSE)
                 AND b.pickup_at < ${until}::timestamptz
             ) busy WHERE ends_at > ${from}::timestamptz
             LIMIT ${MAX_BLOCKS + 1}`,
