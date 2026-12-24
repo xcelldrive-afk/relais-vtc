@@ -63,3 +63,51 @@ describe("FlightByte gratuit (usage commercial permis)",()=>{
   expect(fetcher).toHaveBeenCalledTimes(1);
  });
 });
+
+describe("SNCF SIRI Lite open data",()=>{
+ const openEnv={RELAIS_PILOT:"1",VERCEL_ENV:"preview",RELAIS_PILOT_TRANSPORT_LOOKUP:"1",RELAIS_PILOT_SNCF_OPEN_DATA:"1"};
+ const journey=(opts:{number?:string;station?:string;aimed?:string;estimated?:string;recorded?:string;mode?:string;monitored?:boolean;inaccurate?:boolean}={})=>`<EstimatedVehicleJourney><RecordedAtTime>${opts.recorded??"2026-12-24T11:00:00Z"}</RecordedAtTime><VehicleMode>${opts.mode??"rail"}</VehicleMode><Monitored>${opts.monitored??true}</Monitored><PredictionInaccurate>${opts.inaccurate??false}</PredictionInaccurate><TrainNumbers><TrainNumberRef>${opts.number??"8911"}</TrainNumberRef></TrainNumbers><EstimatedCalls><EstimatedCall><StopPointRef>FR:ScheduledStopPoint::${opts.station??"87481002"}</StopPointRef><AimedArrivalTime>${opts.aimed??"2026-12-24T12:15:00+01:00"}</AimedArrivalTime><ExpectedArrivalTime>${opts.estimated??"2026-12-24T12:30:00+01:00"}</ExpectedArrivalTime></EstimatedCall></EstimatedCalls></EstimatedVehicleJourney>`;
+ const xml=(body:string,time="2026-12-24T11:00:00Z")=>`<?xml version="1.0"?><Siri xmlns="http://www.siri.org.uk/siri"><ServiceDelivery><ResponseTimestamp>${time}</ResponseTimestamp><EstimatedTimetableDelivery><EstimatedJourneyVersionFrame>${body}</EstimatedJourneyVersionFrame></EstimatedTimetableDelivery></ServiceDelivery></Siri>`;
+ const run=async(body:string,env:Record<string,string>=openEnv)=>{
+  const fetcher=vi.fn(async()=>new Response(body,{headers:{"content-type":"application/xml"}}));
+  const now=vi.spyOn(Date,"now").mockReturnValue(Date.parse("2026-12-24T11:02:00Z"));
+  try {return {result:await lookupTransportArrival(T,env,fetcher),fetcher};} finally {now.mockRestore();}
+ };
+ it("utilise uniquement le flux officiel public sans clé, ni numéro du train transmis",async()=>{
+  const {result,fetcher}=await run(xml(journey()));
+  expect(result).toEqual({status:"found",provider:"sncf-open-data",scheduled:"2026-12-24T12:15",estimated:"2026-12-24T12:30",actual:null,quality:"realtime",transportStatus:null});
+  const [url,opt]=fetcher.mock.calls[0] as unknown as [URL,RequestInit];expect(url.href).toBe("https://proxy.transport.data.gouv.fr/resource/sncf-siri-lite-estimated-timetable");expect(new Headers(opt.headers).has("authorization")).toBe(false);expect(opt.redirect).toBe("error");
+ });
+ it("exige activation explicite de la source sans clé et conserve la priorité au token",async()=>{
+  const disabled=await run(xml(journey()),{...openEnv,RELAIS_PILOT_SNCF_OPEN_DATA:"0"});expect(disabled.result.status).toBe("disabled");expect(disabled.fetcher).not.toHaveBeenCalled();
+  const token=await run(xml(journey()),{...openEnv,RELAIS_PILOT_SNCF_KEY:"test-secret"});const [url]=token.fetcher.mock.calls[0] as unknown as [URL];expect(url.hostname).toBe("api.sncf.com");expect(token.fetcher).toHaveBeenCalledTimes(1);
+ });
+ it("ne confond ni un train, ni une gare, ni un jour, ni un autocar",async()=>{
+  const {result}=await run(xml(journey({number:"89110"})+journey({station:"87474007"})+journey({aimed:"2026-12-25T12:15:00+01:00"})+journey({mode:"coach"})));expect(result).toMatchObject({status:"not_found",provider:"sncf-open-data"});
+ });
+ it("ne prétend pas disposer d'un ETA si l'information du train est ancienne",async()=>{
+  expect((await run(xml(journey({recorded:"2026-12-23T22:00:00Z"})))).result).toMatchObject({status:"found",quality:"scheduled",estimated:null,actual:null});
+ });
+ it("ne prétend pas disposer d'un ETA si la source ne surveille pas le train ou signale une prédiction incertaine",async()=>{
+  expect((await run(xml(journey({monitored:false})))).result).toMatchObject({quality:"scheduled",estimated:null});
+  expect((await run(xml(journey({inaccurate:true})))).result).toMatchObject({quality:"scheduled",estimated:null});
+ });
+ it("ne transforme pas deux résultats en un choix arbitraire",async()=>{
+  expect((await run(xml(journey()+journey({aimed:"2026-12-24T12:45:00+01:00"})))).result).toMatchObject({status:"ambiguous",provider:"sncf-open-data"});
+ });
+ it("refuse XML abîmé, DTD et flux périmé",async()=>{
+  expect((await run("<Siri broken")).result).toMatchObject({status:"unavailable"});expect((await run(xml(journey(),"2026-12-24T10:00:00Z"))).result).toMatchObject({status:"unavailable"});
+  expect((await run(xml(journey()).replace("?><Siri","?><!DOCTYPE Siri [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><Siri"))).result).toMatchObject({status:"unavailable"});
+ });
+ it("refuse les champs d'identité contradictoires dans un même trajet",async()=>{
+  const malformed=journey().replace("<VehicleMode>rail</VehicleMode>","<VehicleMode>coach</VehicleMode><VehicleMode>rail</VehicleMode>");
+  expect((await run(xml(malformed))).result).toMatchObject({status:"unavailable"});
+ });
+ it("ne lit pas un flux décompressé trop volumineux ni un faux namespace",async()=>{
+  expect((await run(xml(journey())+" ".repeat(8*1024*1024))).result).toMatchObject({status:"unavailable"});
+  expect((await run(xml(journey()).replace('http://www.siri.org.uk/siri','https://example.test/other'))).result).toMatchObject({status:"unavailable"});
+ });
+ it("convertit les timestamps UTC documentés en heures de Paris, y compris si retard après minuit",async()=>{
+  expect((await run(xml(journey({aimed:"2026-12-24T22:50:00Z",estimated:"2026-12-24T23:10:00Z"})))).result).toMatchObject({status:"found",scheduled:"2026-12-24T23:50",estimated:"2026-12-25T00:10"});
+ });
+});

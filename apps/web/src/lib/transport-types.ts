@@ -1,6 +1,6 @@
 export type TransportKind = "flight" | "train";
 export type TransportQuery = {kind:TransportKind;number:string;date:string;location:string;departureDate?:string};
-export type TransportProvider = "airlabs" | "flightbyte" | "sncf";
+export type TransportProvider = "airlabs" | "flightbyte" | "sncf" | "sncf-open-data";
 export type TransportResult =
  | {status:"found";provider:TransportProvider;scheduled:string;estimated:string|null;actual:string|null;quality:"scheduled"|"realtime";transportStatus:string|null}
  | {status:"disabled"|"invalid"|"not_found"|"ambiguous"|"unavailable"|"quota";provider:TransportProvider};

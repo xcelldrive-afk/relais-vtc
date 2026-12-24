@@ -1,5 +1,6 @@
 import "server-only";
 import { isDriverPilot } from "./pilot-config";
+import { lookupSncfOpenData } from "./sncf-open-data";
 
 import { TRANSPORT_LOCATIONS, type TransportQuery, type TransportProvider, type TransportResult } from "./transport-types";
 
@@ -76,7 +77,9 @@ type Env=Record<string,string|undefined>;
 export async function lookupTransportArrival(q:TransportQuery,env:Env,fetcher:typeof fetch=fetch):Promise<TransportResult>{
  const provider=q.kind==="flight"?(env.RELAIS_PILOT_FLIGHTBYTE_KEY?.trim()?"flightbyte":"airlabs"):"sncf";
  const key=(provider==="flightbyte"?env.RELAIS_PILOT_FLIGHTBYTE_KEY:provider==="airlabs"?env.RELAIS_PILOT_AIRLABS_KEY:env.RELAIS_PILOT_SNCF_KEY)?.trim();
- if(!isDriverPilot(env)||env.VERCEL_ENV!=="preview"||env.RELAIS_PILOT_TRANSPORT_LOOKUP!=="1"||!key)return {status:"disabled",provider};
+ if(!isDriverPilot(env)||env.VERCEL_ENV!=="preview"||env.RELAIS_PILOT_TRANSPORT_LOOKUP!=="1")return {status:"disabled",provider};
+ if(provider==="sncf"&&!key&&env.RELAIS_PILOT_SNCF_OPEN_DATA==="1")return lookupSncfOpenData(q,fetcher);
+ if(!key)return {status:"disabled",provider};
  // Fixed, documented hosts only; secrets never returned or logged.
  const url=provider==="flightbyte"?new URL("https://api.flightbyte.dev/v1/flights/"+q.number.slice(0,2)+"/"+q.number.slice(2)+"/"+(q.departureDate??q.date)):provider==="airlabs"?new URL("https://airlabs.co/api/v9/schedules"):new URL("https://api.sncf.com/v1/coverage/sncf/stop_areas/stop_area:SNCF:SA:"+q.location+"/arrivals");
  const headers:Record<string,string>={accept:"application/json"};
