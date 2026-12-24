@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import "@/lib/native-app";
+import { useEffect, useRef, useState } from "react";
+import { nativePushReady, onNativePush, toNative } from "@/lib/native-app";
 
 type State = "checking" | "unsupported" | "off" | "on" | "denied" | "busy" | "error" | "app";
 const TEXT: Record<State, string> = {
@@ -11,7 +11,7 @@ const TEXT: Record<State, string> = {
   on: "Activées sur cet appareil. L'écran verrouillé montre la date et le montant, jamais l'adresse ni le client.",
   denied: "Refusées par le téléphone. Autorise les notifications de Relais VTC dans ses réglages.",
   busy: "Un instant…",
-  app: "Dans l'appli installée, elles arriveront dans une prochaine version. En attendant, active-les depuis le site dans ton navigateur.",
+  app: "Mets l'appli à jour pour les recevoir ici. En attendant, active-les depuis le site dans ton navigateur.",
   error: "Activation impossible pour le moment. Réessaie plus tard.",
 };
 const bytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(key.length / 4) * 4, "=")), (c) => c.charCodeAt(0));
@@ -25,10 +25,27 @@ const current = (s: PushSubscription | null | undefined, key: string): boolean =
   return a.length === b.length && a.every((v, i) => v === b[i]);
 };
 
-export function PushToggle({ publicKey }: { publicKey: string }) {
+async function save(body: unknown): Promise<boolean> {
+  return (await fetch("/api/notifications/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).ok;
+}
+
+/** registered : cet appareil a déjà été activé pour ce compte (cookie posé par le serveur). */
+export function PushToggle({ publicKey, registered }: { publicKey: string; registered: boolean }) {
   const [state, setState] = useState<State>("checking");
+  const wasOn = useRef(registered);
+  // Dans l'appli : elle fournit son jeton, la page le remet au serveur. Renouvelé à chaque visite s'il était déjà activé.
   useEffect(() => {
-    if (window.RelaisNative) { setState("app"); return; }
+    if (!window.RelaisNative) return;
+    if (!nativePushReady()) { setState("app"); return; }
+    const stop = onNativePush((s) => {
+      if (s.state !== "on") { setState(s.state); return; }
+      save({ appToken: s.token }).then((ok) => setState(ok ? "on" : "error"), () => setState("error"));
+    });
+    if (wasOn.current) toNative({ type: "push-status" }); else setState("off");
+    return stop;
+  }, []);
+  useEffect(() => {
+    if (window.RelaisNative) return;
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setState("unsupported"); return; }
     if (Notification.permission === "denied") { setState("denied"); return; }
     navigator.serviceWorker.getRegistration("/").then((r) => r?.pushManager.getSubscription()).then((s) => setState(current(s, publicKey) ? "on" : "off"), () => setState("off"));
@@ -36,6 +53,7 @@ export function PushToggle({ publicKey }: { publicKey: string }) {
 
   const enable = async () => {
     setState("busy");
+    if (window.RelaisNative) { toNative({ type: "push-start" }); return; }
     try {
       if ((await Notification.requestPermission()) !== "granted") { setState(Notification.permission === "denied" ? "denied" : "off"); return; }
       await navigator.serviceWorker.register("/sw.js");
@@ -43,16 +61,15 @@ export function PushToggle({ publicKey }: { publicKey: string }) {
       const old = await reg.pushManager.getSubscription();
       if (old && !current(old, publicKey)) await old.unsubscribe();
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(publicKey) });
-      const res = await fetch("/api/notifications/push", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(sub) });
-      if (!res.ok) { await sub.unsubscribe(); throw new Error("refus"); }
+      if (!(await save(sub))) { await sub.unsubscribe(); throw new Error("refus"); }
       setState("on");
     } catch { setState("error"); }
   };
   const disable = async () => {
     setState("busy");
     try {
-      await fetch("/api/notifications/push", { method: "DELETE" });
-      await (await (await navigator.serviceWorker.getRegistration("/"))?.pushManager.getSubscription())?.unsubscribe();
+      if (!(await fetch("/api/notifications/push", { method: "DELETE" })).ok) throw new Error("refus");
+      if (!window.RelaisNative) await (await (await navigator.serviceWorker.getRegistration("/"))?.pushManager.getSubscription())?.unsubscribe();
       setState("off");
     } catch { setState("error"); }
   };

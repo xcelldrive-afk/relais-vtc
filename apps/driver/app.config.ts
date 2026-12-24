@@ -20,6 +20,8 @@ const config: ExpoConfig = {
   },
   android: {
     package: "fr.xcell.relaisvtc",
+    // Fichier Firebase fourni par EAS (variable de type fichier), jamais dans le dépôt. Sans lui : pas de notifications sur Android.
+    ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
     adaptiveIcon: { foregroundImage: "./assets/adaptive.png", backgroundColor: "#0E6B66" },
     permissions: ["android.permission.POST_NOTIFICATIONS"],
     // Position en arrière-plan : service visible avec notification, sans l'autorisation « Toujours ».
@@ -36,6 +38,7 @@ const config: ExpoConfig = {
       isAndroidForegroundServiceEnabled: true,
       androidForegroundServiceIcon: "./assets/notification.png",
     }],
+    ["expo-notifications", { icon: "./assets/notification.png", color: "#0E6B66", defaultChannel: "courses" }],
     ["expo-secure-store", { faceIDPermission: false }],
   ],
   extra: projectId ? { eas: { projectId } } : {},

@@ -8,6 +8,17 @@ Première version : elle affiche l'espace Relais VTC et ajoute ce que le web ne 
 - Autorisation « pendant l'utilisation » seulement. Le système signale le partage : indicateur bleu sur iPhone, notification sur Android.
 - Arrêt automatique : course finie ou confiée à un autre, jeton expiré, déconnexion, bouton.
 
+## Notifications de course
+- Le chauffeur appuie sur « Activer les notifications » (page Notifications). Rien n'est demandé avant.
+- L'appli donne son jeton Expo à la page ; le serveur le rattache au chauffeur connecté (migration 0082). La déconnexion depuis l'espace le retire.
+- Toucher une notification ouvre l'offre. Écran verrouillé : date et montant, jamais l'adresse ni le client.
+- Les messages passent par Expo, puis Apple ou Google : prestataires à ajouter au registre des traitements.
+
+Clés à préparer, sans jamais les mettre dans le dépôt :
+1. Android : projet Firebase avec l'appli `fr.xcell.relaisvtc`. Ajouter `google-services.json` dans EAS (variable de type fichier `GOOGLE_SERVICES_JSON`) et la clé de service FCM V1 dans les identifiants du projet Expo.
+2. iPhone : clé de notifications créée par `eas credentials` avec le compte Apple Developer.
+3. Facultatif : `EXPO_ACCESS_TOKEN` côté Vercel si « Enhanced security » est activé chez Expo.
+
 ## Compiler
 Il faut une version compilée : Expo Go ne permet pas la position en arrière-plan sur iPhone.
 1. Créer un projet « relais-vtc » sur expo.dev et y relier le dépôt GitHub (dossier `apps/driver`).
@@ -20,7 +31,7 @@ l'envoi de position sera refusé. Pour un essai interne seulement, définir `EXP
 lisible dans l'appli compilée : la révoquer après l'essai et ne jamais l'utiliser pour une version publique.
 
 ## Pas encore là
-- Notifications natives (clés Apple et Google nécessaires). En attendant, elles marchent depuis le site dans le navigateur.
+- Notifications : le code est prêt, les clés manquent (voir ci-dessous).
 - Écrans natifs et encaissement sans contact.
 - Essai sur de vrais téléphones.
 
