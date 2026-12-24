@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { mobilePilotGate, protectedRelaisPath } from "./mobile-pilot-gate";
+import { mobilePilotGate, mobilePilotNeedsAccount, protectedRelaisPath, RESERVED_MOBILE_PILOT_HOST } from "./mobile-pilot-gate";
 
 const host = "mobile-pilote.example.test";
 const origin = `https://${host}`;
@@ -77,4 +77,23 @@ it("le formulaire HTML conserve Origin en même origine sans divulguer le réfé
     expect(result?.headers.get("set-cookie")).toBeNull();
   }
   expect((await mobilePilotGate(post(env.RELAIS_MOBILE_PILOT_GATE_CODE),env,now))?.status).toBe(303);
+});
+
+it("le pilote Android autorisé passe directement à la connexion compte seul",async()=>{
+  const base="https://"+RESERVED_MOBILE_PILOT_HOST;
+  const account={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:"release/pilote-chauffeurs-v1",RELAIS_MOBILE_PILOT_HOST:RESERVED_MOBILE_PILOT_HOST,RELAIS_MOBILE_PILOT_ACCOUNT_ONLY:"1",RELAIS_MOBILE_PILOT_NATIVE_GPS:"1"};
+  const request=(path:string,method="GET",authorization="")=>new Request(base+path,{method,headers:{host:RESERVED_MOBILE_PILOT_HOST,authorization}});
+  const oldGate=await mobilePilotGate(request(access),account,now);
+  expect(oldGate?.headers.get("location")).toBe(base+"/connexion");
+  expect(oldGate?.headers.get("set-cookie")).toBeNull();
+  expect(await mobilePilotGate(request("/connexion"),account,now)).toBeNull();
+  for(const path of ["/admin","/admin/secret","/entreprises","/api/admin/paiements","/api/entreprises/x","/api/auth/admin/list-users","/api/auth/sign-up/email"])expect((await mobilePilotGate(request(path),account,now))?.status).toBe(403);
+  for(const path of ["/connexion","/connexion/email","/connexion/telephone","/inscription","/inscription/code","/_next/static/chunk.js","/api/auth/get-session"])expect(mobilePilotNeedsAccount(request(path),account)).toBe(false);
+  for(const path of ["/espace","/passager","/bienvenue","/api/position","/api/bookings","/api/auth/admin/list-users","/connexion/private"])expect(mobilePilotNeedsAccount(request(path),account)).toBe(true);
+  expect(mobilePilotNeedsAccount(request("/api/position","POST","Bearer abc.def"),account)).toBe(false);
+  expect(mobilePilotNeedsAccount(request("/api/position","POST"),account)).toBe(true);
+  expect(mobilePilotNeedsAccount(request("/api/position?test=1","POST","Bearer abc.def"),account)).toBe(true);
+  expect((await mobilePilotGate(request("/connexion"),{...account,VERCEL_ENV:"production"},now))?.status).toBe(503);
+  expect((await mobilePilotGate(request("/connexion"),{...account,RELAIS_MOBILE_PILOT_ACCOUNT_ONLY:"0"},now))?.status).toBe(503);
+  expect(await mobilePilotGate(get("/espace","","https://web-pilote.example.test"),account,now)).toBeNull();
 });

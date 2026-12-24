@@ -68,7 +68,38 @@ export const isMobilePilotHost = (req: Request, env: Env): boolean => {
   return candidate===RESERVED_MOBILE_PILOT_HOST || header===RESERVED_MOBILE_PILOT_HOST || (!!host && (candidate===host || header===host));
 };
 
-/** Retourne null uniquement pour les hôtes web ordinaires ou une session mobile valide. */
+/** Mode compte seul : explicite, réservé à l'hôte Android isolé et à la branche Preview. */
+export function mobilePilotAccountOnly(req: Request, env: Env): boolean {
+  const url = new URL(req.url);
+  return env.RELAIS_MOBILE_PILOT_ACCOUNT_ONLY === "1"
+    && env.RELAIS_MOBILE_PILOT_HOST?.trim().toLowerCase() === RESERVED_MOBILE_PILOT_HOST
+    && url.protocol === "https:" && url.host.toLowerCase() === RESERVED_MOBILE_PILOT_HOST
+    && req.headers.get("host")?.trim().toLowerCase() === RESERVED_MOBILE_PILOT_HOST
+    && env.VERCEL_ENV === "preview" && env.VERCEL_GIT_COMMIT_REF === "release/pilote-chauffeurs-v1";
+}
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(prefix + "/");
+const authPages = new Set(["/connexion", "/connexion/email", "/connexion/telephone", "/inscription", "/inscription/code"]);
+const publicFiles = new Set(["/favicon.ico", "/icon.svg", "/icon.png", "/icon-192.png", "/icon-512.png", "/logo.svg", "/logo.png", "/apple-touch-icon.png", "/manifest.webmanifest", "/manifest-passager.webmanifest", "/sw.js"]);
+function publicAuthApi(req: Request): boolean {
+  const path = new URL(req.url).pathname;
+  return (req.method === "GET" || req.method === "HEAD") && ["/api/auth/get-session", "/api/auth/verify-email", "/api/auth/magic-link/verify"].includes(path)
+    || req.method === "POST" && ["/api/auth/sign-in/email", "/api/auth/sign-out", "/api/auth/get-session"].includes(path);
+}
+function nativePositionAllowed(req: Request, env: Env): boolean {
+  const url = new URL(req.url), bearer = req.headers.get("authorization") ?? "";
+  return env.RELAIS_MOBILE_PILOT_NATIVE_GPS === "1" && url.pathname === "/api/position" && !url.search
+    && (req.method === "POST" || req.method === "DELETE") && bearer.length <= 607 && /^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(bearer);
+}
+/** Tout ce qui n'est pas nécessaire à l'écran d'auth exige une vraie session.
+ * L'exception GPS est toujours vérifiée par son handler signé et révocable. */
+export function mobilePilotNeedsAccount(req: Request, env: Env): boolean {
+  if (!mobilePilotAccountOnly(req,env)) return false;
+  const path=new URL(req.url).pathname, read=req.method==="GET"||req.method==="HEAD";
+  return !(authPages.has(path) || publicAuthApi(req) || nativePositionAllowed(req,env)
+    || read && (publicFiles.has(path) || path.startsWith("/_next/static/") || path==="/_next/image" || path.startsWith("/icons/")));
+}
+
+/** Retourne null pour un hôte web, une session mobile valide, ou le mode compte seul. */
 export async function mobilePilotGate(req: Request, env: Env, now=Date.now()): Promise<Response | null> {
   const url = new URL(req.url);
   const host=env.RELAIS_MOBILE_PILOT_HOST?.trim().toLowerCase();
@@ -77,7 +108,19 @@ export async function mobilePilotGate(req: Request, env: Env, now=Date.now()): P
   if (!host) return respond("Accès mobile pilote indisponible.",503);
   // Échec fermé pour l'hôte dédié, même si les variables sont mal configurées.
   const secret=env.RELAIS_MOBILE_PILOT_COOKIE_SECRET??"", code=env.RELAIS_MOBILE_PILOT_GATE_CODE??"";
-  if (!HOST.test(host) || url.protocol!=="https:" || url.host.toLowerCase()!==host || requestHost!==host || env.VERCEL_ENV!=="preview" || env.VERCEL_GIT_COMMIT_REF!=="release/pilote-chauffeurs-v1" || !SAFE.test(secret) || !SAFE.test(code) || secret===code) return respond("Accès mobile pilote indisponible.",503);
+  if (!HOST.test(host) || url.protocol!=="https:" || url.host.toLowerCase()!==host || requestHost!==host || env.VERCEL_ENV!=="preview" || env.VERCEL_GIT_COMMIT_REF!=="release/pilote-chauffeurs-v1") return respond("Accès mobile pilote indisponible.",503);
+  if (mobilePilotAccountOnly(req,env)) {
+    if (url.pathname === ACCESS_PATH) {
+      if (!["GET","HEAD","POST"].includes(req.method)) return respond("Méthode non autorisée.",405);
+      return redirect(url.origin,"/connexion");
+    }
+    if (["/admin","/entreprises","/api/admin","/api/entreprises"].some(prefix=>under(url.pathname,prefix))) return respond("Utilise le pilote web pour cet espace.",403);
+    // Le proxy Auth ne doit pas exposer d'actions administratives ou de création brute.
+    if (under(url.pathname,"/api/auth") && !publicAuthApi(req)) return respond('{"ok":false}',403,"application/json; charset=utf-8");
+    // Les autres routes passent au contrôle de session dans middleware.ts.
+    return null;
+  }
+  if (!SAFE.test(secret) || !SAFE.test(code) || secret===code) return respond("Accès mobile pilote indisponible.",503);
   try {
     const key=await keyFor(secret);
     const valid=await validCookie(req,key,host,now);
@@ -93,8 +136,7 @@ export async function mobilePilotGate(req: Request, env: Env, now=Date.now()): P
     }
     // Cette exception de la barrière n’est PAS une authentification. Le handler exact
     // vérifie la signature v2 et le consentement révocable en base. Drapeau off tant que 0083 n’est pas appliquée.
-    const bearer=req.headers.get("authorization")??"";
-    if(env.RELAIS_MOBILE_PILOT_NATIVE_GPS==="1" && url.pathname==="/api/position" && !url.search && (req.method==="POST"||req.method==="DELETE") && bearer.length<=607 && /^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(bearer))return null;
+    if (nativePositionAllowed(req,env)) return null;
     if (valid) {
       if (["/admin", "/entreprises"].some(prefix=>url.pathname===prefix||url.pathname.startsWith(prefix+"/"))) return respond("Utilise le pilote web pour cet espace.",403);
       return null;
