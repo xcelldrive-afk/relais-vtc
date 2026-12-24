@@ -40,6 +40,7 @@ import { Reschedule } from "./reschedule";
 import { ClientRequest } from "./request";
 import { cancelShareAction } from "./partager/actions";
 import { Withdraw } from "./withdraw";
+import {DriverChangeRequestPanel} from "./change-request-panel";
 
 export const metadata: Metadata = { title: "Course" };
 
@@ -150,6 +151,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {!b.isOwner && b.assignedToMe && b.status === "accepted" && b.pickupAt > new Date() && (
         <Withdraw bookingId={id} late={b.pickupAt.getTime() - Date.now() < 24 * 3600_000} />
       )}
+      {isDriverPilot(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
       <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted">{b.reference}</span>
