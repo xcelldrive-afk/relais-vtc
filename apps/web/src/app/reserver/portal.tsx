@@ -6,7 +6,7 @@ import {RouteAddressFields,swapPlaces} from "@/components/reservation-journey";
 import {Stepper} from "@/components/stepper";
 import type {Place} from "@/components/address-field";
 import {filterBookingDrivers,type BookingAccountState,type BookingDriverCard} from "@/lib/booking-portal";
-import {RequestForm} from "@/app/[slug]/request-form";
+import {RequestForm,type RetainedBookingJourney} from "@/app/[slug]/request-form";
 import {selectBookingDriver,type BookingSelection} from "./actions";
 
 const labels:Record<string,string>={berline:"Berline",van:"Van",premium:"Premium",electrique:"Électrique"};
@@ -35,13 +35,21 @@ export function ReservationPortal({account,choices,initialFrom,initialTo}:{accou
   finally{picking.current=false;setBusy(false);}
  }
  function showChoices(){if(!ready)return;setStage("choices");setError("");setLimit(12);requestAnimationFrame(()=>heading.current?.focus());}
+ function changeDriver(journey:RetainedBookingJourney){
+  setSelection(null);setError("");setFrom(journey.from);setTo(journey.to);setPickupAt(journey.pickupAt);setPassengers(journey.passengers);setLuggage(journey.luggage);setRevision(n=>n+1);
+  setStage(journey.from&&journey.to&&journey.pickupAt>=minDate?"choices":"route");
+ }
+ const singleHub=(initialFrom??initialTo);
+ const selectedHubSide=singleHub&&!!from&&from.label===singleHub.label&&!to?"from":singleHub&&!!to&&to.label===singleHub.label&&!from?"to":null;
+ function switchHub(){if(selectedHubSide==="from"){setFrom(null);setTo(singleHub);}else if(selectedHubSide==="to"){setTo(null);setFrom(singleHub);}else return;setRevision(n=>n+1);}
  return <main className="mx-auto grid w-full max-w-5xl min-w-0 gap-5 px-4 pb-12 pt-5 sm:px-6 sm:pt-8">
-  <header className="relais-reveal grid gap-4 rounded-[1.75rem] bg-ink px-5 py-6 text-surface sm:grid-cols-[1fr_auto] sm:items-end sm:p-8">
+  <header className="relais-reveal relative isolate grid overflow-hidden gap-5 rounded-[1.75rem] bg-deep px-5 py-6 text-surface sm:grid-cols-[1fr_auto] sm:items-end sm:p-8">\n   <svg aria-hidden="true" viewBox="0 0 360 180" className="pointer-events-none absolute -right-7 -top-8 -z-10 hidden h-full min-h-40 w-1/2 text-brand-soft opacity-35 sm:block" fill="none"><path d="M25 120h58q24 0 24-24V76q0-24 24-24h52q26 0 26 26v14q0 26 26 26h90" stroke="currentColor" strokeWidth="15" opacity=".16" strokeLinecap="round"/><path className="relais-route-draw" pathLength="1" d="M25 120h58q24 0 24-24V76q0-24 24-24h52q26 0 26 26v14q0 26 26 26h90" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/><circle cx="25" cy="120" r="8" fill="currentColor"/><circle cx="325" cy="118" r="10" stroke="currentColor" strokeWidth="4"/></svg>
    <div className="min-w-0"><p className="mb-2 text-xs font-bold uppercase tracking-widest text-brand-soft">Relais VTC · Réservation</p>
     <h1 className="font-display text-[clamp(2rem,5vw,3rem)] font-bold leading-tight">Où allez-vous ?</h1>
     <p className="mt-2 max-w-md text-sm leading-relaxed opacity-90">Préparez votre trajet, choisissez votre chauffeur et consultez le prix avant d’envoyer votre demande.</p>
    </div><Link href="/passager" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/30 px-4 text-sm font-bold text-surface">Mon espace passager →</Link>
   </header>
+  <ul aria-label="Les engagements de réservation" className="grid gap-2 rounded-2xl border border-line bg-raised p-3 text-xs font-semibold text-muted sm:grid-cols-3 sm:p-4"><li className="flex items-center gap-2"><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">✓</span>Prix avant envoi</li><li className="flex items-center gap-2"><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">✓</span>Chauffeur vérifié</li><li className="flex items-center gap-2"><span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">✓</span>Suivi de la demande</li></ul>
   <ol aria-label="Étapes du portail" className="grid grid-cols-3 gap-2 rounded-2xl border border-line bg-raised p-3">
    {["Trajet","Chauffeur","Devis et envoi"].map((label,i)=>{const index=selection?2:stage==="route"?0:1;return <li key={label} aria-current={i===index?"step":undefined} className="grid gap-1.5"><span className={`h-1.5 rounded-full ${i<=index?"bg-brand":"bg-sunken"}`} aria-hidden/><span className={`text-xs ${i===index?"font-bold text-brand":"font-medium text-muted"}`}>{i+1} · {label}</span></li>;})}
   </ol>
@@ -49,11 +57,12 @@ export function ReservationPortal({account,choices,initialFrom,initialTo}:{accou
    account.kind==="unverified"?<section className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Confirmez votre compte</h2><p className="mt-2 text-sm text-muted">Vérifiez votre adresse e-mail ou téléphone avant de réserver depuis votre compte.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Vérifier mon compte</Link></section>:
    selection?<section className="mx-auto grid w-full max-w-xl min-w-0 gap-4">
      <div className="rounded-2xl border border-brand/30 bg-brand-soft p-4"><p className="text-xs font-bold uppercase tracking-wide text-brand">{selection.accountBooking?"Chauffeur référent":"Chauffeur choisi"}</p><h2 className="font-display text-xl font-bold">{selection.company}</h2><p className="mt-1 text-sm text-muted">Vérifiez les options et le prix du trajet. Aucune demande n’a encore été créée.</p></div>
-     <RequestForm slug={selection.slug} seats={selection.seats} vehicle={selection.vehicle} options={selection.options} pilot accountBooking={selection.accountBooking} initialFrom={from} initialTo={to} initialPickupAt={pickupAt} initialPassengers={passengers} initialLuggage={luggage}/>
+     <RequestForm slug={selection.slug} seats={selection.seats} vehicle={selection.vehicle} options={selection.options} pilot accountBooking={selection.accountBooking} initialFrom={from} initialTo={to} initialPickupAt={pickupAt} initialPassengers={passengers} initialLuggage={luggage} onChangeDriver={selection.accountBooking?undefined:changeDriver}/>
    </section>:
    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
     {stage==="route"?<section className="relais-reveal grid min-w-0 gap-4 rounded-3xl border border-line bg-raised p-4 sm:p-6">
      <div><h2 className="font-display text-2xl font-bold">Votre trajet</h2><p className="mt-1 text-sm text-muted">Choisissez une suggestion et indiquez votre heure de prise en charge.</p></div>
+     {selectedHubSide&&<button type="button" onClick={switchHub} className="relais-action flex min-h-12 items-center justify-between gap-2 rounded-xl border border-brand bg-brand-soft px-3 text-left text-sm font-semibold text-brand">{selectedHubSide==="from"?"Je souhaite aller vers ce lieu":"Je souhaite partir de ce lieu"} <span aria-hidden>⇄</span></button>}
      <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={revision} disabled={false}/>
      <label className="grid gap-1.5"><span className="text-sm font-semibold">Date et heure de prise en charge</span><input type="datetime-local" value={pickupAt} min={minDate} onChange={e=>setPickupAt(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-base"/><span className="text-xs text-muted">Heure de Paris · au moins une heure à l’avance.</span></label>
      <div className="grid grid-cols-2 gap-3"><Stepper label="Passagers" value={passengers} min={1} max={8} onChange={setPassengers}/><Stepper label="Bagages" value={luggage} min={0} max={10} onChange={setLuggage}/></div>
