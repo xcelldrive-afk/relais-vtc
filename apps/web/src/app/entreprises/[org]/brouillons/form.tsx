@@ -6,7 +6,7 @@ import { respondQuote, reviewDraft, saveDraft } from "./actions";
 
 type Center = { id: string; code: string; label: string };
 type DraftInput = { id: string; center_id: string; date: string; pickup: string; dropoff: string; passengers: number };
-const inputClass = "rounded-lg border border-line bg-sunken p-2";
+const inputClass = "min-h-12 w-full min-w-0 rounded-xl border border-line bg-sunken px-3 py-2";
 
 export function DraftForm({ org, centers, draft }: { org: string; centers: Center[]; draft?: DraftInput }) {
   const [state, action] = useActionState(saveDraft.bind(null, org, draft?.id ?? null), null);
@@ -68,8 +68,8 @@ export function QuoteResponseForm({ org,id }: { org: string; id: string }) {
   return <form action={action} className="mt-3 grid gap-2">
     <fieldset className="grid gap-2">
       <legend className="mb-1 font-bold">Ta réponse au devis</legend>
-      <label className="flex items-center gap-2"><input name="response" type="radio" value="proceed" required /> Demander de poursuivre</label>
-      <label className="flex items-center gap-2"><input name="response" type="radio" value="decline" required /> Décliner le devis</label>
+      <label className="flex min-h-11 items-center gap-2"><input name="response" type="radio" value="proceed" required /> Demander de poursuivre</label>
+      <label className="flex min-h-11 items-center gap-2"><input name="response" type="radio" value="decline" required /> Décliner le devis</label>
     </fieldset>
     <p className="text-muted">La réponse est définitive pour ce devis et ne réserve pas de trajet.</p>
     <FormMessage state={state} />
