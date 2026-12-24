@@ -100,7 +100,7 @@ export async function cancelByClient(token: string): Promise<string> {
 const CONFIRMED = { title: "Course confirmée", detail: "Votre chauffeur sera là à l'heure prévue." };
 const STATUS_TEXT: Record<string, { title: string; detail: string }> = {
   draft: { title: "Demande reçue", detail: "Le chauffeur vous recontacte pour confirmer la course." },
-  quoted: { title: "Devis envoyé", detail: "Le chauffeur attend votre accord." },
+  quoted: { title: "Devis à valider", detail: "Votre chauffeur prépare ou attend la validation du devis. Contactez-le si vous n’avez pas reçu le lien." },
   confirmed: CONFIRMED,
   accepted: CONFIRMED,
   en_route: { title: "Votre chauffeur est en route", detail: "Il arrive au point de départ." },

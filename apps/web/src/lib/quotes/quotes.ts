@@ -72,7 +72,7 @@ export async function getBookingQuote(driverId: string, bookingId: string): Prom
   if (!UUID.test(bookingId)) return null;
   const [quotes, docs] = await withUser(driverId, (sql) => [
     sql`SELECT expires_at, accepted_at, revoked_at FROM app.quotes WHERE booking_id = ${bookingId}
-        ORDER BY (accepted_at IS NOT NULL) DESC, created_at DESC LIMIT 1`,
+        ORDER BY (accepted_at IS NOT NULL) DESC, (revoked_at IS NULL) DESC, created_at DESC,id DESC LIMIT 1`,
     sql`SELECT kind, number FROM app.documents WHERE booking_id = ${bookingId} AND kind IN ('bon_commande', 'bon_reservation')
         ORDER BY issued_at DESC`,
   ]);

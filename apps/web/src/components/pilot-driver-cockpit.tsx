@@ -33,7 +33,7 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
  const tasks=[
   {n:dash.webRequests,href:"/espace/courses?vue=a-traiter&filtre=web",label:count(dash.webRequests,"demande web","demandes web"),detail:"À confirmer"},
   {n:drafts,href:"/espace/courses?vue=a-traiter&filtre=brouillons",label:count(drafts,"brouillon","brouillons"),detail:"À compléter"},
-  {n:dash.openQuotes,href:"/espace/courses?vue=a-traiter&filtre=devis",label:count(dash.openQuotes,"devis","devis"),detail:"En attente de réponse"},
+  {n:dash.openQuotes,href:"/espace/courses/devis",label:count(dash.openQuotes,"devis","devis"),detail:"À préparer ou suivre"},
   {n:offerCount,href:"/espace/propositions",label:offerCount===null?"Consulter les offres":count(offerCount,"offre","offres"),detail:offerCount===null?"Lecture indisponible":"Proposées par des collègues"},
   {n:followups,href:"/espace/prospects",label:followups===null?"Consulter les relances":count(followups,"relance","relances"),detail:followups===null?"Lecture indisponible":"Prospects à contacter"},
  ].filter(t=>t.n===null||t.n>0);

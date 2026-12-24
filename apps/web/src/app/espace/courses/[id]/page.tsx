@@ -23,6 +23,7 @@ import { getProfile } from "@/lib/drivers/profile";
 import { reviewLink } from "@/lib/reviews";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
+import { quoteSenderStatus } from "@/lib/quotes/pilot-followup";
 import { rideNavigation } from "@/lib/rides/navigation";
 import { paymentBlocksDeparture,paymentLabel } from "@/lib/payments/required-payment";
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
@@ -60,7 +61,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const navigation = awaitingPayment?null:rideNavigation(b);
   const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
-  const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
+  const quoteState=quoteSenderStatus(b.pickupAt,quote,new Date());
+  const openUntil = quote && (quoteState==="open"||quoteState==="soon") ? quote.expiresAt.toISOString() : null;
   const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
   const networkRequested = isDriverPilot(process.env) && b.channel ? await withUser(driverId, sql=>[sql`SELECT app.booking_network_requested(${id}::uuid) AS requested`]).then(([rows])=>rows[0]?.requested===true).catch(()=>false) : false;
   const [networkQuote, publication] = networkRequested && b.isOwner ? await Promise.all([getNetworkQuoteComparison(driverId,b.reference).catch(()=>null), getOwnerPublication(driverId,b.reference).catch(()=>null)]) : [null,null];
@@ -244,13 +246,16 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         closing={closing}
         payment={payment}
       />
-      {b.isOwner && (b.status === "quoted" || b.status === "draft") && (
+      {b.isOwner && (b.status === "quoted" || b.status === "draft") && (quoteState==="past"||quoteState==="review"?
+        <p role="status" className="rounded-xl bg-accent-soft p-4 text-sm">{quoteState==="past"?"Départ passé : vérifie l’horaire du dossier avant de préparer un devis.":"État du devis à vérifier avant de renouveler son lien."}</p>:
         <QuoteSender
           bookingId={id}
           phone={b.passengerPhone}
           name={b.clientName ?? b.passengerName ?? ""}
           pickupAt={b.pickupAt.toISOString()}
           openUntil={openUntil}
+          previous={quoteState==="expired"||quoteState==="revoked"?quoteState:undefined}
+          email={b.clientEmail}
         />
       )}
       {(b.assignedToMe || (b.isOwner && !networkRequested && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (

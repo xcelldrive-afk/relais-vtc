@@ -18,11 +18,11 @@ type Param = string | string[];
 type Search = { vue?: Param; q?: Param; page?: Param; rendue?: Param; filtre?: Param; reference?: Param };
 const scalar = (p?: Param) => typeof p === "string" ? p : undefined;
 
-const QUEUES: [BookingQueue, string][] = [["tout", "Tout"], ["web", "Demandes web"], ["devis", "Devis envoyés"], ["brouillons", "Autres brouillons"]];
+const QUEUES: [BookingQueue, string][] = [["tout", "Tout"], ["web", "Demandes web"], ["devis", "Devis à suivre"], ["brouillons", "Autres brouillons"]];
 const QUEUE_EMPTY: Record<BookingQueue, string> = {
   tout: "Rien à traiter : pas de demande à confirmer ni de devis en attente.",
   web: "Aucune nouvelle demande web ou QR à traiter.",
-  devis: "Aucun devis envoyé en attente de réponse.",
+  devis: "Aucun devis à suivre avant le départ.",
   brouillons: "Aucun autre brouillon à traiter.",
 };
 
@@ -108,6 +108,7 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
           ))}
         </nav>
       )}
+      {pilot&&view==="a-traiter"&&<Link href="/espace/courses/devis" className="flex min-h-12 items-center justify-between gap-2 rounded-xl border border-line bg-raised px-4 font-semibold text-brand"><span>Suivre mes devis et leurs échéances</span><span aria-hidden="true">→</span></Link>}
       <form role="search" className="flex gap-2">
         <input type="hidden" name="vue" value={view} />
         {queue !== "tout" && <input type="hidden" name="filtre" value={queue} />}
