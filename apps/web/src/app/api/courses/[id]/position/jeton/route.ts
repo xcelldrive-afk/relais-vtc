@@ -2,7 +2,7 @@
 import { NextResponse } from "next/server";
 import { requireDriverId } from "@/lib/auth";
 import { getBooking } from "@/lib/bookings/list";
-import { LIVE_STATUSES } from "@/lib/live-ride";
+import { beginRidePosition, LIVE_STATUSES } from "@/lib/live-ride";
 import { createPositionToken } from "@/lib/position-token";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +15,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const b = await getBooking(driverId, (await params).id);
     if (!b?.assignedToMe || !LIVE_STATUSES.has(b.status)) return reply({ ok: false }, 409);
-    const token = createPositionToken(driverId, b.id);
+    const sessionId = await beginRidePosition(driverId, b.id);
+    if (!sessionId) return reply({ ok: false }, 409);
+    const token = createPositionToken(driverId, b.id, sessionId);
     return token ? reply({ token }) : reply({ ok: false }, 503);
   } catch { return reply({ ok: false }, 503); }
 }

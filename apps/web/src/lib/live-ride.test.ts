@@ -5,23 +5,23 @@ const owner = vi.fn(), user = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner, withUser: (...a: unknown[]) => user(...a) }));
 const { getLiveTrip, liveRoute, setRidePosition, thin, trackingVehiclePhoto } = await import("./live-ride");
 
-const TOKEN = "a".repeat(24), ID = "22222222-2222-2222-2222-222222222222";
+const TOKEN = "a".repeat(24), ID = "22222222-2222-2222-2222-222222222222", S = "33333333-3333-3333-3333-333333333333";
 const row = { status: "en_route", pickup_lat: 47.21, pickup_lon: -1.54, dropoff_lat: 47.15, dropoff_lon: -1.6, lat: 47.2, lon: -1.55, recorded_at: "2026-12-24T12:00:00Z", vehicle_photo: null };
 const ign = { duration: 600.4, distance: 5000, geometry: { coordinates: [[-1.55, 47.2], [-1.54, 47.21]] } };
 const fetchMock = vi.fn();
 beforeEach(() => { vi.clearAllMocks(); vi.stubGlobal("fetch", fetchMock); fetchMock.mockResolvedValue({ ok: true, json: async () => ign }); });
 
 it("refuse une position ou un identifiant invalide sans interroger la base", async () => {
-  expect(await setRidePosition("d", ID, { lat: 95, lon: 0 })).toBe(false);
-  expect(await setRidePosition("d", ID, null)).toBe(false);
-  expect(await setRidePosition("d", "x", { lat: 47, lon: -1 })).toBe(false);
+  expect(await setRidePosition("d", ID, S, { lat: 95, lon: 0 })).toBe(false);
+  expect(await setRidePosition("d", ID, S, null)).toBe(false);
+  expect(await setRidePosition("d", "x", S, { lat: 47, lon: -1 })).toBe(false);
   expect(user).not.toHaveBeenCalled();
 });
 it("rend la réponse de la base : course terminée = refus", async () => {
   user.mockResolvedValue([[{ ok: false }]]);
-  expect(await setRidePosition("d", ID, { lat: 47, lon: -1 })).toBe(false);
+  expect(await setRidePosition("d", ID, S, { lat: 47, lon: -1 })).toBe(false);
   user.mockResolvedValue([[{ ok: true }]]);
-  expect(await setRidePosition("d", ID, { lat: 47, lon: -1 })).toBe(true);
+  expect(await setRidePosition("d", ID, S, { lat: 47, lon: -1 })).toBe(true);
 });
 it("jeton mal formé : rien n'est lu", async () => {
   expect(await getLiveTrip("../x")).toBeNull();

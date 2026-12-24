@@ -3,8 +3,17 @@ import type { LiveTrip } from "@/lib/live-ride-types";
 const clock = (ms: number) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(ms);
 const minutes = (s: number) => Math.max(1, Math.round(s / 60));
 
+/** Ne garde jamais un marqueur/ETA issu d’une position de plus de cinq minutes. */
+export function freshLiveTrip(t: LiveTrip, now: number | null): LiveTrip {
+  if(!t.car)return t;
+  const at=t.recordedAt?Date.parse(t.recordedAt):NaN;
+  if(!["en_route","arrived","on_board"].includes(t.status)||!Number.isFinite(at)||(now!==null&&(now-at>=300000||at>now+60000)))return {...t,car:null,recordedAt:null,route:null};
+  return t;
+}
+
 /** Textes du suivi : toujours une estimation, jamais une promesse ; l'âge de la position est affiché s'il dépasse une minute. */
 export function liveSummary(t: LiveTrip, now: number | null): { title: string; detail: string } {
+  t=freshLiveTrip(t,now);
   const live = ["en_route", "arrived", "on_board"].includes(t.status);
   if (!t.car) {
     const length = t.route ? `Trajet d'environ ${minutes(t.route.durationS)} min` : "Votre trajet";
