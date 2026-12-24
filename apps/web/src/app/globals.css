@@ -121,3 +121,13 @@ h3 {
     to { transform: scaleY(1); }
   }
 }
+
+/* Navigation pilote : expansion en place, sans fenêtre masquant la course. */
+@media (prefers-reduced-motion: no-preference) {
+  .relais-tools-chevron { transition: rotate 180ms ease-out; }
+  details[open] > .relais-tools-panel { animation: relais-tools-enter 180ms ease-out both; }
+  @keyframes relais-tools-enter {
+    from { opacity: .8; transform: translateY(-3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

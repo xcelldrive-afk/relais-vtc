@@ -31,16 +31,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           {pilot ? "Pilote chauffeurs · Trajets fictifs uniquement. Aucun paiement réel." : "Version de test : aucun paiement réel, aucune course réelle."}
           {pilot && revision && <> · Version {revision}</>}
         </div>
-        <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 print:hidden">
-          <Link href="/" className="flex items-center gap-2 font-display text-lg font-bold">
+        <header className={`mx-auto flex max-w-6xl items-center justify-between px-5 py-5 print:hidden ${pilot ? "flex-wrap gap-x-3 gap-y-1" : ""}`}>
+          <Link href="/" className={`flex items-center gap-2 font-display text-lg font-bold ${pilot ? "min-h-11 shrink-0" : ""}`}>
             <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-brand-ink text-sm">R</span>
             Relais VTC
           </Link>
-          <nav className="flex items-center gap-2 text-sm font-medium">
-            <Link href="/chauffeurs" className="rounded-lg px-2.5 py-2.5 hover:bg-sunken sm:px-3">
+          <nav aria-label="Navigation principale" className={`flex items-center gap-2 text-sm font-medium ${pilot ? "flex-wrap" : ""}`}>
+            <Link href="/chauffeurs" className={`rounded-lg px-2.5 py-2.5 hover:bg-sunken sm:px-3 ${pilot ? "inline-flex min-h-11 items-center" : ""}`}>
               Réserver
             </Link>
-            <Link href="/connexion" className="rounded-lg px-2.5 py-2.5 hover:bg-sunken sm:px-3">
+            <Link href="/connexion" className={`rounded-lg px-2.5 py-2.5 hover:bg-sunken sm:px-3 ${pilot ? "inline-flex min-h-11 items-center" : ""}`}>
               Espace pro
             </Link>
           </nav>
