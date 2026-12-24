@@ -1,0 +1,49 @@
+import { expect, it } from "vitest";
+import { mobilePilotGate, protectedRelaisPath } from "./mobile-pilot-gate";
+
+const host = "mobile-pilote.example.test";
+const origin = `https://${host}`;
+const env = { VERCEL_ENV: "preview", VERCEL_GIT_COMMIT_REF: "release/pilote-chauffeurs-v1", RELAIS_MOBILE_PILOT_HOST: host, RELAIS_MOBILE_PILOT_GATE_CODE: "exemple-fictif-4r9Vk2Nav7Bm8QwxH1Yz", RELAIS_MOBILE_PILOT_COOKIE_SECRET: "fictif-signature-longue-2zw6tg8y3m4p5k1v" };
+const now = 1_800_000_000_000;
+const access = "/mobile-pilote/acces";
+const get = (path: string, cookie = "", base = origin) => new Request(base + path, { headers: { cookie, host: new URL(base).host } });
+const post = (code: string, base = origin) => { const body = new URLSearchParams({code}).toString(); return new Request(base + access, {method:"POST",body, headers:{"content-type":"application/x-www-form-urlencoded", "content-length":String(body.length),origin:base,host:new URL(base).host}}); };
+
+it("exige un code pour l’hôte mobile, sur les pages et les API", async () => {
+  expect((await mobilePilotGate(get("/espace"),env,now))?.headers.get("location")).toBe(access);
+  expect((await mobilePilotGate(get("/api/position"),env,now))?.status).toBe(401);
+  expect((await mobilePilotGate(get("/admin"),env,now))?.status).toBe(303);
+  expect((await mobilePilotGate(get("/connexion"),{...env,RELAIS_MOBILE_PILOT_GATE_CODE:""},now))?.status).toBe(503);
+  expect((await mobilePilotGate(get("/connexion"),{...env,VERCEL_ENV:"production"},now))?.status).toBe(503);
+});
+it("un code invalide ne crée pas de session, même avec une URL de retour", async()=>{
+  const r = await mobilePilotGate(post("invalid"),env,now);
+  expect(r?.status).toBe(401); expect(r?.headers.get("set-cookie")).toBeNull();
+  const other = await mobilePilotGate(new Request(origin+access,{method:"POST",body:"code="+env.RELAIS_MOBILE_PILOT_GATE_CODE,headers:{host,origin:"https://other.example.test","content-type":"application/x-www-form-urlencoded","content-length":"44"}}),env,now);
+  expect(other?.status).toBe(403);
+});
+it("le cookie signé est privé, expire et ne peut pas être modifié", async()=>{
+  const r=await mobilePilotGate(post(env.RELAIS_MOBILE_PILOT_GATE_CODE),env,now);
+  expect(r?.status).toBe(303);expect(r?.headers.get("location")).toBe("/connexion");
+  const cookie=r?.headers.get("set-cookie")??""; expect(cookie).toContain("HttpOnly");expect(cookie).toContain("Secure");expect(cookie).toContain("SameSite=Lax");expect(cookie).not.toContain("Domain=");expect(cookie).not.toContain(env.RELAIS_MOBILE_PILOT_GATE_CODE);
+  const value=cookie.split(";")[0]!;expect(await mobilePilotGate(get("/espace",value),env,now+1000)).toBeNull();
+  expect((await mobilePilotGate(get("/admin",value),env,now+1000))?.status).toBe(403);
+  expect((await mobilePilotGate(get("/espace",value+"; "+value),env,now+1000))?.status).toBe(303);
+  expect((await mobilePilotGate(get("/espace",value+"x"),env,now+1000))?.status).toBe(303);
+  expect((await mobilePilotGate(get("/espace",value),env,now+7*86400000))?.status).toBe(303);
+  expect((await mobilePilotGate(get("/espace",value),{...env,RELAIS_MOBILE_PILOT_COOKIE_SECRET:"autre-cle-fictive-tres-longue-1234567890"},now+1000))?.status).toBe(303);
+});
+it("l’hôte web existant et les anciens chemins d’authentification restent inchangés",async()=>{
+  expect(await mobilePilotGate(get("/espace","","https://web-pilote.example.test"),env,now)).toBeNull();
+  for(const p of ["/espace","/espace/courses","/bienvenue","/admin/paiements","/entreprises/test","/passager"])expect(protectedRelaisPath(p)).toBe(true);
+  for(const p of ["/","/connexion","/espace-public","/api/position","/_next/static/foo"])expect(protectedRelaisPath(p)).toBe(false);
+});
+
+it("désaccord d’hôte : refus plutôt que fuite ; pas de secret dans les en-têtes ou le formulaire",async()=>{
+  const spoof=new Request(origin+"/espace",{headers:{host:"web-pilote.example.test"}});
+  expect((await mobilePilotGate(spoof,env,now))?.status).toBe(503);
+  const page=await mobilePilotGate(get(access),env,now);
+  expect(page?.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  expect(page?.headers.get("cache-control")).toContain("no-store");
+  const html=await page!.text();expect(html).not.toContain(env.RELAIS_MOBILE_PILOT_GATE_CODE);expect(html).not.toContain(env.RELAIS_MOBILE_PILOT_COOKIE_SECRET);
+});
