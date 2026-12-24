@@ -2,7 +2,7 @@ import type {Metadata} from "next";
 import {connection} from "next/server";
 import {notFound,redirect} from "next/navigation";
 import Link from "next/link";
-import {formatEuros,formatParis} from "@relais/shared";
+import {formatParis} from "@relais/shared";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {NetworkQuoteReviewStatus} from "@/components/network-quote-review";
@@ -10,7 +10,7 @@ import {getPassengerPublication,getNetworkQuoteReview} from "@/lib/network-publi
 import {isDriverPilot} from "@/lib/pilot-config";
 import {PassengerConfirmQuoteForm} from "./confirm-form";
 import {PassengerRepriceForm} from "./reprice-form";
-import {PassengerChooseForm} from "./choose-form";
+import {ComparisonOptions} from "./comparison-options";
 export const metadata:Metadata={title:"Comparer mes trajets",robots:{index:false,follow:false},referrer:"no-referrer"};
 const labels={berline:"Berline",premium:"Premium",van:"Van",electrique:"Électrique"};
 export default async function PassengerQuoteComparisonPage({searchParams}:{searchParams:Promise<{reference?:string|string[]}>}){
@@ -36,10 +36,7 @@ export default async function PassengerQuoteComparisonPage({searchParams}:{searc
    {review?.state==="checked"&&review.can_finalize===true&&<PassengerConfirmQuoteForm reference={reference} invite={review.invite_id} cents={review.total_cents}/>}
    {data.state==="open"&&review?.state==="checked"&&review.reprice?.state==="ready"&&review.reprice.new_cents===review.total_cents&&<PassengerRepriceForm reference={reference} invite={review.invite_id} previous={review.reprice.previous_cents} cents={review.reprice.new_cents}/>}
    {data.selected_id&&!review&&<p role="status" className="rounded-xl bg-brand-soft p-4 font-semibold">Votre préférence est enregistrée. Elle ne confirme pas encore la réservation.</p>}
-   {data.items.length>0&&<ul className="grid min-w-0 grid-cols-1 gap-3">{data.items.map(item=><li key={item.id} className={`grid min-w-0 grid-cols-1 gap-4 rounded-[1.5rem] border p-5 ${data.selected_id===item.id?"border-brand bg-brand-soft":"border-hairline bg-raised"}`}>
-    <div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold text-muted">Chauffeur du réseau</p><h2 className="break-words font-display text-xl font-bold">{item.company}</h2></div><div className="rounded-xl bg-brand-soft px-3 py-2 text-brand"><p className="text-xs font-semibold">Prix proposé</p><p className="font-display text-2xl font-bold">{formatEuros(item.total_cents)} <span className="text-xs">TTC</span></p></div></div>
-    {data.selected_id===item.id?<p className="font-bold text-brand">Proposition choisie</p>:!item.available?<p className="text-sm text-muted">Proposition non disponible</p>:data.state==="open"&&!data.selected_id?<PassengerChooseForm reference={reference} invite={item.id} cents={item.total_cents}/>:null}
-   </li>)}</ul>}
+   <ComparisonOptions data={data}/>
    <p className="text-xs text-muted">Les montants sont présentés sans détail des commissions. Aucun paiement ni changement du prix enregistré à cette étape.</p>
   </>}
  </main>;
