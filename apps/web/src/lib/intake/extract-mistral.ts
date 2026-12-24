@@ -28,6 +28,7 @@ export async function extractMistralDraft(text: string, now: Date, fetchFn: type
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
       signal: AbortSignal.timeout(20_000),
       cache: "no-store",
+      redirect: "error",
       body: JSON.stringify({
         model: MISTRAL_INTAKE_MODEL,
         temperature: 0,
