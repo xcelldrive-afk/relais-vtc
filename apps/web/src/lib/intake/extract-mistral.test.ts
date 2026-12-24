@@ -27,6 +27,7 @@ describe("extractMistralDraft", () => {
     expect(url).toBe("https://api.mistral.ai/v1/chat/completions");
     expect(req?.headers).toMatchObject({ Authorization: "Bearer synthetic-key" });
     expect(req?.cache).toBe("no-store");
+    expect(req?.redirect).toBe("error");
     expect(JSON.parse(req!.body as string)).toMatchObject({
       model: MISTRAL_INTAKE_MODEL, max_tokens: 1024, temperature: 0,
       response_format: { type: "json_schema", json_schema: {
