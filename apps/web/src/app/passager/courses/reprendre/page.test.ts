@@ -22,14 +22,20 @@ beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");vi.stubGlobal(
 });
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
 describe("reprendre une réservation",()=>{
-  it("réutilise les seuls textes depuis l’historique sous la session, avec le chauffeur actuellement rattaché",async()=>{
+  it("réutilise les seuls textes du trajet et les coordonnées vérifiées de la session, avec le référent actuel",async()=>{
     const {default:Page}=await import("./page");
     const html=renderToStaticMarkup(await Page({searchParams:params}));
     expect(route).toHaveBeenCalledWith("passenger",await params);
     expect(link).toHaveBeenCalledWith("passenger");
     expect(driver).toHaveBeenCalledWith("chauffeur-actuel");
-    expect(form).toHaveBeenCalledWith({slug:"chauffeur-actuel",seats:4,options:{},vehicle:"Berline",pilot:true,accountBooking:true,initialRoute:{from:"Gare de Nantes",to:"Aéroport Nantes Atlantique"}});
+    expect(form).toHaveBeenCalledWith({slug:"chauffeur-actuel",seats:4,options:{},vehicle:"Berline",pilot:true,accountBooking:true,initialRoute:{from:"Gare de Nantes",to:"Aéroport Nantes Atlantique"},initialContact:{clientName:"",email:"passager@example.test",phone:""}});
     expect(html).toContain("nouvelle date");expect(html).toContain("prix recalculé");expect(html).toContain("Chauffeur actuel");
+  });
+  it("ne préremplit pas un email non vérifié lorsque seul le téléphone est vérifié",async()=>{
+    user.mockResolvedValue({id:"passenger",name:"Camille Test",emailVerified:false,email:"unverified@example.test",verifiedPhone:"+33612345678"});
+    const {default:Page}=await import("./page");
+    renderToStaticMarkup(await Page({searchParams:params}));
+    expect(form).toHaveBeenCalledWith(expect.objectContaining({initialContact:{clientName:"Camille Test",email:"",phone:"+33612345678"}}));
   });
   it("n’accède pas à l’historique si l’identité n’est pas vérifiée",async()=>{
     user.mockResolvedValue({id:"unverified",emailVerified:false,email:"user@example.test"});

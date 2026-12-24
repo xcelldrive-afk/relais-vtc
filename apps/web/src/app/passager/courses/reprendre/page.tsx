@@ -4,6 +4,7 @@ import {notFound,redirect} from "next/navigation";
 import Link from "next/link";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
+import {bookingContactPrefill} from "@/lib/booking-contact";
 import {isDriverPilot} from "@/lib/pilot-config";
 import {repeatPassengerRoute} from "@/lib/passenger-bookings";
 import {passengerClientLink} from "@/lib/client-links";
@@ -25,7 +26,8 @@ function Unavailable({description,title="Trajet indisponible",to=back}:{descript
 export default async function RepeatRidePage({searchParams}:{searchParams:Promise<Search>}){
   await connection();
   if(!isDriverPilot(process.env))notFound();
-  const identity=passengerIdentity(await getCurrentUser());
+  const sessionUser=await getCurrentUser();
+  const identity=passengerIdentity(sessionUser);
   if(!identity)redirect("/passager");
   const params=await searchParams;
   const route=await repeatPassengerRoute(identity.id,params).catch(()=>null);
@@ -42,6 +44,6 @@ export default async function RepeatRidePage({searchParams}:{searchParams:Promis
       <p className="text-sm opacity-90">Votre chauffeur référent actuel : <strong>{driver.company}</strong>.</p>
     </header>
     <p className="rounded-2xl bg-brand-soft p-4 text-sm text-brand">Les adresses de votre ancien trajet sont reprises. Confirmez chaque adresse, choisissez une nouvelle date et vos options. Le prix recalculé sera affiché avant l’envoi : aucune course n’est encore créée.</p>
-    <RequestForm slug={driver.slug} seats={driver.seats} options={driver.options} vehicle={driver.vehicleLabel} pilot accountBooking initialRoute={route}/>
+    <RequestForm slug={driver.slug} seats={driver.seats} options={driver.options} vehicle={driver.vehicleLabel} pilot accountBooking initialRoute={route} initialContact={bookingContactPrefill(identity,sessionUser?.name)}/>
   </main>;
 }

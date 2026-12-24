@@ -9,6 +9,7 @@ import { getPublicReviews } from "@/lib/reviews";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { getCurrentUser } from "@/lib/auth";
 import { passengerIdentity } from "@/lib/passenger-identity";
+import {bookingContactPrefill,type BookingContactPrefill} from "@/lib/booking-contact";
 import { passengerClientLink } from "@/lib/client-links";
 import { RequestForm } from "./request-form";
 
@@ -33,11 +34,14 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   const d = await load(slug);
   const sp = await searchParams;
   const accountBooking = isDriverPilot(process.env) && sp.compte === "1";
+  let initialContact:BookingContactPrefill|undefined;
   if (accountBooking) {
-    const user = passengerIdentity(await getCurrentUser());
+    const sessionUser=await getCurrentUser();
+    const user = passengerIdentity(sessionUser);
     if (!user) redirect("/passager");
     const link = await passengerClientLink(user.id).catch(()=>null);
     if (!d || link?.slug !== d.slug) redirect("/passager");
+    initialContact=bookingContactPrefill(user,sessionUser?.name);
   }
   const raw = sp.p;
   const prefill = hubPrefill(sp);
@@ -84,7 +88,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
       )}
       {accountBooking && <p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Vous réservez depuis votre compte rattaché. Votre demande sera ajoutée à votre fiche existante chez ce chauffeur.</p>}
       <RequestForm accountBooking={accountBooking} pilot={isDriverPilot(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
-        initialFrom={prefill.from} initialTo={prefill.to} />
+        initialContact={initialContact} initialFrom={prefill.from} initialTo={prefill.to} />
       {reviews.summary && (
         <section aria-labelledby="avis" className="flex flex-col gap-3">
           <h2 id="avis" className="font-display text-xl font-bold">

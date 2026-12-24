@@ -5,18 +5,20 @@ import {passengerClientLink} from "@/lib/client-links";
 import {getPublicDriver,type PublicDriver} from "@/lib/public-booking";
 import {getDirectory} from "@/lib/directory";
 import type {BookingAccountState,BookingDriverCard} from "./booking-portal";
+import {bookingContactPrefill,type BookingContactPrefill} from "./booking-contact";
 
 /** Vérification à nouveau côté serveur, sans se fier à un slug/compte transmis par le client. */
-export async function readBookingAccount():Promise<BookingAccountState>{
+export async function readBookingContext():Promise<{account:BookingAccountState;contact?:BookingContactPrefill}>{
  try{
   const user=await getCurrentUser();
-  if(!user)return {kind:"guest"};
+  if(!user)return {account:{kind:"guest"}};
   const identity=passengerIdentity(user);
-  if(!identity)return {kind:"unverified"};
+  if(!identity)return {account:{kind:"unverified"}};
   const link=await passengerClientLink(identity.id);
-  return link?{kind:"linked",slug:link.slug}:{kind:"unlinked"};
- }catch{return {kind:"unavailable"};}
+  return link?{account:{kind:"linked",slug:link.slug},contact:bookingContactPrefill(identity,user.name)}:{account:{kind:"unlinked"}};
+ }catch{return {account:{kind:"unavailable"}};}
 }
+export async function readBookingAccount():Promise<BookingAccountState>{return (await readBookingContext()).account;}
 export function bookingDriverCard(d:PublicDriver):BookingDriverCard{
  return {slug:d.slug,company:d.company,city:d.city,vehicle:d.vehicleLabel,category:d.vehicleCategory,seats:d.seats,minimumCents:d.tariff.minimumCents};
 }
