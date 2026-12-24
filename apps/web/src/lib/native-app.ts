@@ -1,5 +1,5 @@
 /** Dialogue avec l'appli mobile (apps/driver). Sur le web, rien de tout cela n'existe. */
-export type NativePosition = { bookingId: string | null; state: "off" | "on" | "denied" | "error" };
+export type NativePosition = { bookingId: string | null; state: "off" | "on" | "denied" | "error" | "stop-error" };
 type ToNative = { type: "position-start"; bookingId: string; token: string } | { type: "position-stop" } | { type: "position-status" } | { type: "push-start" } | { type: "push-status" };
 export type NativePush = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
 
