@@ -11,7 +11,7 @@ import { paymentLabel, paymentBlocksDeparture } from "@/lib/payments/required-pa
 import { isDriverPilot } from "@/lib/pilot-config";
 import { dayLabel,timeLabel,STATUS_LABELS } from "@/lib/booking-labels";
 
-export const metadata:Metadata={title:"Mes réservations",robots:{index:false,follow:false}};
+export const metadata:Metadata={title:"Mes réservations",robots:{index:false,follow:false},referrer:"no-referrer"};
 const views=[["upcoming","À venir"],["past","Historique"]] as const;
 const href=(view:PassengerView,page=1)=>`/passager/courses?vue=${view}${page>1?`&page=${page}`:""}`;
 export default async function PassengerRidesPage({searchParams}:{searchParams:Promise<{vue?:string;page?:string}>}){
@@ -46,6 +46,13 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
           {view==="past"&&item.status==="completed"&&!item.replacementReference&&/^RV-\d{4}-\d{6}$/.test(item.reference)&&<div className="grid gap-2 sm:grid-cols-2">
             <Link prefetch={false} href={`/passager/courses/reprendre?reference=${encodeURIComponent(item.reference)}&page=${page}`} className="relais-action inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-3 text-center text-sm font-bold text-brand-ink">Réserver à nouveau</Link>
             <Link prefetch={false} href={`/passager/courses/reprendre?reference=${encodeURIComponent(item.reference)}&page=${page}&sens=retour`} className="relais-action inline-flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 text-center text-sm font-semibold text-brand">Réserver le retour</Link>
+            <div className="grid gap-1 rounded-xl border border-line p-3 sm:col-span-2">
+              <a href={`/passager/courses/recapitulatif?reference=${encodeURIComponent(item.reference)}&page=${page}`} download rel="noreferrer" className="relais-action inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line px-3 text-center text-sm font-semibold text-brand">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+                Télécharger le récapitulatif PDF
+              </a>
+              <p className="text-center text-xs text-muted">Document informatif du pilote, ni facture ni preuve de paiement.</p>
+            </div>
           </div>}
           {view==="upcoming"&&!item.replacementReference&&["draft","quoted","confirmed","accepted"].includes(item.status)&&item.pickupAt.getTime()>Date.now()&&/^RV-\d{4}-\d{6}$/.test(item.reference)&&<Link prefetch={false} href={`/passager/courses/gestion?reference=${encodeURIComponent(item.reference)}`} className="min-h-12 content-center rounded-xl border border-line px-3 text-center text-sm font-semibold text-brand">Modifier ou annuler</Link>}
           {item.trackingHref&&!item.replacementReference&&<Link href={item.trackingHref} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-3 font-semibold text-brand-ink">Voir ma demande et le suivi</Link>}

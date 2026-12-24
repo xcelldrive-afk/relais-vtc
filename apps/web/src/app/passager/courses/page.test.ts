@@ -50,11 +50,15 @@ describe("reprise depuis une course terminée",()=>{
     expect(html).toContain("Réserver le retour");
     expect(html).toContain("/passager/courses/reprendre?reference=RV-2612-000042&amp;page=2");
     expect(html).toContain("sens=retour");
+    expect(html).toContain("Télécharger le récapitulatif PDF");
+    expect(html).toContain("/passager/courses/recapitulatif?reference=RV-2612-000042&amp;page=2");
     expect(html).not.toContain("Adresse%20priv");
   });
   it("ne propose pas de reprise pour un dossier actif ou remplacé",async()=>{
     user.mockResolvedValue({id:"passenger",emailVerified:true,email:"passager@example.test"});
     bookings.mockResolvedValue({counts:{upcoming:1,past:1},items:[{reference:"RV-2612-000042",pickupAt:new Date("2026-12-24T11:00:00Z"),pickup:"Gare",dropoff:"Aéroport",company:"Chauffeur fictif",status:"cancelled",replacementReference:"RV-2612-000043"}]});
-    expect(renderToStaticMarkup(await Page({searchParams:Promise.resolve({vue:"past"})}))).not.toContain("Réserver à nouveau");
+    const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({vue:"past"})}));
+    expect(html).not.toContain("Réserver à nouveau");
+    expect(html).not.toContain("Télécharger le récapitulatif PDF");
   });
 });
