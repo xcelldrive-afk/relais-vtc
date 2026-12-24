@@ -181,6 +181,8 @@ describe("POST /api/demandes/analyser", () => {
     enableMistralPilot();
     vi.stubEnv("RELAIS_PILOT_MISTRAL_INTAKE", "");
     expect((await post({ text: "Fictif" })).status).toBe(502);
+    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(502);
+    expect(transcribeAudio).not.toHaveBeenCalled();
     expect(extractMistralDraft).not.toHaveBeenCalled();
   });
 
