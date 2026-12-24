@@ -1,9 +1,9 @@
 # Notifications natives de l'appli mobile (0082)
 
-Branche `mobile/pilote-notifications-natives`, partie de `release/pilote-chauffeurs-v1` (e7a0816). Rien n'est appliqué ni publié.
+Branche `mobile/pilote-notifications-natives`, partie de `release/pilote-chauffeurs-v1` (e7a0816). Migration 0082 appliquée sur la base pilote le 24/12/2026, après accord de Mehdi. Sauvegarde : branche Neon `sauvegarde-avant-0082` (projet `relais-vtc-pilote`), sans calcul associé. La production n'est pas touchée.
 
 ## Ordre de mise en service
-1. Accord de Mehdi, sauvegarde Neon, puis migration 0082 sur la base pilote seulement.
+1. Fait : accord de Mehdi, sauvegarde Neon, migration 0082 sur la base pilote seulement.
 2. Fusion et nouvelle préversion protégée.
 3. Projet Expo, clés Firebase et Apple (voir `apps/driver/README.md`), compilation, essai sur de vrais téléphones.
 
