@@ -12,14 +12,15 @@ import {TRANSPORT_LOCATIONS} from "@/lib/transport-types";
 import { estimateAction, submitRequestAction, type EstimateState, type RequestState } from "./actions";
 import { sendPilotSubmission, type PilotSubmission } from "./pilot-submission";
 
+export type RetainedBookingJourney={from:Place|null;to:Place|null;pickupAt:string;passengers:number;luggage:number};
 type Props = {
   slug: string; seats: number | null; vehicle?: string | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
-  initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; initialRoute?: {from:string;to:string};
+  initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; initialRoute?: {from:string;to:string}; onChangeDriver?:(journey:RetainedBookingJourney)=>void;
 };
 
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-base";
 
-export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, initialRoute, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1 }: Props) {
+export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, initialRoute, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1, onChangeDriver }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [addressRevision, setAddressRevision] = useState(0);
@@ -101,6 +102,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
 
   return (
     <div className="flex flex-col gap-5">
+      {onChangeDriver&&<button type="button" disabled={sending||frozen||!!confirmationHref} onClick={()=>onChangeDriver({from,to,pickupAt,passengers,luggage})} className="relais-action min-h-11 w-fit rounded-xl border border-brand px-3 text-sm font-semibold text-brand disabled:opacity-40">← Choisir un autre chauffeur</button>}
       {pilot ? <BookingProgress review={showReview}/> : <ol aria-label="Étapes de la réservation" className="grid grid-cols-2 gap-2 text-sm font-semibold">
         <li aria-current={!showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${!showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>1. Trajet et options</li>
         <li aria-current={showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>2. Récapitulatif</li>
