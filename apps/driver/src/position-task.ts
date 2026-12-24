@@ -3,7 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import * as TaskManager from "expo-task-manager";
 import { PermissionsAndroid, Platform } from "react-native";
 import type { PositionState } from "./bridge";
-import { SITE, siteHeaders } from "./config";
+import { SITE } from "./config";
 import { parseSession, SEND_EVERY_MS, sendFix, type Session } from "./position";
 
 /**
@@ -77,7 +77,7 @@ TaskManager.defineTask<{ locations?: Location.LocationObject[] }>(TASK, async ({
     const session = await readSession();
     if (!session) { await stopPosition(); return; }
     lastSent = Date.now();
-    const result = await sendFix(SITE, session, { lat: last.coords.latitude, lon: last.coords.longitude, at: last.timestamp }, siteHeaders);
+    const result = await sendFix(SITE, session, { lat: last.coords.latitude, lon: last.coords.longitude, at: last.timestamp });
     // Une réponse tardive ne doit pas couper une course démarrée entre-temps.
     if ((await readSession())?.token !== session.token) return;
     if (result === "stop") await stopPosition();

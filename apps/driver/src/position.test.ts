@@ -6,16 +6,17 @@ const reply = (status: number) => vi.fn(async (..._args: unknown[]) => new Respo
 
 it("envoie seulement la position, avec le jeton de la course", async () => {
   const fetchFn = reply(200);
-  expect(await sendFix("https://x.test", s, f, {}, fetchFn)).toBe("sent");
+  expect(await sendFix("https://x.test", s, f, fetchFn)).toBe("sent");
   const [url, init] = fetchFn.mock.calls[0]!;
   expect(url).toBe("https://x.test/api/position");
   expect(init.body).toBe('{"lat":47,"lon":-1}');
   expect(init.credentials).toBe("omit");
+  expect(init.headers).toEqual({ "content-type": "application/json", authorization: "Bearer a.b" });
 });
 it("course finie ou jeton refusé : arrêt. Panne : nouvel essai", async () => {
-  expect(await sendFix("https://x.test", s, f, {}, reply(409))).toBe("stop");
-  expect(await sendFix("https://x.test", s, f, {}, reply(401))).toBe("stop");
-  expect(await sendFix("https://x.test", s, f, {}, reply(503))).toBe("retry");
-  expect(await sendFix("https://x.test", s, f, {}, vi.fn().mockRejectedValue(new Error("réseau")) as unknown as typeof fetch)).toBe("retry");
+  expect(await sendFix("https://x.test", s, f, reply(409))).toBe("stop");
+  expect(await sendFix("https://x.test", s, f, reply(401))).toBe("stop");
+  expect(await sendFix("https://x.test", s, f, reply(503))).toBe("retry");
+  expect(await sendFix("https://x.test", s, f, vi.fn().mockRejectedValue(new Error("réseau")) as unknown as typeof fetch)).toBe("retry");
 });
 it("session illisible : rien n'est envoyé", () => { for (const r of [null, "", "{", "{}", "[]"]) expect(parseSession(r)).toBeNull(); });

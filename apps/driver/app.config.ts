@@ -3,9 +3,16 @@ import type { ExpoConfig } from "expo/config";
 /** Projet Expo : à renseigner une fois créé sur expo.dev (EAS_PROJECT_ID), jamais inventé. */
 const projectId = process.env.EAS_PROJECT_ID;
 
+// Un EXPO_PUBLIC_* est lisible dans le bundle. Ne jamais embarquer un secret
+// global capable de désactiver la protection du pilote pour tous.
+if (process.env.EXPO_PUBLIC_VERCEL_BYPASS) {
+  throw new Error("EXPO_PUBLIC_VERCEL_BYPASS interdit : utiliser un accès pilote authentifié, sans secret partagé dans l’application.");
+}
+
 const config: ExpoConfig = {
   name: "Relais VTC",
   slug: "relais-vtc",
+  owner: "xcell-carsandservices",
   version: "0.1.0",
   platforms: ["ios", "android"],
   orientation: "portrait",
