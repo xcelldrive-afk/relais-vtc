@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine } from "@relais/shared";
 import { z } from "zod";
 import { sqlOwner } from "@/lib/db";
+import {isPilotAccountBookingEnabled} from "@/lib/pilot-config";
 import { normalizePartnerCode } from "@/lib/partners";
 import { computeRoute, inFrance } from "@/lib/route";
 
@@ -168,7 +169,8 @@ function bookingWriteError(e: unknown): never {
 }
 
 /** Demande du client : contrôles anti-robot, prix recalculé, course « brouillon » créée par la base. */
-export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date(), linkedAccountId?: string, networkRequested = false): Promise<{ reference: string; trackingToken: string | null }> {
+export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date(), linkedAccountId?: string, networkRequested = false, historyAccountId?:string): Promise<{ reference: string; trackingToken: string | null }> {
+  if(historyAccountId!==undefined&&(!isPilotAccountBookingEnabled(process.env)||linkedAccountId!==undefined||networkRequested||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(historyAccountId))))throw new PublicBookingError("account_link");
   if (networkRequested && !linkedAccountId) throw new PublicBookingError("account_link");
   if (linkedAccountId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(linkedAccountId)) throw new PublicBookingError("account_link");
   const raw = input as Record<string, unknown>;
@@ -184,6 +186,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   if (!phone) throw new PublicBookingError("phone");
 
   const requestId = c.data.requestId;
+  if(historyAccountId&&!requestId)throw new PublicBookingError("request_invalid");
   let fingerprint: string | null = null;
   const partnerCode = normalizePartnerCode(c.data.partnerCode);
   const channel = c.data.channel === "qr" ? "qr" : "page";
@@ -197,10 +200,11 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
         slug.trim().toLowerCase(), { ...parsed.data, options }, c.data.clientName, phone,
         c.data.email, c.data.message, partnerCode, channel,
         ...(linkedAccountId ? ["compte-rattache", linkedAccountId] : []),
+        ...(historyAccountId ? ["compte-autonome",historyAccountId] : []),
         ...(networkRequested ? ["reseau-demande"] : []),
       ])).digest("hex");
       try {
-        const previous = (await sqlOwner()`SELECT * FROM app.public_booking_replay(${requestId}::uuid, ${fingerprint}::text)`) as ReceiptRow[];
+        const previous = (historyAccountId ? await sqlOwner()`SELECT * FROM app.public_booking_account_replay(${requestId}::uuid, ${fingerprint}::text, ${historyAccountId}::uuid)` : await sqlOwner()`SELECT * FROM app.public_booking_replay(${requestId}::uuid, ${fingerprint}::text)`) as ReceiptRow[];
         if (previous[0]) return toReceipt(previous[0]);
       } catch (e) {
         bookingWriteError(e);
@@ -240,7 +244,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   };
   if (requestId && fingerprint) {
     try {
-      const once = (await sqlOwner()`SELECT * FROM app.public_booking_request_once(${requestId}::uuid, ${fingerprint}::text, ${JSON.stringify(payload)}::jsonb)`) as ReceiptRow[];
+      const once = (historyAccountId ? await sqlOwner()`SELECT * FROM app.public_booking_account_once(${requestId}::uuid, ${fingerprint}::text, ${JSON.stringify(payload)}::jsonb, ${historyAccountId}::uuid)` : await sqlOwner()`SELECT * FROM app.public_booking_request_once(${requestId}::uuid, ${fingerprint}::text, ${JSON.stringify(payload)}::jsonb)`) as ReceiptRow[];
       if (once[0]) return toReceipt(once[0]);
       throw new Error("Reçu de réservation indisponible");
     } catch (e) {
@@ -248,6 +252,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
     }
   }
 
+  if(historyAccountId)throw new PublicBookingError("request_invalid");
   // Compatibilité pour les appels serveur qui n'utilisent pas le formulaire web.
   let rows: { booking_id: string; reference: string }[];
   try {

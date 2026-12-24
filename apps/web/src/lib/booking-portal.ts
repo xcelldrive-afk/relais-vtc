@@ -1,7 +1,7 @@
 /** Données publiques minimales du portail : aucun contact, identifiant interne ni clé de photo. */
 export type BookingDriverCard={slug:string;company:string;city:string|null;vehicle:string|null;category:string|null;seats:number|null;minimumCents:number};
-export type BookingAccountState={kind:"guest"|"unlinked"|"unverified"|"unavailable"}|{kind:"linked";slug:string};
-export type BookingChoiceMode="guest"|"linked"|"blocked";
+export type BookingAccountState={kind:"guest"|"unlinked"|"account"|"unverified"|"unavailable"}|{kind:"linked";slug:string};
+export type BookingChoiceMode="guest"|"linked"|"account"|"blocked";
 export type BookingFilters={city:string;category:string;passengers:number};
 const fold=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const capacityRank=(d:BookingDriverCard)=>d.seats===null?1:0;
@@ -17,6 +17,7 @@ export function filterBookingDrivers(items:BookingDriverCard[],filters:BookingFi
 /** Le choix réseau d'un client rattaché passe exclusivement par son référent. */
 export function bookingModeForChoice(state:BookingAccountState,slug:string):BookingChoiceMode{
  if(state.kind==="linked")return state.slug===slug?"linked":"blocked";
+ if(state.kind==="account")return "account";
  if(state.kind==="guest"||state.kind==="unlinked")return "guest";
  return "blocked";
 }

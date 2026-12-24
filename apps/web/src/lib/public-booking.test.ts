@@ -238,3 +238,17 @@ describe("getSlugRedirect", () => {
     await expect(getSlugRedirect("inconnu")).resolves.toBeNull();
   });
 });
+
+describe("historique autonome",()=>{
+ const id="11111111-1111-4111-8111-111111111111", requestId="9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3";
+ it("réserve et associe dans une seule fonction SQL, après replay privé",async()=>{
+ vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("VERCEL_GIT_COMMIT_REF","release/pilote-chauffeurs-v1");vi.stubEnv("RELAIS_PILOT_ACCOUNT_BOOKING","1");
+ try{owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{unavailable:false}]).mockResolvedValueOnce([{reference:"RV-TEST",tracking_token:null}]);
+ await expect(submitPublicRequest("goloire-cab",{...ride,...contact,requestId},now,undefined,false,id)).resolves.toEqual({reference:"RV-TEST",trackingToken:null});
+ expect(owner.mock.calls[0]![0].join("")).toContain("app.public_booking_account_replay");expect(owner.mock.calls[0]!.at(-1)).toBe(id);
+ expect(owner.mock.calls[3]![0].join("")).toContain("app.public_booking_account_once");expect(owner.mock.calls[3]!.at(-1)).toBe(id);
+ const payload=JSON.parse(owner.mock.calls[3]![3]);expect(payload).not.toHaveProperty("linkedAccountId");expect(payload).not.toHaveProperty("networkRequested");
+ }finally{vi.unstubAllEnvs();}
+ });
+ it("refuse avant la base si drapeau absent",async()=>{await expect(submitPublicRequest("goloire-cab",{...ride,...contact,requestId},now,undefined,false,id)).rejects.toMatchObject({reason:"account_link"});expect(owner).not.toHaveBeenCalled();});
+});

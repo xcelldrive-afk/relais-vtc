@@ -6,7 +6,7 @@ import { photoUrl } from "@/lib/vehicles/photos";
 import { normalizePartnerCode } from "@/lib/partners";
 import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
 import { getPublicReviews } from "@/lib/reviews";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { isDriverPilot,isPilotAccountBookingEnabled } from "@/lib/pilot-config";
 import { getCurrentUser } from "@/lib/auth";
 import { passengerIdentity } from "@/lib/passenger-identity";
 import {bookingContactPrefill,type BookingContactPrefill} from "@/lib/booking-contact";
@@ -33,8 +33,19 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   const { slug } = await params;
   const d = await load(slug);
   const sp = await searchParams;
-  const accountBooking = isDriverPilot(process.env) && sp.compte === "1";
+  let accountBooking = isDriverPilot(process.env) && sp.compte === "1";
+  let historyBooking=false;
   let initialContact:BookingContactPrefill|undefined;
+  if(isPilotAccountBookingEnabled(process.env)&&!accountBooking){
+    const sessionUser=await getCurrentUser();
+    if(sessionUser){
+      const identity=passengerIdentity(sessionUser);
+      if(!identity)redirect("/passager");
+      const link=await passengerClientLink(identity.id);
+      if(link){if(!d||link.slug!==d.slug)redirect("/reserver");accountBooking=true;}
+      else{historyBooking=true;initialContact=bookingContactPrefill(identity,sessionUser.name);}
+    }
+  }
   if (accountBooking) {
     const sessionUser=await getCurrentUser();
     const user = passengerIdentity(sessionUser);
@@ -87,7 +98,8 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
         </p>
       )}
       {accountBooking && <p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Vous réservez depuis votre compte rattaché. Votre demande sera ajoutée à votre fiche existante chez ce chauffeur.</p>}
-      <RequestForm accountBooking={accountBooking} pilot={isDriverPilot(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
+      {historyBooking&&<p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Cette demande sera conservée dans votre historique privé, sans rattachement automatique au chauffeur.</p>}
+      <RequestForm accountBooking={accountBooking} historyBooking={historyBooking} pilot={isDriverPilot(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
         initialContact={initialContact} initialFrom={prefill.from} initialTo={prefill.to} />
       {reviews.summary && (
         <section aria-labelledby="avis" className="flex flex-col gap-3">

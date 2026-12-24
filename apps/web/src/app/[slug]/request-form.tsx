@@ -16,12 +16,12 @@ import { sendPilotSubmission, type PilotSubmission } from "./pilot-submission";
 export type RetainedBookingJourney={from:Place|null;to:Place|null;pickupAt:string;passengers:number;luggage:number};
 type Props = {
   slug: string; seats: number | null; vehicle?: string | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
-  initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; initialRoute?: {from:string;to:string}; initialContact?:BookingContactPrefill; onChangeDriver?:(journey:RetainedBookingJourney)=>void;
+  initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; historyBooking?:boolean; initialRoute?: {from:string;to:string}; initialContact?:BookingContactPrefill; onChangeDriver?:(journey:RetainedBookingJourney)=>void;
 };
 
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-base";
 
-export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, initialRoute, initialContact, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1, onChangeDriver }: Props) {
+export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, historyBooking = false, initialRoute, initialContact, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1, onChangeDriver }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [addressRevision, setAddressRevision] = useState(0);
@@ -54,7 +54,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
     return () => window.removeEventListener("beforeunload", warn);
   }, [pilot, state?.deliveryUnknown]);
   const [networkPreference,setNetworkPreference]=useState<"usual"|"network">("usual");
-  const [contact, setContact] = useState(() => ({ clientName: "", phone: "", email: "", ...(pilot&&accountBooking&&initialContact?initialContact:{}), flight: "", train:"", message: "" }));
+  const [contact, setContact] = useState(() => ({ clientName: "", phone: "", email: "", ...(pilot&&(accountBooking||historyBooking)&&initialContact?initialContact:{}), flight: "", train:"", message: "" }));
   const [flightContext,setFlightContext]=useState({date:"",location:"",departureDate:""});
   const [trainContext,setTrainContext]=useState({date:"",location:""});
   const [reviewKey, setReviewKey] = useState<string | null>(null);
@@ -190,9 +190,10 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             </details>
           </section>
           <h3 className="text-lg font-bold">Vos coordonnées</h3>
-          {pilot&&accountBooking&&initialContact&&(initialContact.clientName||initialContact.phone||initialContact.email)&&<p className="rounded-xl bg-brand-soft p-3 text-sm text-brand">Les coordonnées de votre compte sont préremplies. Vous pouvez les modifier pour ce trajet.</p>}
+          {pilot&&(accountBooking||historyBooking)&&initialContact&&(initialContact.clientName||initialContact.phone||initialContact.email)&&<p className="rounded-xl bg-brand-soft p-3 text-sm text-brand">Les coordonnées de votre compte sont préremplies. Vous pouvez les modifier pour ce trajet.</p>}
           <input type="hidden" name="slug" value={slug} />
-          {accountBooking && <><input type="hidden" name="accountBooking" value="yes" /><input type="hidden" name="networkPreference" value={networkPreference}/></>}
+          {historyBooking && <input type="hidden" name="accountBooking" value="unlinked"/>}
+           {accountBooking && <><input type="hidden" name="accountBooking" value="yes" /><input type="hidden" name="networkPreference" value={networkPreference}/></>}
           <input type="hidden" name="ride" value={rideKey} />
           <input type="hidden" name="displayedTotal" value={priced.totalCents} />
           <input type="hidden" name="displayedRouteSource" value={priced.routeSource} />

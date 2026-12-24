@@ -21,3 +21,7 @@ it("les liens aéroport et gare ne contiennent que des lieux prédéfinis",()=>{
  expect(bookingPortalHub("aeroport")).toBe("/reserver?vers=aeroport-nantes-atlantique");
  expect(bookingPortalHub("gare","depuis")).toBe("/reserver?depuis=gare-de-nantes");
 });
+
+it("un compte autonome conserve son historique sans acquérir un référent",()=>{
+ expect(bookingModeForChoice({kind:"account"},"autre")).toBe("account");
+});

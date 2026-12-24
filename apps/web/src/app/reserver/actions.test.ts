@@ -37,3 +37,10 @@ it("une session non vérifiée ou indisponible ne peut pas obtenir les coordonn�
  expect(await selectBookingDriver("referent",2)).toHaveProperty("error");
  expect(driver).not.toHaveBeenCalled();
 });
+
+it("le compte autonome vérifié reçoit ses coordonnées et un historique privé seulement dans la Preview de release",async()=>{
+ vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("VERCEL_GIT_COMMIT_REF","release/pilote-chauffeurs-v1");vi.stubEnv("RELAIS_PILOT_ACCOUNT_BOOKING","1");link.mockResolvedValue(null);
+ expect(await readBookingAccount()).toEqual({kind:"account"});
+ expect(await selectBookingDriver("referent",2)).toEqual({selection:{slug:"referent",company:"Chauffeur test",vehicle:"Berline",seats:4,options:{},accountBooking:false,historyBooking:true,contact:{clientName:"Camille Test",email:"verified@example.test",phone:"+33612345678"}}});
+ vi.stubEnv("VERCEL_ENV","production");expect(await readBookingAccount()).toEqual({kind:"unlinked"});
+});
