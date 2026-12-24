@@ -31,6 +31,7 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
       <h1 className="font-display text-3xl font-bold">Mes réservations</h1>
       <p className="text-sm opacity-90">Retrouve les demandes envoyées depuis ton compte vérifié, même après un changement de chauffeur rattaché.</p>
     </header>
+    <Link href="/reserver" className="relais-action flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Nouvelle réservation →</Link>
     {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Historique indisponible. Réessaie plus tard.</p>:<>
       <nav aria-label="Vues de mes réservations" className="grid grid-cols-2 gap-2">
         {views.map(([key,label])=><Link key={key} href={href(key)} aria-current={key===view?"page":undefined} className={`grid min-h-20 content-center gap-1 rounded-2xl border px-4 py-2 ${key===view?"border-brand bg-brand-soft text-brand":"border-line bg-raised"}`}><span className="font-semibold">{label}</span><strong className="font-display text-2xl tabular-nums">{data.counts[key]}</strong></Link>)}
