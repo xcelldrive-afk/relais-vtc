@@ -7,6 +7,9 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { MonthBars } from "@/components/month-bars";
 import { getReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { getMonthlyStats, getOrigins } from "@/lib/stats";
+import {isDriverPilot} from "@/lib/pilot-config";
+import {getPilotRevenueReport} from "@/lib/pilot-revenue";
+import {PilotRevenuePanel} from "@/components/pilot-revenue";
 
 export const metadata: Metadata = { title: "Mes chiffres" };
 
@@ -21,15 +24,20 @@ function Delta({ now, before }: { now: number; before: number }) {
 async function Content() {
   await connection();
   const id = await driverIdOrRedirect();
-  const [stats, reliability, origins] = await Promise.all([getMonthlyStats(id), getReliability(id, [id]), getOrigins(id)]);
+  const pilot=isDriverPilot(process.env),now=new Date();
+  const [statsRead,reliability,origins,report]=await Promise.all([
+    getMonthlyStats(id,now).catch(()=>null),getReliability(id,[id]),getOrigins(id,now),
+    pilot?getPilotRevenueReport(id,now).catch(()=>null):Promise.resolve(null),
+  ]);
+  const stats=statsRead??[];
   const mine = reliability.get(id);
-  const cur = stats[stats.length - 1]!;
-  const prev = stats[stats.length - 2]!;
+  const cur = stats[stats.length - 1];
+  const prev = stats[stats.length - 2];
   const year = stats.reduce((a, s) => ({
     rides: a.rides + s.ridesDriven, invoiced: a.invoiced + s.invoicedCents, share: a.share + s.shareCommissionCents, partner: a.partner + s.partnerCommissionCents,
   }), { rides: 0, invoiced: 0, share: 0, partner: 0 });
   const tile = "flex flex-col gap-1 rounded-2xl bg-raised p-4";
-  return (
+  const legacy=cur&&prev?(
     <>
       <section aria-labelledby="ce-mois" className="grid grid-cols-2 gap-2">
         <h2 id="ce-mois" className="col-span-2 font-display text-xl font-bold first-letter:uppercase">{monthLong(cur.month)}</h2>
@@ -44,12 +52,12 @@ async function Content() {
           <Delta now={cur.invoicedCents} before={prev.invoicedCents} />
         </div>
         <div className={tile}>
-          <p className="text-sm text-muted">Gagné en partageant</p>
+          <p className="text-sm text-muted">Commission de partage estimée</p>
           <p className="font-display text-2xl font-bold tabular-nums">{formatEuros(cur.shareCommissionCents)}</p>
           <span className="text-sm text-muted">{cur.sharedOut} course{cur.sharedOut > 1 ? "s" : ""} partagée{cur.sharedOut > 1 ? "s" : ""}</span>
         </div>
         <div className={tile}>
-          <p className="text-sm text-muted">Dû à tes partenaires</p>
+          <p className="text-sm text-muted">Commissions partenaires calculées</p>
           <p className="font-display text-2xl font-bold tabular-nums">{formatEuros(cur.partnerCommissionCents)}</p>
           <Link href="/espace/partenaires" className="text-sm font-semibold text-brand underline">Mes partenaires</Link>
         </div>
@@ -93,6 +101,11 @@ async function Content() {
           </table>
         </div>
       </section>
+    </>
+  ):<p role="alert" className="rounded-xl bg-accent-soft p-3 text-sm">Statistiques historiques indisponibles.</p>;
+  return <>
+      {pilot&&<PilotRevenuePanel report={report}/>}
+      {pilot?<details className="rounded-2xl border border-line bg-raised px-3"><summary className="min-h-12 content-center cursor-pointer font-semibold">Activité historique et estimations de commissions</summary><div className="grid gap-4 pb-3">{legacy}<p className="text-xs text-muted">Le partage et les commissions partenaires de ce tableau sont calculés d’après les tarifs figés ; ils ne sont pas un rapprochement du registre test.</p></div></details>:legacy}
       {origins.length > 0 && (
         <section aria-labelledby="origines" className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
           <h2 id="origines" className="font-semibold">D&apos;où viennent mes courses (12 derniers mois)</h2>
@@ -114,7 +127,7 @@ async function Content() {
               ))}
             </tbody>
           </table>
-          <p className="text-xs text-muted">Courses terminées. Montant : prix de la course (pour une plateforme, ce qu&apos;elle te verse).</p>
+          <p className="text-xs text-muted">Courses terminées. Montant : prix enregistré de la course, pas un encaissement confirmé.</p>
         </section>
       )}
       {mine && (
@@ -130,8 +143,7 @@ async function Content() {
       <p className="text-xs text-muted">
         Courses terminées que tu as roulées. Facturé : tes factures (transport et sous-traitance). Partage : ta commission sur les courses confiées à un collègue, après frais de carte et frais de plateforme. Partenaires : commissions dues sur tes courses apportées. Version de test : aucun encaissement réel.
       </p>
-    </>
-  );
+    </>;
 }
 
 export default function StatsPage() {
