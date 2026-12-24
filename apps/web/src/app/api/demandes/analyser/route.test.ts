@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requireDriverId = vi.fn();
+const getCurrentUser = vi.fn();
 vi.mock("@/lib/auth", async (orig) => ({
   ...(await orig<typeof import("@/lib/auth")>()),
   requireDriverId: () => requireDriverId(),
+  getCurrentUser: () => getCurrentUser(),
 }));
 vi.mock("@/lib/neon-auth", () => ({ getAuth: () => ({}) }));
 vi.mock("@/lib/db", () => ({ withUser: vi.fn() }));
@@ -11,6 +13,11 @@ const extractDraft = vi.fn();
 vi.mock("@/lib/intake/extract", async (orig) => ({
   ...(await orig<typeof import("@/lib/intake/extract")>()),
   extractDraft: (...a: unknown[]) => extractDraft(...a),
+}));
+const extractMistralDraft = vi.fn();
+vi.mock("@/lib/intake/extract-mistral", async (orig) => ({
+  ...(await orig<typeof import("@/lib/intake/extract-mistral")>()),
+  extractMistralDraft: (...args: unknown[]) => extractMistralDraft(...args),
 }));
 const transcribeAudio = vi.fn();
 vi.mock("@/lib/intake/transcribe", () => ({ transcribeAudio: (...a: unknown[]) => transcribeAudio(...a) }));
@@ -35,11 +42,25 @@ const post = (fields: Record<string, string | Blob>) => {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("ANTHROPIC_API_KEY", "cle-de-test");
+  vi.stubEnv("MISTRAL_API_KEY", "");
+  vi.stubEnv("RELAIS_PILOT_MISTRAL_INTAKE", "");
+  vi.stubEnv("VERCEL_ENV", "");
+  vi.stubEnv("VERCEL_GIT_COMMIT_REF", "");
+  getCurrentUser.mockResolvedValue({ id: ID, emailVerified: true });
+  extractMistralDraft.mockResolvedValue(draft);
   requireDriverId.mockResolvedValue(ID);
   allowIntake.mockReturnValue(true);
   extractDraft.mockResolvedValue(draft);
   findClientByPhone.mockResolvedValue({ id: "c1", fullName: "Sophie Leroy", rideCount: 3 });
 });
+
+function enableMistralPilot() {
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
+  vi.stubEnv("MISTRAL_API_KEY", "test-mistral-key");
+  vi.stubEnv("RELAIS_PILOT_MISTRAL_INTAKE", "1");
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("VERCEL_GIT_COMMIT_REF", "release/pilote-chauffeurs-v1");
+}
 
 describe("POST /api/demandes/analyser", () => {
   it("texte : renvoie le brouillon et le client reconnu", async () => {
@@ -128,6 +149,84 @@ describe("POST /api/demandes/analyser", () => {
     expect(allowIntake).toHaveBeenCalledWith(ID);
     expect(transcribeAudio).not.toHaveBeenCalled();
     expect(extractDraft).not.toHaveBeenCalled();
+  });
+
+  it("Mistral pilote : texte uniquement si Anthropic est absent", async () => {
+    enableMistralPilot();
+    const res = await post({ text: "Course fictive demain 6h" });
+    expect(res.status).toBe(200);
+    expect(extractMistralDraft).toHaveBeenCalledWith("Course fictive demain 6h", expect.any(Date));
+    expect(extractDraft).not.toHaveBeenCalled();
+    expect((await res.json()).draft).toEqual(draft);
+    expect(withUser).not.toHaveBeenCalled();
+  });
+
+  it("Mistral pilote : transcription avant extraction", async () => {
+    enableMistralPilot();
+    transcribeAudio.mockResolvedValue("Course fictive");
+    const res = await post({ audio: new Blob(["x"], { type: "audio/ogg" }) });
+    expect(res.status).toBe(200);
+    expect(extractMistralDraft).toHaveBeenCalledWith("Course fictive", expect.any(Date));
+    expect(transcribeAudio.mock.invocationCallOrder[0]).toBeLessThan(extractMistralDraft.mock.invocationCallOrder[0]!);
+  });
+
+  it.each(["production", "development", ""])("Mistral bloqué hors Preview (%s)", async (environment) => {
+    enableMistralPilot();
+    vi.stubEnv("VERCEL_ENV", environment);
+    expect((await post({ text: "Fictif" })).status).toBe(502);
+    expect(extractMistralDraft).not.toHaveBeenCalled();
+  });
+
+  it("Mistral bloqué si drapeau absent", async () => {
+    enableMistralPilot();
+    vi.stubEnv("RELAIS_PILOT_MISTRAL_INTAKE", "");
+    expect((await post({ text: "Fictif" })).status).toBe(502);
+    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(502);
+    expect(transcribeAudio).not.toHaveBeenCalled();
+    expect(extractMistralDraft).not.toHaveBeenCalled();
+  });
+
+  it("Mistral bloqué sur une autre branche", async () => {
+    enableMistralPilot();
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
+    expect((await post({ text: "Fictif" })).status).toBe(502);
+    expect(extractMistralDraft).not.toHaveBeenCalled();
+  });
+
+  it("Mistral bloqué pour un compte non vérifié", async () => {
+    enableMistralPilot();
+    getCurrentUser.mockResolvedValue({ id: ID, emailVerified: false });
+    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(403);
+    expect(transcribeAudio).not.toHaveBeenCalled();
+    expect(extractMistralDraft).not.toHaveBeenCalled();
+  });
+
+  it("Mistral autorisé avec téléphone vérifié", async () => {
+    enableMistralPilot();
+    getCurrentUser.mockResolvedValue({ id: ID, emailVerified: false, verifiedPhone: "+33600000000" });
+    expect((await post({ text: "Fictif" })).status).toBe(200);
+  });
+
+  it("Mistral ne contourne pas la limite existante", async () => {
+    enableMistralPilot();
+    allowIntake.mockReturnValue(false);
+    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(429);
+    expect(transcribeAudio).not.toHaveBeenCalled();
+    expect(extractMistralDraft).not.toHaveBeenCalled();
+  });
+
+  it("Anthropic reste prioritaire et une erreur ne bascule pas", async () => {
+    enableMistralPilot();
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-anthropic-key");
+    extractDraft.mockRejectedValue(new IntakeUnavailableError());
+    expect((await post({ text: "Fictif" })).status).toBe(502);
+    expect(extractMistralDraft).not.toHaveBeenCalled();
+  });
+
+  it("Mistral ne prend pas les captures en charge", async () => {
+    enableMistralPilot();
+    expect((await post({ image: new Blob(["png"], { type: "image/png" }) })).status).toBe(502);
+    expect(extractMistralDraft).not.toHaveBeenCalled();
   });
 
   it("ne crée jamais de course (aucun accès direct à la base)", async () => {

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { sqlOwner } from "@/lib/db";
 import {isPilotAccountBookingEnabled} from "@/lib/pilot-config";
 import { normalizePartnerCode } from "@/lib/partners";
-import { computeRoute, inFrance } from "@/lib/route";
+import { computeRoute, inFrance, type RouteSource } from "@/lib/route";
 
 export type PublicBookingReason =
   | "not_found" | "pickup" | "dropoff" | "pickupAt" | "passengers" | "luggage" | "options"
@@ -81,7 +81,7 @@ const rideInput = z.object({
 });
 export type PublicRideInput = z.input<typeof rideInput>;
 
-export type PublicEstimate = { totalCents: number; lines: QuoteLine[]; distanceM: number; durationS: number; routeSource: "google" | "estimation" };
+export type PublicEstimate = { totalCents: number; lines: QuoteLine[]; distanceM: number; durationS: number; routeSource: RouteSource };
 
 /** Le prix affiché est une condition d'accord, jamais le montant utilisé pour la facture. */
 export class PublicQuoteChanged extends Error {
@@ -139,7 +139,7 @@ export async function estimatePublicRide(slug: string, input: unknown, now: Date
 
 const contactInput = z.object({
   requestId: z.string().optional(),
-  displayedQuote: z.object({ totalCents: z.number().int().nonnegative(), routeSource: z.enum(["google", "estimation"]) }).optional(),
+  displayedQuote: z.object({ totalCents: z.number().int().nonnegative(), routeSource: z.enum(["google", "ign", "estimation"]) }).optional(),
   clientName: z.string().trim().min(2).max(80),
   phone: z.string().trim().max(30),
   email: z.union([z.literal(""), z.string().trim().email().max(120)]).default(""),

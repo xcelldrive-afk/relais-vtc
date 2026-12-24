@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AddressField, type Place } from "@/components/address-field";
 import { Stepper } from "@/components/stepper";
 
-type Route = { distanceM: number; durationS: number; source: "google" | "estimation" };
+type Route = { distanceM: number; durationS: number; source: "google" | "ign" | "estimation" };
 
 const OPTIONS: OptionKind[] = ["baby_seat", "child_seat", "booster", "welcome_sign", "luggage", "pet"];
 
@@ -157,7 +157,7 @@ export function Simulator() {
           {route && (
             <p className="mt-2 text-sm text-white/70">
               {(route.distanceM / 1000).toFixed(1).replace(".", ",")} km · {Math.round(route.durationS / 60)} min
-              {route.source === "estimation" && " · distance estimée"}
+              {route.source === "estimation" && " · distance estimée"}{route.source === "ign" && " · IGN, hors trafic en temps réel"}
             </p>
           )}
           {result ? (
