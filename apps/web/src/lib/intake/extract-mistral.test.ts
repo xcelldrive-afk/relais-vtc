@@ -11,6 +11,7 @@ const reply = (content: unknown, finish_reason = "stop") => Response.json({
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("MISTRAL_API_KEY", "synthetic-key");
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("RELAIS_PILOT_MISTRAL_INTAKE", "1");
   vi.stubEnv("VERCEL_ENV", "preview");
   vi.stubEnv("VERCEL_GIT_COMMIT_REF", "release/pilote-chauffeurs-v1");
