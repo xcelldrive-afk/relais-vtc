@@ -157,6 +157,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             </div>}
           </div>
           {estimate && "error" in estimate && <button type="button" className="mt-1 min-h-11 text-sm font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Recalculer</button>}
+          {pilot && priced?.routeSource==="ign" && <p className="mt-2 text-xs text-brand-soft">Itinéraire routier IGN · hors trafic en temps réel.</p>}
           {pilot && priced?.routeSource==="estimation" && <p className="mt-2 text-xs text-brand-soft">Prix indicatif : le chauffeur devra confirmer le prix final.</p>}
           {priced && <button type="button" className="relais-action mt-3 min-h-12 w-full rounded-xl bg-brand-soft px-4 font-bold text-ink" onClick={() => setReviewKey(resultKey)}>Vérifier ma demande</button>}
         </section>
@@ -183,6 +184,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             <p className="flex items-center justify-between gap-3 font-semibold">{priced.routeSource === "estimation" ? "Estimation TTC" : "Prix calculé TTC"}
               <strong className="font-display text-2xl tabular-nums">{formatEuros(priced.totalCents)}</strong>
             </p>
+            {priced.routeSource === "ign" && <p className="text-sm text-muted">Distance routière calculée par IGN (BD TOPO), sans trafic en temps réel.</p>}
             {priced.routeSource === "estimation" && <p className="text-sm text-muted">Le trajet routier n’a pas pu être calculé. Le chauffeur vous confirme le prix final avant réservation.</p>}
             <details className="text-sm">
               <summary className="min-h-11 cursor-pointer content-center font-semibold text-brand">Voir le détail du prix</summary>
