@@ -15,6 +15,8 @@ import { signOutAction } from "./actions";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
 import { PilotDriverCockpit } from "@/components/pilot-driver-cockpit";
+import {getPilotDriverPriorities} from "@/lib/drivers/pilot-priorities";
+import {pilotPaymentStates} from "@/lib/payments/required-payment-server";
 
 export const metadata: Metadata = { title: "Mon espace" };
 
@@ -32,10 +34,12 @@ async function Space() {
   }
   const user = await getCurrentUser();
   const now = new Date();
-  const [offersRead, dash, followupsRead] = await Promise.all([
+  const pilot = isDriverPilot(process.env);
+  const [offersRead, dash, followupsRead, priorities] = await Promise.all([
     listMyOffers(id).then((o) => o.length).catch(() => null),
-    getDashboard(id, now),
+    getDashboard(id, now, pilot),
     countDueFollowups(id).catch(() => null),
+    pilot ? getPilotDriverPriorities(id, now).catch(() => null) : Promise.resolve(undefined),
   ]);
   const offerCount = offersRead ?? 0;
   const followups = followupsRead ?? 0;
@@ -56,7 +60,6 @@ async function Space() {
   ].filter(Boolean) as { href: string; label: string }[];
   const [rows] = await withUser(id, (sql) => [sql`SELECT slug, company_name, city, status FROM app.drivers WHERE id = ${id}`]);
   const driver = (rows as Driver[])[0]!;
-  const pilot = isDriverPilot(process.env);
   const bookingPage = pilot ? await getPilotBookingPage(id) : null;
   const footer = <>
       <section id="outils" aria-labelledby="outils-titre" className="grid scroll-mt-5 gap-3">
@@ -107,7 +110,9 @@ async function Space() {
         </button>
       </form>
   </>;
-  if (pilot) return <PilotDriverCockpit firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead} followups={followupsRead} bookingPage={bookingPage} now={now} footer={footer} />;
+  const nextPayment=pilot&&dash.nextRide&&["confirmed","accepted"].includes(dash.nextRide.status)
+    ? (await pilotPaymentStates(id,[dash.nextRide.reference]))[dash.nextRide.reference]??"unavailable" : undefined;
+  if (pilot) return <PilotDriverCockpit firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="font-display text-3xl font-bold">Bonjour {user?.name.split(" ")[0]}</h1>

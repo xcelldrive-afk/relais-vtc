@@ -62,6 +62,15 @@ describe("getDashboard", () => {
     expect(query.values).toContain(D);
   });
 
+  it("en pilote, ne présente jamais une demande réseau sans chauffeur comme une course à conduire",async()=>{
+    db.replies.push([...empty(),[]]);
+    await getDashboard(D,NOW,true);
+    const q=db.calls[0]!.queries[4]!;
+    expect(q.text).toContain("app.booking_network_requested(b.id) IS FALSE");
+    expect(q.text).toContain("b.assigned_driver_id IS NOT NULL");
+    expect(q.values).toContain(true);
+  });
+
   it("convertit les lignes", async () => {
     db.replies.push([
       [{ id: "b1", reference: "RV-1", pickup_at: "2026-12-17T22:30:00Z", pickup_address: "A", dropoff_address: "B", status: "confirmed",
@@ -75,4 +84,12 @@ describe("getDashboard", () => {
     expect(d.today[0]).toMatchObject({ id: "b1", totalCents: 7000, durationS: 900 });
     expect(d).toMatchObject({ pendingRequests: 2, webRequests: 1, openQuotes: 1, month: { rides: 5, invoicedCents: 35000 }, setup: { tariff: true, feed: false } });
   });
+});
+
+it("distingue une course réseau non attribuée dans le planning sans masquer le dossier",async()=>{
+ const record={id:"b1",reference:"RV-1",pickup_at:"2026-12-17T22:30:00Z",pickup_address:"A",dropoff_address:"B",status:"confirmed",total_cents:"7000",client_name:null,is_owner:true,network_pending:true,duration_s:900};
+ db.replies.push([[record],...empty().slice(1),[]]);
+ const d=await getDashboard(D,NOW,true);
+ expect(d.today[0]).toMatchObject({id:"b1",networkPending:true});
+ expect(db.calls[0]!.queries[0]!.text).toContain("app.booking_network_requested(b.id) IS TRUE");
 });

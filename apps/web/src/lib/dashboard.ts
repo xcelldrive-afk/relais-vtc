@@ -8,7 +8,7 @@ import { toSummary, type BookingSummary, type Row } from "@/lib/bookings/list";
 import { withUser } from "@/lib/db";
 
 export type Dashboard = {
-  today: AgendaRide[];
+  today: (AgendaRide & {networkPending?:boolean})[];
   nextRide: BookingSummary | null;
   pendingRequests: number;
   webRequests: number;
@@ -17,13 +17,14 @@ export type Dashboard = {
   setup: { tariff: boolean; billing: boolean; vehicle: boolean; feed: boolean };
 };
 
-export async function getDashboard(driverId: string, now: Date = new Date()): Promise<Dashboard> {
+export async function getDashboard(driverId: string, now: Date = new Date(), pilot = false): Promise<Dashboard> {
   const day = toParisLocal(now).slice(0, 10);
   const monthStart = `${day.slice(0, 7)}-01`;
   const nowIso = now.toISOString();
   const [today, counts, month, setup, next] = await withUser(driverId, (sql) => [
     sql`SELECT b.id, b.reference, b.pickup_at, b.pickup_address, b.dropoff_address, b.status, pv.total_cents, pv.duration_s,
                c.full_name AS client_name, b.platform, b.file_number, b.owner_driver_id = ${driverId} AS is_owner,
+               (${pilot}::boolean AND b.status='confirmed' AND b.assigned_driver_id IS NULL AND app.booking_network_requested(b.id) IS TRUE) AS network_pending,
                (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_commission_bp
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
@@ -59,6 +60,7 @@ export async function getDashboard(driverId: string, now: Date = new Date()): Pr
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
         WHERE COALESCE(b.assigned_driver_id, b.owner_driver_id) = ${driverId}
+          AND (NOT ${pilot}::boolean OR b.assigned_driver_id IS NOT NULL OR app.booking_network_requested(b.id) IS FALSE)
           AND (b.status IN ('en_route', 'arrived', 'on_board')
                OR (b.status IN ('confirmed', 'accepted') AND b.pickup_at >= ${nowIso}))
         ORDER BY CASE WHEN b.status IN ('en_route', 'arrived', 'on_board') THEN 0 ELSE 1 END, b.pickup_at, b.id
@@ -70,8 +72,9 @@ export async function getDashboard(driverId: string, now: Date = new Date()): Pr
   const nextRow = (next as Row[] | undefined)?.[0];
   return {
     nextRide: nextRow ? toSummary(nextRow) : null,
-    today: (today as (Row & { duration_s: number | string | null })[]).map((r) => ({
+    today: (today as (Row & { duration_s: number | string | null; network_pending?:boolean })[]).map((r) => ({
       ...toSummary(r),
+      ...(r.network_pending===true?{networkPending:true}:{}),
       durationS: r.duration_s === null || r.duration_s === undefined ? null : Number(r.duration_s),
     })),
     pendingRequests: Number(c?.pending ?? 0),

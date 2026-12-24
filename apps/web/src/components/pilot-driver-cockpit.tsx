@@ -6,10 +6,12 @@ import {flagTight} from "@/lib/bookings/agenda";
 import type {Dashboard} from "@/lib/dashboard";
 import type {PilotBookingPage} from "@/lib/drivers/pilot-booking-page";
 import {PilotBookingCard} from "./pilot-booking-card";
+import type {PilotDriverPriorities} from "@/lib/drivers/pilot-priorities";
+import {paymentBlocksDeparture,paymentLabel,type PaymentStatus} from "@/lib/payments/required-payment";
 
 type Props={
  firstName?:string;driver:{slug:string;company_name:string;city:string|null;status:"pending"|"verified"|"suspended"};
- dash:Dashboard;offerCount:number|null;followups:number|null;bookingPage:PilotBookingPage|null;now:Date;footer:ReactNode;
+ dash:Dashboard;offerCount:number|null;followups:number|null;bookingPage:PilotBookingPage|null;now:Date;footer:ReactNode;priorities?:PilotDriverPriorities|null;nextPayment?:PaymentStatus;
 };
 const panel="grid min-w-0 content-start gap-4 rounded-3xl border border-line bg-raised p-4 sm:p-6";
 const shortcut="relais-action grid min-h-20 min-w-0 content-center gap-2 rounded-2xl border border-line bg-raised p-3 text-left hover:bg-brand-soft sm:p-4";
@@ -23,9 +25,11 @@ function Icon({kind}:{kind:keyof typeof iconPaths}){
  return <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><svg aria-hidden="true" focusable="false" className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={iconPaths[kind]}/></svg></span>
 }
 const count=(n:number,singular:string,plural:string)=>`${n} ${n===1?singular:plural}`;
-export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,bookingPage,now,footer}:Props){
+export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,bookingPage,now,footer,priorities,nextPayment}:Props){
  const current=dash.nextRide,active=current&&["en_route","arrived","on_board"].includes(current.status);
- const today=dash.today.slice(0,4),tight=flagTight(dash.today),drafts=Math.max(0,dash.pendingRequests-dash.webRequests);
+ const paymentBlocked=!!current&&!active&&nextPayment!==undefined&&paymentBlocksDeparture(nextPayment);
+ const hasOperationalWork=priorities===null||!!priorities?.items.length||paymentBlocked;
+ const today=dash.today.slice(0,4),tight=flagTight(dash.today.filter(r=>!r.networkPending)),drafts=Math.max(0,dash.pendingRequests-dash.webRequests);
  const tasks=[
   {n:dash.webRequests,href:"/espace/courses?vue=a-traiter&filtre=web",label:count(dash.webRequests,"demande web","demandes web"),detail:"À confirmer"},
   {n:drafts,href:"/espace/courses?vue=a-traiter&filtre=brouillons",label:count(drafts,"brouillon","brouillons"),detail:"À compléter"},
@@ -53,20 +57,37 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
   {onboardingFirst&&bookingPage&&<PilotBookingCard state={bookingPage}/>}
   <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
    <section aria-labelledby="course-prioritaire" className="relais-cockpit-enter grid min-w-0 gap-4 rounded-3xl bg-ink p-5 text-surface sm:p-7" style={{animationDelay:"55ms"}}>
-    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-widest text-brand-soft">Conduite · Mon prochain trajet</p>{current&&<span className="rounded-full bg-brand-soft px-3 py-1.5 text-xs font-bold text-ink">{STATUS_LABELS[current.status]??current.status}</span>}</div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-widest text-brand-soft">Conduite · Mon prochain trajet</p>{current&&<span className="rounded-full bg-brand-soft px-3 py-1.5 text-xs font-bold text-ink">{paymentBlocked?paymentLabel(nextPayment!):STATUS_LABELS[current.status]??current.status}</span>}</div>
     <h2 id="course-prioritaire" className="font-display text-2xl font-bold sm:text-3xl">{active?"Course en cours":"Prochaine course"}</h2>
-    {current?<><p className="text-sm font-semibold text-brand-soft">{dayLabel(current.pickupAt,now)} à {timeLabel(current.pickupAt)} · {current.reference}</p>
+    {current?<>{paymentBlocked&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm font-semibold text-ink">Départ non validé : vérifie le règlement depuis la fiche de course.</p>}<p className="text-sm font-semibold text-brand-soft">{dayLabel(current.pickupAt,now)} à {timeLabel(current.pickupAt)} · {current.reference}</p>
      <div className="grid min-w-0 grid-cols-[16px_minmax(0,1fr)] gap-x-3 gap-y-4 rounded-2xl bg-white/10 p-4">
       <div aria-hidden="true" className="relative flex justify-center"><span className="mt-1.5 size-3 rounded-full border-2 border-brand-soft bg-ink"/><span className="relais-cockpit-route absolute left-1/2 top-6 -bottom-4 w-px origin-top bg-brand-soft/60"/></div><div className="min-w-0"><p className="text-xs font-semibold text-brand-soft">Départ</p><p className="break-words text-base font-semibold">{current.pickupAddress}</p></div>
       <div aria-hidden="true" className="flex justify-center"><span className="mt-1.5 size-3 rounded-sm bg-brand-soft"/></div><div className="min-w-0"><p className="text-xs font-semibold text-brand-soft">Arrivée</p><p className="break-words text-base font-semibold">{current.dropoffAddress}</p></div>
-     </div><Link href={`/espace/courses/${current.id}`} className="relais-action flex min-h-12 items-center justify-between gap-3 rounded-xl bg-brand-soft px-4 font-bold text-ink focus-visible:outline-white">{active?"Ouvrir la course en cours":"Ouvrir la course"}<span aria-hidden="true">→</span></Link>
-    </>:<><p className="leading-relaxed text-brand-soft">Aucune course confirmée à effectuer pour le moment.</p><Link href="/espace/agenda" className="relais-action flex min-h-12 items-center justify-between rounded-xl border border-white/25 px-4 font-semibold text-surface">Consulter mon agenda<span aria-hidden="true">→</span></Link></>}
+     </div><Link href={`/espace/courses/${current.id}`} className="relais-action flex min-h-12 items-center justify-between gap-3 rounded-xl bg-brand-soft px-4 font-bold text-ink focus-visible:outline-white">{paymentBlocked?"Consulter la course":active?"Ouvrir la course en cours":"Ouvrir la course"}<span aria-hidden="true">→</span></Link>
+    </>:<><p className="leading-relaxed text-brand-soft">Aucune course à venir attribuée à toi pour le moment.</p><Link href="/espace/agenda" className="relais-action flex min-h-12 items-center justify-between rounded-xl border border-white/25 px-4 font-semibold text-surface">Consulter mon agenda<span aria-hidden="true">→</span></Link></>}
     <div className="grid gap-2 sm:grid-cols-2"><Link href="/espace/courses/nouvelle" className="relais-action flex min-h-12 items-center justify-center rounded-xl bg-brand px-3 text-sm font-bold text-brand-ink focus-visible:outline-white">+ Nouvelle course</Link><Link href="/espace/courses/nouvelle#coller-demande" className="relais-action flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-3 text-center text-sm font-semibold text-surface">Coller une demande</Link></div>
    </section>
    <section aria-labelledby="a-traiter" className={panel+" relais-cockpit-enter"} style={{animationDelay:"110ms"}}>
     <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-widest text-brand">Priorités</p><h2 id="a-traiter" className="mt-1 font-display text-xl font-bold">À traiter</h2></div><Link href="/espace/courses?vue=a-traiter" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">Mes demandes</Link></div>
+    {priorities===null&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Priorités opérationnelles indisponibles. Vérifie tes courses dans l’agenda.</p>}
+    {!!priorities?.items.length&&<div className="grid gap-2 rounded-2xl border border-accent/40 bg-accent-soft/50 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-display font-bold">À vérifier maintenant</h3>
+        <span className="rounded-full bg-raised px-2.5 py-1 text-xs font-bold tabular-nums">{count(priorities.total,"dossier","dossiers")}</span>
+      </div>
+      <ul className="grid gap-2">{priorities.items.map(r=><li key={r.id}>
+        <Link prefetch={false} href={`/espace/courses/${r.id}`} className="relais-action flex min-h-14 min-w-0 items-center justify-between gap-2 rounded-xl border border-line bg-raised px-3 py-2 hover:bg-sunken">
+          <span className="grid min-w-0 gap-1"><strong className="break-words text-sm">{r.category==="network"?"Chauffeur à attribuer":"Horaire dépassé"}</strong>
+            <span className="break-words text-xs text-muted">{r.reference} · {dayLabel(r.pickupAt,now)} à {timeLabel(r.pickupAt)}</span>
+            <span className="text-xs text-muted">{r.category==="network"?(r.pickupAt<now?"Horaire prévu dépassé · réseau en attente":"Réseau en attente d’attribution"):"Statut de la course à vérifier"}</span>
+          </span><span aria-hidden="true" className="text-brand">→</span>
+        </Link>
+      </li>)}</ul>
+      {priorities.total>priorities.items.length&&<p className="text-xs text-muted">{priorities.items.length} sur {priorities.total} dossiers affichés. <Link href="/espace/courses" className="font-semibold text-brand underline">Mes courses</Link> · <Link href="/espace/courses?vue=passees" className="font-semibold text-brand underline">Historique</Link></p>}
+      <p className="text-xs text-muted">Vérifie le dossier : un horaire dépassé ne signifie pas un retard confirmé.</p>
+    </div>}
     {incomplete&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Compteurs indisponibles pour certaines actions. Ouvre les outils pour vérifier.</p>}
-    {tasks.length===0?<p className="rounded-xl bg-sunken p-4 text-sm text-muted">Rien à traiter pour le moment.</p>:<ul className="grid gap-2">{tasks.map(t=><li key={t.href}><Link href={t.href} className="relais-action flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2.5 hover:bg-brand-soft"><span className="grid min-w-0 gap-1"><strong className="break-words text-sm">{t.label}</strong><span className="text-xs text-muted">{t.detail}</span></span><span aria-hidden="true" className="text-brand">→</span></Link></li>)}</ul>}
+    {tasks.length===0?<p className="rounded-xl bg-sunken p-4 text-sm text-muted">{hasOperationalWork?"Aucune autre action commerciale signalée.":"Rien à traiter pour le moment."}</p>:<ul className="grid gap-2">{tasks.map(t=><li key={t.href}><Link href={t.href} className="relais-action flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-xl bg-sunken px-3 py-2.5 hover:bg-brand-soft"><span className="grid min-w-0 gap-1"><strong className="break-words text-sm">{t.label}</strong><span className="text-xs text-muted">{t.detail}</span></span><span aria-hidden="true" className="text-brand">→</span></Link></li>)}</ul>}
    </section>
   </div>
   <section className="relais-cockpit-enter grid min-w-0 gap-3" aria-labelledby="acces-rapides" style={{animationDelay:"155ms"}}>
@@ -80,7 +101,7 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
     <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-widest text-brand">Planning</p><h2 id="aujourdhui" className="font-display text-xl font-bold">Aujourd’hui</h2></div><Link href="/espace/agenda" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">Mon agenda →</Link></div>
     {today.length===0?<p className="rounded-xl bg-sunken p-4 text-sm text-muted">Rien de prévu aujourd’hui.</p>:<>
      {dash.today.length>today.length&&<p className="text-xs text-muted">{today.length} sur {dash.today.length} courses chargées · voir l’agenda complet.</p>}
-     <ul className="grid gap-2">{today.map(r=><li key={r.id}><Link href={`/espace/courses/${r.id}`} className={`relais-action grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border p-3 hover:bg-sunken ${tight.has(r.id)?"border-accent":"border-line"}`}><span className="font-display text-lg font-bold tabular-nums">{timeLabel(r.pickupAt)}</span><span className="grid min-w-0 gap-1"><span className="break-words text-sm font-semibold">{rideTitle(r)}</span><span className="break-words text-xs text-muted">{r.pickupAddress} → {r.dropoffAddress}</span><span className="flex flex-wrap items-center justify-between gap-1 text-xs"><span>{STATUS_LABELS[r.status]??r.status}</span><strong className="tabular-nums">{formatEuros(r.totalCents)}</strong></span>{tight.has(r.id)&&<span className="w-fit rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold">Enchaînement serré</span>}</span></Link></li>)}</ul></>}
+     <ul className="grid gap-2">{today.map(r=><li key={r.id}><Link href={`/espace/courses/${r.id}`} className={`relais-action grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-xl border p-3 hover:bg-sunken ${tight.has(r.id)?"border-accent":"border-line"}`}><span className="font-display text-lg font-bold tabular-nums">{timeLabel(r.pickupAt)}</span><span className="grid min-w-0 gap-1"><span className="break-words text-sm font-semibold">{rideTitle(r)}</span><span className="break-words text-xs text-muted">{r.pickupAddress} → {r.dropoffAddress}</span><span className="flex flex-wrap items-center justify-between gap-1 text-xs"><span>{r.networkPending?"Recherche chauffeur":STATUS_LABELS[r.status]??r.status}</span><strong className="tabular-nums">{formatEuros(r.totalCents)}</strong></span>{tight.has(r.id)&&<span className="w-fit rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold">Enchaînement serré</span>}</span></Link></li>)}</ul></>}
    </section>
    <div className="grid min-w-0 gap-5">
     <section aria-labelledby="mois" className={panel+" relais-cockpit-enter"} style={{animationDelay:"220ms"}}><div className="flex flex-wrap items-center justify-between gap-2"><h2 id="mois" className="font-display text-xl font-bold">Ce mois-ci</h2><Link href="/espace/chiffres" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline">Mes chiffres →</Link></div><div className="grid gap-2"><div className="rounded-2xl bg-sunken p-4"><p className="text-xs font-semibold text-muted">Courses terminées</p><strong className="mt-1 block font-display text-3xl tabular-nums">{dash.month.rides}</strong></div><Link href="/espace/documents" className="relais-action rounded-2xl bg-brand-soft p-4"><p className="text-xs font-semibold text-brand">Facturé TTC</p><strong className="mt-1 block break-words font-display text-3xl text-ink tabular-nums">{formatEuros(dash.month.invoicedCents)}</strong><p className="mt-2 text-xs text-muted">Pas le montant encaissé</p></Link></div></section>
