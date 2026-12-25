@@ -3,9 +3,12 @@ const auth=vi.fn(),link=vi.fn(),driver=vi.fn();
 vi.mock("server-only",()=>({}));
 vi.mock("@/lib/auth",()=>({getCurrentUser:()=>auth()}));
 vi.mock("@/lib/client-links",()=>({passengerClientLink:(id:string)=>link(id)}));
-vi.mock("@/lib/public-booking",()=>({getPublicDriver:(slug:string)=>driver(slug)}));
-vi.mock("@/lib/directory",()=>({getDirectory:async()=>[]}));
-const {selectBookingDriver}=await import("./actions");
+const compare=vi.fn();
+class PublicBookingError extends Error{}
+vi.mock("next/headers",()=>({headers:async()=>new Headers()}));
+vi.mock("@/lib/public-booking",()=>({getPublicDriver:(slug:string)=>driver(slug),comparePublicRide:(...a:unknown[])=>compare(...a),PublicBookingError}));
+vi.mock("@/lib/directory",()=>({getDirectory:async()=>[],departmentsOf:()=>new Set()}));
+const {compareDrivers,selectBookingDriver}=await import("./actions");
 const {readBookingAccount}=await import("@/lib/booking-portal-server");
 beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");
  auth.mockResolvedValue({id:"passenger",name:"Camille Test",email:"verified@example.test",emailVerified:true,verifiedPhone:"+33612345678"});
@@ -43,4 +46,17 @@ it("le compte autonome vérifié reçoit ses coordonnées et un historique priv�
  expect(await readBookingAccount()).toEqual({kind:"account"});
  expect(await selectBookingDriver("referent",2)).toEqual({selection:{slug:"referent",company:"Chauffeur test",vehicle:"Berline",seats:4,options:{},accountBooking:false,historyBooking:true,contact:{clientName:"Camille Test",email:"verified@example.test",phone:"+33612345678"}}});
  vi.stubEnv("VERCEL_ENV","production");expect(await readBookingAccount()).toEqual({kind:"unlinked"});
+});
+it("hors pilote : tout le monde réserve sans compte, sans lire de session",async()=>{
+ vi.stubEnv("RELAIS_PILOT","");auth.mockRejectedValue(new Error("comptes fermés"));
+ expect(await readBookingAccount()).toEqual({kind:"guest"});
+ expect(await selectBookingDriver("referent",2)).toHaveProperty("selection.accountBooking",false);
+ expect(auth).not.toHaveBeenCalled();
+});
+it("comparaison : liste bornée, erreurs lisibles, jamais de détail interne",async()=>{
+ compare.mockResolvedValueOnce({prices:{a:{cents:3000}}}).mockRejectedValueOnce(new PublicBookingError("pickup")).mockRejectedValueOnce(new Error("secret"));
+ expect(await compareDrivers(["a"],{})).toEqual({comparison:{prices:{a:{cents:3000}}}});
+ expect(JSON.stringify([await compareDrivers(["a"],{}),await compareDrivers(["a"],{})])).not.toContain("secret");
+ for(const bad of [[],"a",Array(13).fill("a"),[1]])expect(await compareDrivers(bad,{})).toHaveProperty("error");
+ expect(compare).toHaveBeenCalledTimes(3);
 });

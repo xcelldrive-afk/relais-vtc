@@ -1,6 +1,12 @@
-# Appli mobile chauffeur
+# Appli mobile Relais VTC
 
-Première version : elle affiche l'espace Relais VTC et ajoute ce que le web ne sait pas faire, **garder la position pendant la course quand Waze ou Google Maps est à l'écran**.
+Une seule appli, deux entrées au premier lancement :
+- **Réserver une course** : ouvre la réservation du site (`/reserver`), sans compte obligatoire hors pilote ;
+- **Je suis chauffeur** : ouvre l'espace chauffeur (`/espace`).
+
+Le choix est retenu sur le téléphone. « Changer d'espace » (menu chauffeur, espace passager) y revient et arrête tout partage de position. Une notification de course ouvre toujours l'espace chauffeur.
+
+L'appli affiche le site et ajoute ce que le web ne sait pas faire, **garder la position pendant la course quand Waze ou Google Maps est à l'écran**.
 
 ## Fonctionnement
 - Le chauffeur active « Partager ma position au client » sur l'écran de conduite. Rien ne part sans cette action.

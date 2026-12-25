@@ -18,7 +18,7 @@ export function SiteHeader({pilot=false}:{pilot?:boolean}={}) {
         <RelaisMark /> <span className="max-[430px]:sr-only">Relais VTC</span>
       </Link>
       <nav aria-label="Navigation principale" className="-mr-2 flex items-center text-sm font-medium">
-        <Link href={pilot?"/reserver":"/chauffeurs"} className={link}>Réserver</Link>
+        <Link href="/reserver" className={link}>Réserver</Link>
         {pilot&&<Link href="/passager" className={link}>Mon espace</Link>}
         <Link href="/connexion" className={link}>Espace pro</Link>
       </nav>

@@ -1,8 +1,8 @@
 /** Plan du site et robots.txt : pages publiques seulement, adresses absolues. */
 import { hubsOfCity } from "@relais/shared";
 import type { Metadata, MetadataRoute } from "next";
-import { citySlug, groupByCity, type DirectoryEntry } from "@/lib/directory";
-import type { Faq } from "@/lib/local-content";
+import { citySlug, groupByCity, groupByDepartment, type DirectoryEntry } from "@/lib/directory";
+import { isApproved, type Faq } from "@/lib/local-content";
 import { isDriverPilot } from "@/lib/pilot-config";
 
 /** Adresse publique du site (production : NEXT_PUBLIC_SITE_URL). */
@@ -20,9 +20,11 @@ export function isIndexable(env: Record<string, string | undefined>): boolean {
     && /^https:\/\/(?!.*\.vercel\.app)[a-z0-9.-]+\.[a-z]{2,}\/?$/.test(env.NEXT_PUBLIC_SITE_URL ?? "");
 }
 
+export const departmentPath = (slug: string) => `/chauffeurs/departement/${slug}`;
+
 /** Réglages communs d'une page publique : adresse de référence, partage, indexation. */
-export function publicPage(page: { title: string; description: string; path: string }): Metadata {
-  const open = isIndexable(process.env);
+export function publicPage(page: { title: string; description: string; path: string; /** Page locale relue et validée par XCELL. */ approved?: boolean }): Metadata {
+  const open = isIndexable(process.env) && page.approved !== false;
   return {
     title: page.title, description: page.description, alternates: { canonical: page.path },
     openGraph: { title: page.title, description: page.description, url: page.path, siteName: "Relais VTC", locale: "fr_FR", type: "website" },
@@ -60,12 +62,15 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/mentions-legales`, changeFrequency: "yearly", priority: 0.1 },
     { url: `${o}/confidentialite`, changeFrequency: "yearly", priority: 0.1 },
   ];
-  const cities = groupByCity(drivers).flatMap((c) => [
+  const departments = groupByDepartment(drivers)
+    .filter((d) => isApproved(departmentPath(d.department.slug)))
+    .map((d) => ({ url: `${o}${departmentPath(d.department.slug)}`, changeFrequency: "weekly" as const, priority: 0.8 }));
+  const cities = groupByCity(drivers).filter((c) => isApproved(`/chauffeurs/${c.slug}`)).flatMap((c) => [
     { url: `${o}/chauffeurs/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8 },
     ...hubsOfCity(c.slug).map((h) => ({ url: `${o}/chauffeurs/${c.slug}/${h.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
   ]);
   const pages = drivers
     .filter((d) => citySlug(d.city))
     .map((d) => ({ url: `${o}/${d.slug}`, lastModified: d.since, changeFrequency: "weekly" as const, priority: 0.7 }));
-  return [...fixed, ...cities, ...pages];
+  return [...fixed, ...departments, ...cities, ...pages];
 }

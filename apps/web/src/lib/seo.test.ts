@@ -18,12 +18,14 @@ describe("sitemapEntries", () => {
     const urls = entries.map((e) => e.url);
     expect(urls).toEqual(expect.arrayContaining([
       "https://relais.example/", "https://relais.example/simulateur", "https://relais.example/chauffeurs",
-      "https://relais.example/chauffeurs/nantes", "https://relais.example/chauffeurs/reze",
+      "https://relais.example/chauffeurs/nantes", "https://relais.example/chauffeurs/departement/loire-atlantique",
       "https://relais.example/xcell-cars", "https://relais.example/r-vtc",
       "https://relais.example/mentions-legales", "https://relais.example/confidentialite",
       "https://relais.example/chauffeurs/nantes/aeroport-nantes-atlantique", "https://relais.example/chauffeurs/nantes/gare-de-nantes",
     ]));
     expect(urls.some((u) => u.includes("lyon"))).toBe(false);
+    // Ville servie mais page pas encore relue : elle fonctionne, sans être proposée à Google.
+    expect(urls).not.toContain("https://relais.example/chauffeurs/reze");
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);
   });
 });

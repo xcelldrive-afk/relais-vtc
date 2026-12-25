@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatEuros } from "@relais/shared";
 import { Chevron, Icon, type IconName } from "@/components/icons";
 import { group } from "@/components/ui";
+import type { DirectoryEntry } from "@/lib/directory";
 import type { Fact, Faq } from "@/lib/local-content";
 import type { LocalPrices } from "@/lib/local-prices";
 
@@ -88,5 +89,34 @@ export function RelatedLinks({ links }: { links: { href: string; label: string }
     <nav aria-label="Autres pages" className={group}>
       {links.map((l) => <Link key={l.href} href={l.href} className="relais-action flex min-h-14 items-center justify-between gap-3 px-4 py-3 font-medium hover:bg-sunken">{l.label}<Chevron /></Link>)}
     </nav>
+  );
+}
+
+const CATEGORY: Record<string, string> = { berline: "Berline", van: "Van", premium: "Premium", electrique: "Électrique" };
+
+/** Les chauffeurs réservables, chacun vers sa page. `photos` : adresses signées, dans le même ordre. */
+export function DriverList({ drivers, photos, showCity = false }: { drivers: DirectoryEntry[]; photos: (string | null)[]; showCity?: boolean }) {
+  return (
+    <div className="grid gap-3">
+      <ul className={group}>
+        {drivers.map((d, i) => (
+          <li key={d.slug}>
+            <Link href={`/${d.slug}`} className="relais-action flex min-h-18 items-center gap-4 px-4 py-3 hover:bg-sunken">
+              {photos[i] && (
+                // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé
+                <img src={photos[i]!} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block break-words font-medium">{d.company}</span>
+                <span className="block text-sm text-muted">{[showCity ? d.city : null, d.vehicle, d.category ? CATEGORY[d.category] ?? d.category : null, d.seats ? `${d.seats} places` : null].filter(Boolean).join(", ") || "Véhicule à préciser"}</span>
+              </span>
+              <span className="shrink-0 text-right"><span className="block text-xs text-muted">à partir de</span><span className="font-medium tabular-nums">{formatEuros(d.minimumCents)}</span></span>
+              <Chevron />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted">« À partir de » est le minimum de course de chaque chauffeur. Le prix de votre trajet se calcule sur sa page.</p>
+    </div>
   );
 }

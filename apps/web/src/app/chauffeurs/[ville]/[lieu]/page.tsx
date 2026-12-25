@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { Facts, FaqList, PriceTable, RelatedLinks } from "@/components/local-page";
 import { btn, group } from "@/components/ui";
 import { getCity } from "@/lib/directory";
-import { hubFaq, placeFacts } from "@/lib/local-content";
+import { hubFaq, isApproved, placeFacts } from "@/lib/local-content";
 import { getLocalPrices } from "@/lib/local-prices";
 import { breadcrumbs, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
 import { photoUrl } from "@/lib/vehicles/photos";
@@ -39,6 +39,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       ? `Réservez un chauffeur VTC pour aller ${at.to} ou en revenir. Prix affiché avant votre demande, 60 minutes d'attente gratuites à l'arrivée.`
       : `Réservez un chauffeur VTC pour aller ${at.to} ou en revenir. Prix affiché avant votre demande, 15 minutes d'attente gratuites.`,
     path: `/chauffeurs/${city.slug}/${hub.slug}`,
+    approved: isApproved(`/chauffeurs/${city.slug}/${hub.slug}`),
   });
 }
 

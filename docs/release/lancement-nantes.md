@@ -5,6 +5,10 @@
 - `/chauffeurs/nantes/aeroport-nantes-atlantique` : vise « vtc nantes aéroport » (environ 110 à 170 par mois).
 - `/chauffeurs/nantes/gare-de-nantes`.
 
+- `/chauffeurs/departement/loire-atlantique` : annuaire du département.
+
+Les autres villes et départements : voir [annuaire-territoires.md](annuaire-territoires.md).
+
 Une page par intention, pas de variantes presque identiques. Une page n'existe que si un chauffeur vérifié, listé, avec tarifs, est réservable.
 
 ## Ce que les moteurs lisent

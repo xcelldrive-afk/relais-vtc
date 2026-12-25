@@ -5,6 +5,13 @@
  */
 import { formatEuros, NO_SHOW_BP, noShowWaitMin, type Hub, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel } from "@relais/shared";
 
+/**
+ * Pages locales relues par Mehdi : seules celles-ci peuvent être proposées à Google. Les autres fonctionnent, sans être indexées.
+ * Ajouter une page ici = l'avoir lue, avec un contenu qui lui est propre.
+ */
+const APPROVED = new Set<string>(["/chauffeurs/nantes", "/chauffeurs/departement/loire-atlantique"]);
+export const isApproved = (path: string): boolean => [...APPROVED].some((p) => path === p || path.startsWith(`${p}/`));
+
 export type Faq = { question: string; answer: string };
 export type Fact = { term: string; text: string };
 
@@ -26,6 +33,14 @@ export const cityFaq = (city: string): Faq[] => [
   { question: "Que se passe-t-il si je suis en retard ?", answer: `${waitingFreeMin("")} minutes d'attente sont gratuites à une adresse ou à la gare, ${waitingFreeMin("Aéroport")} à l'aéroport. Ensuite, ${formatEuros(WAITING_SLICE_CENTS)} par tranche de ${WAITING_SLICE_MIN} minutes entamée, que le chauffeur peut choisir de ne pas facturer.` },
   { question: "Et si je ne viens pas au rendez-vous ?", answer: `${absence("")} Cette attente est de ${waitLabel(noShowWaitMin("Gare"))} à la gare et de ${waitLabel(noShowWaitMin("Aéroport"))} à l'aéroport.` },
   { question: "Puis-je annuler ma réservation ?", answer: "Oui, gratuitement et en ligne, jusqu'à 2 heures avant la prise en charge, depuis votre page de suivi." },
+  ...COMMON,
+];
+
+/** Réponses construites avec les vraies données du département : jamais une liste de villes sans chauffeur. */
+export const departmentFaq = (inName: string, cities: string[], drivers: number): Faq[] => [
+  { question: `Où trouver un chauffeur VTC ${inName} ?`, answer: `${drivers > 1 ? `${drivers} chauffeurs sont réservables` : "Un chauffeur est réservable"} ${inName}${cities.length ? `, à ${cities.length > 1 ? `${cities.slice(0, -1).join(", ")} et ${cities.at(-1)}` : cities[0]}` : ""}. Choisissez une ville ou réservez directement auprès d'un chauffeur.` },
+  { question: "Peut-on réserver directement auprès d'un chauffeur ?", answer: "Oui. Chaque chauffeur a sa page, avec ses tarifs et ses options. Votre demande lui arrive directement et c'est lui qui la confirme." },
+  { question: "Peut-on comparer les prix ?", answer: "Oui. Indiquez votre trajet et l'heure : le prix de chaque chauffeur est calculé avec sa propre grille, avant toute demande." },
   ...COMMON,
 ];
 
