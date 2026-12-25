@@ -9,7 +9,7 @@ import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { listMyOffers } from "@/lib/sharing/shares";
-import { group, PageHead, Row } from "@/components/ui";
+import { group, PageHead, Row, Tabs } from "@/components/ui";
 import { OfferCard } from "./offer-card";
 
 export const metadata: Metadata = { title: "Courses proposées" };
@@ -27,9 +27,7 @@ async function Offers({query}:{query:OfferFeedQuery}) {
   const now=new Date();
   const {counts,items}=offerFeed(offers,agenda,now,query);
   return <>
-    <nav aria-label="Filtrer les offres" className="flex gap-5 overflow-x-auto border-b border-line">
-      {views.map(([key,label])=><Link aria-current={key===query.view?"page":undefined} key={key} href={href(key,query.sort)} className={`-mb-px flex min-h-12 shrink-0 items-center gap-2 border-b-2 font-medium ${key===query.view?"border-brand text-ink":"border-transparent text-muted hover:text-ink"}`}>{label}<span className="text-sm tabular-nums text-muted">{counts[key]}</span></Link>)}
-    </nav>
+    <Tabs label="Filtrer les offres" items={views.map(([key,name])=>({href:href(key,query.sort),name,count:counts[key],active:key===query.view}))}/>
     <form method="get" className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="vue" value={query.view}/>
       <label className="grid min-w-0 flex-1 gap-1 text-xs font-bold text-muted">Trier les offres<select name="tri" defaultValue={query.sort} className="min-h-11 w-full rounded-xl border border-line bg-raised px-3 text-sm text-ink">{sorts.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>

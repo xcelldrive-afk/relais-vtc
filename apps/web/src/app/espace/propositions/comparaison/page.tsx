@@ -1,6 +1,6 @@
+import { Back } from "@/components/ui";
 import {formatEuros,formatParis,OPTION_LABELS,type OptionKind} from "@relais/shared";
 import type {Metadata} from "next";
-import Link from "next/link";
 import {notFound} from "next/navigation";
 import {connection} from "next/server";
 import {isDriverPilot} from "@/lib/pilot-config";
@@ -14,8 +14,8 @@ export default async function NetworkQuotePage(){
  const id=await driverIdOrRedirect();
  const invites=await getNetworkQuoteInvites(id).catch(()=>null);
  return <main className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-5 px-4 py-8">
-  <Link href="/espace/propositions" className="min-h-11 content-center font-semibold text-brand underline">← Courses proposées</Link>
-  <header className="relais-reveal rounded-[1.75rem] bg-deep p-6 text-sand"><p className="text-xs font-bold text-mint">Réseau · Pilote</p><h1 className="mt-2 font-display text-3xl font-bold">Demandes de prix</h1><p className="mt-2 text-mist">Réponds aux sollicitations qui te sont destinées. Rien n’est attribué tant que la course n’est pas acceptée lors d’une étape distincte.</p></header>
+  <Back href="/espace/propositions">Courses proposées</Back>
+  <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Demandes de prix</h1><p className="max-w-prose text-muted">Réponds aux sollicitations qui te sont destinées. Rien n’est attribué tant que la course n’est pas acceptée lors d’une étape distincte.</p></header>
   {invites===null?<p role="alert" className="rounded-xl bg-accent-soft p-4">Comparaison indisponible sur cette préversion.</p>:invites.length===0?<p className="rounded-2xl border border-line bg-raised p-5 text-muted">Aucune demande de prix active.</p>:
    <ul className="grid min-w-0 grid-cols-1 gap-4">{invites.map(item=><li key={item.id} className="grid min-w-0 grid-cols-1 gap-3 rounded-[1.5rem] border border-hairline bg-raised p-5">
     <p className="text-xs font-semibold text-muted">{item.reference} · Répondre avant {formatParis(new Date(item.expires_at))}</p>

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { group, PageHead, Row } from "@/components/ui";
+import { group, PageHead, Row, MonthNav } from "@/components/ui";
 import { MonthBars } from "@/components/month-bars";
 import { getAdminOverview, getAdminTrend } from "@/lib/admin";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
@@ -62,13 +62,8 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
         </div>
       </section>
       <section aria-labelledby="mois" className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <Link href={`/admin?mois=${shiftMonth(month, -1)}`} aria-label="Mois précédent" className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">←</Link>
-          <h2 id="mois" className="font-display text-xl font-bold first-letter:uppercase">{monthLabel(month)}</h2>
-          {month < current ? (
-            <Link href={`/admin?mois=${shiftMonth(month, 1)}`} aria-label="Mois suivant" className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">→</Link>
-          ) : <span className="min-w-11" />}
-        </div>
+        <MonthNav id="mois" label={monthLabel(month)} previous={`/admin?mois=${shiftMonth(month, -1)}`}
+          next={month < current ? `/admin?mois=${shiftMonth(month, 1)}` : undefined} />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <Tile label="Nouveaux chauffeurs" value={o.newDrivers} />
           <Tile label="Courses (hors annulées)" value={o.rides} />

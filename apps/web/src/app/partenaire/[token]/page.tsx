@@ -1,6 +1,6 @@
+import { MonthNav } from "@/components/ui";
 import { formatEuros } from "@relais/shared";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { parseMonth, shiftMonth } from "@/lib/documents/list";
@@ -46,15 +46,8 @@ export default async function PartnerPortalPage({ params, searchParams }: { para
       )}
 
       <section aria-labelledby="mois" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <Link href={`${base}?mois=${shiftMonth(p.month, -1)}`} aria-label="Mois précédent" className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">←</Link>
-          <h2 id="mois" className="font-display text-lg font-bold first-letter:uppercase">{monthLabel(p.month)}</h2>
-          {p.month < current ? (
-            <Link href={`${base}?mois=${shiftMonth(p.month, 1)}`} aria-label="Mois suivant" className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">→</Link>
-          ) : (
-            <span className="min-w-11" />
-          )}
-        </div>
+        <MonthNav id="mois" label={monthLabel(p.month)} previous={`${base}?mois=${shiftMonth(p.month, -1)}`}
+          next={p.month < current ? `${base}?mois=${shiftMonth(p.month, 1)}` : undefined} />
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-2xl border border-line bg-raised p-4">
             <p className="text-sm text-muted">Courses terminées</p>

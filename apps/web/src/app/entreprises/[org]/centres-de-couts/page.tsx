@@ -1,5 +1,5 @@
+import { Back } from "@/components/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { z } from "zod";
@@ -30,7 +30,7 @@ export default async function CostCenters({ params }: { params: Promise<{ org: s
     member: membershipSchema.parse(membership)[0],
     centers: centerSchema.parse(centers),
   })).catch(() => null);
-  const back = <Link href="/entreprises" className="text-sm font-bold text-brand hover:underline">← Mes entreprises</Link>;
+  const back = <Back href="/entreprises">Mes entreprises</Back>;
   if (!data) return <main className="mx-auto grid max-w-2xl gap-4 px-5 py-8">
     {back}<h1 className="text-2xl font-bold">Centres de coûts</h1>
     <p role="status">Impossible de charger cet espace pour le moment.</p>

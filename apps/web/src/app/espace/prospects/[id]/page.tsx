@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { phoneScript, prospectMessage, PROSPECT_KINDS, type ProspectStep } from "@relais/shared";
 import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
@@ -84,9 +85,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
 export default function ProspectPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <Link href="/espace/prospects" className="min-h-11 content-center text-sm font-semibold text-brand">
-        ← Mes prospects
-      </Link>
+      <Back href="/espace/prospects">Mes prospects</Back>
       <Suspense fallback={<RelaisLoader />}>
         <Detail params={params} />
       </Suspense>

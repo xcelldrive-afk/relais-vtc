@@ -30,3 +30,10 @@ Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B9
 - Saisie chauffeur : `RouteAddressFields` (un seul accord de position, bouton d'inversion), comme côté client.
 - `MonthNav` pour les pages par mois ; documents en une liste ; « Mes chiffres » sans pavés ; un seul chevron pour tous les blocs à déplier.
 - Champs de formulaire : marge de défilement, pour que le bouton collant ne cache plus le champ à compléter.
+
+## Tous les écrans (`ux/pilote-parcours-client`)
+- `Back`, `Tabs`, `SearchForm`, `MonthNav` (`components/ui.tsx`) remplacent les retours, filtres, recherches et choix de mois écrits à la main.
+- Les grands bandeaux sombres deviennent de simples titres. Le vert profond reste réservé à la prochaine course, au suivi et aux pages publiques.
+- Pièces en liste à déplier, échéances des véhicules en lignes, offres et réservations avec `RouteLine`.
+- Page chauffeur : la barre de prix ne se colle en bas que lorsque le trajet est complet.
+- Vouvoiement rétabli dans « Mes réservations » et les messages de l'espace passager.

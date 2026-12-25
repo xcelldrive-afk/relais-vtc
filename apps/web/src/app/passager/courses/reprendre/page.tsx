@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import type {Metadata} from "next";
 import {connection} from "next/server";
 import {notFound,redirect} from "next/navigation";
@@ -37,11 +38,10 @@ export default async function RepeatRidePage({searchParams}:{searchParams:Promis
   const driver=await getPublicDriver(link.slug).catch(()=>null);
   if(!driver||driver.slug!==link.slug)return <Unavailable title="Réservation indisponible" description="La réservation en ligne de votre chauffeur référent n’est pas disponible actuellement." to="/passager"/>;
   return <main className="mx-auto grid w-full max-w-xl gap-5 px-4 py-8">
-    <Link href={back} className="inline-flex min-h-11 items-center font-semibold text-brand underline">← Mon historique</Link>
-    <header className="relais-reveal grid gap-2 rounded-3xl bg-deep px-5 py-6 text-surface">
-      <p className="text-xs font-bold text-brand-soft">Espace passager · Nouvelle demande</p>
-      <h1 className="font-display text-3xl font-bold">{params.sens==="retour"?"Réserver le retour":"Réserver à nouveau"}</h1>
-      <p className="text-sm opacity-90">Votre chauffeur référent actuel : <strong>{driver.company}</strong>.</p>
+    <Back href={back}>Mon historique</Back>
+    <header className="grid min-w-0 gap-2">
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{params.sens==="retour"?"Réserver le retour":"Réserver à nouveau"}</h1>
+      <p className="max-w-prose text-muted">Votre chauffeur référent actuel : <strong>{driver.company}</strong>.</p>
     </header>
     <p className="rounded-2xl bg-brand-soft p-4 text-sm text-brand">Les adresses de votre ancien trajet sont reprises. Confirmez chaque adresse, choisissez une nouvelle date et vos options. Le prix recalculé sera affiché avant l’envoi : aucune course n’est encore créée.</p>
     <RequestForm slug={driver.slug} seats={driver.seats} options={driver.options} vehicle={driver.vehicleLabel} pilot accountBooking initialRoute={route} initialContact={bookingContactPrefill(identity,sessionUser?.name)}/>

@@ -1,3 +1,4 @@
+import { Back, MonthNav } from "@/components/ui";
 import { formatEuros } from "@relais/shared";
 import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
@@ -65,15 +66,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       <PortalPanel partnerId={p.id} name={p.name} url={p.portalToken ? portalUrl(origin, p.portalToken) : null} active={p.active} />
 
       <section aria-labelledby="mois" className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <Link href={`/espace/partenaires/${p.id}?mois=${shiftMonth(month, -1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">←</Link>
-          <h2 id="mois" className="font-display text-lg font-bold first-letter:uppercase">{monthLabel(month)}</h2>
-          {month < current ? (
-            <Link href={`/espace/partenaires/${p.id}?mois=${shiftMonth(month, 1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">→</Link>
-          ) : (
-            <span className="min-w-11" />
-          )}
-        </div>
+        <MonthNav id="mois" label={monthLabel(month)} previous={`/espace/partenaires/${p.id}?mois=${shiftMonth(month, -1)}`}
+          next={month < current ? `/espace/partenaires/${p.id}?mois=${shiftMonth(month, 1)}` : undefined} />
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-2xl border border-line bg-raised p-4">
             <p className="text-sm text-muted">Courses terminées · chiffre TTC</p>
@@ -129,7 +123,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
 export default function PartnerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <Link href="/espace/partenaires" className="min-h-11 content-center text-sm font-semibold text-brand">← Mes partenaires</Link>
+      <Back href="/espace/partenaires">Mes partenaires</Back>
       <Suspense fallback={<RelaisLoader />}>
         <Detail params={params} searchParams={searchParams} />
       </Suspense>

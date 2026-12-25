@@ -2,7 +2,8 @@
 
 import { formatEuros, OPTION_LABELS, quote, type OptionKind } from "@relais/shared";
 import { useEffect, useMemo, useState } from "react";
-import { AddressField, type Place } from "@/components/address-field";
+import type { Place } from "@/components/address-field";
+import { RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
 import { Stepper } from "@/components/stepper";
 
 type Route = { distanceM: number; durationS: number; source: "google" | "ign" | "estimation" };
@@ -34,6 +35,7 @@ function EuroInput({ label, value, onChange, hint }: { label: string; value: str
 }
 
 export function Simulator() {
+  const [revision, setRevision] = useState(0);
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
   const [route, setRoute] = useState<Route | null>(null);
@@ -96,8 +98,8 @@ export function Simulator() {
         <section className="rounded-2xl border border-hairline bg-raised p-5 md:p-6">
           <h2 className="text-lg font-bold">Le trajet</h2>
           <div className="mt-4 grid gap-4">
-            <AddressField label="Départ" value={from} onSelect={setFrom} />
-            <AddressField label="Arrivée" value={to} onSelect={setTo} />
+            <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} revision={revision} disabled={false}
+              onSwap={() => { const n = swapPlaces(from, to); if (n) { setFrom(n.from); setTo(n.to); setRevision((r) => r + 1); } }} />
             <div className="grid grid-cols-2 gap-4">
               <Stepper label="Passagers" value={passengers} min={1} max={8} onChange={setPassengers} />
               <Stepper label="Bagages" value={luggage} min={0} max={12} onChange={setLuggage} />

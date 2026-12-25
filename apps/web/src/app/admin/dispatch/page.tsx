@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { formatParis } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -32,7 +33,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   const { eligible, excluded } = rankDispatch(scenario, candidates);
   return (
     <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
-      <Link href="/admin" className="w-fit font-semibold text-brand underline">← Administration</Link>
+      <Back href="/admin">Administration</Back>
       <header className="grid gap-2">
         <p className="text-sm font-bold text-brand">Pilote · Données fictives</p>
         <h1 className="font-display text-3xl font-bold">Simulation de dispatch</h1>

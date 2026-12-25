@@ -111,7 +111,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         <li aria-current={!showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${!showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>1. Trajet et options</li>
         <li aria-current={showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>2. Récapitulatif</li>
       </ol>}
-      <fieldset hidden={showReview} disabled={sending || frozen} className="min-w-0 space-y-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
+      <fieldset hidden={showReview} disabled={sending || frozen} className="min-w-0 space-y-4 rounded-2xl border border-line bg-raised p-4 sm:p-6">
         <legend className="sr-only">Votre trajet</legend>
         <h2 className="text-xl font-bold">Votre trajet</h2>
         {accountBooking && <fieldset className="grid gap-2 rounded-2xl border border-line bg-surface p-3" disabled={sending || frozen || !!confirmationHref}>
@@ -149,7 +149,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         )}
       </fieldset>
       {!showReview && (
-        <section aria-label="Prix du trajet" className="sticky bottom-2 z-20 rounded-2xl bg-deep p-4 text-surface">
+        <section aria-label="Prix du trajet" className={ride ? "sticky bottom-2 z-20 rounded-2xl bg-deep p-4 text-surface" : "text-sm text-muted"}>
           <div aria-live="polite">
             {!ride && <p className="text-sm">Indiquez les adresses, la date et l’heure pour voir le prix.</p>}
             {ride && !estimate && <p className="text-sm">Calcul du prix…</p>}
@@ -166,7 +166,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         </section>
       )}
       {showReview && priced && ride && (
-        <form action={submit} aria-busy={sending} className="flex flex-col gap-4 rounded-3xl border border-hairline bg-raised p-4 sm:p-6">
+        <form action={submit} aria-busy={sending} className="flex flex-col gap-4 rounded-2xl border border-line bg-raised p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
             <h2 ref={review} tabIndex={-1} className="text-xl font-bold">Vérifiez votre trajet</h2>
             <button disabled={sending || frozen || !!confirmationHref} type="button" className="min-h-11 text-sm font-semibold text-brand underline disabled:opacity-50" onClick={() => setReviewKey(null)}>Modifier le trajet</button>

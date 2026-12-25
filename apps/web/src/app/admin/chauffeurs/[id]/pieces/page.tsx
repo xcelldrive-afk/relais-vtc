@@ -1,6 +1,6 @@
+import { Back } from "@/components/ui";
 import type { Metadata } from "next";
 import { RelaisLoader } from "@/components/relais-mark";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -79,7 +79,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
 export default function DriverDocsAdminPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ fait?: string; erreur?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-6">
-      <Link href="/admin/chauffeurs" className="min-h-11 content-center text-sm font-semibold text-brand">← Chauffeurs</Link>
+      <Back href="/admin/chauffeurs">Chauffeurs</Back>
       <Suspense fallback={<RelaisLoader />}>
         <Content {...props} />
       </Suspense>

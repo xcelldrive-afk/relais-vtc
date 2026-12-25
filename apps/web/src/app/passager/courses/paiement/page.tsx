@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {connection} from "next/server";
@@ -22,10 +23,9 @@ export default async function PaymentPage({searchParams}:{searchParams:Promise<{
  const canPay=data.eligible&&(data.payment_state==="none"||pending||canRetry)&&paymentSnapshot(data.snapshot)&&typeof data.cents==="number";
  const date=new Date(data.pickup_at);
  return <main className="mx-auto grid max-w-2xl gap-5 px-5 py-8">
-  <Link href="/passager/courses" className="inline-flex min-h-11 items-center font-semibold text-brand underline">← Mes réservations</Link>
-  <header className="grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface">
-   <p className="text-xs font-bold text-brand-soft">Relais VTC · Préproduction</p><h1 className="font-display text-3xl font-bold">{paid?"Règlement de test confirmé":"Paiement de votre réservation"}</h1>
-   <p className="text-sm opacity-90">{data.reference} · Aucun débit réel. N’utilisez pas les données d’une véritable carte bancaire.</p>
+  <Back href="/passager/courses">Mes réservations</Back>
+  <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{paid?"Règlement de test confirmé":"Paiement de votre réservation"}</h1>
+   <p className="max-w-prose text-muted">{data.reference} · Aucun débit réel. N’utilisez pas les données d’une véritable carte bancaire.</p>
   </header>
   <section className="grid gap-4 rounded-3xl border border-line bg-raised p-5">
    <h2 className="font-display text-xl font-bold">Votre trajet</h2><p className="font-semibold">{dayLabel(date)} · {timeLabel(date)}</p>

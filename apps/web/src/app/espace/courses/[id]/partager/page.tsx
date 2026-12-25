@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { formatParis } from "@relais/shared";
 import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
@@ -61,9 +62,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
 export default function SharePage(props: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <Link href="/espace/courses" className="text-sm font-semibold text-brand underline">
-        ← Mes courses
-      </Link>
+      <Back href="/espace/courses">Mes courses</Back>
       <h1 className="font-display text-3xl font-bold">Partager la course</h1>
       <Suspense fallback={<RelaisLoader />}>
         <Content {...props} />

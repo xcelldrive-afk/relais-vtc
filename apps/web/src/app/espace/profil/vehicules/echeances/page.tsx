@@ -1,3 +1,4 @@
+import { Back, Tabs } from "@/components/ui";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {connection} from "next/server";
@@ -33,18 +34,16 @@ export default async function DeadlinesPage({searchParams}:{searchParams:Promise
  const scoped=items===null?null:filterFleetDeadlines(items,{...q,view:"all"});
  const filtered=items===null?null:filterFleetDeadlines(items,q);
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
-  <Link href={inventory} className="inline-flex min-h-11 w-fit items-center font-semibold text-brand underline">← Mes véhicules</Link>
-  <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
-   <p className="text-xs font-bold text-brand-soft">Mon parc · Centre de suivi</p>
-   <h1 className="font-display text-3xl font-bold sm:text-4xl">Échéances du parc</h1>
-   <p className="text-sm leading-relaxed opacity-90">Prépare les renouvellements sans ouvrir chaque fiche. Les dates déclarées et l’état des justificatifs sont indépendants : ce suivi ne confirme pas la validité ni la disponibilité d’un véhicule.</p>
-   {scoped&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{views.slice(1).map(([v,label])=><div key={v} className="rounded-xl bg-white/10 p-3"><strong className="block font-display text-2xl tabular-nums">{scoped.filter(x=>x.bucket===v).length}</strong><span className="text-xs font-semibold">{label}</span></div>)}</div>}
+  <Back href={inventory}>Mes véhicules</Back>
+  <header className="grid min-w-0 gap-2">
+   <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Échéances du parc</h1>
+   <p className="max-w-prose text-muted">Prépare les renouvellements sans ouvrir chaque fiche. Les dates déclarées et l’état des justificatifs sont indépendants : ce suivi ne confirme pas la validité ni la disponibilité d’un véhicule.</p>
   </header>
   {vehicles===null?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Impossible de charger ton inventaire. Réessaie plus tard.</p>:<>
    <p className="text-xs text-muted">Vérification du {dateText(today)} (Paris). Indicateurs par tâche, pas par véhicule. Aucune modification ni notification automatique.</p>
    {docs===null&&<p role="alert" className="rounded-2xl bg-accent-soft p-4">État documentaire indisponible. Les échéances déclarées restent visibles.</p>}
-   <nav aria-label="Véhicules" className="grid grid-cols-1 gap-2 sm:grid-cols-3">{scopes.map(([s,label])=><Link key={s} href={`${path}?parc=${s}&vue=${q.view}`} aria-current={s===q.scope?"page":undefined} className={`flex min-h-12 items-center justify-center rounded-xl border p-3 text-sm font-semibold ${s===q.scope?"border-brand bg-brand text-brand-ink":"border-line bg-raised"}`}>{label}</Link>)}</nav>
-   <nav aria-label="Échéances" className="grid grid-cols-2 gap-2 sm:grid-cols-5">{views.map(([v,label])=><Link key={v} href={`${path}?parc=${q.scope}&vue=${v}`} aria-current={v===q.view?"page":undefined} className={`flex min-h-12 items-center justify-between gap-2 rounded-xl border p-3 text-sm font-semibold ${v===q.view?"border-brand bg-brand text-brand-ink":"border-line bg-raised"}`}><span>{label}</span><strong className="tabular-nums">{v==="all"?scoped?.length:scoped?.filter(x=>x.bucket===v).length}</strong></Link>)}</nav>
+   <Tabs label="Véhicules" items={scopes.map(([s,name])=>({href:`${path}?parc=${s}&vue=${q.view}`,name,active:s===q.scope}))}/>
+   <Tabs label="Échéances" items={views.map(([v,name])=>({href:`${path}?parc=${q.scope}&vue=${v}`,name,count:v==="all"?scoped?.length:scoped?.filter(x=>x.bucket===v).length,active:v===q.view}))}/>
    <section className="grid gap-3"><h2 className="font-display text-xl font-bold">{deadlineViews[q.view]} · {filtered?.length} tâche(s)</h2>{filtered?.length?<ul className="grid gap-3">{filtered.map(x=><Task key={`${x.vehicle.id}-${x.kind}`} item={x}/>)}</ul>:<p className="rounded-2xl border border-line bg-raised p-5 text-sm">{vehicles.length?"Aucune échéance à afficher avec ces filtres. Ce n’est pas une validation des véhicules.":"Ajoute d’abord un véhicule à ton inventaire."}</p>}</section>
   </>}
  </main>;

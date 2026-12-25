@@ -1,7 +1,7 @@
+import { Back } from "@/components/ui";
 import type {Metadata} from "next";
 import {connection} from "next/server";
 import {notFound,redirect} from "next/navigation";
-import Link from "next/link";
 import {randomUUID} from "node:crypto";
 import {formatParis} from "@relais/shared";
 import {getCurrentUser} from "@/lib/auth";
@@ -19,8 +19,8 @@ export default async function ManageBookingPage({searchParams}:{searchParams:Pro
  const data=await passengerChangeContext(identity.id,reference).catch(()=>undefined);
  if(data===null)notFound();
  return <main className="mx-auto grid w-full max-w-xl gap-4 px-4 py-8">
-  <Link href="/passager/courses" className="min-h-11 content-center font-semibold text-brand underline">← Mes réservations</Link>
-  <header className="relais-reveal rounded-3xl bg-deep p-6 text-sand"><p className="text-xs font-bold text-mint">Gestion de réservation</p><h1 className="mt-2 font-display text-3xl font-bold">Modifier ou annuler</h1><p className="mt-2 text-sm text-mist">Votre référent examine la demande avant tout changement.</p></header>
+  <Back href="/passager/courses">Mes réservations</Back>
+  <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Modifier ou annuler</h1><p className="max-w-prose text-muted">Votre référent examine la demande avant tout changement.</p></header>
   {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">La gestion est momentanément indisponible. Retrouvez le suivi de votre réservation.</p>:<>
    <section className="grid min-w-0 gap-2 rounded-3xl border border-line bg-raised p-5">
     <h2 className="font-display text-xl font-bold">{data.reference}</h2><p>{formatParis(new Date(data.pickup_at))} · {data.company}</p>

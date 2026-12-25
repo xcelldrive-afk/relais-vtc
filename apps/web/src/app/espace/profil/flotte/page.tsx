@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { Chevron } from "@/components/icons";
 import type {Metadata} from "next";
 import Link from "next/link";
@@ -29,8 +30,8 @@ function Team({team,verified}:{team:FleetState["teams"][number];verified:boolean
 export default async function FleetPage(){
  await connection();if(!isDriverPilot(process.env))notFound();const id=await driverIdOrRedirect();const state=await readFleets(id).catch(()=>null);
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
-  <Link href="/espace/profil" className="inline-flex min-h-11 w-fit items-center font-semibold text-brand underline">← Mon profil</Link>
-  <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8"><p className="text-xs font-bold text-brand-soft">Mon activité · Flotte</p><h1 className="font-display text-3xl font-bold sm:text-4xl">Mon équipe</h1><p className="text-sm leading-relaxed opacity-90">Travaille avec tes collègues tout en gardant ton activité privée. Rejoindre une équipe ne partage ni les clients, ni les revenus, ni les documents, ni les courses.</p>{state&&<div className="grid grid-cols-2 gap-3">{[[state.teams.length,"Équipes"],[state.invitations.length,"Invitations reçues"]].map(([n,l])=><div key={l} className="rounded-xl bg-white/10 p-3"><strong className="block font-display text-2xl tabular-nums">{n}</strong><span className="text-xs font-semibold">{l}</span></div>)}</div>}</header>
+  <Back href="/espace/profil">Mon profil</Back>
+  <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mon équipe</h1><p className="max-w-prose text-muted">Travaille avec tes collègues tout en gardant ton activité privée. Rejoindre une équipe ne partage ni les clients, ni les revenus, ni les documents, ni les courses.</p>{state&&<div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4">{[[state.teams.length,"Équipes"],[state.invitations.length,"Invitations reçues"]].map(([n,l])=><div key={l} className="min-w-0"><strong className="block font-display text-2xl font-medium tabular-nums">{n}</strong><span className="text-sm text-muted">{l}</span></div>)}</div>}</header>
   <Link href="/espace/profil/flotte/suivi" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Suivi de mes créneaux</Link>
   {state===null?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Impossible de charger tes équipes. Réessaie plus tard.</p>:<>
    {!state.verified&&<p className="rounded-2xl bg-accent-soft p-4 text-sm">La création et l’acceptation sont réservées aux profils chauffeurs vérifiés. Tu peux toujours quitter une équipe ou décliner une invitation.</p>}

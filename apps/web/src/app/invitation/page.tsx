@@ -6,7 +6,7 @@ export const metadata:Metadata={title:"Votre invitation Relais VTC",robots:{inde
 export default function InvitationPage(){
  if(!isDriverPilot(process.env))notFound();
  return <main className="mx-auto grid w-full max-w-xl grid-cols-1 gap-4 px-4 py-8">
-  <header className="relais-reveal rounded-[1.75rem] bg-deep p-6 text-sand sm:p-8"><p className="text-xs font-bold text-mint">Invitation personnelle</p><h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Bienvenue chez Relais VTC</h1><p className="mt-3 text-mist">Votre chauffeur vous invite à créer votre compte passager. Vérifiez votre identité, puis confirmez votre rattachement.</p></header>
+  <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Bienvenue chez Relais VTC</h1><p className="max-w-prose text-muted">Votre chauffeur vous invite à créer votre compte passager. Vérifiez votre identité, puis confirmez votre rattachement.</p></header>
   <InviteLanding/>
  </main>;
 }

@@ -1,3 +1,4 @@
+import { Back, Tabs } from "@/components/ui";
 import type {Metadata} from "next";
 import {connection} from "next/server";
 import {notFound} from "next/navigation";
@@ -58,20 +59,17 @@ export default async function AdminPaymentsPage({searchParams}:{searchParams:Pro
  const checks=Object.values(checked);
  const maxPage=data?Math.max(1,Math.ceil(data.matched/PAYMENT_PAGE_SIZE)):1;
  return <main className="mx-auto grid w-full max-w-5xl gap-5 px-5 py-8">
-  <Link href="/admin" className="inline-flex min-h-11 items-center font-semibold text-brand underline">← Administration</Link>
-  <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
-   <p className="text-xs font-bold text-brand-soft">Pilotage · Préproduction</p>
-   <h1 className="font-display text-3xl font-bold sm:text-4xl">Règlements de test</h1>
-   <p className="text-sm leading-relaxed opacity-90">Aucun fonds réel ni montant comptable. Suivez les tentatives et les dossiers à vérifier, sans modifier les paiements.</p>
-   <div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-full bg-white/10 px-3 py-2">{isPilotCheckoutEnabled(process.env)?"Configuration Stripe de test présente":"Paiement Stripe désactivé"}</span>{data&&<span className="rounded-full bg-white/10 px-3 py-2">{data.policyEnabled?"Règlement requis pour les réservations éligibles":"Obligation de paiement désactivée"}</span>}</div>
+  <Back href="/admin">Administration</Back>
+  <header className="grid min-w-0 gap-2">
+   <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Règlements de test</h1>
+   <p className="max-w-prose text-muted">Aucun fonds réel ni montant comptable. Suivez les tentatives et les dossiers à vérifier, sans modifier les paiements.</p>
+   <div className="flex flex-wrap gap-2 text-xs font-semibold"><span className="rounded-lg bg-sunken px-3 py-2">{isPilotCheckoutEnabled(process.env)?"Configuration Stripe de test présente":"Paiement Stripe désactivé"}</span>{data&&<span className="rounded-lg bg-sunken px-3 py-2">{data.policyEnabled?"Règlement requis pour les réservations éligibles":"Obligation de paiement désactivée"}</span>}</div>
   </header>
   <BookingReferenceSearch action="/admin/paiements" value={ref??""} error={invalidRef?"Saisissez une référence au format RV-2612-000042.":undefined}/>
   {ref&&<Link href="/admin/paiements" className="inline-flex min-h-11 items-center font-semibold text-brand underline">Effacer la recherche : {ref}</Link>}
   {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">{invalidRef?"Référence invalide.":"Règlements indisponibles. Vérifiez la configuration et la migration du pilote."}</p>:<>
    <section aria-label="Montant des dossiers réglés" className="grid gap-1 rounded-2xl border border-line bg-raised p-5"><p className="text-sm font-semibold text-muted">Montant TTC marqué validé · TEST</p><strong className="font-display text-3xl tabular-nums text-brand">{formatEuros(data.validatedCents)}</strong><p className="text-xs text-muted">Tous les dossiers du pilote, indépendamment de la recherche et du filtre. Une seule validation selon l’état enregistré par dossier, hors anomalies de paiement ; ne constitue pas un rapprochement du registre.</p></section>
-   <nav aria-label="État des règlements" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-    {(Object.keys(views) as PaymentView[]).map(key=><Link key={key} href={href(key,1,ref)} aria-current={key===view?"page":undefined} className={`grid min-h-20 content-center gap-1 rounded-2xl border px-3 py-2 ${key===view?"border-brand bg-brand-soft text-brand":"border-line bg-raised"}`}><span className="text-sm font-semibold">{views[key]}</span><strong className="font-display text-2xl tabular-nums">{data.counts[key]}</strong></Link>)}
-   </nav>
+   <Tabs label="État des règlements" items={(Object.keys(views) as PaymentView[]).map(key=>({href:href(key,1,ref),name:views[key],count:data.counts[key],active:key===view}))}/>
    {!!checks.length&&<section aria-label="Contrôle du registre de test" className="grid gap-3 rounded-2xl border border-line bg-raised p-4 sm:p-5">
     <h2 className="font-display text-xl font-bold">Contrôle du registre de test</h2>
     <p className="text-sm text-muted">Page affichée : {checks.length} dossier(s) marqué(s) réglé(s). Vérification de la répartition et du registre local ; ni rapprochement bancaire ni paiement réel.</p>

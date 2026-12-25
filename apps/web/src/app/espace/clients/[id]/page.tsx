@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { formatEuros, normalizePhone } from "@relais/shared";
 import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
@@ -82,7 +83,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
 export default function ClientPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <Link href="/espace/clients" className="min-h-11 content-center text-sm font-semibold text-brand">← Mes clients</Link>
+      <Back href="/espace/clients">Mes clients</Back>
       <Suspense fallback={<RelaisLoader />}>
         <Detail params={params} />
       </Suspense>
