@@ -25,6 +25,18 @@ export const SHARE_COMMISSION_BP = { min: 500, max: 2000, default: 1000 } as con
 /** Part du prix due si le client est absent au rendez-vous. Figée sur chaque course par la base (migration 0086). */
 export const NO_SHOW_BP = 7500;
 
+/**
+ * Minutes d'attente avant de déclarer le client absent : 60 à l'aéroport, 45 à la gare, 15 ailleurs.
+ * Le lieu lui-même, pas une rue ou un hôtel qui en porte le nom. Même règle en SQL : app.no_show_wait (0087).
+ */
+export function noShowWaitMin(pickupAddress: string): number {
+  if (/(^|,)\s*a[ée]roport(?![\p{L}\p{N}_])/iu.test(pickupAddress) || /(?<![\p{L}\p{N}_])airport\s*(,|$)/iu.test(pickupAddress)) return 60;
+  return /(^|,)\s*gare(?![\p{L}\p{N}_])/iu.test(pickupAddress) ? 45 : 15;
+}
+
+/** « 15 min », « 1 h ». */
+export const waitLabel = (minutes: number) => (minutes % 60 === 0 && minutes > 0 ? `${minutes / 60} h` : `${minutes} min`);
+
 export function noShowDueCents(totalCents: number, bp: number = NO_SHOW_BP): number {
   assertInt("totalCents", totalCents, 1);
   assertInt("bp", bp, 0, 10_000);

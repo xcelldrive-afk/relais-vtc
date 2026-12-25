@@ -1,10 +1,10 @@
-import { formatEuros } from "@relais/shared";
+import { formatEuros, waitLabel } from "@relais/shared";
 import Link from "next/link";
 import { CountUp } from "@/components/count-up";
 import { btn } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { paymentBlocksDeparture,paymentLabel,type PaymentStatus } from "@/lib/payments/required-payment";
-import type { NoShowTerms } from "@/lib/rides/no-show";
+import type { NoShowFrom, NoShowTerms } from "@/lib/rides/no-show";
 import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
 import { advanceRideAction, cancelRideAction, takeRideAction } from "./progress-actions";
 
@@ -23,7 +23,7 @@ export const FEEDBACK: Record<string, string> = {
   payment_required:"Le règlement de test doit être validé avant le départ.",
   not_allowed: "Cette étape n'est plus possible. La page est à jour : regarde le statut de la course.",
   not_found: "Course introuvable.",
-  too_early: "Attends l'heure de prise en charge avant de déclarer le client absent.",
+  too_early: "Trop tôt : l'heure à partir de laquelle tu peux déclarer le client absent est indiquée sous « Client absent ».",
   share_open: "Une offre de partage est en cours : retire-la d'abord pour faire la course toi-même.",
   annulee: "Course annulée. Le collègue qui l'avait prise est prévenu.",
   confirmee: "Course confirmée. Préviens le client avec « Prévenir le client ».",
@@ -47,11 +47,12 @@ type Props = {
   payment?:PaymentStatus;
   /** Ce qui est compté si le client est absent ; null si rien n'est dû. */
   noShow?: NoShowTerms | null;
-  pickupAt: Date;
+  /** Fin de l'attente : « client absent » n'est possible qu'à partir de là. */
+  noShowFrom?: NoShowFrom | null;
 };
 
 /** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
-export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required",noShow=null,pickupAt }: Props) {
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null }: Props) {
   const awaitingPayment=status==="accepted"&&paymentBlocksDeparture(payment);
   const possible = assignedToMe&&!awaitingPayment ? nextSteps(status) : [];
   const steps = possible.filter((s) => s !== "no_show");
@@ -91,7 +92,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
                 <input type="hidden" name="bookingId" value={bookingId} />
                 <input type="hidden" name="step" value="no_show" />
                 <p className="text-sm">
-                  Possible à partir de {time(pickupAt)}. Appelle d&apos;abord le client. C&apos;est définitif.
+                  {noShowFrom && <>Possible à partir du <strong>{time(noShowFrom.at)}</strong>{noShowFrom.waitMin > 0 && `, après ${waitLabel(noShowFrom.waitMin)} d'attente`}. </>}Appelle d&apos;abord le client. C&apos;est définitif.
                 </p>
                 <p className="text-sm text-muted">
                   {noShow ? <>Le client doit {noShow.bp / 100} % du prix prévu{noShow.dueCents !== null && <>, soit <strong className="text-ink">{formatEuros(noShow.dueCents)}</strong></>}.{noShow.mineCents !== null && <> Pour toi : <strong className="text-ink">{formatEuros(noShow.mineCents)}</strong>.</>} Mode test : aucun paiement réel.</> : "Aucun montant n'est compté pour cette course."}

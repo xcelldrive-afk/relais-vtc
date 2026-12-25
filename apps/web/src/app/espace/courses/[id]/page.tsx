@@ -45,7 +45,7 @@ import { QuoteSender } from "./quote";
 import { Reschedule } from "./reschedule";
 import { ClientRequest } from "./request";
 import { cancelShareAction } from "./partager/actions";
-import { getNoShowTerms } from "@/lib/rides/no-show";
+import { getNoShowFrom, getNoShowTerms } from "@/lib/rides/no-show";
 import { Withdraw } from "./withdraw";
 import {DriverChangeRequestPanel} from "./change-request-panel";
 
@@ -67,6 +67,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const navigation = awaitingPayment?null:rideNavigation(b);
   const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
+  const noShowFrom = b.status === "arrived" && b.assignedToMe ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const quoteState=quoteSenderStatus(b.pickupAt,quote,new Date());
   const openUntil = quote && (quoteState==="open"||quoteState==="soon") ? quote.expiresAt.toISOString() : null;
@@ -252,7 +253,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         closing={closing}
         payment={payment}
         noShow={noShow}
-        pickupAt={b.pickupAt}
+        noShowFrom={noShowFrom}
       />
       {b.isOwner && (b.status === "quoted" || b.status === "draft") && (quoteState==="past"||quoteState==="review"?
         <p role="status" className="rounded-xl bg-accent-soft p-4 text-sm">{quoteState==="past"?"Départ passé : vérifie l’horaire du dossier avant de préparer un devis.":"État du devis à vérifier avant de renouveler son lien."}</p>:
