@@ -51,7 +51,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
       <ul className="flex flex-col gap-2">
         {city.drivers.map((d, i) => (
           <li key={d.slug}>
-            <Link href={`/${d.slug}`} className="flex items-center gap-4 rounded-2xl bg-raised p-4 hover:bg-sunken">
+            <Link href={`/${d.slug}`} className="flex items-center gap-4 rounded-2xl border border-line bg-raised p-4 hover:bg-sunken">
               {photos[i] && (
                 // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé
                 <img src={photos[i]!} alt="" className="size-16 shrink-0 rounded-xl object-cover" />

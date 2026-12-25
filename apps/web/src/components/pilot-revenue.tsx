@@ -1,24 +1,23 @@
 import {formatEuros} from "@relais/shared";
 import Link from "next/link";
+import { btn } from "./ui";
 import type {PilotRevenueMonth} from "@/lib/pilot-revenue";
 const monthLabel=(m:string)=>new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(m+"-15T12:00:00Z"));
+const count=(n:number,one:string,many:string)=>`${n} ${n>1?many:one}`;
+const figure="font-display text-2xl font-medium tabular-nums";
 export function PilotRevenuePanel({report}:{report:PilotRevenueMonth[]|null}){
  const cur=report?.at(-1);
  if(!report||!cur)return <section aria-label="Registre de test" role="alert" className="rounded-2xl bg-accent-soft p-4 text-sm">Le relevé des écritures de test est indisponible. Aucun zéro n’est déduit de cette erreur.</section>;
  return <section aria-labelledby="revenue-title" className="grid gap-3">
-  <div className="rounded-2xl bg-deep p-4 text-surface">
-   <p className="text-xs font-semibold opacity-80">Pilote · registre de test</p>
-   <h2 id="revenue-title" className="mt-1 font-display text-2xl font-bold first-letter:uppercase">{monthLabel(cur.month)}</h2>
-   <p className="mt-1 text-sm opacity-90">{cur.driven} course(s) terminée(s) conduites · {cur.sharedOut} confiée(s)</p>
-  </div>
-  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-   <article className="min-w-0 rounded-2xl border border-line bg-raised p-3"><p className="text-sm font-semibold text-muted">Conduite · registre test</p><p className="mt-2 break-words font-display text-xl font-bold tabular-nums">{formatEuros(cur.driverCents)}</p><p className="mt-1 text-xs text-muted">{cur.driverBookings} dossier(s) avec écriture</p></article>
-   <article className="min-w-0 rounded-2xl bg-brand-soft p-3"><p className="text-sm font-semibold">Commissions · registre test</p><p className="mt-2 break-words font-display text-xl font-bold tabular-nums">{formatEuros(cur.sharerCents)}</p><p className="mt-1 text-xs text-muted">{cur.sharerBookings} dossier(s) avec écriture</p></article>
-   <article className="col-span-2 min-w-0 rounded-2xl border border-line bg-raised p-3 sm:col-span-1"><p className="text-sm font-semibold text-muted">Factures test TTC</p><p className="mt-2 break-words font-display text-xl font-bold tabular-nums">{formatEuros(cur.invoiceCents)}</p><p className="mt-1 text-xs text-muted">{cur.invoiceCount} document(s) émis</p></article>
-  </div>
-  <p className="text-sm text-muted">Aucun encaissement réel confirmé. Les écritures et les factures sont des indicateurs distincts, à ne pas additionner. Les courses et écritures sont ventilées par date de prise en charge prévue ; les factures par mois d’émission, en heure de Paris.</p>
-  <Link href="/espace/chiffres/export" prefetch={false} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 text-center font-bold text-brand-ink">Télécharger le relevé test CSV · 12 mois</Link>
-  <p className="text-xs text-muted">Récapitulatif informatif, non comptable et sans données clients. Un dossier sans écriture de commission n’indique pas un versement à zéro.</p>
+  <div><h2 id="revenue-title" className="text-xl first-letter:uppercase">{monthLabel(cur.month)}</h2><p className="text-sm text-muted">{count(cur.driven,"course conduite","courses conduites")}, {count(cur.sharedOut,"confiée","confiées")}</p></div>
+  <dl className="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-line py-5 sm:grid-cols-3">
+   <div className="col-span-2 sm:col-span-1"><dt className="text-sm text-muted">Factures test TTC</dt><dd><span className="font-display text-4xl font-medium tabular-nums sm:text-3xl">{formatEuros(cur.invoiceCents)}</span><span className="block text-xs text-muted">{count(cur.invoiceCount,"facture émise","factures émises")}</span></dd></div>
+   <div><dt className="text-sm text-muted">Conduite, registre test</dt><dd><span className={figure}>{formatEuros(cur.driverCents)}</span><span className="block text-xs text-muted">{count(cur.driverBookings,"course","courses")}</span></dd></div>
+   <div><dt className="text-sm text-muted">Commissions, registre test</dt><dd><span className={figure}>{formatEuros(cur.sharerCents)}</span><span className="block text-xs text-muted">{count(cur.sharerBookings,"course","courses")}</span></dd></div>
+  </dl>
+  <p className="text-sm text-muted">Aucun encaissement réel confirmé. Ces trois montants ne s’additionnent pas.</p>
+  <Link href="/espace/chiffres/export" prefetch={false} className={btn.secondary}>Télécharger 12 mois (CSV de test)</Link>
+  <details className="text-sm text-muted"><summary className="min-h-11 w-fit cursor-pointer content-center font-medium text-ink">Comment lire ces chiffres</summary><p>Les courses et les écritures sont classées par date de prise en charge prévue, les factures par mois d’émission, en heure de Paris. Ce relevé est informatif, non comptable et sans données clients. Un dossier sans écriture de commission n’indique pas un versement à zéro.</p></details>
   <details className="rounded-2xl border border-line bg-raised px-3">
    <summary className="min-h-12 cursor-pointer content-center font-semibold">Comparer les 12 derniers mois</summary>
    <ul className="grid gap-2 pb-3">{[...report].reverse().map(m=><li key={m.month} className="grid gap-2 rounded-xl border border-line p-3">

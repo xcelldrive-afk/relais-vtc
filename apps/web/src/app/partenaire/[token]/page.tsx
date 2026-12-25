@@ -56,22 +56,22 @@ export default async function PartnerPortalPage({ params, searchParams }: { para
           )}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-raised p-4">
+          <div className="rounded-2xl border border-line bg-raised p-4">
             <p className="text-sm text-muted">Courses terminées</p>
             <p className="font-display text-xl font-bold tabular-nums">{p.totals.rides} · {formatEuros(p.totals.revenueCents)}</p>
             {p.totals.upcoming > 0 && <p className="text-sm text-muted">{p.totals.upcoming} à venir</p>}
           </div>
-          <div className="rounded-2xl bg-raised p-4">
+          <div className="rounded-2xl border border-line bg-raised p-4">
             <p className="text-sm text-muted">Votre commission</p>
             <p className="font-display text-xl font-bold tabular-nums">{formatEuros(p.totals.commissionCents)}</p>
           </div>
         </div>
         {p.rides.length === 0 ? (
-          <p className="rounded-2xl bg-raised p-4 text-muted">Aucune course ce mois-ci.</p>
+          <p className="rounded-2xl border border-line bg-raised p-4 text-muted">Aucune course ce mois-ci.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {p.rides.map((r) => (
-              <li key={r.reference} className="flex items-center justify-between gap-3 rounded-2xl bg-raised p-4">
+              <li key={r.reference} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-raised p-4">
                 <div>
                   <p className="font-semibold">{when(r.pickupAt)}</p>
                   <p className="text-sm text-muted">{r.reference} · {STATUS_LABELS[r.status] ?? r.status}</p>

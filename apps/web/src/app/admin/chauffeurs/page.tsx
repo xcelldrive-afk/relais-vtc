@@ -47,7 +47,7 @@ const date = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/P
 
 function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null }) {
   return (
-    <li className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <li className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold">{d.company}</p>
@@ -109,7 +109,7 @@ async function List({ filtre }: { filtre: DriverStatus | null }) {
   await connection();
   const adminId = await adminIdOrNotFound();
   const drivers = await listDriversForAdmin(adminId, filtre ?? undefined);
-  if (drivers.length === 0) return <p className="rounded-2xl bg-raised p-5 text-muted">Aucun chauffeur dans cette liste.</p>;
+  if (drivers.length === 0) return <p className="rounded-2xl border border-line bg-raised p-5 text-muted">Aucun chauffeur dans cette liste.</p>;
   return (
     <ul className="flex flex-col gap-3">
       {drivers.map((d) => <DriverCard key={d.id} d={d} filtre={filtre} />)}

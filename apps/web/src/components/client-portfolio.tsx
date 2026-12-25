@@ -25,7 +25,7 @@ export function PortfolioList({data,page,q,filters=DEFAULT_PORTFOLIO_FILTERS}:{d
   const href=(n:number)=>portfolioHref(q,n,filters);
   return <section className="grid gap-3">
     <div className="flex items-center justify-between gap-2"><h2 className="font-display text-xl font-bold">Mon répertoire</h2><span className="text-sm text-muted">{data.matched} {data.matched>1?"fiches":"fiche"}</span></div>
-    {data.items.length===0?<p className="rounded-2xl bg-raised p-4 text-muted">{data.matched?"Aucune fiche sur cette page.":q||filters.account!=="tout"?"Aucun résultat pour ces filtres.":"Ajoute ton premier client."}</p>:
+    {data.items.length===0?<p className="rounded-2xl border border-line bg-raised p-4 text-muted">{data.matched?"Aucune fiche sur cette page.":q||filters.account!=="tout"?"Aucun résultat pour ces filtres.":"Ajoute ton premier client."}</p>:
       <ul className={group}>{data.items.map(c=><li key={c.id}>
         <Link href={`/espace/clients/${c.id}`} className="relais-action flex items-center gap-4 px-4 py-3.5 hover:bg-sunken">
           <div className="min-w-0 flex-1"><span className="block break-words font-medium">{c.fullName}</span>{c.company&&<span className="block break-words text-sm text-muted">{c.company}</span>}<span className={`mt-0.5 block text-sm ${c.linkStatus==="linked"?"text-brand":"text-muted"}`}>{LABELS[c.linkStatus]}</span></div>

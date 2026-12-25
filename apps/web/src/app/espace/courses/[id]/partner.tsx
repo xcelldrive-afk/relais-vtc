@@ -16,7 +16,7 @@ export function BookingPartner({ bookingId, current, choices, closed }: {
   if (closed || (choices.length === 0 && !current)) {
     if (!current) return null;
     return (
-      <p className="rounded-2xl bg-raised p-4 text-sm">
+      <p className="rounded-2xl border border-line bg-raised p-4 text-sm">
         Apportée par <strong>{current.name}</strong> · commission {pct(current.commissionBp)}
       </p>
     );

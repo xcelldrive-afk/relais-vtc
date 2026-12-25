@@ -19,7 +19,8 @@ export default async function middleware(request: NextRequest) {
   }
   if (isMobilePilotHost(request, process.env)) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
-    response.headers.set("Cache-Control", "private, no-store");
+    // Les fichiers compilés portent une empreinte et aucune donnée : le téléphone peut les garder.
+    if (!path.startsWith("/_next/static/")) response.headers.set("Cache-Control", "private, no-store");
   }
   return response;
 }

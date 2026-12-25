@@ -39,7 +39,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
         {(Object.entries(DOC_KINDS) as [DocKind, string][]).map(([kind, label]) => {
           const d = byKind.get(kind);
           return (
-            <li key={kind} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+            <li key={kind} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="font-semibold">{label}</p>
                 <span className="rounded-lg bg-sunken px-2 py-1 text-xs font-semibold">{d ? STATE[d.state] : "Pas envoyée"}</span>

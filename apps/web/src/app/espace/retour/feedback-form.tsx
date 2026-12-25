@@ -5,9 +5,9 @@ import { FormMessage, SubmitButton } from "@/components/form";
 import { sendFeedbackAction } from "./actions";
 
 const KINDS = [
-  ["bug", "Un problème"],
-  ["idee", "Une idée"],
-  ["question", "Une question"],
+  ["bug", "Problème"],
+  ["idee", "Idée"],
+  ["question", "Question"],
 ] as const;
 
 export function FeedbackForm({ page }: { page: string | null }) {

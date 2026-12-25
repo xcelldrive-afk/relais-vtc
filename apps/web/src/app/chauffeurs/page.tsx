@@ -20,12 +20,12 @@ export default async function DirectoryPage() {
         Des chauffeurs VTC indépendants, vérifiés par Relais VTC. Choisissez votre ville, puis réservez directement sur la page du chauffeur.
       </p>
       {cities.length === 0 ? (
-        <p className="rounded-2xl bg-raised p-5 text-muted">L&apos;annuaire ouvre bientôt.</p>
+        <p className="rounded-2xl border border-line bg-raised p-5 text-muted">L&apos;annuaire ouvre bientôt.</p>
       ) : (
         <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {cities.map((c) => (
             <li key={c.slug}>
-              <Link href={`/chauffeurs/${c.slug}`} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-raised px-4 hover:bg-sunken">
+              <Link href={`/chauffeurs/${c.slug}`} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-line bg-raised px-4 hover:bg-sunken">
                 <span className="font-semibold">Chauffeurs VTC à {c.name}</span>
                 <span className="text-sm text-muted">{c.drivers.length}</span>
               </Link>

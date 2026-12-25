@@ -121,7 +121,7 @@ export default function AgendaPage({ searchParams }: { searchParams: Promise<{ s
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
       <PageHead title="Mon agenda" actions={<>
         <Link href="/espace/courses/nouvelle" className={btn.primary}><Icon name="plus" />Nouvelle course</Link>
-        {isDriverPilot(process.env) && <Link href="/espace/agenda/disponibilites" className={btn.secondary}>Mes créneaux disponibles</Link>}
+        {isDriverPilot(process.env) && <Link href="/espace/agenda/disponibilites" className={btn.secondary}>Mes créneaux</Link>}
       </>} />
       <Suspense fallback={<RelaisLoader />}>
         <Week searchParams={searchParams} />

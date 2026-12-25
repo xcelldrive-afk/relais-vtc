@@ -87,6 +87,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const isMission = b.source === "assistance";
   const transportReference=readTransportReference(b.notes,b.clientMessage);
   const clientLink = b.trackingToken && !fromPlatform && !isMission ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
+  const canReschedule = b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date();
   return (
     <>
       <header className="grid gap-1.5">
@@ -175,19 +176,19 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <div className="grid min-w-0 grid-cols-1 gap-6">
       <section aria-label="Trajet" className="grid min-w-0 gap-5 rounded-2xl border border-line bg-raised p-5 sm:p-6">
         <RouteLine from={b.pickupAddress} to={b.dropoffAddress} large />
-        {b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date() && (
-          <Reschedule bookingId={id} current={toParisLocal(b.pickupAt)} offerOpen={share?.status === "offered"} />
-        )}
-        {navigation && (
-          <div className="flex flex-col gap-1.5">
-            <a href={navigation.href} target="_blank" rel="noopener noreferrer"
-              aria-describedby="gps-information"
-              className={btn.secondary}>
-              {navigation.label}
-            </a>
-            <p id="gps-information" className="text-xs text-muted">
-              Ouvre Google Maps séparément avec cette adresse. À utiliser à l&apos;arrêt.
-            </p>
+        {(canReschedule || navigation) && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {navigation && (
+              <a href={navigation.href} target="_blank" rel="noopener noreferrer" aria-describedby="gps-information" className={btn.secondary}>
+                {navigation.label}
+              </a>
+            )}
+            {canReschedule && <Reschedule bookingId={id} current={toParisLocal(b.pickupAt)} offerOpen={share?.status === "offered"} />}
+            {navigation && (
+              <p id="gps-information" className="text-xs text-muted sm:col-span-2">
+                Ouvre Google Maps séparément avec cette adresse. À utiliser à l&apos;arrêt.
+              </p>
+            )}
           </div>
         )}
         <div className="grid gap-1.5">

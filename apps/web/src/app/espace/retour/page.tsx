@@ -29,7 +29,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ page?: string
           <h2 className="font-semibold">Mes messages</h2>
           <ul className="flex flex-col gap-2">
             {mine.map((f) => (
-              <li key={f.id} className="rounded-2xl bg-raised p-4 text-sm">
+              <li key={f.id} className="rounded-2xl border border-line bg-raised p-4 text-sm">
                 <p className="text-muted">
                   {KIND_LABELS[f.kind]} · {day(f.createdAt)} · {f.status === "traite" ? "traité" : "en attente"}
                 </p>

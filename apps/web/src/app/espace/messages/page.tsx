@@ -27,7 +27,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ langue?: stri
         <Link href="/espace/messages" aria-current={lang === "fr" ? "page" : undefined} className={tab("fr")}>Français</Link>
         <Link href="/espace/messages?langue=en" aria-current={lang === "en" ? "page" : undefined} className={tab("en")}>Anglais</Link>
       </nav>
-      <details className="rounded-2xl bg-raised p-4 text-sm">
+      <details className="rounded-2xl border border-line bg-raised p-4 text-sm">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">Repères à insérer dans tes messages</summary>
         <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
           {Object.entries(MESSAGE_PLACEHOLDERS).map(([k, v]) => (

@@ -40,7 +40,7 @@ async function List({ searchParams }: { searchParams: Promise<Query> }) {
     return (
       <>
       {erased}{warning}
-      <p className="rounded-2xl bg-raised p-5 text-muted">
+      <p className="rounded-2xl border border-line bg-raised p-5 text-muted">
         {q ? "Aucun client ne correspond à ta recherche." : "Pas encore de client. Ils s'ajoutent tout seuls quand tu crées une course ou qu'un client réserve sur ta page."}
       </p>
       </>
@@ -50,7 +50,7 @@ async function List({ searchParams }: { searchParams: Promise<Query> }) {
     {erased}{warning}
     <ul className="flex flex-col gap-2">
       {clients.map((c) => (
-        <li key={c.id} className="flex items-center gap-2 rounded-2xl bg-raised p-2 pl-4">
+        <li key={c.id} className="flex items-center gap-2 rounded-2xl border border-line bg-raised p-2 pl-4">
           <Link href={`/espace/clients/${c.id}`} className="flex min-h-12 min-w-0 grow flex-col justify-center hover:underline">
             <span className="truncate font-semibold">{c.fullName}{c.company ? ` · ${c.company}` : ""}</span>
             <span className="text-sm text-muted">

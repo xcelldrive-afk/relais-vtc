@@ -4,10 +4,11 @@ import { OPTION_LABELS, RIDE_PLATFORMS, toParisLocal, type OptionKind, type Ride
 import { useActionState, useMemo, useState } from "react";
 import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import {readTransportReference} from "@/lib/transport-reference";
-import { AddressField, type Place } from "@/components/address-field";
+import type { Place } from "@/components/address-field";
+import { RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { eurosToCents } from "@/lib/money-input";
-import { PastePanel } from "../nouvelle/paste-panel";
+import { PastePanel, type IntakeReader } from "../nouvelle/paste-panel";
 import { createPlatformRideAction } from "./actions";
 
 type Vehicle = "berline" | "van";
@@ -32,9 +33,10 @@ function Counter({ label, value, min, max, onChange }: { label: string; value: n
   );
 }
 
-export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean}={}) {
+export function PlatformRideForm({ transportPilot = false, reader }: { transportPilot?: boolean; reader?: IntakeReader } = {}) {
   const [submissionId] = useState(() => crypto.randomUUID());
   const [version, setVersion] = useState(0);
+  const [addressRevision, setAddressRevision] = useState(0);
   const [platform, setPlatform] = useState("");
   const [platformRef, setPlatformRef] = useState("");
   const [from, setFrom] = useState<Place | null>(null);
@@ -51,6 +53,14 @@ export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean
   const [notes, setNotes] = useState("");
   const [state, action] = useActionState(createPlatformRideAction, null);
 
+  function reverse() {
+    const next = swapPlaces(from, to);
+    if (!next) return;
+    setFrom(next.from);
+    setTo(next.to);
+    setAddressRevision((v) => v + 1);
+  }
+
   function applyDraft(d: RideDraft) {
     setFrom(null);
     setTo(null);
@@ -66,6 +76,7 @@ export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean
     const extras = (Object.keys(d.options) as OptionKind[]).map((k) => OPTION_LABELS[k]);
     setNotes([d.flightNumber && `Vol ${d.flightNumber}`, d.trainNumber && `Train ${d.trainNumber}`, extras.length > 0 && extras.join(", "), d.notes].filter(Boolean).join(" · "));
     setVersion((v) => v + 1);
+    setAddressRevision((v) => v + 1);
   }
 
   const cents = eurosToCents(amount);
@@ -92,7 +103,7 @@ export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean
 
   return (
     <div className="flex flex-col gap-4">
-      <PastePanel onDraft={(d) => applyDraft(d)} />
+      <PastePanel onDraft={(d) => applyDraft(d)} reader={reader} />
 
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="payload" value={payload} />
@@ -121,8 +132,8 @@ export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean
         </section>
 
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
-          <AddressField key={`from-${version}`} label="Départ" value={from} initialText={fromText} warning={!from && fromText !== ""} onSelect={setFrom} />
-          <AddressField key={`to-${version}`} label="Arrivée" value={to} initialText={toText} warning={!to && toText !== ""} onSelect={setTo} />
+          <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={addressRevision} disabled={false}
+            initialFromText={fromText} initialToText={toText} draft={{ fromWarning: !from && fromText !== "", toWarning: !to && toText !== "" }} />
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">Date et heure de prise en charge</span>
             <input type="datetime-local" value={pickupAt} onChange={(e) => setPickupAt(e.target.value)} className={box} />

@@ -69,7 +69,7 @@ export default async function HubPage({ params }: { params: Params }) {
       </p>
       <ul className="flex flex-col gap-3">
         {city.drivers.map((d, i) => (
-          <li key={d.slug} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+          <li key={d.slug} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
             <div className="flex items-center justify-between gap-3">
               {photos[i] && (
                 // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé

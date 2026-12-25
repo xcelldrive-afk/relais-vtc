@@ -24,7 +24,7 @@ async function Posts() {
   return (
     <ol className="flex flex-col gap-3">
       {posts.map((p) => (
-        <li key={p.weekOf} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        <li key={p.weekOf} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
           <p className="text-sm text-muted">{weekLabel(p.weekOf)}</p>
           <h2 className="font-semibold">{p.title}</h2>
           <p className="rounded-xl bg-sunken p-3 text-sm">{p.text}</p>

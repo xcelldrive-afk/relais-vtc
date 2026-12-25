@@ -205,4 +205,9 @@ h1 { letter-spacing: -0.035em; }
 /* Espaces connectés : toutes les pages partent du même bord gauche et gardent les mêmes marges. */
 @media screen { .relais-shell main { margin-inline: max(0px, (100% - 64rem) / 2) auto; padding-inline: 1rem; padding-top: 1rem; } }
 @media screen and (min-width: 40rem) { .relais-shell main { padding-inline: 1.5rem; padding-top: 1.5rem; } }
-summary::marker { color: var(--ink-muted); }
+/* Blocs à déplier : un chevron à droite, le même partout. Les menus qui ont leur propre icône gardent list-none. */
+summary:not(.list-none) { list-style: none; padding-right: 1.75rem; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23788785' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right center / 1.25rem; }
+summary:not(.list-none)::-webkit-details-marker { display: none; }
+details[open] > summary:not(.list-none) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23788785' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 14 5-5 5 5'/%3E%3C/svg%3E"); }
+summary.text-xs:not(.list-none), summary.text-sm:not(.list-none) { width: fit-content; max-width: 100%; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }

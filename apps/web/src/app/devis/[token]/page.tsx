@@ -101,7 +101,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
 
       {q.state === "open" && (
         <>
-          <p className="rounded-2xl bg-raised p-4 text-sm">Paiement : directement à votre chauffeur.</p>
+          <p className="rounded-2xl border border-line bg-raised p-4 text-sm">Paiement : directement à votre chauffeur.</p>
           <form action={acceptQuoteAction}>
             <input type="hidden" name="token" value={token} />
             <button type="submit" className="min-h-14 w-full rounded-2xl bg-brand px-4 text-base font-bold text-brand-ink">
