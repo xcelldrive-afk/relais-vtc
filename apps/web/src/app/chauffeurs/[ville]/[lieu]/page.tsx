@@ -61,7 +61,7 @@ export default async function HubPage({ params }: { params: Params }) {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Back href={`/chauffeurs/${city.slug}`}>Chauffeurs VTC à {city.name}</Back>
-      <h1 className="font-display text-3xl font-bold">VTC {hub.name}</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">VTC {hub.name}</h1>
       <p className="text-muted">
         {isAirport
           ? "Pour un vol, réservez à l'avance : indiquez votre numéro de vol dans le message, votre chauffeur suit l'heure d'arrivée."

@@ -37,6 +37,7 @@ export function TariffsForm({ values, options, continuation }: Props) {
           </p>
         </>
       )}
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       <section className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-raised p-4">
         <Euro name="base" label="Prise en charge" value={values.base} hint="8" required />
         <Euro name="perKm" label="Prix au km" value={values.perKm} hint="2" required />
@@ -59,6 +60,7 @@ export function TariffsForm({ values, options, continuation }: Props) {
           </div>
         ))}
       </section>
+      </div>
       <FormMessage state={state} />
       <SubmitButton pending="Enregistrement…">{continuation ? "Enregistrer et reprendre la course" : "Enregistrer mes tarifs"}</SubmitButton>
       {state?.info && (

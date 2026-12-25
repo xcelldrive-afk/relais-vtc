@@ -120,7 +120,7 @@ async function Space() {
   if (pilot) return <PilotDriverCockpit firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead?.length ?? null} topOffer={topOffer} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Bonjour {user?.name.split(" ")[0]}</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Bonjour {user?.name.split(" ")[0]}</h1>
       {driver.status === "pending" && (
         <p className="rounded-2xl bg-accent-soft p-4 text-ink">Ta fiche est en cours de vérification par XCELL. Tu peux déjà préparer tes tarifs et ton véhicule.</p>
       )}

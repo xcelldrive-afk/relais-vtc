@@ -107,7 +107,7 @@ export default function ReservationsPage({ searchParams }: { searchParams: Searc
     <main className="mx-auto grid w-full max-w-5xl gap-5 px-5 py-6">
       <header className="grid gap-2">
         <p className="text-sm font-semibold text-brand">Administration · lecture seule</p>
-        <h1 className="text-3xl font-bold">Réservations web</h1>
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Réservations web</h1>
         <p className="max-w-2xl text-sm text-muted">
           Suivi des demandes faites via les pages passager. Dates de prise en charge : des 7 derniers jours aux 30 prochains, en heure de Paris.
         </p>

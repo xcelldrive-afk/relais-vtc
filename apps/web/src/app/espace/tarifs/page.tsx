@@ -32,8 +32,8 @@ async function Content({ searchParams }: { searchParams: Promise<Search> }) {
 
 export default function TariffsPage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Mes tarifs et options</h1>
+    <main className="mx-auto flex w-full max-w-2xl lg:max-w-5xl flex-col gap-5 px-5 py-8">
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes tarifs et options</h1>
       <p className="text-muted">Le simulateur et tes devis utilisent cette grille. Une course déjà confirmée garde son prix.</p>
       <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />

@@ -30,7 +30,7 @@ export default async function ZonesPage() {
   return (
     <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
       <Back href="/espace/profil">Mon profil</Back>
-      <h1 className="font-display text-3xl font-bold">Mes zones de prise en charge</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes zones de prise en charge</h1>
       <p className="text-muted">Chaque zone couvre 20 km à vol d’oiseau autour de la ville. Ce réglage aide uniquement l’administration du pilote à trouver des chauffeurs pour un départ. Il n’active aucun suivi de position ni engagement à accepter une course.</p>
       {selected === null ? <p className="rounded-xl bg-accent-soft p-4">Impossible de charger tes zones pour le moment.</p> : <ZonesForm key={selected.join(",")} selected={selected} />}
     </main>

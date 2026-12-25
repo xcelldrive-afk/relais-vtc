@@ -44,7 +44,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <Back href="/chauffeurs">Toutes les villes</Back>
-      <h1 className="font-display text-3xl font-bold">Chauffeur VTC à {city.name}</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Chauffeur VTC à {city.name}</h1>
       <p className="text-muted">
         Chauffeurs indépendants vérifiés par Relais VTC. Sur la page de chacun, vous calculez le prix de votre trajet avec sa grille et vous
         envoyez votre demande : il vous confirme la course.

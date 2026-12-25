@@ -28,7 +28,7 @@ export default async function PartnerPortalPage({ params, searchParams }: { para
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-10">
       <div>
         <p className="text-sm text-muted">Espace partenaire · {p.driver.company}</p>
-        <h1 className="font-display text-3xl font-bold">{p.partner.name}</h1>
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{p.partner.name}</h1>
         <p className="text-muted">Commission : {pct(p.partner.commissionBp)} du prix TTC des courses terminées</p>
       </div>
 

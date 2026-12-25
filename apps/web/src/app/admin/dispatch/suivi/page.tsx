@@ -64,7 +64,7 @@ export default async function DispatchQueuePage({ searchParams }: { searchParams
       <Back href="/admin">Administration</Back>
       <header className="grid gap-2">
         <p className="text-sm font-bold text-brand">Pilote · Lecture seule</p>
-        <h1 className="font-display text-3xl font-bold">Suivi du dispatch</h1>
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Suivi du dispatch</h1>
         <p className="text-muted">Réservations web confirmées des sept prochains jours, sans chauffeur affecté ou déjà suivies par le dispatch sans acceptation. Les départs dans l’heure sont à traiter manuellement.</p>
       </header>
       <Link href="/admin/dispatch/vigilance" className="flex min-h-12 flex-col justify-center rounded-2xl border border-brand/20 bg-brand-soft px-4 py-3 font-semibold text-brand"><span>Vigilance dispatch</span><span className="text-sm font-normal text-ink">Départs passés, offres et attributions à vérifier.</span></Link>

@@ -54,7 +54,7 @@ export default async function NotificationsPage() {
   const pushKey = pushPublicKey();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-6">
-      <h1 className="font-display text-3xl font-bold">Notifications</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Notifications</h1>
       {pushKey && <PushToggle publicKey={pushKey} registered={(await cookies()).has(PUSH_COOKIE)} />}
       <Suspense fallback={<RelaisLoader />}>
         <List />

@@ -100,7 +100,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
       </nav>
       <header className="grid gap-2">
         <p className="text-sm font-bold text-brand">Pilote · Offre interne</p>
-        <h1 className="font-display text-3xl font-bold">Présélection des chauffeurs</h1>
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Présélection des chauffeurs</h1>
         <p className="text-sm text-muted">Référence {course}. Une offre ne peut être envoyée qu’après confirmation de la réservation.</p>
       </header>
       {comparison&&<NetworkQuoteComparison data={comparison}/>}

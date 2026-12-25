@@ -37,3 +37,9 @@ Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B9
 - Pièces en liste à déplier, échéances des véhicules en lignes, offres et réservations avec `RouteLine`.
 - Page chauffeur : la barre de prix ne se colle en bas que lorsque le trajet est complet.
 - Vouvoiement rétabli dans « Mes réservations » et les messages de l'espace passager.
+
+## Accessibilité et grand écran (`qualite/pilote-accessibilite`)
+- Contrôle axe-core sur 46 pages, en clair et en sombre, à 390 px : aucun défaut relevé.
+- Bandeau de test et barre du haut placés dans des repères ; barres du graphique mensuel lisibles par un lecteur d'écran.
+- Une seule taille de titre de page. Profil, tarifs et messages sur deux colonnes à partir de 1024 px.
+- Envoi web-push vérifié en local (chiffrement, signature VAPID, code 410) ; reste à essayer sur un vrai téléphone.

@@ -18,7 +18,7 @@ const back="/passager/courses?vue=past";
 
 function Unavailable({description,title="Trajet indisponible",to=back}:{description:string;title?:string;to?:string}){
   return <main className="mx-auto grid w-full max-w-xl gap-4 px-5 py-8">
-    <h1 className="font-display text-3xl font-bold">{title}</h1>
+    <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{title}</h1>
     <p role="status" className="rounded-2xl bg-accent-soft p-4 text-sm">{description}</p>
     <Link href={to} className="min-h-12 content-center rounded-xl bg-brand px-4 text-center font-bold text-brand-ink">{to===back?"Revenir à mon historique":"Revenir à mon espace"}</Link>
   </main>;

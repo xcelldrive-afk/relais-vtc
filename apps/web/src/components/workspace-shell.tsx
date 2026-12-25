@@ -55,10 +55,10 @@ export function WorkspaceShell({ home, name, main, groups, label, menuHref, acti
         </div>
       </aside>
       <div className="relais-shell min-w-0">
-        <div className="mx-auto flex min-h-14 w-full max-w-5xl items-center justify-between gap-2 px-4 sm:px-6 lg:justify-end lg:pt-3 print:hidden">
+        <header className="mx-auto flex min-h-14 w-full max-w-5xl items-center justify-between gap-2 px-4 sm:px-6 lg:justify-end lg:pt-3 print:hidden">
           <Link href={home} aria-label={`${name}, accueil`} className="flex min-h-11 min-w-0 items-center gap-2.5 font-display text-lg font-medium lg:hidden"><RelaisMark size={30} /><span className="truncate">{name}</span></Link>
           <div className="flex items-center">{actions}</div>
-        </div>
+        </header>
         {children}
       </div>
       <nav aria-label={`${label}, téléphone`} style={{ gridTemplateColumns: `repeat(${main.length + 1}, minmax(0, 1fr))` }}

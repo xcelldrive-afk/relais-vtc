@@ -69,7 +69,7 @@ async function List({ searchParams }: { searchParams: Promise<{ supprime?: strin
 export default function ProspectsPage({ searchParams }: { searchParams: Promise<{ supprime?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Prospects</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Prospects</h1>
       <p className="text-muted">
         Les établissements que tu démarches. Après le premier contact, l&apos;appli te rappelle une relance à 5 jours puis à 14 jours, et
         s&apos;arrête dès qu&apos;un prospect dit non.

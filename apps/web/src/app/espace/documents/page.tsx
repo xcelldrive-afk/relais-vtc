@@ -90,7 +90,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ mois?: string
 export default function DocumentsPage({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Mes documents</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes documents</h1>
       <p className="text-muted">Tes factures et bons du mois, et les factures de tes collègues pour les courses que tu leur as confiées.</p>
       <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />

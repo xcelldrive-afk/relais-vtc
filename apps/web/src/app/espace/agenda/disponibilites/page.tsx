@@ -31,7 +31,7 @@ export default async function DispatchWindowsPage() {
   return (
     <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
       <Back href="/espace/agenda">Mon agenda</Back>
-      <h1 className="font-display text-3xl font-bold">Mes créneaux disponibles</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes créneaux disponibles</h1>
       <p className="text-muted">Indique en heure de Paris quand tu peux prendre des courses : jusqu’à 24 h par créneau, dans les 31 prochains jours. Rien n’est réservé automatiquement. Tes absences et tes courses déjà prévues restent prioritaires.</p>
       {windows === null ? <p className="rounded-xl bg-accent-soft p-4">Impossible de charger tes créneaux.</p> : (
         <>

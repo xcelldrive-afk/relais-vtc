@@ -80,7 +80,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <header className="flex flex-col gap-1 rounded-2xl bg-deep p-5 text-surface">
         <p className="text-xs font-semibold text-brand-soft">Chauffeur VTC{d.city ? ` · ${d.city}` : ""}</p>
-        <h1 className="font-display text-3xl font-bold">{d.company}</h1>
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{d.company}</h1>
         {d.vehicleLabel && (
           <p className="text-sm opacity-80">
             {d.vehicleLabel}

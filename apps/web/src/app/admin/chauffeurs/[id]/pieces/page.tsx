@@ -31,7 +31,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
   const byKind = new Map(docs.map((d) => [d.kind, d]));
   return (
     <>
-      <h1 className="font-display text-3xl font-bold">{driver.company}</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{driver.company}</h1>
       <p className="text-muted">{driver.name} · pièces justificatives</p>
       {fait && FEEDBACK[fait] && <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">{FEEDBACK[fait]}</p>}
       {erreur && ERRORS[erreur] && <p role="alert" className="rounded-2xl bg-accent-soft p-4 font-semibold">{ERRORS[erreur]}</p>}
