@@ -20,7 +20,8 @@ async function Content() {
   const pilot = isDriverPilot(process.env);
   const bookingPage = pilot ? await getPilotBookingPage(id) : null;
   return (
-    <>
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+      <div className="grid min-w-0 gap-5 lg:order-2">
       {!bookingPage && <section className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
         <p className="text-sm text-muted">Ta page de réservation</p>
         <p className="font-semibold">/{profile.slug}</p>
@@ -38,15 +39,18 @@ async function Content() {
           <Row href="/entreprises">Espace entreprise</Row>
         </nav>
       )}
-      <ProfileForm values={profile} />
-      {bookingPage && <PilotBookingCard state={bookingPage} />}
-    </>
+      </div>
+      <div className="grid min-w-0 gap-5">
+        <ProfileForm values={profile} />
+        {bookingPage && <PilotBookingCard state={bookingPage} />}
+      </div>
+    </div>
   );
 }
 
 export default function ProfilePage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
+    <main className="mx-auto flex w-full max-w-2xl lg:max-w-5xl flex-col gap-5 px-5 py-8">
       <PageHead title="Mon profil" />
       <Suspense fallback={<RelaisLoader />}>
         <Content />

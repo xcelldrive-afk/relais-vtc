@@ -31,9 +31,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-dvh bg-surface text-ink">
-        <div className="bg-accent-soft text-center text-xs text-ink py-1.5 px-4 print:hidden">
+        <aside aria-label="Version de test" className="bg-accent-soft text-center text-xs text-ink py-1.5 px-4 print:hidden">
           {pilot ? <>Pilote chauffeurs : trajets fictifs, aucun paiement réel{revision && <span className="max-sm:hidden"> (version {revision})</span>}</> : "Version de test : aucun paiement réel, aucune course réelle."}
-        </div>
+        </aside>
         <SiteHeader pilot={pilot} />
         {children}
         <SiteFooter />

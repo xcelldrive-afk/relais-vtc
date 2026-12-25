@@ -32,7 +32,7 @@ export default async function BusinessPage() {
   return <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
     <header className="grid gap-2">
       <p className="text-sm font-bold text-brand">Pilote · Comptes entreprises</p>
-      <h1 className="font-display text-3xl font-bold">Espace entreprise</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Espace entreprise</h1>
       <p className="text-muted">Cet espace sépare les accès de chaque société. Prépare les déplacements en brouillon. La réservation et la facturation ne sont pas encore ouvertes ici.</p>
     </header>
     {!user.emailVerified ? <p className="rounded-xl bg-accent-soft p-4">Vérifie ton adresse e-mail avant d’accéder à cet espace.</p> :

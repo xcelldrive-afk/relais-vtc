@@ -11,7 +11,7 @@ const ride = {
 describe("guidage du chauffeur affecté", () => {
   it.each(["confirmed", "accepted", "en_route", "arrived"])("ouvre la prise en charge à l’étape %s", (status) => {
     const link = rideNavigation({ ...ride, status });
-    expect(link?.label).toBe("GPS vers la prise en charge");
+    expect(link?.label).toBe("GPS vers le départ");
     const url = new URL(link!.href);
     expect(url.origin + url.pathname).toBe("https://www.google.com/maps/dir/");
     expect(Object.fromEntries(url.searchParams)).toEqual({

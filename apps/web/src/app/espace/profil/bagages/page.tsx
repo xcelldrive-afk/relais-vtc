@@ -31,7 +31,7 @@ export default async function LuggagePage() {
   return (
     <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
       <Back href="/espace/profil">Mon profil</Back>
-      <h1 className="font-display text-3xl font-bold">Capacité bagages</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Capacité bagages</h1>
       <p className="text-muted">Pour chaque véhicule, indique le nombre de valises standard transportables quand toutes ses places passager sont occupées. Les bagages hors gabarit restent à confirmer.</p>
       {vehicles === null ? <p className="rounded-xl bg-accent-soft p-4">Impossible de charger tes véhicules.</p> :
         vehicles.length ? vehicles.map((v) => <CapacityForm key={v.id} id={v.id} label={`${v.make} ${v.model}`} seats={v.seats} capacity={v.luggage_capacity} />) :

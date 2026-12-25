@@ -57,7 +57,7 @@ async function Content() {
 export default function ReviewsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Mes avis</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes avis</h1>
       <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>

@@ -36,7 +36,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl font-bold">{p.name}</h1>
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{p.name}</h1>
         <p className="text-muted">
           {kind}
           {p.firstContactAt && ` · premier contact le ${day(p.firstContactAt)}`}

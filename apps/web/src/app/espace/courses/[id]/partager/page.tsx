@@ -63,7 +63,7 @@ export default function SharePage(props: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <Back href="/espace/courses">Mes courses</Back>
-      <h1 className="font-display text-3xl font-bold">Partager la course</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Partager la course</h1>
       <Suspense fallback={<RelaisLoader />}>
         <Content {...props} />
       </Suspense>

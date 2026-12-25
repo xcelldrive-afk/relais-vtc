@@ -37,7 +37,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const link = partnerLink(origin, code.slug, code.code);
   return (
     <>
-      <h1 className="font-display text-3xl font-bold">{p.name}</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{p.name}</h1>
       <p className="text-muted">{PARTNER_KINDS[p.kind]} · commission {pct(p.commissionBp)}{p.active ? "" : " · désactivé"}</p>
       {nouveau && (
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">Partenaire ajouté. Envoie-lui son lien ou imprime son QR code.</p>

@@ -38,7 +38,7 @@ async function Posts() {
 export default function PublicationsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Publications</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Publications</h1>
       <p className="text-muted">
         Une publication par semaine pour Facebook, Instagram, LinkedIn ou ta fiche Google, avec le lien de ta page. Copie-la, ajoute une
         photo de ta voiture si tu veux, et publie. Le calendrier avance tout seul chaque lundi.

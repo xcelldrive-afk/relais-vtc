@@ -120,7 +120,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ ajoute?: stri
 export default function AssistancePage({ searchParams }: { searchParams: Promise<{ ajoute?: string; paye?: string; erreur?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Sociétés d&apos;assistance</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Sociétés d&apos;assistance</h1>
       <p className="text-muted">
         Saisis chaque mission reçue, fais-la ou partage-la au réseau avec la marge XCELL, puis note le paiement de l&apos;assisteur : le
         chauffeur qui a roulé est prévenu que sa part est due.

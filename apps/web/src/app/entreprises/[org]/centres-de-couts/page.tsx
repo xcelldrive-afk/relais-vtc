@@ -41,7 +41,7 @@ export default async function CostCenters({ params }: { params: Promise<{ org: s
     {back}
     <header className="grid gap-2">
       <p className="text-sm font-bold text-brand">Pilote · {data.member.name}</p>
-      <h1 className="font-display text-3xl font-bold">Centres de coûts</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Centres de coûts</h1>
       <p className="text-muted">Prépare les codes internes qui serviront à rattacher les déplacements de cette entreprise. Aucune course n’est créée ici.</p>
     </header>
     <section className="grid gap-3 rounded-xl border border-line bg-raised p-4">

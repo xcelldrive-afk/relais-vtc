@@ -27,7 +27,7 @@ export default async function BusinessAdminPage() {
     <Back href="/admin">Administration</Back>
     <header className="grid gap-2">
       <p className="text-sm font-bold text-brand">Pilote · Gestion des accès</p>
-      <h1 className="font-display text-3xl font-bold">Comptes entreprises</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Comptes entreprises</h1>
       <p className="text-muted">Rattache uniquement des comptes vérifiés qui t’ont transmis leur référence. Aucune invitation ni facturation n’est envoyée ici.</p>
     </header>
     {orgs === null ? <p className="rounded-xl bg-accent-soft p-4">Impossible de vérifier les entreprises pour le moment.</p> : <>

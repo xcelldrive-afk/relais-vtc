@@ -11,5 +11,5 @@ export function rideNavigation({ status, assignedToMe, pickupAddress, dropoffAdd
   const params = new URLSearchParams({ api: "1", destination, travelmode: "driving", dir_action: "navigate" });
   const href = `https://www.google.com/maps/dir/?${params}`;
   if (href.length > 2048) return null;
-  return { href, label: toDropoff ? "GPS vers la destination" : "GPS vers la prise en charge" };
+  return { href, label: toDropoff ? "GPS vers la destination" : "GPS vers le départ" };
 }

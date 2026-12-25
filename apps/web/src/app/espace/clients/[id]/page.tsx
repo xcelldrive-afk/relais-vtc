@@ -35,7 +35,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const spent = done.reduce((s, r) => s + r.totalCents, 0);
   return (
     <>
-      <h1 className="font-display text-3xl font-bold">{c.fullName}</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{c.fullName}</h1>
       <p className="text-muted">
         {c.rides === 0 ? "Aucune course" : `${c.rides} course${c.rides > 1 ? "s" : ""}`}
         {!pilot && done.length > 0 ? ` · ${formatEuros(spent)} de courses terminées dans l’historique affiché` : ""}

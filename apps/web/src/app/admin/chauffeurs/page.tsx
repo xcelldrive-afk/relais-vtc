@@ -125,7 +125,7 @@ export default async function AdminDriversPage({ searchParams }: { searchParams:
   const filtre = statut === undefined ? "pending" : isDriverStatus(statut) ? statut : null;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-6">
-      <h1 className="font-display text-3xl font-bold">Chauffeurs</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Chauffeurs</h1>
       <p className="rounded-2xl border border-accent bg-accent-soft p-4 text-sm">
         Vérifie la carte VTC, l&apos;inscription au registre, l&apos;assurance et le Kbis avant de valider.
       </p>
