@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSplit, PLATFORM_FEE_BP, noShowDueCents, noShowWaitMin, waitLabel } from "./money";
+import { computeSplit, PLATFORM_FEE_BP, noShowDueCents, noShowWaitMin, waitingFeeCents, waitLabel } from "./money";
 
 describe("computeSplit", () => {
   it("reproduit l'exemple de référence : course partagée de 70 € à 15 %", () => {
@@ -45,6 +45,11 @@ describe("noShowDueCents", () => {
     expect(noShowDueCents(3551)).toBe(2663);
     expect(computeSplit({ totalCents: noShowDueCents(7000), platformFeeBp: 500, sharerCommissionBp: 1500 })).toMatchObject({ stripeCents: 104, platformCents: 257, sharerCents: 772, driverCents: 4117 });
   });
+});
+
+describe("waitingFeeCents", () => {
+  // Mêmes cas que packages/db/tests/0089_waiting_fee.sql
+  it.each([[0, 0], [15, 0], [16, 1000], [30, 1000], [31, 2000], [45, 2000], [60, 3000], [61, 4000]])("%i min d'attente : %i centimes", (minutes, cents) => expect(waitingFeeCents(minutes)).toBe(cents));
 });
 
 describe("noShowWaitMin", () => {

@@ -43,6 +43,18 @@ export function noShowDueCents(totalCents: number, bp: number = NO_SHOW_BP): num
   return pct(totalCents, bp);
 }
 
+/** Attente du client : 15 min gratuites, puis 10 € par tranche de 15 min entamée, si le chauffeur choisit de la facturer (décision du 25/12/2026). */
+export const WAITING_FREE_MIN = 15;
+export const WAITING_SLICE_MIN = 15;
+export const WAITING_SLICE_CENTS = 1000;
+
+/** Même barème en SQL : app.waiting_amount (0089). */
+export function waitingFeeCents(minutes: number, sliceCents: number = WAITING_SLICE_CENTS): number {
+  assertInt("minutes", minutes, 0);
+  assertInt("sliceCents", sliceCents, 0);
+  return Math.max(0, Math.ceil((minutes - WAITING_FREE_MIN) / WAITING_SLICE_MIN)) * sliceCents;
+}
+
 export type SplitInput = {
   totalCents: number;
   platformFeeBp: number;

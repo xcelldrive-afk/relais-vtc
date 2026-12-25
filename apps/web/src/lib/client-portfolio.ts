@@ -29,7 +29,7 @@ export async function getClientPortfolio(driverId:string,search="",page=1,client
     ), rides AS (
       SELECT b.client_id, count(*) FILTER(WHERE b.status<>'cancelled') AS rides,
         count(*) FILTER(WHERE b.status = 'completed') AS completed,
-        coalesce(sum(pv.total_cents) FILTER(WHERE b.status = 'completed'),0) AS gross_cents
+        coalesce(sum(pv.total_cents + coalesce(b.waiting_billed_cents,0)) FILTER(WHERE b.status = 'completed'),0) AS gross_cents
       FROM app.bookings b JOIN owned c ON c.id=b.client_id
       LEFT JOIN app.price_versions pv ON pv.id=b.price_version_id
       WHERE b.owner_driver_id=${driverId}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field } from "@/lib/form-state";
 import { advanceRide, cancelRide, RideError, takeRideMyself } from "@/lib/rides/progress";
+import { billWaiting } from "@/lib/rides/waiting";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,6 +43,21 @@ export async function advanceDrivingAction(form: FormData): Promise<void> {
   }
   if (reason) redirect(`/espace/conduite?suivi=${reason}`);
   redirect(step === "completed" && UUID.test(bookingId) ? `/espace/courses/${bookingId}` : "/espace/conduite");
+}
+
+/** Facturer ou offrir l'attente, depuis la fiche ou l'écran de conduite. */
+export async function billWaitingAction(form: FormData): Promise<void> {
+  const bill = field(form, "bill") === "oui", bookingId = field(form, "bookingId");
+  if (field(form, "from") !== "conduite") return run(form, (d, b) => billWaiting(d, b, bill));
+  const driverId = await driverIdOrRedirect();
+  let failed = false;
+  try {
+    await billWaiting(driverId, bookingId, bill);
+  } catch (e) {
+    if (!(e instanceof RideError)) throw e;
+    failed = true;
+  }
+  redirect(failed ? "/espace/conduite?suivi=not_allowed" : "/espace/conduite");
 }
 
 export async function takeRideAction(form: FormData): Promise<void> {

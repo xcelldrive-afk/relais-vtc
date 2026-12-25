@@ -32,6 +32,7 @@ import { rideNavigation } from "@/lib/rides/navigation";
 import { paymentBlocksDeparture,paymentLabel } from "@/lib/payments/required-payment";
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
 import { getRideClosing } from "@/lib/rides/progress";
+import { getRideWaiting } from "@/lib/rides/waiting";
 import { listPartnerChoices } from "@/lib/partners";
 import { getTakerReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { getShareState } from "@/lib/sharing/shares";
@@ -68,6 +69,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
   const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
+  const waiting = ["arrived", "on_board", "completed"].includes(b.status) ? await getRideWaiting(driverId, id) : null;
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const quoteState=quoteSenderStatus(b.pickupAt,quote,new Date());
   const openUntil = quote && (quoteState==="open"||quoteState==="soon") ? quote.expiresAt.toISOString() : null;
@@ -171,7 +173,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
       {!b.isOwner && share && (
         <p className="rounded-2xl bg-brand-soft p-4">
-          Course partagée par <strong>{share.fromCompany}</strong>{closedUnpaid ? ". Aucun montant n'est enregistré pour cette course." : <> · {absent && "client absent, "}tu touches <strong>{formatEuros(absent ? noShow?.mineCents ?? 0 : share.netCents)}</strong></>}
+          Course partagée par <strong>{share.fromCompany}</strong>{closedUnpaid ? ". Aucun montant n'est enregistré pour cette course." : <> · {absent && "client absent, "}tu touches <strong>{formatEuros(absent ? noShow?.mineCents ?? 0 : closing.myEarningsCents ?? share.netCents)}</strong></>}
         </p>
       )}
       {!b.isOwner && b.assignedToMe && b.status === "accepted" && b.pickupAt > new Date() && (
@@ -255,6 +257,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         payment={payment}
         noShow={noShow}
         noShowFrom={noShowFrom}
+        waiting={waiting}
         pickupAt={b.pickupAt}
       />
       {b.isOwner && (b.status === "quoted" || b.status === "draft") && (quoteState==="past"||quoteState==="review"?

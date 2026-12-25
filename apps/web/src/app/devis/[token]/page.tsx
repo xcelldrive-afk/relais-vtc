@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicQuote, type PublicQuote } from "@/lib/quotes/quotes";
 import { getPublicNoShowBp, getPublicNoShowWait } from "@/lib/rides/no-show";
+import { getPublicWaiting, waitingRule } from "@/lib/rides/waiting";
 import { acceptQuoteAction } from "./actions";
 
 // Le lien contient le jeton du devis : rien d'indexé, aucune adresse transmise aux sites suivants.
@@ -72,7 +73,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   const q = await getPublicQuote(token);
   if (!q) notFound();
-  const [noShowBp, waitMin] = q.state === "open" || q.state === "accepted" ? await Promise.all([getPublicNoShowBp(token), getPublicNoShowWait(token)]) : [null, 0];
+  const [noShowBp, waitMin, wait] = q.state === "open" || q.state === "accepted" ? await Promise.all([getPublicNoShowBp(token), getPublicNoShowWait(token), getPublicWaiting(token)]) : [null, 0, null];
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pb-10">
@@ -100,7 +101,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
       )}
 
       <Trip q={q} />
-      {noShowBp !== null && <p className="rounded-2xl border border-line bg-raised p-4 text-sm">{waitMin > 0 && <>Votre chauffeur vous attend {waitLabel(waitMin)} après l&apos;heure prévue. </>}En cas d&apos;absence, {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(q.totalCents, noShowBp))}.</p>}
+      {noShowBp !== null && <p className="rounded-2xl border border-line bg-raised p-4 text-sm">{waitMin > 0 && <>Votre chauffeur vous attend {waitLabel(waitMin)} après l&apos;heure prévue. </>}{wait && <>Attente : {waitingRule(wait.sliceCents)}. </>}En cas d&apos;absence, {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(q.totalCents, noShowBp))}.</p>}
 
       {q.state === "open" && (
         <>
