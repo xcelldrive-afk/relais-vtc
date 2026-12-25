@@ -25,7 +25,7 @@ Rien n'est indexé tant que ces trois conditions ne sont pas réunies : producti
 2. Fiches réelles : au moins un chauffeur avec véhicule, photo, tarifs et ville. Aujourd'hui sur le pilote, aucun compte n'a les deux (véhicule et tarifs).
 3. Mentions légales : compléter les champs entre crochets et retirer « Version de travail ».
 4. Juridique : centrale de réservation, conditions générales, clause d'absence (75 %) et d'attente, médiateur de la consommation.
-5. Production : base distincte du pilote avec toutes les migrations, comptes (Neon Auth), alertes par e-mail (Brevo), tâche planifiée. Le bandeau « Version de test » est à retirer le même jour.
+5. Production ([étapes](mise-en-production.md)) : base distincte du pilote avec toutes les migrations, comptes (Neon Auth), alertes par e-mail (Brevo), tâche planifiée. Le bandeau « Version de test » est à retirer le même jour.
 6. Aucun paiement en ligne au départ : règlement direct au chauffeur.
 7. Search Console et Bing Webmaster Tools : ajouter le site, envoyer le plan du site, demander l'indexation des trois pages.
 8. Fiche Google : même nom, même téléphone et même zone que sur le site.

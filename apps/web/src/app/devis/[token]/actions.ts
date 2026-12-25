@@ -1,6 +1,7 @@
 "use server";
 
 import { notFound, redirect } from "next/navigation";
+import { scheduleAlerts } from "@/lib/alerts";
 import { field } from "@/lib/form-state";
 import { acceptQuote, QUOTE_TOKEN, QuoteError } from "@/lib/quotes/quotes";
 
@@ -10,6 +11,7 @@ export async function acceptQuoteAction(form: FormData): Promise<void> {
   if (!QUOTE_TOKEN.test(token)) notFound();
   try {
     await acceptQuote(token);
+    scheduleAlerts();
   } catch (e) {
     if (!(e instanceof QuoteError)) throw e;
     if (e.reason === "not_found") notFound();

@@ -7,7 +7,7 @@ type State = "checking" | "unsupported" | "off" | "on" | "denied" | "busy" | "er
 const TEXT: Record<State, string> = {
   checking: "Vérification de ce téléphone…",
   unsupported: "Ce navigateur ne les accepte pas. Sur iPhone, ajoute d'abord Relais VTC à l'écran d'accueil, puis ouvre-le depuis l'icône.",
-  off: "Sois prévenu d'une course proposée, même quand l'appli est fermée.",
+  off: "Sois prévenu d'une demande de client ou d'une course proposée, même quand l'appli est fermée.",
   on: "Activées sur cet appareil. L'écran verrouillé montre la date et le montant, jamais l'adresse ni le client.",
   denied: "Refusées par le téléphone. Autorise les notifications de Relais VTC dans ses réglages.",
   busy: "Un instant…",

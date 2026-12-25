@@ -2,6 +2,7 @@
 
 import type { QuoteLine } from "@relais/shared";
 import type {RouteSource} from "@/lib/route";
+import { scheduleAlerts } from "@/lib/alerts";
 import { headers } from "next/headers";
 import { field, type FormState } from "@/lib/form-state";
 import { estimatePublicRide, isPublicRequestId, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
@@ -131,6 +132,7 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     }
     throw e;
   }
+  scheduleAlerts();
   const suivi = trackingToken ? `&suivi=${encodeURIComponent(trackingToken)}` : "";
   return { confirmationHref: `/${encodeURIComponent(slug)}/merci?ref=${encodeURIComponent(reference)}${suivi}` };
 }

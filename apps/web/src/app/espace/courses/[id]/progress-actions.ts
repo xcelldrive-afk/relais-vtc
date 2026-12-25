@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { scheduleAlerts } from "@/lib/alerts";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field } from "@/lib/form-state";
 import { advanceRide, cancelRide, RideError, takeRideMyself } from "@/lib/rides/progress";
@@ -22,6 +23,7 @@ async function run(form: FormData, act: (driverId: string, bookingId: string) =>
   }
   if (!UUID.test(bookingId)) redirect(base);
   if (reason) redirect(`${base}?suivi=${reason}`);
+  if (act === cancelRide) scheduleAlerts();
   redirect(done ? `${base}?suivi=${done}` : base);
 }
 

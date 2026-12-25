@@ -22,7 +22,7 @@ Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B9
 - Fiche course et cartes de visite : débordement sur téléphone.
 - Lien « Agenda du réseau » du menu admin : 404 sans course précise, retiré.
 - Tutoiement dans l'espace passager.
-- Test SQL 0080 : à lancer avant 0083, qui remplace les fonctions testées (`rehearse-0080-0091.pglite.mjs`).
+- Test SQL 0080 : à lancer avant 0083, qui remplace les fonctions testées (`rehearse-0080-0092.pglite.mjs`).
 
 ## Finitions (`amelioration/pilote-finitions`)
 - Hôte mobile : les fichiers `/_next/static/` gardent leur cache ; pages et API restent `private, no-store`.
