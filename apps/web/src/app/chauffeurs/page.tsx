@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDirectory, groupByCity } from "@/lib/directory";
+import { publicPage } from "@/lib/seo";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = publicPage({
   title: "Chauffeurs VTC par ville — réservation en ligne",
   description: "Trouvez un chauffeur VTC indépendant vérifié près de chez vous et réservez en ligne sur sa page, au prix de sa grille.",
-  alternates: { canonical: "/chauffeurs" },
-};
+  path: "/chauffeurs",
+});
 
 export default async function DirectoryPage() {
   const cities = groupByCity(await getDirectory());

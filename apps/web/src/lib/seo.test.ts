@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { robotsRules, sitemapEntries } from "./seo";
+import { breadcrumbs, faqSchema, graph, isIndexable, robotsRules, sitemapEntries } from "./seo";
 
 describe("robotsRules", () => {
   it("espaces privés interdits, plan du site déclaré", () => {
@@ -25,5 +25,25 @@ describe("sitemapEntries", () => {
     ]));
     expect(urls.some((u) => u.includes("lyon"))).toBe(false);
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);
+  });
+});
+
+describe("indexation", () => {
+  const open = { VERCEL_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://relais.example", RELAIS_INDEXATION: "1" };
+  it("ouverte seulement en production, sur l'adresse définitive, après décision", () => {
+    expect(isIndexable(open)).toBe(true);
+    for (const patch of [{ RELAIS_INDEXATION: undefined }, { VERCEL_ENV: "preview" }, { RELAIS_PILOT: "1" }, { NEXT_PUBLIC_SITE_URL: undefined }, { NEXT_PUBLIC_SITE_URL: "https://relais-vtc.vercel.app" }, { NEXT_PUBLIC_SITE_URL: "http://relais.example" }]) {
+      expect(isIndexable({ ...open, ...patch })).toBe(false);
+    }
+  });
+});
+
+describe("données structurées", () => {
+  it("fil d'Ariane et questions, sans balise injectable", () => {
+    const json = graph(breadcrumbs("https://relais.example", [{ name: "Accueil", path: "/" }, { name: "</script>", path: "/x" }]), faqSchema([{ question: "Q ?", answer: "R" }]));
+    expect(json).not.toContain("</script>");
+    const g = JSON.parse(json)["@graph"];
+    expect(g[0].itemListElement[1]).toEqual({ "@type": "ListItem", position: 2, name: "</script>", item: "https://relais.example/x" });
+    expect(g[1].mainEntity[0].acceptedAnswer.text).toBe("R");
   });
 });

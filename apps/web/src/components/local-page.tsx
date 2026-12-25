@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { formatEuros } from "@relais/shared";
+import { Chevron, Icon, type IconName } from "@/components/icons";
+import { group } from "@/components/ui";
+import type { Fact, Faq } from "@/lib/local-content";
+import type { LocalPrices } from "@/lib/local-prices";
+
+const km = (m: number) => `${(m / 1000).toFixed(1).replace(".", ",")} km`;
+
+/** Panneau d'ouverture : la réponse d'abord, puis les départs les plus demandés. */
+export function LocalHero({ title, lead, links }: { title: string; lead: string; links: { icon: IconName; label: string; detail: string; href: string }[] }) {
+  return (
+    <section className="grid gap-8 rounded-3xl bg-deep p-6 text-surface sm:p-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+      <div>
+        <h1 className="max-w-[14ch] text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{title}</h1>
+        <p className="mt-4 max-w-md text-lg leading-relaxed text-mist">{lead}</p>
+      </div>
+      <ul className="divide-y divide-hairline rounded-2xl bg-raised p-2 text-ink">
+        {links.map((l) => (
+          <li key={l.href + l.label}>
+            <Link href={l.href} className="relais-action flex min-h-18 items-center gap-4 rounded-xl px-4 py-3 hover:bg-brand-soft">
+              <Icon name={l.icon} className="size-6 text-brand" />
+              <span className="min-w-0 flex-1"><span className="block font-medium">{l.label}</span><span className="block text-sm text-muted">{l.detail}</span></span>
+              <Chevron />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Prix réels d'un trajet courant, calculés avec la grille de chaque chauffeur. */
+export function PriceTable({ data }: { data: LocalPrices }) {
+  return (
+    <section aria-labelledby="prix" className="grid gap-4">
+      <div>
+        <h2 id="prix" className="text-2xl">Prix de la {data.from.name.replace(/^Gare/, "gare")} à l&apos;{data.to.name.replace(/^Aéroport/, "aéroport")}</h2>
+        <p className="mt-1 text-muted">Environ {km(data.distanceM)} et {Math.round(data.durationS / 60)} minutes en voiture. Prix TTC pour toute la voiture, sans option.</p>
+      </div>
+      <table className="w-full text-left">
+        <thead className="sr-only"><tr><th scope="col">Chauffeur</th><th scope="col">Prix TTC</th></tr></thead>
+        <tbody className="divide-y divide-hairline border-y border-line">
+          {data.prices.map((p) => (
+            <tr key={p.slug}>
+              <th scope="row" className="py-1 font-medium"><Link href={`/${p.slug}?depuis=${data.from.slug}`} className="inline-flex min-h-11 items-center break-words hover:underline">{p.company}</Link></th>
+              <td className="py-1 text-right font-display text-xl font-medium tabular-nums">{formatEuros(p.cents)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-sm text-muted">Calculés avec les tarifs actuels de chaque chauffeur. Le prix de votre trajet peut varier selon l&apos;heure et la circulation : celui affiché avant votre demande fait foi.</p>
+    </section>
+  );
+}
+
+export function Facts({ title, facts }: { title: string; facts: Fact[] }) {
+  if (facts.length === 0) return null;
+  return (
+    <section aria-labelledby="reperes" className="grid gap-4">
+      <h2 id="reperes" className="text-2xl">{title}</h2>
+      <dl className="divide-y divide-hairline border-y border-line">
+        {facts.map((f) => (
+          <div key={f.term} className="grid gap-1 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] sm:gap-6">
+            <dt className="font-medium">{f.term}</dt><dd className="text-muted">{f.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** Réponses visibles d'emblée : lisibles par une personne pressée comme par un moteur de réponse. */
+export function FaqList({ faq }: { faq: Faq[] }) {
+  return (
+    <section aria-labelledby="questions" className="grid gap-5">
+      <h2 id="questions" className="text-2xl">Questions fréquentes</h2>
+      <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+        {faq.map((f) => <div key={f.question}><h3 className="font-sans text-base font-semibold">{f.question}</h3><p className="mt-1.5 text-muted">{f.answer}</p></div>)}
+      </div>
+    </section>
+  );
+}
+
+export function RelatedLinks({ links }: { links: { href: string; label: string }[] }) {
+  if (links.length === 0) return null;
+  return (
+    <nav aria-label="Autres pages" className={group}>
+      {links.map((l) => <Link key={l.href} href={l.href} className="relais-action flex min-h-14 items-center justify-between gap-3 px-4 py-3 font-medium hover:bg-sunken">{l.label}<Chevron /></Link>)}
+    </nav>
+  );
+}
