@@ -29,3 +29,4 @@ Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B9
 - « Coller une demande » annonce le service réellement utilisé et masque les captures quand Mistral remplace Anthropic (il ne les lit pas).
 - Saisie chauffeur : `RouteAddressFields` (un seul accord de position, bouton d'inversion), comme côté client.
 - `MonthNav` pour les pages par mois ; documents en une liste ; « Mes chiffres » sans pavés ; un seul chevron pour tous les blocs à déplier.
+- Champs de formulaire : marge de défilement, pour que le bouton collant ne cache plus le champ à compléter.

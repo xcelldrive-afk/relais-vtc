@@ -211,3 +211,5 @@ summary:not(.list-none)::-webkit-details-marker { display: none; }
 details[open] > summary:not(.list-none) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23788785' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 14 5-5 5 5'/%3E%3C/svg%3E"); }
 summary.text-xs:not(.list-none), summary.text-sm:not(.list-none) { width: fit-content; max-width: 100%; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
+/* Un champ à compléter s'arrête au-dessus de la barre du bas et des boutons collants. */
+input, select, textarea { scroll-margin-block: 7rem; }
