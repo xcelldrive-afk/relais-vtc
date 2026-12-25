@@ -265,6 +265,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         waiting={waiting}
         pickupAt={b.pickupAt}
       />
+      {b.isOwner && !fromPlatform && !isMission && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && (
+        <Link href={`/espace/documents/nouveau?course=${b.id}`} className={btn.quiet + " w-fit"}>Devis PDF à l’en-tête de ma société</Link>
+      )}
       {b.isOwner && (b.status === "quoted" || b.status === "draft") && (quoteState==="past"||quoteState==="review"?
         <p role="status" className="rounded-xl bg-accent-soft p-4 text-sm">{quoteState==="past"?"Départ passé : vérifie l’horaire du dossier avant de préparer un devis.":"État du devis à vérifier avant de renouveler son lien."}</p>:
         <QuoteSender
