@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSplit, PLATFORM_FEE_BP, noShowDueCents } from "./money";
+import { computeSplit, PLATFORM_FEE_BP, noShowDueCents, noShowWaitMin, waitLabel } from "./money";
 
 describe("computeSplit", () => {
   it("reproduit l'exemple de référence : course partagée de 70 € à 15 %", () => {
@@ -45,4 +45,14 @@ describe("noShowDueCents", () => {
     expect(noShowDueCents(3551)).toBe(2663);
     expect(computeSplit({ totalCents: noShowDueCents(7000), platformFeeBp: 500, sharerCommissionBp: 1500 })).toMatchObject({ stripeCents: 104, platformCents: 257, sharerCents: 772, driverCents: 4117 });
   });
+});
+
+describe("noShowWaitMin", () => {
+  // Mêmes cas que packages/db/tests/0087_no_show_wait.sql
+  it.each([
+    ["Aéroport Nantes Atlantique", 60], ["aeroport de Lyon", 60], ["Terminal 2E, Aéroport Paris-Charles-de-Gaulle", 60], ["Nantes Atlantique Airport, 44346 Bouguenais", 60],
+    ["Gare de Nantes", 45], ["Gare Montparnasse (Paris)", 45], ["27 boulevard de Stalingrad, Gare de Nantes, 44000 Nantes", 45],
+    ["12 rue de la Gare, 44400 Rezé", 15], ["Avenue de l'Aéroport, 44340 Bouguenais", 15], ["Hôtel Fictif Nantes Aéroport, Bouguenais", 15], ["12 quai de la Fosse, Nantes", 15], ["Garennes-sur-Eure", 15],
+  ])("%s : %i min", (address, minutes) => expect(noShowWaitMin(address)).toBe(minutes));
+  it("s'écrit simplement", () => expect([15, 45, 60].map(waitLabel)).toEqual(["15 min", "45 min", "1 h"]));
 });
