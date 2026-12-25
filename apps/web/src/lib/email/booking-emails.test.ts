@@ -55,3 +55,8 @@ it("un message accepté est noté envoyé, un échec reste dans la file, sans ad
   expect(JSON.stringify(log.mock.calls)).not.toContain("client@");
   log.mockRestore();
 });
+
+it("sans réponse : le client voit que sa demande reste valable et ce que change un autre choix", () => {
+  const m = composeBookingEmail({ ...row, kind: "client_alternatives" }, site);
+  for (const t of ["reste valable", "première demande sera alors annulée", `${site}/suivi/jeton-prive`]) expect(m.text).toContain(t);
+});

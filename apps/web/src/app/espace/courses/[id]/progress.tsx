@@ -65,6 +65,10 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
   const canTake = !networkRequested && isOwner && status === "confirmed" && !shareOffered && !taken;
   const canCancel = isOwner && CANCELLABLE.includes(status);
   const shown = closing.events.filter((e) => e.status !== "draft");
+  // Demande pas encore confirmée : rien à suivre, donc pas de carte vide.
+  const empty = status === "draft" && payment === "not_required" && !waiting && !noShowFrom && !canCancel && steps.length === 0 && shown.length === 0
+    && closing.documents.length === 0 && closing.myEarningsCents === null;
+  if (empty) return null;
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4" aria-labelledby="suivi-titre">

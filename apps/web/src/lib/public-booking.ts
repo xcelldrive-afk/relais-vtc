@@ -139,11 +139,11 @@ export async function estimatePublicRide(slug: string, input: unknown, now: Date
 
 export type ComparedPrice = { cents: number } | { unavailable: true };
 export type Comparison = { prices: Record<string, ComparedPrice>; distanceM: number; durationS: number; routeSource: RouteSource };
-const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: true, passengers: true });
+const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: true, passengers: true, options: true });
 
 /**
- * Le prix du même trajet chez plusieurs chauffeurs, chacun avec sa grille, sans option. Un seul itinéraire est calculé.
- * Un chauffeur absent, sans place ou introuvable n'a pas de prix. Le prix est recalculé avant l'envoi de la demande.
+ * Le prix du même trajet chez plusieurs chauffeurs, chacun avec sa grille. Un seul itinéraire est calculé.
+ * Un chauffeur absent, sans place, sans l'option demandée ou introuvable n'a pas de prix. Le prix est recalculé avant l'envoi de la demande.
  */
 export async function comparePublicRide(slugs: string[], input: unknown, now: Date = new Date()): Promise<Comparison> {
   const parsed = compareInput.safeParse(input);
@@ -162,8 +162,9 @@ export async function comparePublicRide(slugs: string[], input: unknown, now: Da
   const prices: Record<string, ComparedPrice> = {};
   for (const d of drivers) {
     if (!d) continue;
-    prices[d.slug] = absent.has(d.slug) || (d.seats !== null && d.seats < ride.passengers) ? { unavailable: true }
-      : { cents: quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: d.tariff }).totalCents };
+    const missing = Object.keys(ride.options).some((k) => !(k in d.options));
+    prices[d.slug] = missing || absent.has(d.slug) || (d.seats !== null && d.seats < ride.passengers) ? { unavailable: true }
+      : { cents: quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: d.tariff, options: ride.options as Partial<Record<OptionKind, number>>, optionPrices: d.options }).totalCents };
   }
   return { prices, distanceM: route.distanceM, durationS: route.durationS, routeSource: route.source };
 }

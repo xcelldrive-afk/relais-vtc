@@ -48,6 +48,7 @@ import { ClientRequest } from "./request";
 import { cancelShareAction } from "./partager/actions";
 import { getNoShowFrom, getNoShowTerms } from "@/lib/rides/no-show";
 import { Withdraw } from "./withdraw";
+import { getDeadline } from "@/lib/unanswered";
 import {DriverChangeRequestPanel} from "./change-request-panel";
 
 export const metadata: Metadata = { title: "Course" };
@@ -245,6 +246,10 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {/* Répondre au client est l'action urgente : juste sous le trajet. */}
+      {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
+        <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} deadline={b.channel ? await getDeadline(driverId, id).catch(() => null) : null} />
+      )}
       <RideProgress
         bookingId={id}
         networkRequested={networkRequested}
@@ -277,9 +282,6 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {review && review.invite_id===publication?.selected_id && <><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={b.reference} mode="owner"/></>}
       {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
       {hasFullApp(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Réessaie dans un instant.</p>}
-      {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
-        <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} />
-      )}
       {isMission && !b.isOwner && b.status === "completed" && (
         <p className="text-sm text-muted">
           {b.assistancePaidOn

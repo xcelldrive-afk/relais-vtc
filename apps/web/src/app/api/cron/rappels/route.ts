@@ -4,23 +4,16 @@
  * Reprend aussi les e-mails de réservation qui n'ont pas pu partir (migration 0092).
  * Sans doublon : la base note chaque rappel envoyé (migration 0023), on peut donc la relancer sans risque.
  */
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { cronRefusal } from "@/lib/cron-auth";
 import { sqlOwner } from "@/lib/db";
 import { flushBookingEmails } from "@/lib/email/booking-emails";
 
 export const dynamic = "force-dynamic";
 
-function authorized(header: string | null, secret: string): boolean {
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const got = Buffer.from(header ?? "");
-  return got.length === expected.length && timingSafeEqual(got, expected);
-}
-
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET ?? "";
-  if (secret.length < 16) return NextResponse.json({ ok: false, erreur: "Tâche planifiée non configurée" }, { status: 503 });
-  if (!authorized(req.headers.get("authorization"), secret)) return NextResponse.json({ ok: false }, { status: 401 });
+  const refusal = cronRefusal(req);
+  if (refusal) return refusal;
   const [r] = (await sqlOwner()`SELECT * FROM app.send_daily_reminders()`) as { rides_reminders: number; document_reminders: number }[];
   // Une panne d'e-mail ne doit pas faire passer les rappels, déjà envoyés, pour un échec.
   const emails = await flushBookingEmails().catch(() => 0);

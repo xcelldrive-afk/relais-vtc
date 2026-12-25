@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { requireDriverId, NotSignedInError, NoDriverProfileError } from "@/lib/auth";
 import { hasFullApp } from "@/lib/pilot-config";
+import { scheduleFollowups } from "@/lib/alerts";
 import { unreadCount } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export async function GET() {
   }
   try {
     const count = await unreadCount(driverId);
+    scheduleFollowups();
     return NextResponse.json({ count }, { headers: { "cache-control": "no-store" } });
   } catch (error) {
     if (pilot) return unavailable();

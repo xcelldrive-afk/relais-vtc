@@ -1,7 +1,9 @@
+import { timeLabel } from "@/lib/booking-labels";
+import type { Deadline } from "@/lib/unanswered";
 import { confirmRequestAction, refuseRequestAction } from "./request-actions";
 
 /** Un brouillon n’est pas encore une réservation confirmée. */
-export function ClientRequest({ bookingId, message, channel, networkRequested=false }: { bookingId: string; message: string | null; channel?: "page" | "qr"; networkRequested?:boolean }) {
+export function ClientRequest({ bookingId, message, channel, networkRequested=false, deadline=null }: { bookingId: string; message: string | null; channel?: "page" | "qr"; networkRequested?:boolean; deadline?: Deadline | null }) {
   const title = channel === "qr" ? "Demande passager par QR code" : channel === "page" ? "Demande passager en ligne" : "Course à confirmer";
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-accent bg-accent-soft p-4" aria-labelledby="demande-titre">
@@ -11,6 +13,9 @@ export function ClientRequest({ bookingId, message, channel, networkRequested=fa
       <p className="text-sm">{networkRequested ? "Vérifie le trajet et le prix avant de lancer une recherche auprès du réseau. Aucun chauffeur n’est encore attribué." : channel
         ? "Le passager a envoyé une demande. La course n’est pas encore réservée. Vérifie le trajet et ta disponibilité avant de confirmer."
         : "Cette course est encore en brouillon. Vérifie le trajet et ta disponibilité avant de confirmer."}</p>
+      {deadline && <p className="font-semibold">{deadline.answerBy > new Date()
+        ? <>Réponds avant {timeLabel(deadline.answerBy)}{deadline.canSwitch && " : après, ton client pourra choisir un autre chauffeur"}.</>
+        : deadline.canSwitch ? "Ton client attend toujours. Il peut maintenant choisir un autre chauffeur." : "Ton client attend toujours ta réponse."}</p>}
       {networkRequested && <p className="rounded-xl bg-brand-soft p-3 text-sm font-semibold">Le client demande un autre chauffeur du réseau. Tu gardes son dossier et choisis ta commission avant le partage ou le dispatch.</p>}
       {message && (
         <blockquote className="rounded-xl bg-raised p-3 text-sm">

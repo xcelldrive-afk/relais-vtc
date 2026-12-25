@@ -1,4 +1,4 @@
-import { RouteLine } from "@/components/ui";
+import { btn, RouteLine } from "@/components/ui";
 import { formatEuros, formatParis, noShowDueCents, toParisLocal, waitLabel } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -18,6 +18,9 @@ import { getPublicWaiting, waitingRule } from "@/lib/rides/waiting";
 import { getPublicDelay } from "@/lib/rides/delay";
 import { DelayForm } from "./delay-form";
 import { CancelForm } from "./cancel-form";
+import { scheduleFollowups } from "@/lib/alerts";
+import { getRequestState } from "@/lib/unanswered";
+import { Unanswered } from "./unanswered";
 import { ReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -47,6 +50,9 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     DELAYABLE.has(t.status) ? getPublicDelay(token).catch(() => null) : null,
     ["cancelled", "no_show"].includes(t.status) ? null : getPublicWaiting(token).catch(() => null),
   ]);
+  const request = ["draft", "cancelled"].includes(t.status) ? await getRequestState(token).catch(() => null) : null;
+  if (request?.waiting) scheduleFollowups();
+  const late = !!request?.waiting && request.answerBy <= new Date();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-12 pt-6 sm:gap-5 sm:pt-10">
       <header className="flex items-center justify-between gap-2">
@@ -75,6 +81,10 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
           ))}
         </ol>}
       </section>
+
+      {request?.replacedToken && <section className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6"><p>Vous avez choisi un autre chauffeur pour ce trajet.</p><Link href={`/suivi/${request.replacedToken}`} prefetch={false} className={btn.primary}>Suivre ma nouvelle demande</Link></section>}
+      {request?.waiting && !late && <p className="rounded-xl bg-brand-soft p-3 text-sm">Sans réponse avant {timeLabel(request.answerBy)}, {request.switchableLater ? "vous pourrez choisir un autre chauffeur ici" : "vous pourrez l’appeler ici"}.</p>}
+      {late && <Unanswered token={token} company={t.ownerCompany} phone={t.driverPhone} switchable={request!.switchable} />}
 
       {live && <LiveTripPanel token={token} initial={live} />}
 
