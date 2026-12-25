@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSplit, PLATFORM_FEE_BP } from "./money";
+import { computeSplit, PLATFORM_FEE_BP, noShowDueCents } from "./money";
 
 describe("computeSplit", () => {
   it("reproduit l'exemple de référence : course partagée de 70 € à 15 %", () => {
@@ -36,5 +36,13 @@ describe("computeSplit", () => {
   it("refuse les montants non entiers ou nuls", () => {
     expect(() => computeSplit({ totalCents: 70.5, platformFeeBp: 500 })).toThrow(RangeError);
     expect(() => computeSplit({ totalCents: 0, platformFeeBp: 500 })).toThrow(RangeError);
+  });
+});
+
+describe("noShowDueCents", () => {
+  it("client absent : 75 % du prix, réparti comme une course", () => {
+    expect(noShowDueCents(7000)).toBe(5250);
+    expect(noShowDueCents(3551)).toBe(2663);
+    expect(computeSplit({ totalCents: noShowDueCents(7000), platformFeeBp: 500, sharerCommissionBp: 1500 })).toMatchObject({ stripeCents: 104, platformCents: 257, sharerCents: 772, driverCents: 4117 });
   });
 });

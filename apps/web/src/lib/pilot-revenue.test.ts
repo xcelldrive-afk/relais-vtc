@@ -18,7 +18,8 @@ it("calcule 12 mois Paris avec données distinctes, sans additionner factures et
  }
  expect(ledger?.text).toContain("tx.test_mode");
  expect(ledger?.text).toContain("a.owner_id");
- expect(ledger?.text).toContain("b.status = 'completed'");
+ // Client absent : la part due est au registre, elle compte dans les revenus.
+ expect(ledger?.text).toContain("b.status IN ('completed','no_show')");
  expect(ledger?.text).toContain("count(DISTINCT");
  expect(docs?.text).toContain("d.test_mode");
  expect(docs?.text).toContain("d.issuer_driver_id");

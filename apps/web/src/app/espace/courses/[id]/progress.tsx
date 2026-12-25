@@ -4,6 +4,7 @@ import { CountUp } from "@/components/count-up";
 import { btn } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { paymentBlocksDeparture,paymentLabel,type PaymentStatus } from "@/lib/payments/required-payment";
+import type { NoShowTerms } from "@/lib/rides/no-show";
 import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
 import { advanceRideAction, cancelRideAction, takeRideAction } from "./progress-actions";
 
@@ -22,6 +23,7 @@ export const FEEDBACK: Record<string, string> = {
   payment_required:"Le règlement de test doit être validé avant le départ.",
   not_allowed: "Cette étape n'est plus possible. La page est à jour : regarde le statut de la course.",
   not_found: "Course introuvable.",
+  too_early: "Attends l'heure de prise en charge avant de déclarer le client absent.",
   share_open: "Une offre de partage est en cours : retire-la d'abord pour faire la course toi-même.",
   annulee: "Course annulée. Le collègue qui l'avait prise est prévenu.",
   confirmee: "Course confirmée. Préviens le client avec « Prévenir le client ».",
@@ -43,12 +45,16 @@ type Props = {
   closing: RideClosing;
   networkRequested?:boolean;
   payment?:PaymentStatus;
+  /** Ce qui est compté si le client est absent ; null si rien n'est dû. */
+  noShow?: NoShowTerms | null;
+  pickupAt: Date;
 };
 
 /** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
-export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required" }: Props) {
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required",noShow=null,pickupAt }: Props) {
   const awaitingPayment=status==="accepted"&&paymentBlocksDeparture(payment);
-  const steps = assignedToMe&&!awaitingPayment ? nextSteps(status) : [];
+  const possible = assignedToMe&&!awaitingPayment ? nextSteps(status) : [];
+  const steps = possible.filter((s) => s !== "no_show");
   const canTake = !networkRequested && isOwner && status === "confirmed" && !shareOffered && !taken;
   const canCancel = isOwner && CANCELLABLE.includes(status);
   const shown = closing.events.filter((e) => e.status !== "draft");
@@ -78,6 +84,22 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
               </button>
             </form>
           ))}
+          {possible.includes("no_show") && (
+            <details className="rounded-xl border border-line p-3">
+              <summary className="min-h-11 cursor-pointer content-center font-medium text-muted">{STEP_LABELS.no_show}</summary>
+              <form action={advanceRideAction} className="mt-2 flex flex-col gap-2">
+                <input type="hidden" name="bookingId" value={bookingId} />
+                <input type="hidden" name="step" value="no_show" />
+                <p className="text-sm">
+                  Possible à partir de {time(pickupAt)}. Appelle d&apos;abord le client. C&apos;est définitif.
+                </p>
+                <p className="text-sm text-muted">
+                  {noShow ? <>Le client doit {noShow.bp / 100} % du prix prévu{noShow.dueCents !== null && <>, soit <strong className="text-ink">{formatEuros(noShow.dueCents)}</strong></>}.{noShow.mineCents !== null && <> Pour toi : <strong className="text-ink">{formatEuros(noShow.mineCents)}</strong>.</>} Mode test : aucun paiement réel.</> : "Aucun montant n'est compté pour cette course."}
+                </p>
+                <button type="submit" className="min-h-12 rounded-xl bg-accent px-4 font-bold text-ink">Confirmer : client absent</button>
+              </form>
+            </details>
+          )}
           <Link href="/espace/conduite" className={btn.quiet + " mx-auto"}>Ouvrir le mode conduite</Link>
           {status === "on_board" && <p className="text-xs text-muted">« Course terminée » crée les factures et la répartition (mode test).</p>}
         </div>
