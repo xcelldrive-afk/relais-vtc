@@ -1,4 +1,4 @@
-import { formatEuros, waitLabel } from "@relais/shared";
+import { formatEuros, toParisLocal, waitLabel } from "@relais/shared";
 import Link from "next/link";
 import { CountUp } from "@/components/count-up";
 import { btn } from "@/components/ui";
@@ -6,6 +6,7 @@ import { STATUS_LABELS } from "@/lib/booking-labels";
 import { paymentBlocksDeparture,paymentLabel,type PaymentStatus } from "@/lib/payments/required-payment";
 import type { NoShowFrom, NoShowTerms } from "@/lib/rides/no-show";
 import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
+import { ClientDelay } from "./delay";
 import { advanceRideAction, cancelRideAction, takeRideAction } from "./progress-actions";
 
 const STEP_LABELS: Record<RideStep, string> = {
@@ -49,10 +50,11 @@ type Props = {
   noShow?: NoShowTerms | null;
   /** Fin de l'attente : « client absent » n'est possible qu'à partir de là. */
   noShowFrom?: NoShowFrom | null;
+  pickupAt: Date;
 };
 
 /** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
-export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null }: Props) {
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null,pickupAt }: Props) {
   const awaitingPayment=status==="accepted"&&paymentBlocksDeparture(payment);
   const possible = assignedToMe&&!awaitingPayment ? nextSteps(status) : [];
   const steps = possible.filter((s) => s !== "no_show");
@@ -92,7 +94,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
                 <input type="hidden" name="bookingId" value={bookingId} />
                 <input type="hidden" name="step" value="no_show" />
                 <p className="text-sm">
-                  {noShowFrom && <>Possible à partir du <strong>{time(noShowFrom.at)}</strong>{noShowFrom.waitMin > 0 && `, après ${waitLabel(noShowFrom.waitMin)} d'attente`}. </>}Appelle d&apos;abord le client. C&apos;est définitif.
+                  {noShowFrom && <>Possible à partir du <strong>{time(noShowFrom.at)}</strong>{noShowFrom.waitMin > 0 && `, après ${waitLabel(noShowFrom.waitMin)} d'attente${noShowFrom.delayUntil ? " depuis l'arrivée annoncée" : ""}`}. </>}Appelle d&apos;abord le client et vérifie son vol ou son train. C&apos;est définitif.
                 </p>
                 <p className="text-sm text-muted">
                   {noShow ? <>Le client doit {noShow.bp / 100} % du prix prévu{noShow.dueCents !== null && <>, soit <strong className="text-ink">{formatEuros(noShow.dueCents)}</strong></>}.{noShow.mineCents !== null && <> Pour toi : <strong className="text-ink">{formatEuros(noShow.mineCents)}</strong>.</>} Mode test : aucun paiement réel.</> : "Aucun montant n'est compté pour cette course."}
@@ -104,6 +106,10 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
           <Link href="/espace/conduite" className={btn.quiet + " mx-auto"}>Ouvrir le mode conduite</Link>
           {status === "on_board" && <p className="text-xs text-muted">« Course terminée » crée les factures et la répartition (mode test).</p>}
         </div>
+      )}
+
+      {noShowFrom?.delayUntil !== undefined && noShowFrom !== null && (
+        <ClientDelay bookingId={bookingId} suggested={toParisLocal(new Date((noShowFrom.delayUntil ?? pickupAt).getTime() + 3600_000))} />
       )}
 
       {canTake && (

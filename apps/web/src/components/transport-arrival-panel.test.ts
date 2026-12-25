@@ -4,6 +4,7 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {afterEach,beforeEach,it,expect,vi} from "vitest";
 import {readTransportReference} from "@/lib/transport-reference";
 vi.mock("@/lib/transport-lookup-action",()=>({transportLookupAction:vi.fn()}));
+vi.mock("./transport-delay",()=>({TransportDelay:()=>null}));
 import {TransportArrivalPanel} from "./transport-arrival-panel";
 beforeEach(()=>vi.stubGlobal("React",React));
 afterEach(()=>vi.unstubAllGlobals());

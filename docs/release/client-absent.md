@@ -9,11 +9,18 @@
 - Attente avant de pouvoir déclarer l'absence, depuis l'heure du rendez-vous : **1 h à l'aéroport** (décision de Mehdi), 45 min à la gare et 15 min à une adresse (propositions, à confirmer). Une confirmation est demandée.
 - Le lieu est reconnu à son nom (« Aéroport… », « Gare… ») ; « 12 rue de la Gare » reste une adresse. Le délai suit le départ s'il est modifié.
 
+## Retard d'un vol ou d'un train
+- Le client l'annonce depuis sa page de suivi (3 fois au plus, 6 h au plus après l'heure prévue). Le détenteur et le chauffeur qui roule sont prévenus.
+- Un chauffeur de la course peut aussi l'enregistrer, à la main ou depuis « Horaire de vol ou de train » quand l'horaire trouvé est plus tardif. Il ne peut pas raccourcir un retard déjà annoncé.
+- L'attente repart de l'arrivée annoncée. L'heure du rendez-vous et le prix ne changent pas.
+- Les limites de 3 annonces et de 6 h sont des propositions.
+
 ## Où le client la lit
 Page de réservation du chauffeur (avant l'envoi), devis (avant l'acceptation), page de suivi.
 
 ## À décider ou à faire valider avant tout paiement réel
-- Vol ou train en retard : l'attente part de l'heure du rendez-vous, pas de l'arrivée réelle. Changer l'heure de la course avant le départ du chauffeur.
+- Un retard non annoncé n'est pas détecté : l'appli ne suit pas les vols toute seule. Le chauffeur doit vérifier l'horaire et appeler le client.
+- Attente due à un retard : non facturée aujourd'hui. Règle à décider.
 - Validité de la clause pour un particulier, preuve de l'attente, TVA sur cette somme (avocat, comptable).
 - Client ayant déjà réglé 100 % : le remboursement de 25 % reste une action humaine, aucun remboursement automatique.
 - Commission du partenaire apporteur : non comptée en cas d'absence.

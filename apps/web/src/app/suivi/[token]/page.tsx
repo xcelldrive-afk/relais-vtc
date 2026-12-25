@@ -1,5 +1,5 @@
 import { RouteLine } from "@/components/ui";
-import { formatEuros, noShowDueCents, waitLabel } from "@relais/shared";
+import { formatEuros, formatParis, noShowDueCents, toParisLocal, waitLabel } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,6 +14,8 @@ import { getLiveTrip, trackingVehiclePhoto } from "@/lib/live-ride";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { LiveTripPanel } from "./live-trip";
 import { getPublicNoShowBp, getPublicNoShowWait } from "@/lib/rides/no-show";
+import { getPublicDelay } from "@/lib/rides/delay";
+import { DelayForm } from "./delay-form";
 import { CancelForm } from "./cancel-form";
 import { ReviewForm } from "./review-form";
 
@@ -21,6 +23,8 @@ export const metadata: Metadata = { title: "Suivi de votre course", robots: { in
 export const dynamic = "force-dynamic";
 
 const LIVE = new Set(["en_route", "arrived", "on_board"]);
+
+const DELAYABLE = new Set(["confirmed", "accepted", "en_route", "arrived"]);
 
 export default async function TrackingPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -34,11 +38,12 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   const showDriver = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   // Carte et photo sont des plus : en panne ou sans migration 0080, le suivi par étapes reste complet.
   const mapped = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
-  const [live, photo, noShowBp, waitMin] = await Promise.all([
+  const [live, photo, noShowBp, waitMin, delay] = await Promise.all([
     mapped ? getLiveTrip(token).catch(() => null) : null,
     showDriver ? trackingVehiclePhoto(token).then(photoUrl).catch(() => null) : null,
     ["cancelled", "completed"].includes(t.status) ? null : getPublicNoShowBp(token).catch(() => null),
     getPublicNoShowWait(token).catch(() => 0),
+    DELAYABLE.has(t.status) ? getPublicDelay(token).catch(() => null) : null,
   ]);
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-12 pt-6 sm:gap-5 sm:pt-10">
@@ -75,7 +80,8 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         <p className="flex flex-wrap items-baseline gap-x-3"><span className="font-display text-4xl font-medium tabular-nums">{timeLabel(t.pickupAt)}</span><span className="text-muted first-letter:uppercase">{dayLabel(t.pickupAt)}</span></p>
         <RouteLine from={t.pickupAddress} to={t.dropoffAddress} />
         {t.totalCents !== null && <p className="flex items-baseline justify-between gap-4 border-t border-hairline pt-4"><span className="text-muted">{step === 0 || step === null ? "Montant de la demande" : "Prix"}, TTC</span><span className="font-display text-2xl font-medium tabular-nums">{formatEuros(t.totalCents)}</span></p>}
-        {noShowBp !== null && t.totalCents !== null && <p className="text-sm text-muted">{t.status === "no_show" ? "Vous n’étiez pas au rendez-vous :" : <>{waitMin > 0 && <>Le chauffeur vous attend {waitLabel(waitMin)} après l’heure prévue. </>}En cas d’absence,</>} {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(t.totalCents, noShowBp))}.</p>}
+        {delay?.until && <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Retard annoncé : arrivée le <strong>{formatParis(delay.until)}</strong>. Votre chauffeur est prévenu.</p>}
+        {noShowBp !== null && t.totalCents !== null && <p className="text-sm text-muted">{t.status === "no_show" ? "Vous n’étiez pas au rendez-vous :" : <>{waitMin > 0 && <>Le chauffeur vous attend {waitLabel(waitMin)} après {delay?.until ? "l’arrivée annoncée" : "l’heure prévue"}. </>}En cas d’absence,</>} {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(t.totalCents, noShowBp))}.</p>}
       </section>
 
       {showDriver && (
@@ -98,6 +104,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
 
       {t.payment==="paid"&&<p className="rounded-xl bg-brand-soft p-3 font-semibold text-brand">Règlement de test validé · aucun débit réel</p>}
       {waiting&&<Link href="/passager/courses" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Accéder à mes réservations</Link>}
+      {delay?.available && <DelayForm token={token} suggested={toParisLocal(new Date((delay.until ?? t.pickupAt).getTime() + (delay.until ? 0 : 3600_000)))} />}
       {t.canCancel && <CancelForm token={token} />}
       {t.canReview && <ReviewForm token={token} driver={t.driverCompany} />}
       {t.reviewed && <p className="rounded-2xl bg-brand-soft p-4 font-semibold">Merci pour votre avis.</p>}

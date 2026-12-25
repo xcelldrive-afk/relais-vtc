@@ -34,6 +34,8 @@ describe("client absent", () => {
     const pickup = new Date("2026-12-26T10:00:00Z");
     db.replies.push([[{ from_at: "2026-12-26T11:00:00Z", wait_min: 60 }]]);
     expect(await getNoShowFrom(D, BK, pickup)).toEqual({ at: new Date("2026-12-26T11:00:00Z"), waitMin: 60 });
+    db.replies.push([[{ from_at: "2026-12-26T13:00:00Z", wait_min: 60, delay_until: "2026-12-26T12:00:00Z" }]]);
+    expect(await getNoShowFrom(D, BK, pickup)).toEqual({ at: new Date("2026-12-26T13:00:00Z"), waitMin: 60, delayUntil: new Date("2026-12-26T12:00:00Z") });
     db.replies.push(sqlError("42883"));
     expect(await getNoShowFrom(D, BK, pickup)).toEqual({ at: pickup, waitMin: 0 });
     owner.mockResolvedValueOnce([{ wait: 45 }]).mockRejectedValueOnce(sqlError("42883"));
