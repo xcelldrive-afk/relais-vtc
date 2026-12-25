@@ -87,6 +87,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const isMission = b.source === "assistance";
   const transportReference=readTransportReference(b.notes,b.clientMessage);
   const clientLink = b.trackingToken && !fromPlatform && !isMission ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
+  // Annulée ou client absent : rien n'est inscrit au registre, donc aucun montant à annoncer.
+  const closedUnpaid = b.status === "cancelled" || b.status === "no_show";
   const canReschedule = b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date();
   return (
     <>
@@ -159,13 +161,13 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
       {b.isOwner && share?.status === "accepted" && (
         <p className="rounded-2xl bg-brand-soft p-4">
-          Prise par <strong>{share.acceptedByCompany}</strong> · ta commission {share.commissionBp / 100} %
+          Prise par <strong>{share.acceptedByCompany}</strong> {!closedUnpaid && <> · ta commission {share.commissionBp / 100} %</>}
           {taker && <span className="mt-1 block text-sm">Fiabilité sur 12 mois : {reliabilityLabel(taker)}</span>}
         </p>
       )}
       {!b.isOwner && share && (
         <p className="rounded-2xl bg-brand-soft p-4">
-          Course partagée par <strong>{share.fromCompany}</strong> · tu touches <strong>{formatEuros(share.netCents)}</strong>
+          Course partagée par <strong>{share.fromCompany}</strong>{closedUnpaid ? ". Aucun montant n'est enregistré pour cette course." : <> · tu touches <strong>{formatEuros(share.netCents)}</strong></>}
         </p>
       )}
       {!b.isOwner && b.assignedToMe && b.status === "accepted" && b.pickupAt > new Date() && (
@@ -283,18 +285,19 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <div className="grid min-w-0 grid-cols-1 gap-6">
       {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
       {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} reference={transportReference}/>}
-      <Notify
-        phone={b.passengerPhone}
-        name={b.passengerName ?? b.clientName ?? ""}
-        pickupAddress={b.pickupAddress}
-        pickupAt={b.pickupAt.toISOString()}
-        vehicleLabel={b.vehicleLabel}
-        welcomeSign={Boolean(b.options.welcome_sign)}
-        trackingUrl={clientLink}
-        reviewUrl={b.isOwner ? reviewLink({ gbpUrl, trackingUrl: clientLink, fromPlatform }) : null}
-        initialStep={b.status === "completed" ? "done" : "confirm"}
-        templates={templates}
-      />
+      {/* Une fois la course finie, le collègue n'a plus le nom ni le téléphone du passager : c'est le détenteur qui le remercie. */}
+      {(b.isOwner || b.passengerName) && <Notify
+          phone={b.passengerPhone}
+          name={b.passengerName ?? b.clientName ?? ""}
+          pickupAddress={b.pickupAddress}
+          pickupAt={b.pickupAt.toISOString()}
+          vehicleLabel={b.vehicleLabel}
+          welcomeSign={Boolean(b.options.welcome_sign)}
+          trackingUrl={clientLink}
+          reviewUrl={b.isOwner ? reviewLink({ gbpUrl, trackingUrl: clientLink, fromPlatform }) : null}
+          initialStep={b.status === "completed" ? "done" : "confirm"}
+          templates={templates}
+        />}
       {(b.assignedToMe || (b.isOwner && !networkRequested && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (
         <Link href={`/espace/courses/${id}/pancarte`} className={btn.secondary}>
           Afficher la pancarte d&apos;accueil

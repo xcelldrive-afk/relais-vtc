@@ -2,7 +2,7 @@
 
 import { computeSplit, formatEuros, PLATFORM_FEE_BP } from "@relais/shared";
 import { useActionState, useEffect, useState } from "react";
-import { FormMessage, SubmitButton } from "@/components/form";
+import { FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { SplitBar } from "@/components/split-bar";
 import type { Colleague } from "@/lib/sharing/shares";
 import { searchColleaguesAction, shareAction } from "./actions";
@@ -36,7 +36,7 @@ export function ShareForm({ bookingId, totalCents, defaultCommission, recent = [
   const tab = (on: boolean) => `min-h-11 rounded-lg font-semibold ${on ? "bg-raised ring-1 ring-line" : ""}`;
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} {...keepInput} className="flex flex-col gap-4">
       <input type="hidden" name="bookingId" value={bookingId} />
       <input type="hidden" name="target" value={target} />
       <input type="hidden" name="colleagueId" value={colleague?.id ?? ""} />

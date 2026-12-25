@@ -8,7 +8,7 @@ import { SlideToConfirm } from "@/components/slide-to-confirm";
 import { countdown } from "@/lib/sharing/countdown";
 import { acceptOfferAction } from "../../actions";
 
-type Props = { shareId: string; netCents: number; expiresAt: string; from: string; pickup: string; dropoff: string; when: string; details: string[]; warning: string | null };
+type Props = { shareId: string; netCents: number; expiresAt: string; from: string; pickup: string; dropoff: string; when: string; details: string[]; warning: string | null; vehicle: string | null };
 const R = 26, LENGTH = 2 * Math.PI * R;
 
 export function OfferStage(o: Props) {
@@ -47,16 +47,17 @@ export function OfferStage(o: Props) {
         <div><p className="text-sm text-muted">Arrivée</p><p className="break-words text-lg font-semibold">{o.dropoff}</p></div>
         <p className="text-sm text-muted">{o.details.join(" · ")}</p>
       </section>
+      {o.vehicle && <p className="rounded-2xl bg-accent-soft p-4 font-semibold">{o.vehicle}</p>}
       {o.warning && <p className="rounded-2xl bg-accent-soft p-4 font-semibold">{o.warning}</p>}
       <div className="mt-auto grid gap-2">
         <FormMessage state={state} />
-        {left?.over ? <p role="status" className="rounded-2xl bg-accent-soft p-4 text-center font-semibold">Cette offre a expiré.</p> : (
+        {state?.gone ? null : left?.over ? <p role="status" className="rounded-2xl bg-accent-soft p-4 text-center font-semibold">Cette offre a expiré.</p> : (
           <form action={action}>
             <input type="hidden" name="shareId" value={o.shareId} />
             <SlideToConfirm label="Glisse pour accepter" pendingLabel="Acceptation…" plainLabel="Accepter sans glisser" />
           </form>
         )}
-        <Link href="/espace/propositions" className="flex min-h-12 items-center justify-center rounded-2xl border border-line font-semibold">Pas maintenant</Link>
+        <Link href="/espace/propositions" className="flex min-h-12 items-center justify-center rounded-2xl border border-line font-semibold">{state?.gone ? "Voir les autres courses" : "Pas maintenant"}</Link>
       </div>
     </>
   );

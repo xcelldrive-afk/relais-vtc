@@ -89,6 +89,15 @@ describe("shareBooking", () => {
     db.replies.push(Object.assign(new Error("duplicate"), { code: "23505", constraint: "shares_one_live_per_booking" }));
     expect(reason(await s.shareBooking(A, { bookingId: BK, toDriverId: C, commissionBp: 1000 }, now).catch((x: unknown) => x))).toBe("not_shareable");
   });
+
+  it.each([
+    ["Collègue sans assez de places", "colleague_seats"],
+    ["Collègue sans l'option demandée", "colleague_option"],
+  ])("collègue choisi inadapté : « %s » → %s", async (message, expected) => {
+    db.replies.push([[{ status: "verified" }], [booking()]]);
+    db.replies.push(Object.assign(new Error(message), { code: "P0001" }));
+    expect(reason(await s.shareBooking(A, { bookingId: BK, toDriverId: C, commissionBp: 1000 }, now).catch((x: unknown) => x))).toBe(expected);
+  });
 });
 
 describe("acceptOffer", () => {
@@ -96,6 +105,7 @@ describe("acceptOffer", () => {
     ["Offre expirée", "expired"],
     ["Offre indisponible", "taken"],
     ["Option non proposée", "option"],
+    ["Pas assez de places", "seats"],
     ["Réservé aux chauffeurs vérifiés", "not_verified"],
     ["Cette offre ne vous est pas destinée", "not_found"],
   ])("« %s » → %s", async (message, expected) => {

@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { RelaisLoader } from "@/components/relais-mark";
 import { checkOfferAgenda } from "@/lib/dispatch/offer-agenda";
+import { listActiveVehicles, vehicleWarning } from "@/lib/dispatch/vehicle-fit";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { listMyOffers } from "@/lib/sharing/shares";
 import { OfferStage } from "./offer-stage";
@@ -25,11 +26,13 @@ async function Offer({ params }: { params: Promise<{ id: string }> }) {
       <Link href="/espace/propositions" className="flex min-h-12 items-center justify-center rounded-2xl bg-brand px-4 font-bold text-brand-ink">Voir les autres courses</Link>
     </div>
   );
-  const conflict = (await checkOfferAgenda(driverId, [o])).get(o.shareId);
+  const [agenda, vehicles] = await Promise.all([checkOfferAgenda(driverId, [o]), listActiveVehicles(driverId)]);
+  const conflict = agenda.get(o.shareId);
   const options = (Object.entries(o.options) as [OptionKind, number][]).map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k]));
   return <OfferStage shareId={o.shareId} netCents={o.netCents} expiresAt={o.expiresAt.toISOString()} from={o.fromCompany} pickup={o.pickupAddress} dropoff={o.dropoffAddress}
     when={formatParis(o.pickupAt)}
     details={[CATEGORY[o.vehicleCategory] ?? "Véhicule à vérifier", `${o.passengers} passager${o.passengers > 1 ? "s" : ""}`, `${o.luggage} bagage${o.luggage > 1 ? "s" : ""}`, ...options]}
+    vehicle={vehicleWarning(o, vehicles)}
     warning={conflict === null ? null : conflict === "absence" ? "Tu as déclaré une absence sur ce créneau." : conflict === "course" ? "Cette course peut chevaucher une autre course de ton agenda." : "Agenda non vérifié : contrôle ton planning avant d'accepter."} />;
 }
 

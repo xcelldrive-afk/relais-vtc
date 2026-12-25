@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { FormMessage, SubmitButton } from "@/components/form";
+import { FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { withdrawAction } from "./withdraw-actions";
 
 /** « Je ne peux plus faire cette course » : le collègue rend la course au détenteur, qui est prévenu. */
@@ -16,7 +16,7 @@ export function Withdraw({ bookingId, late }: { bookingId: string; late: boolean
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-2xl bg-accent-soft p-4">
+    <form action={action} {...keepInput} className="flex flex-col gap-3 rounded-2xl bg-accent-soft p-4">
       <p className="font-semibold">Rendre la course à ton collègue</p>
       <p className="text-sm">
         Il est prévenu tout de suite et la refait ou la repartage.
