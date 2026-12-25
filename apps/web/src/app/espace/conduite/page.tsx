@@ -14,6 +14,7 @@ import { paymentBlocksDeparture, paymentLabel } from "@/lib/payments/required-pa
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { drivingScreen } from "@/lib/rides/driving";
+import { getNoShowFrom } from "@/lib/rides/no-show";
 import { rideNavigation } from "@/lib/rides/navigation";
 import { advanceDrivingAction } from "../courses/[id]/progress-actions";
 import { KeepAwake } from "../courses/[id]/pancarte/keep-awake";
@@ -42,6 +43,7 @@ async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string 
   const gps = blocked ? null : rideNavigation(b);
   const phone = b.passengerPhone?.replace(/[^+\d]/g, "");
   const index = STEPS.indexOf(b.status);
+  const delay = screen.toDropoff ? null : (await getNoShowFrom(driverId, b.id, b.pickupAt)).delayUntil;
 
   return (
     <>
@@ -52,6 +54,7 @@ async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string 
         <h1 className="mt-1 font-display text-3xl font-bold leading-tight">{screen.title}</h1>
         <div aria-hidden="true" className="mt-4 grid grid-cols-4 gap-1.5">{STEPS.map((s, i) => <span key={s} className={`h-2 rounded-full ${i <= index ? "bg-brand" : "bg-line"}`} />)}</div>
       </div>
+      {delay && <p role="status" className="rounded-2xl bg-accent-soft p-4 font-semibold">Client en retard : arrivée annoncée à {timeLabel(delay)}{dayLabel(delay) !== dayLabel(b.pickupAt) && ` (${dayLabel(delay)})`}.</p>}
       <section className="grid gap-1 rounded-3xl border border-line bg-raised p-5">
         <p className="text-sm font-semibold text-muted">{screen.toDropoff ? "Destination" : "Prise en charge"}</p>
         <p className="break-words font-display text-2xl font-bold leading-snug">{screen.toDropoff ? b.dropoffAddress : b.pickupAddress}</p>

@@ -67,7 +67,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const navigation = awaitingPayment?null:rideNavigation(b);
   const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
-  const noShowFrom = b.status === "arrived" && b.assignedToMe ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
+  const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const quoteState=quoteSenderStatus(b.pickupAt,quote,new Date());
   const openUntil = quote && (quoteState==="open"||quoteState==="soon") ? quote.expiresAt.toISOString() : null;
@@ -177,6 +177,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {!b.isOwner && b.assignedToMe && b.status === "accepted" && b.pickupAt > new Date() && (
         <Withdraw bookingId={id} late={b.pickupAt.getTime() - Date.now() < 24 * 3600_000} />
       )}
+      {noShowFrom?.delayUntil && <p role="status" className="rounded-2xl bg-accent-soft p-4"><strong>Client en retard</strong> : arrivée annoncée le {formatParis(noShowFrom.delayUntil)}.</p>}
       {isDriverPilot(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 grid-cols-1 gap-6">
@@ -254,6 +255,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         payment={payment}
         noShow={noShow}
         noShowFrom={noShowFrom}
+        pickupAt={b.pickupAt}
       />
       {b.isOwner && (b.status === "quoted" || b.status === "draft") && (quoteState==="past"||quoteState==="review"?
         <p role="status" className="rounded-xl bg-accent-soft p-4 text-sm">{quoteState==="past"?"Départ passé : vérifie l’horaire du dossier avant de préparer un devis.":"État du devis à vérifier avant de renouveler son lien."}</p>:
@@ -290,7 +292,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-6">
       {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
-      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} reference={transportReference}/>}
+      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} reference={transportReference} delayFor={noShowFrom?.delayUntil !== undefined ? id : undefined}/>}
       {/* Une fois la course finie, le collègue n'a plus le nom ni le téléphone du passager : c'est le détenteur qui le remercie. */}
       {(b.isOwner || b.passengerName) && <Notify
           phone={b.passengerPhone}
