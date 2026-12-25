@@ -12,12 +12,12 @@ beforeEach(() => { db.reset(); owner.mockReset(); });
 
 describe("attente du client", () => {
   it("sur place : l'heure de fin de l'attente gratuite, sans montant", async () => {
-    db.replies.push([[{ slice_cents: 1000, from_at: "2026-12-26T10:00:00Z", to_at: null, minutes: null, amount_cents: null, mine_cents: null, billed_cents: null }]]);
-    expect(await getRideWaiting(D, BK)).toEqual({ sliceCents: 1000, from: new Date("2026-12-26T10:00:00Z"), freeUntil: new Date("2026-12-26T10:15:00Z"), minutes: null, amountCents: null, mineCents: null, billedCents: null });
+    db.replies.push([[{ free_min: 60, slice_cents: 1000, from_at: "2026-12-26T10:00:00Z", to_at: null, minutes: null, amount_cents: null, mine_cents: null, billed_cents: null }]]);
+    expect(await getRideWaiting(D, BK)).toEqual({ sliceCents: 1000, from: new Date("2026-12-26T10:00:00Z"), freeUntil: new Date("2026-12-26T11:00:00Z"), minutes: null, amountCents: null, mineCents: null, billedCents: null });
     expect(db.calls[0]!.userId).toBe(D);
   });
   it("client à bord : montant calculé par la base ; 0 veut dire offerte, pas « sans choix »", async () => {
-    db.replies.push([[{ slice_cents: 1000, from_at: "2026-12-26T10:00:00Z", to_at: "2026-12-26T10:40:00Z", minutes: 40, amount_cents: 2000, mine_cents: "1577", billed_cents: 0 }]]);
+    db.replies.push([[{ free_min: 60, slice_cents: 1000, from_at: "2026-12-26T10:00:00Z", to_at: "2026-12-26T10:40:00Z", minutes: 40, amount_cents: 2000, mine_cents: "1577", billed_cents: 0 }]]);
     expect(await getRideWaiting(D, BK)).toMatchObject({ minutes: 40, amountCents: 2000, mineCents: 1577, billedCents: 0 });
   });
   it("course sans barème ou migration absente : rien n'est annoncé ; une panne n'est pas masquée", async () => {
@@ -35,10 +35,10 @@ describe("attente du client", () => {
     await expect(billWaiting(D, "x", true)).rejects.toMatchObject({ reason: "not_found" });
   });
   it("client : la règle, et le montant seulement s'il est facturé", async () => {
-    owner.mockResolvedValueOnce([{ slice_cents: 1000, billed_cents: null }]).mockResolvedValueOnce([]).mockRejectedValueOnce(sqlError("42883"));
-    expect(await getPublicWaiting("jeton")).toEqual({ sliceCents: 1000, billedCents: 0 });
+    owner.mockResolvedValueOnce([{ free_min: 60, slice_cents: 1000, billed_cents: null }]).mockResolvedValueOnce([]).mockRejectedValueOnce(sqlError("42883"));
+    expect(await getPublicWaiting("jeton")).toEqual({ freeMin: 60, sliceCents: 1000, billedCents: 0 });
     expect(await getPublicWaiting("jeton")).toBeNull();
     expect(await getPublicWaiting("jeton")).toBeNull();
-    expect(waitingRule(1000).replace(/\s/g, " ")).toBe("15 min gratuites, puis 10,00 € par tranche de 15 min entamée");
+    expect(waitingRule({ freeMin: 15, sliceCents: 1000 }).replace(/\s/g, " ")).toBe("15 min gratuites, puis 10,00 € par tranche de 15 min entamée");
   });
 });

@@ -101,7 +101,7 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
       )}
 
       <Trip q={q} />
-      {noShowBp !== null && <p className="rounded-2xl border border-line bg-raised p-4 text-sm">{waitMin > 0 && <>Votre chauffeur vous attend {waitLabel(waitMin)} après l&apos;heure prévue. </>}{wait && <>Attente : {waitingRule(wait.sliceCents)}. </>}En cas d&apos;absence, {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(q.totalCents, noShowBp))}.</p>}
+      {noShowBp !== null && <p className="rounded-2xl border border-line bg-raised p-4 text-sm">{waitMin > 0 && <>Votre chauffeur vous attend {waitLabel(waitMin)} après l&apos;heure prévue. </>}{wait && <>Attente : {waitingRule(wait)}. </>}En cas d&apos;absence, {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(q.totalCents, noShowBp))}.</p>}
 
       {q.state === "open" && (
         <>

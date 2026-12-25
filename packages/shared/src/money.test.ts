@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSplit, PLATFORM_FEE_BP, noShowDueCents, noShowWaitMin, waitingFeeCents, waitLabel } from "./money";
+import { computeSplit, PLATFORM_FEE_BP, noShowDueCents, noShowWaitMin, waitingFeeCents, waitingFreeMin, waitLabel } from "./money";
 
 describe("computeSplit", () => {
   it("reproduit l'exemple de référence : course partagée de 70 € à 15 %", () => {
@@ -49,7 +49,9 @@ describe("noShowDueCents", () => {
 
 describe("waitingFeeCents", () => {
   // Mêmes cas que packages/db/tests/0089_waiting_fee.sql
-  it.each([[0, 0], [15, 0], [16, 1000], [30, 1000], [31, 2000], [45, 2000], [60, 3000], [61, 4000]])("%i min d'attente : %i centimes", (minutes, cents) => expect(waitingFeeCents(minutes)).toBe(cents));
+  it.each([[0, 15, 0], [15, 15, 0], [16, 15, 1000], [30, 15, 1000], [31, 15, 2000], [45, 15, 2000], [60, 15, 3000], [61, 15, 4000], [40, 60, 0], [60, 60, 0], [61, 60, 1000], [75, 60, 1000], [76, 60, 2000]])(
+    "%i min d'attente, %i gratuites : %i centimes", (minutes, free, cents) => expect(waitingFeeCents(minutes, free)).toBe(cents));
+  it.each([["Aéroport Nantes Atlantique", 60], ["Gare de Nantes", 15], ["12 rue de la Gare, 44400 Rezé", 15], ["Avenue de l'Aéroport, 44340 Bouguenais", 15]])("%s : %i min gratuites", (address, free) => expect(waitingFreeMin(address)).toBe(free));
 });
 
 describe("noShowWaitMin", () => {

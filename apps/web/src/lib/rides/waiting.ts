@@ -1,5 +1,5 @@
 import "server-only";
-import { formatEuros, WAITING_FREE_MIN, WAITING_SLICE_MIN } from "@relais/shared";
+import { formatEuros, WAITING_SLICE_MIN } from "@relais/shared";
 import { sqlOwner, withUser } from "@/lib/db";
 import { RideError } from "@/lib/rides/progress";
 
@@ -19,14 +19,14 @@ export type RideWaiting = {
   /** null : pas encore de choix ; 0 : offerte. */
   billedCents: number | null;
 };
-export type PublicWaiting = { sliceCents: number; billedCents: number };
+export type PublicWaiting = { freeMin: number; sliceCents: number; billedCents: number };
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 // Fonction absente : migration 0089 pas encore appliquée. L'attente n'est alors ni annoncée ni facturée.
 const missing = (e: unknown) => (e as { code?: string }).code === "42883";
 
 /** « 15 min gratuites, puis 10,00 € par tranche de 15 min » : le même texte partout. */
-export const waitingRule = (sliceCents: number) => `${WAITING_FREE_MIN} min gratuites, puis ${formatEuros(sliceCents)} par tranche de ${WAITING_SLICE_MIN} min entamée`;
+export const waitingRule = ({ freeMin, sliceCents }: { freeMin: number; sliceCents: number }) => `${freeMin} min gratuites, puis ${formatEuros(sliceCents)} par tranche de ${WAITING_SLICE_MIN} min entamée`;
 
 export async function getRideWaiting(driverId: string, bookingId: string): Promise<RideWaiting | null> {
   try {
@@ -35,7 +35,7 @@ export async function getRideWaiting(driverId: string, bookingId: string): Promi
     if (!r) return null;
     const from = new Date(r.from_at as string);
     return {
-      sliceCents: Number(r.slice_cents), from, freeUntil: new Date(from.getTime() + WAITING_FREE_MIN * 60_000),
+      sliceCents: Number(r.slice_cents), from, freeUntil: new Date(from.getTime() + Number(r.free_min) * 60_000),
       minutes: num(r.minutes), amountCents: num(r.amount_cents), mineCents: num(r.mine_cents), billedCents: num(r.billed_cents),
     };
   } catch (e) {
@@ -58,8 +58,8 @@ export async function billWaiting(driverId: string, bookingId: string, bill: boo
 /** Règle et montant que le client lit avec son lien de suivi ou de devis (format du jeton déjà contrôlé par la page). */
 export async function getPublicWaiting(token: string): Promise<PublicWaiting | null> {
   try {
-    const rows = (await sqlOwner()`SELECT * FROM app.public_waiting(${token})`) as { slice_cents: number; billed_cents: number | null }[];
-    return rows[0] ? { sliceCents: Number(rows[0].slice_cents), billedCents: Number(rows[0].billed_cents ?? 0) } : null;
+    const rows = (await sqlOwner()`SELECT * FROM app.public_waiting(${token})`) as { free_min: number; slice_cents: number; billed_cents: number | null }[];
+    return rows[0] ? { freeMin: Number(rows[0].free_min), sliceCents: Number(rows[0].slice_cents), billedCents: Number(rows[0].billed_cents ?? 0) } : null;
   } catch (e) {
     if (missing(e)) return null;
     throw e;

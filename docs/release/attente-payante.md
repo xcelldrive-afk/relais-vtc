@@ -1,16 +1,19 @@
 # Attente du client (décision de Mehdi du 25/12/2026)
 
 ## Règle retenue
-- 15 minutes gratuites, puis 10 € par tranche de 15 minutes. Même prix pour tous les chauffeurs.
+- 15 minutes gratuites, **60 minutes à l'aéroport**, puis 10 € par tranche de 15 minutes. Même prix pour tous les chauffeurs.
 - Le chauffeur qui a attendu choisit de facturer ou d'offrir l'attente. Sans choix, rien n'est facturé.
 - Le décompte part de la plus tardive de ces heures : rendez-vous, arrivée annoncée par le client, arrivée du chauffeur. Il s'arrête à « Client à bord ».
 
-| Attente | À payer |
-|---|---|
-| 15 min | 0 € |
-| 16 à 30 min | 10 € |
-| 31 à 45 min | 20 € |
-| 46 à 60 min | 30 € |
+| À payer | Adresse ou gare | Aéroport |
+|---|---|---|
+| 0 € | jusqu'à 15 min | jusqu'à 60 min |
+| 10 € | 16 à 30 min | 61 à 75 min |
+| 20 € | 31 à 45 min | 76 à 90 min |
+| 30 € | 46 à 60 min | 91 à 105 min |
+
+- L'aéroport est reconnu à son nom, comme pour « client absent ». « Avenue de l'Aéroport » reste une adresse. La durée gratuite suit le départ s'il est modifié.
+- À l'aéroport, l'attente devient payante au moment où le chauffeur peut aussi déclarer le client absent (1 h).
 
 ## Comment ça marche
 - Le choix s'affiche à « Client à bord », sur la fiche et en mode conduite. Il se change jusqu'à « Course terminée ».
@@ -23,7 +26,6 @@
 ## À confirmer par Mehdi
 - Une tranche commencée est due en entier (16 min = 10 €) : proposition.
 - La commission du partageur et les frais s'appliquent aussi à l'attente : proposition.
-- À l'aéroport, 15 min gratuites après l'heure prévue laissent peu de temps pour les bagages si l'heure du rendez-vous est celle de l'atterrissage.
 
 ## À régler avant tout paiement réel
 - Validité de la clause pour un particulier, information avant la commande, TVA sur l'attente (avocat, comptable).

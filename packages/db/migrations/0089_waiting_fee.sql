@@ -1,14 +1,23 @@
--- Attente du client (décision de Mehdi du 25/12/2026, mode test) : 15 min gratuites, puis 10 € par tranche de 15 min entamée,
+-- Attente du client (décisions de Mehdi du 25/12/2026, mode test) : 15 min gratuites, 60 min à l'aéroport, puis 10 € par tranche de 15 min entamée,
 -- le même prix pour tous. Le chauffeur qui a attendu choisit de la facturer ou non, une fois le client à bord.
 -- Décompte : de la plus tardive de ces heures (rendez-vous, arrivée annoncée du client, arrivée du chauffeur) à « Client à bord ».
--- Le prix est figé à la création ; la base calcule le montant. Courses existantes, plateformes et assistance : rien.
+-- Le barème est figé à la création ; seul un départ modifié change la durée gratuite ; la base calcule le montant. Courses existantes, plateformes et assistance : rien.
 BEGIN;
 
 ALTER TABLE app.bookings
+  ADD COLUMN waiting_free_min integer CHECK (waiting_free_min BETWEEN 0 AND 240),
   ADD COLUMN waiting_slice_cents integer CHECK (waiting_slice_cents BETWEEN 0 AND 10000),
   ADD COLUMN waiting_billed_cents integer CHECK (waiting_billed_cents >= 0);
-COMMENT ON COLUMN app.bookings.waiting_slice_cents IS 'Prix d''une tranche de 15 min d''attente après 15 min gratuites ; NULL : attente non facturable.';
+COMMENT ON COLUMN app.bookings.waiting_free_min IS 'Minutes d''attente gratuites : 60 à l''aéroport, 15 ailleurs.';
+COMMENT ON COLUMN app.bookings.waiting_slice_cents IS 'Prix d''une tranche de 15 min d''attente après l''attente gratuite ; NULL : attente non facturable.';
 COMMENT ON COLUMN app.bookings.waiting_billed_cents IS 'Attente facturée au client : NULL sans choix, 0 si le chauffeur l''offre.';
+
+-- Même reconnaissance de l'aéroport que l'attente avant « client absent » (0087) ; la gare reste à 15 min.
+-- Même règle dans packages/shared/src/money.ts (waitingFreeMin).
+CREATE FUNCTION app.waiting_free(p_address text) RETURNS integer
+LANGUAGE sql IMMUTABLE SET search_path = app, pg_temp AS $$
+  SELECT CASE WHEN app.no_show_wait(p_address) = 60 THEN 60 ELSE 15 END
+$$;
 
 CREATE OR REPLACE FUNCTION app.bookings_no_show_fixed() RETURNS trigger
 LANGUAGE plpgsql SET search_path = app, pg_temp AS $$
@@ -16,6 +25,8 @@ BEGIN
   IF TG_OP = 'UPDATE' THEN
     NEW.no_show_bp := OLD.no_show_bp;
     NEW.waiting_slice_cents := OLD.waiting_slice_cents;
+    NEW.waiting_free_min := CASE WHEN NEW.pickup_address IS DISTINCT FROM OLD.pickup_address AND OLD.waiting_slice_cents IS NOT NULL
+                                 THEN app.waiting_free(NEW.pickup_address) ELSE OLD.waiting_free_min END;
     NEW.no_show_wait_min := CASE WHEN NEW.pickup_address IS DISTINCT FROM OLD.pickup_address AND OLD.no_show_bp IS NOT NULL
                                  THEN app.no_show_wait(NEW.pickup_address) ELSE OLD.no_show_wait_min END;
   ELSE
@@ -23,27 +34,28 @@ BEGIN
     NEW.no_show_wait_min := CASE WHEN NEW.no_show_bp IS NOT NULL THEN app.no_show_wait(NEW.pickup_address) END;
     NEW.client_delay_until := NULL;
     NEW.waiting_slice_cents := CASE WHEN NEW.source IN ('own', 'public') THEN 1000 END;
+    NEW.waiting_free_min := CASE WHEN NEW.waiting_slice_cents IS NOT NULL THEN app.waiting_free(NEW.pickup_address) END;
     NEW.waiting_billed_cents := NULL;
   END IF;
   RETURN NEW;
 END $$;
 DROP TRIGGER bookings_no_show_fixed ON app.bookings;
-CREATE TRIGGER bookings_no_show_fixed BEFORE INSERT OR UPDATE OF no_show_bp, no_show_wait_min, pickup_address, waiting_slice_cents ON app.bookings
+CREATE TRIGGER bookings_no_show_fixed BEFORE INSERT OR UPDATE OF no_show_bp, no_show_wait_min, pickup_address, waiting_slice_cents, waiting_free_min ON app.bookings
   FOR EACH ROW EXECUTE FUNCTION app.bookings_no_show_fixed();
 
 -- Minutes entières ; même barème dans packages/shared/src/money.ts (waitingFeeCents).
-CREATE FUNCTION app.waiting_amount(p_waited interval, p_slice_cents integer) RETURNS integer
+CREATE FUNCTION app.waiting_amount(p_waited interval, p_free_min integer, p_slice_cents integer) RETURNS integer
 LANGUAGE sql IMMUTABLE SET search_path = app, pg_temp AS $$
   SELECT CASE WHEN p_slice_cents IS NOT NULL
-              THEN greatest(0, ceil((floor(extract(epoch FROM p_waited) / 60) - 15) / 15.0))::integer * p_slice_cents END
+              THEN greatest(0, ceil((floor(extract(epoch FROM p_waited) / 60) - p_free_min) / 15.0))::integer * p_slice_cents END
 $$;
 
 -- Attente constatée, pour le détenteur et le chauffeur qui roule ; rien si la course n'a pas de barème.
 -- mine_cents : ce que la facturer ajoute à la part du chauffeur connecté (même répartition que le prix).
 CREATE FUNCTION app.ride_waiting(p_booking_id uuid)
-RETURNS TABLE (slice_cents integer, from_at timestamptz, to_at timestamptz, minutes integer, amount_cents integer, mine_cents bigint, billed_cents integer)
+RETURNS TABLE (free_min integer, slice_cents integer, from_at timestamptz, to_at timestamptz, minutes integer, amount_cents integer, mine_cents bigint, billed_cents integer)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = app, pg_temp AS $$
-  SELECT b.waiting_slice_cents, w.f, w.t, greatest(0, floor(extract(epoch FROM w.t - w.f) / 60))::integer,
+  SELECT b.waiting_free_min, b.waiting_slice_cents, w.f, w.t, greatest(0, floor(extract(epoch FROM w.t - w.f) / 60))::integer,
          a.cents,
          CASE WHEN b.assigned_driver_id = app.current_user_id() THEN more.driver_cents - base.driver_cents
               WHEN sh.id IS NOT NULL THEN more.sharer_cents - base.sharer_cents END,
@@ -55,7 +67,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = app, pg_temp AS $$
     SELECT greatest(b.pickup_at, b.client_delay_until, max(e.at) FILTER (WHERE e.to_status = 'arrived')) AS f,
            max(e.at) FILTER (WHERE e.to_status = 'on_board') AS t
     FROM app.booking_status_events e WHERE e.booking_id = b.id) w
-  CROSS JOIN LATERAL (SELECT app.waiting_amount(w.t - w.f, b.waiting_slice_cents) AS cents,
+  CROSS JOIN LATERAL (SELECT app.waiting_amount(w.t - w.f, b.waiting_free_min, b.waiting_slice_cents) AS cents,
                              CASE WHEN b.source = 'public' THEN 1500 WHEN sh.id IS NOT NULL THEN 500 ELSE 0 END AS pf_bp) a
   LEFT JOIN LATERAL app.compute_split(pv.total_cents, a.pf_bp, coalesce(sh.commission_bp, 0)) base ON a.cents IS NOT NULL
   LEFT JOIN LATERAL app.compute_split(pv.total_cents + a.cents, a.pf_bp, coalesce(sh.commission_bp, 0)) more ON a.cents IS NOT NULL
@@ -98,9 +110,9 @@ REVOKE ALL ON FUNCTION app.bill_waiting(uuid, boolean) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.bill_waiting(uuid, boolean) TO app_user;
 
 -- Serveur seulement : le barème et le montant que le client lit avec son lien de suivi ou de devis.
-CREATE FUNCTION app.public_waiting(p_token text) RETURNS TABLE (slice_cents integer, billed_cents integer)
+CREATE FUNCTION app.public_waiting(p_token text) RETURNS TABLE (free_min integer, slice_cents integer, billed_cents integer)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = app, pg_temp AS $$
-  SELECT b.waiting_slice_cents, b.waiting_billed_cents FROM app.bookings b
+  SELECT b.waiting_free_min, b.waiting_slice_cents, b.waiting_billed_cents FROM app.bookings b
   WHERE b.waiting_slice_cents > 0
     AND (b.tracking_token = p_token OR b.id = (SELECT q.booking_id FROM app.quotes q WHERE q.token_hash = public.digest(p_token, 'sha256')))
 $$;

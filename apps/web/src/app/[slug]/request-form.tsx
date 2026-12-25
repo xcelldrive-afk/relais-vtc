@@ -1,6 +1,6 @@
 "use client";
 
-import { formatEuros, NO_SHOW_BP, noShowWaitMin, OPTION_LABELS, toParisLocal, WAITING_FREE_MIN, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitLabel, type OptionKind } from "@relais/shared";
+import { formatEuros, NO_SHOW_BP, noShowWaitMin, OPTION_LABELS, toParisLocal, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel, type OptionKind } from "@relais/shared";
 import Link from "next/link";
 import { localDateLabel } from "@/lib/local-date-label";
 import { useRouter } from "next/navigation";
@@ -233,7 +233,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           </label>
           <FormMessage state={state} />
           {state?.deliveryUnknown && pilot && <p className="rounded-xl bg-sunken p-3 text-sm text-muted">Vos coordonnées, le trajet et le prix sont conservés dans cet onglet pour rejouer exactement le même envoi. Ne fermez pas la page et ne créez pas une nouvelle demande.</p>}
-          <p className="text-sm text-muted">Aucun paiement maintenant. Votre course n’est réservée qu’après confirmation du chauffeur. Attente : {WAITING_FREE_MIN} min gratuites, puis {formatEuros(WAITING_SLICE_CENTS)} par tranche de {WAITING_SLICE_MIN} min entamée. Le chauffeur vous attend {waitLabel(noShowWaitMin(from?.label ?? ""))} après l’heure prévue ; ensuite, si vous êtes absent, {NO_SHOW_BP / 100} % du prix reste dû. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link></p>
+          <p className="text-sm text-muted">Aucun paiement maintenant. Votre course n’est réservée qu’après confirmation du chauffeur. Attente : {waitingFreeMin(from?.label ?? "")} min gratuites, puis {formatEuros(WAITING_SLICE_CENTS)} par tranche de {WAITING_SLICE_MIN} min entamée. Le chauffeur vous attend {waitLabel(noShowWaitMin(from?.label ?? ""))} après l’heure prévue ; ensuite, si vous êtes absent, {NO_SHOW_BP / 100} % du prix reste dû. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link></p>
           <div className="sticky bottom-2 z-20 grid rounded-2xl bg-raised p-1 shadow-lg">
             {confirmationHref ? (
               <Link href={confirmationHref} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Voir ma demande</Link>
