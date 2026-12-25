@@ -1,3 +1,4 @@
+import { Tabs } from "@/components/ui";
 import type { Metadata } from "next";
 import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
@@ -56,15 +57,7 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
   return (
     <>
       {pilot && <BookingReferenceSearch action="/admin/reservations" />}
-      <nav aria-label="État des réservations" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {RESERVATION_FILTERS.map(({ id, label }) => (
-          <Link key={id} href={url(id)} aria-current={id === view ? "page" : undefined}
-            className={`grid min-h-20 content-center gap-1 rounded-2xl border px-3 py-2 ${id === view ? "border-brand bg-brand-soft text-brand" : "border-line bg-raised hover:bg-sunken"}`}>
-            <span className="text-sm font-semibold">{label}</span>
-            <strong className="font-display text-2xl tabular-nums">{counts[id]}</strong>
-          </Link>
-        ))}
-      </nav>
+      <Tabs label="État des réservations" items={RESERVATION_FILTERS.map(({ id, label }) => ({ href: url(id), name: label, count: counts[id], active: id === view }))} />
       <section aria-labelledby="titre-liste" className="grid gap-3">
         <h2 id="titre-liste" className="text-xl font-bold">{title}</h2>
         {items.length > 0 ? (

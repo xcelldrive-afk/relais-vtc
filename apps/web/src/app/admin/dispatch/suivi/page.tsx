@@ -1,3 +1,4 @@
+import { Back, Tabs } from "@/components/ui";
 import { formatParis } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -60,7 +61,7 @@ export default async function DispatchQueuePage({ searchParams }: { searchParams
 
   return (
     <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
-      <Link href="/admin" className="w-fit font-semibold text-brand underline">← Administration</Link>
+      <Back href="/admin">Administration</Back>
       <header className="grid gap-2">
         <p className="text-sm font-bold text-brand">Pilote · Lecture seule</p>
         <h1 className="font-display text-3xl font-bold">Suivi du dispatch</h1>
@@ -71,14 +72,7 @@ export default async function DispatchQueuePage({ searchParams }: { searchParams
         <p className="rounded-xl bg-accent-soft p-4">Impossible de vérifier les courses à traiter. Réessayez dans un instant.</p>
       ) : (
         <>
-          <nav aria-label="Filtrer les courses" className="grid grid-cols-3 gap-2">
-            {filters.map(([key, label]) => (
-              <Link key={key} href={href(key)} aria-current={filter === key ? "page" : undefined}
-                className={`grid min-h-16 content-center gap-1 rounded-xl border p-2 text-sm font-semibold ${filter === key ? "border-brand bg-brand-soft text-brand" : "border-line bg-raised"}`}>
-                {label}<strong className="text-base tabular-nums">{queue.counts[key]}</strong>
-              </Link>
-            ))}
-          </nav>
+          <Tabs label="Filtrer les courses" items={filters.map(([key, name]) => ({ href: href(key), name, count: queue.counts[key], active: filter === key }))} />
           {queue.items.length ? (
             <ul className="grid gap-3">
               {queue.items.map((ride) => (

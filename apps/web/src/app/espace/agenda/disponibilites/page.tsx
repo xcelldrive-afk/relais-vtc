@@ -1,6 +1,6 @@
+import { Back } from "@/components/ui";
 import { formatParis } from "@relais/shared";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { withUser } from "@/lib/db";
@@ -30,7 +30,7 @@ export default async function DispatchWindowsPage() {
   const windows = await listWindows(id);
   return (
     <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
-      <Link href="/espace/agenda" className="w-fit font-semibold text-brand underline">← Mon agenda</Link>
+      <Back href="/espace/agenda">Mon agenda</Back>
       <h1 className="font-display text-3xl font-bold">Mes créneaux disponibles</h1>
       <p className="text-muted">Indique en heure de Paris quand tu peux prendre des courses : jusqu’à 24 h par créneau, dans les 31 prochains jours. Rien n’est réservé automatiquement. Tes absences et tes courses déjà prévues restent prioritaires.</p>
       {windows === null ? <p className="rounded-xl bg-accent-soft p-4">Impossible de charger tes créneaux.</p> : (

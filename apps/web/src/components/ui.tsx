@@ -70,13 +70,46 @@ export function Notice({ children, tone = "accent" }: { children: ReactNode; ton
 }
 
 /** Mois précédent, mois affiché, mois suivant. */
-export function MonthNav({ label, previous, next }: { label: string; previous: string; next?: string }) {
+export function MonthNav({ id, label, previous, next }: { id?: string; label: string; previous: string; next?: string }) {
   const arrow = "grid min-h-11 min-w-11 place-items-center rounded-xl hover:bg-sunken";
   return (
     <nav aria-label="Choisir le mois" className="flex items-center justify-between gap-2 border-y border-line py-1.5">
       <Link href={previous} aria-label="Mois précédent" className={arrow}><Icon name="back" /></Link>
-      <h2 className="text-center text-lg first-letter:uppercase">{label}</h2>
+      <h2 id={id} className="text-center text-lg first-letter:uppercase">{label}</h2>
       {next ? <Link href={next} aria-label="Mois suivant" className={arrow}><Icon name="back" className="size-5 rotate-180" /></Link> : <span className="min-w-11" />}
     </nav>
+  );
+}
+
+/** Retour à l'écran précédent, toujours le même geste au même endroit. */
+export function Back({ href, children }: { href: string; children: ReactNode }) {
+  return <Link href={href} className={btn.quiet + " -mb-3 -ml-1 w-fit justify-self-start"}><Icon name="back" className="size-4" />{children}</Link>;
+}
+
+/** Onglets avec compteur. Ils défilent sur téléphone au lieu de passer à la ligne. */
+export function Tabs({ label, items }: { label: string; items: { href: string; name: string; count?: number; active: boolean }[] }) {
+  return (
+    <nav aria-label={label} className="-mx-4 flex gap-5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
+      {items.map((t) => (
+        <Link key={t.href} href={t.href} aria-current={t.active ? "page" : undefined}
+          className={`-mb-px flex min-h-12 shrink-0 items-center gap-2 border-b-2 font-medium ${t.active ? "border-brand text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+          {t.name}{t.count !== undefined && <span className="text-sm tabular-nums text-muted">{t.count}</span>}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Recherche : un seul champ, le bouton à l'intérieur. */
+export function SearchForm({ id, label, placeholder, defaultValue, hidden }: { id: string; label: string; placeholder: string; defaultValue: string; hidden?: Record<string, string> }) {
+  return (
+    <form role="search" className="relative">
+      {Object.entries(hidden ?? {}).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
+      <label htmlFor={id} className="sr-only">{label}</label>
+      <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 size-5 text-muted" />
+      <input id={id} name="q" type="search" defaultValue={defaultValue} placeholder={placeholder} maxLength={80}
+        className="min-h-12 w-full rounded-xl border border-line bg-raised pl-11 pr-28 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft" />
+      <button type="submit" className="absolute right-0.5 top-0.5 min-h-11 rounded-lg px-4 text-sm font-semibold text-brand hover:bg-sunken">Rechercher</button>
+    </form>
   );
 }

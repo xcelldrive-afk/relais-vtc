@@ -15,6 +15,7 @@ const PATHS = {
   paste: "M9 5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 6.5V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2zM9 12h6m-6 3.5h4",
   back: "M14.5 6 8.5 12l6 6",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm5-2 4 4",
+  check: "m5 12.5 4.5 4.5L19 7.5",
   locate: "M12 18.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM12 2.5v3m0 13v3M2.5 12h3m13 0h3",
 } as const;
 export type IconName = keyof typeof PATHS;

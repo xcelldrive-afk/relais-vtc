@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,11 +23,10 @@ export default async function AdminPilotPage() {
   const report = await getAdminPilotReadiness(id).catch(() => null);
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-6 sm:px-7 sm:py-8">
-      <Link href="/admin" className="w-fit text-sm font-semibold text-brand underline">← Administration</Link>
-      <header className="grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:px-8">
-        <p className="text-xs font-bold text-brand-soft">Pilote · Lecture seule</p>
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">Préparation du pilote</h1>
-        <p className="max-w-prose text-sm opacity-90">Repère les blocages avant d’inviter des chauffeurs testeurs. Ce contrôle ne valide aucun compte, ne crée aucune course et n’envoie rien.</p>
+      <Back href="/admin">Administration</Back>
+      <header className="grid min-w-0 gap-2">
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Préparation du pilote</h1>
+        <p className="max-w-prose text-muted">Repère les blocages avant d’inviter des chauffeurs testeurs. Ce contrôle ne valide aucun compte, ne crée aucune course et n’envoie rien.</p>
       </header>
       {!report ? <p role="alert" className="rounded-2xl bg-accent-soft p-5">Impossible de vérifier le pilote pour le moment. Aucun résultat n’est confirmé. Réessaie dans un instant.</p> : <>
         <section aria-labelledby="technique" className="grid gap-3 rounded-3xl border border-line bg-raised p-5 sm:p-6">

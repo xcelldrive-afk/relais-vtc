@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { formatParis } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -94,7 +95,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
   return (
     <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
       <nav className="flex flex-wrap gap-4" aria-label="Retour au dispatch">
-        <Link href="/admin/reservations" className="font-semibold text-brand underline">← Réservations web</Link>
+        <Back href="/admin/reservations">Réservations web</Back>
         <Link href="/admin/dispatch/suivi" className="font-semibold text-brand underline">Suivi du dispatch</Link>
       </nav>
       <header className="grid gap-2">

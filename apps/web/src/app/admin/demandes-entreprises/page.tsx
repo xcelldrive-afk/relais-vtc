@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,7 +36,7 @@ export default async function BusinessOpsQueue({ searchParams }: { searchParams:
   const groups = groupBusinessQueue(queue?.slice(0,50) ?? [], nowParis);
   const visibleGroups: readonly QueueGroup[] = filter === "all" ? queueGroups : [filter];
   return <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 sm:px-8 sm:py-10">
-    <Link href="/admin" className="text-sm font-bold text-brand hover:underline">← Administration</Link>
+    <Back href="/admin">Administration</Back>
     <header className="grid gap-2 rounded-3xl border border-brand/15 bg-brand-soft px-5 py-6 sm:px-8 sm:py-8">
       <p className="text-xs font-bold tracking-widest text-brand">Pilote · Administration</p>
       <h1 className="font-display text-3xl font-bold sm:text-4xl">Demandes entreprises</h1>

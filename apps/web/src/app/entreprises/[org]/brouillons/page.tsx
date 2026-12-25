@@ -1,3 +1,4 @@
+import { Back, Tabs } from "@/components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -48,7 +49,7 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
     drafts: z.array(draftSchema).max(501).parse(drafts),
   })).catch(() => null);
 
-  const back = <Link href="/entreprises" className="inline-flex min-h-11 w-fit items-center text-sm font-bold text-brand hover:underline">← Mes entreprises</Link>;
+  const back = <Back href="/entreprises">Mes entreprises</Back>;
   if (!data) return <main className="mx-auto grid max-w-2xl gap-4 px-5 py-8">
     {back}<h1 className="text-2xl font-bold">Brouillons de réservation</h1>
     <p role="status">Impossible de charger cet espace pour le moment.</p>
@@ -60,17 +61,10 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
   const href = (v:BusinessDraftView,page=1) => `/entreprises/${org}/brouillons?vue=${v}&page=${page}`;
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     {back}
-    <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
-      <p className="break-words text-xs font-bold text-brand-soft">Pilote · {data.member.name}</p>
-      <h1 className="font-display text-3xl font-bold sm:text-4xl">Déplacements de l’entreprise</h1>
-      <p className="text-sm leading-relaxed opacity-90">Prépare, valide en interne et suis les demandes transmises. Aucun de ces états ne confirme une réservation, un chauffeur ou un paiement.</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {(["action","waiting","history"] as const).map(v=><div key={v} className="rounded-xl bg-white/10 p-3">
-          <strong className="block font-display text-2xl tabular-nums">{overview.counts[v]}</strong>
-          <span className="text-xs font-semibold">{businessDraftViews[v]}</span>
-        </div>)}
-      </div>
-    </header>
+    <header className="grid min-w-0 gap-2">
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Déplacements de l’entreprise</h1>
+      <p className="max-w-prose text-muted">Prépare, valide en interne et suis les demandes transmises. Aucun de ces états ne confirme une réservation, un chauffeur ou un paiement.</p>
+  </header>
     <details className="rounded-2xl border border-line bg-raised p-4">
       <summary className="min-h-11 cursor-pointer content-center font-display text-xl font-bold text-brand">Nouveau brouillon</summary>
       <div className="mt-3 grid gap-3">
@@ -84,11 +78,7 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
       <h2 className="text-xl font-bold">{data.member.role === "manager" ? "Brouillons de l’entreprise" : "Mes brouillons"}</h2>
       {data.drafts.length > 500 && <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Plus de 500 demandes visibles. Les compteurs et filtres couvrent les 500 chargées (départs futurs prioritaires).</p>}
       {data.member.role==="booker"&&<p className="text-sm text-muted">Les devis et leurs réponses sont visibles uniquement par les référents.</p>}
-      <nav aria-label="Filtres des déplacements" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {(Object.keys(businessDraftViews) as BusinessDraftView[]).map(v=><Link key={v} href={href(v)} aria-current={view===v?"page":undefined} className={`flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm font-bold motion-safe:transition-colors ${view===v?"border-brand bg-brand text-brand-ink":"border-line bg-surface hover:border-brand"}`}>
-          <span>{businessDraftViews[v]}</span><span className="tabular-nums">{overview.counts[v]}</span>
-        </Link>)}
-      </nav>
+      <Tabs label="Filtres des déplacements" items={(Object.keys(businessDraftViews) as BusinessDraftView[]).map(v=>({href:href(v),name:businessDraftViews[v],count:overview.counts[v],active:v===view}))}/>
       {!overview.items.length ? <p role="status">Aucune demande dans cette vue.</p> : <ul className="grid gap-3">
         {overview.items.map(({row:d,workflow:w}) => <li key={d.id} className="grid min-w-0 gap-3 rounded-2xl border border-line bg-sunken p-3 sm:p-4">
           <div className="flex flex-wrap items-center gap-2">

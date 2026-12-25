@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,7 +30,7 @@ export default async function LuggagePage() {
   const vehicles = await getVehicles(driverId);
   return (
     <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
-      <Link href="/espace/profil" className="w-fit font-semibold text-brand underline">← Mon profil</Link>
+      <Back href="/espace/profil">Mon profil</Back>
       <h1 className="font-display text-3xl font-bold">Capacité bagages</h1>
       <p className="text-muted">Pour chaque véhicule, indique le nombre de valises standard transportables quand toutes ses places passager sont occupées. Les bagages hors gabarit restent à confirmer.</p>
       {vehicles === null ? <p className="rounded-xl bg-accent-soft p-4">Impossible de charger tes véhicules.</p> :

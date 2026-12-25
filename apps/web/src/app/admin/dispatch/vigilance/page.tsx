@@ -1,3 +1,4 @@
+import { Back, Tabs } from "@/components/ui";
 import { formatParis } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -52,21 +53,15 @@ export default async function DispatchWatchlistPage({searchParams}:{searchParams
  const data=await readWatchlist(admin,view,page);
  const maxPage=data?Math.max(1,Math.min(9999,Math.ceil(data.counts[view]/30))):1;
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
-  <Link href="/admin/dispatch/suivi" className="inline-flex min-h-11 w-fit items-center font-semibold text-brand underline">← File du dispatch</Link>
-  <header className="relais-reveal grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
-   <p className="text-xs font-bold text-brand-soft">Administration · Pilote</p>
-   <h1 className="font-display text-3xl font-bold sm:text-4xl">Vigilance dispatch</h1>
-   <p className="text-sm leading-relaxed opacity-90">Les situations qui demandent un contrôle humain, y compris les départs passés qui ne figurent plus dans la file d’offres. Aucune action automatique.</p>
-   {data&&<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-     {(["assignment_check","offer_check","past_unassigned","progress_check"] as const).map(v=><div key={v} className="rounded-xl bg-white/10 p-3"><strong className="block font-display text-2xl tabular-nums">{data.counts[v]}</strong><span className="text-xs font-semibold">{views[v]}</span></div>)}
-   </div>}
+  <Back href="/admin/dispatch/suivi">File du dispatch</Back>
+  <header className="grid min-w-0 gap-2">
+   <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Vigilance dispatch</h1>
+   <p className="max-w-prose text-muted">Les situations qui demandent un contrôle humain, y compris les départs passés qui ne figurent plus dans la file d’offres. Aucune action automatique.</p>
   </header>
   <p className="text-sm text-muted">Réservations web actives des 7 derniers jours et des 7 prochains ; une seule priorité par dossier. Un horaire prévu dépassé n’est pas un retard confirmé. Les statuts sont enregistrés, pas une géolocalisation en direct.</p>
   {!data?<p role="alert" className="rounded-xl bg-accent-soft p-4">Impossible de vérifier les points de vigilance. Réessayez plus tard ; la file du dispatch reste accessible séparément.</p>:<>
    <p className="text-xs text-muted">État contrôlé le {formatParis(new Date(data.observed_at))}.</p>
-   <nav aria-label="Filtres de vigilance" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-    {(Object.keys(views) as View[]).map(v=><Link key={v} href={href(v)} aria-current={v===view?"page":undefined} className={`flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm font-bold motion-safe:transition-colors ${view===v?"border-brand bg-brand text-brand-ink":"border-line bg-raised hover:border-brand"}`}><span>{views[v]}</span><strong className="tabular-nums">{data.counts[v]}</strong></Link>)}
-   </nav>
+   <Tabs label="Filtres de vigilance" items={(Object.keys(views) as View[]).map(v=>({href:href(v),name:views[v],count:data.counts[v],active:v===view}))}/>
    <section className="grid gap-3">
     <h2 className="font-display text-xl font-bold">{views[view]} · {data.counts[view]}</h2>
     {data.items.length?<ul className="grid gap-3">{data.items.map(item=><li key={item.reference} className="grid min-w-0 gap-3 rounded-2xl border border-line bg-raised p-4 sm:p-5">

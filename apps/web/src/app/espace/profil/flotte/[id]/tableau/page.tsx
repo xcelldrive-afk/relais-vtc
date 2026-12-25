@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { Chevron } from "@/components/icons";
 import type {Metadata} from "next";
 import Link from "next/link";
@@ -13,7 +14,7 @@ export const metadata:Metadata={title:"Tableau de bord flotte · Relais VTC",rob
 const panel="grid min-w-0 content-start gap-4 rounded-3xl border border-line bg-raised p-5 sm:p-6";
 const action="relais-action inline-flex min-h-12 items-center justify-between gap-3 rounded-xl border border-line px-4 font-semibold text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2";
 function Metric({label,value,detail}:{label:string;value:number;detail:string}){
- return <div className="grid min-w-0 gap-1 rounded-2xl bg-white/10 p-4"><dt className="text-sm font-semibold">{label}</dt><dd className="grid gap-1"><span className="font-display text-4xl font-semibold leading-none tabular-nums">{value}</span><span className="text-xs leading-relaxed opacity-80">{detail}</span></dd></div>;
+ return <div className="min-w-0"><dt className="text-sm text-muted">{label}</dt><dd className="grid gap-1"><span className="font-display text-3xl font-medium leading-tight tabular-nums">{value}</span><span className="text-xs leading-relaxed text-muted">{detail}</span></dd></div>;
 }
 function FleetComposition({data}:{data:FleetDashboard["vehicles"]}){
  return <section className={panel+" relais-fleet-stage"} style={{animationDelay:"100ms"}} aria-labelledby="parc">
@@ -31,11 +32,11 @@ export default async function FleetDashboardPage({params}:{params:Promise<{id:st
  const result=await readFleetDashboard(driver,id).then(data=>({data,error:false as const})).catch(()=>({data:null,error:true as const}));
  if(!result.error&&result.data===null)notFound();const data=result.data;
  return <main className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-8 sm:px-6">
-  <Link href="/espace/profil/flotte" className="inline-flex min-h-11 w-fit items-center font-semibold text-brand underline">← Mon équipe</Link>
-  <header className="relais-fleet-stage grid min-w-0 gap-5 rounded-3xl bg-deep px-5 py-6 text-surface sm:p-8">
-   <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs font-bold text-brand-soft">Espace gestion · Flotte</p>{data&&<span className="rounded-full border border-white/25 px-3 py-1.5 text-xs font-semibold">{data.role==="owner"?"Responsable":"Gestionnaire délégué"}</span>}</div>
-   <div className="min-w-0"><h1 className="break-words font-display text-3xl font-bold leading-tight sm:text-4xl">{data?.name??"Tableau de bord flotte"}</h1><p className="mt-2 text-sm leading-relaxed opacity-90">{data?.role==="manager"?"Pilote tes propres invitations et consulte le parc consenti de l’équipe.":"Une vision claire de ton équipe, des invitations et du parc consenti."}</p></div>
-   {data&&<dl className="grid gap-3 sm:grid-cols-3"><Metric label="Membres" value={data.members} detail="Dans cette équipe"/><Metric label={data.role==="owner"?"Invitations en attente":"Mes invitations"} value={data.invitations.pending} detail="Valides, non acceptées"/><Metric label="Parc partagé" value={data.vehicles.total} detail="Visibilité uniquement"/></dl>}
+  <Back href="/espace/profil/flotte">Mon équipe</Back>
+  <header className="grid min-w-0 gap-2">
+   <div className="flex flex-wrap items-center justify-between gap-3">{data&&<span className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold">{data.role==="owner"?"Responsable":"Gestionnaire délégué"}</span>}</div>
+   <div className="min-w-0"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{data?.name??"Tableau de bord flotte"}</h1><p className="max-w-prose text-muted">{data?.role==="manager"?"Pilote tes propres invitations et consulte le parc consenti de l’équipe.":"Une vision claire de ton équipe, des invitations et du parc consenti."}</p></div>
+   {data&&<dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4 sm:grid-cols-3"><Metric label="Membres" value={data.members} detail="Dans cette équipe"/><Metric label={data.role==="owner"?"Invitations en attente":"Mes invitations"} value={data.invitations.pending} detail="Valides, non acceptées"/><Metric label="Parc partagé" value={data.vehicles.total} detail="Visibilité uniquement"/></dl>}
   </header>
   {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Impossible de charger le tableau de bord. Réessaie plus tard.</p>:<>
    <div className="grid min-w-0 gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">

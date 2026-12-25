@@ -1,5 +1,5 @@
+import { Back } from "@/components/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { z } from "zod";
@@ -24,7 +24,7 @@ export default async function BusinessAdminPage() {
   const id = await adminIdOrNotFound();
   const orgs = await listOrgs(id);
   return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
-    <Link href="/admin" className="w-fit font-semibold text-brand underline">← Administration</Link>
+    <Back href="/admin">Administration</Back>
     <header className="grid gap-2">
       <p className="text-sm font-bold text-brand">Pilote · Gestion des accès</p>
       <h1 className="font-display text-3xl font-bold">Comptes entreprises</h1>

@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { formatEuros, hubBySlug } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -59,7 +60,7 @@ export default async function HubPage({ params }: { params: Params }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <Link href={`/chauffeurs/${city.slug}`} className="min-h-11 content-center text-sm font-semibold text-brand">← Chauffeurs VTC à {city.name}</Link>
+      <Back href={`/chauffeurs/${city.slug}`}>Chauffeurs VTC à {city.name}</Back>
       <h1 className="font-display text-3xl font-bold">VTC {hub.name}</h1>
       <p className="text-muted">
         {isAirport

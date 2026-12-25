@@ -1,3 +1,4 @@
+import { Back } from "@/components/ui";
 import { formatEuros, hubsOfCity } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,7 +43,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <Link href="/chauffeurs" className="min-h-11 content-center text-sm font-semibold text-brand">← Toutes les villes</Link>
+      <Back href="/chauffeurs">Toutes les villes</Back>
       <h1 className="font-display text-3xl font-bold">Chauffeur VTC à {city.name}</h1>
       <p className="text-muted">
         Chauffeurs indépendants vérifiés par Relais VTC. Sur la page de chacun, vous calculez le prix de votre trajet avec sa grille et vous
