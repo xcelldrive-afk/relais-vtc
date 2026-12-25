@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { scheduleAlerts } from "@/lib/alerts";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field } from "@/lib/form-state";
 import { cancelRide, confirmRequest, RideError } from "@/lib/rides/progress";
@@ -17,6 +18,7 @@ async function run(form: FormData, act: (driverId: string, bookingId: string) =>
     if (!(e instanceof RideError)) throw e;
     redirect(`/espace/courses/${bookingId}?suivi=${e.reason}`);
   }
+  scheduleAlerts();
   redirect(`/espace/courses/${bookingId}?suivi=${done}`);
 }
 

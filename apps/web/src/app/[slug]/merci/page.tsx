@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { dayLabel, timeLabel } from "@/lib/booking-labels";
+import { bookingEmailsReady } from "@/lib/email/booking-emails";
 import { clientStatusText, getTracking, type Tracking } from "@/lib/tracking";
 
 export const metadata: Metadata = { title: "Suivi de votre demande", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -57,7 +58,7 @@ export default async function ThanksPage({ searchParams }: { params: Promise<{ s
             <li><span className="block text-xs text-muted">Arrivée</span><strong>{t.dropoffAddress}</strong></li>
           </ol>
           <p className="text-sm text-muted">Dossier suivi par {t.ownerCompany}.</p>
-          {needsConfirmation && <p className="rounded-xl bg-sunken p-3 text-sm">La prise en charge n’est pas encore confirmée. Suivez le dossier pour connaître son évolution.</p>}
+          {needsConfirmation && <p className="rounded-xl bg-sunken p-3 text-sm">La prise en charge n’est pas encore confirmée. Suivez le dossier pour connaître son évolution.{bookingEmailsReady() && " Si vous avez indiqué votre e-mail, la réponse du chauffeur vous y sera envoyée."}</p>}
         </div>
       </section>
       <Link href={`/suivi/${suivi}`} prefetch={false} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">

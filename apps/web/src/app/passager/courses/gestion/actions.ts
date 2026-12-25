@@ -1,6 +1,7 @@
 "use server";
 import {notFound} from "next/navigation";
 import {revalidatePath} from "next/cache";
+import {scheduleAlerts} from "@/lib/alerts";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {isDriverPilot} from "@/lib/pilot-config";
@@ -18,6 +19,7 @@ export async function requestChangeAction(_prev:FormState,form:FormData):Promise
  try{
   const result=await submitPassengerChange(identity.id,{reference,request,kind,note});
   revalidatePath("/passager/courses/gestion");revalidatePath("/espace/courses/[id]","page");
+  if(result==="saved")scheduleAlerts();
   if(result==="saved")return {info:"Demande enregistrée. Votre dossier reste inchangé tant que votre référent n’a pas confirmé la suite."};
   if(result==="pending")return {error:"Une demande attend déjà la lecture du référent. Actualisez le dossier."};
   return {error:"Cette demande n’est plus disponible. Vérifiez le dossier."};

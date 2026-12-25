@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { scheduleAlerts } from "@/lib/alerts";
 import { field, type FormState } from "@/lib/form-state";
-import { schedulePush } from "@/lib/push";
 import { DelayError, reportDelayByClient, type DelayReason } from "@/lib/rides/delay";
 import { cancelByClient, ReviewInputError, submitReview, TrackingError } from "@/lib/tracking";
 
@@ -17,6 +17,7 @@ export async function cancelRideAction(token: string, _prev: FormState, form: Fo
     }
     throw e;
   }
+  scheduleAlerts();
   redirect(`/suivi/${encodeURIComponent(token)}`);
 }
 
@@ -34,7 +35,7 @@ export async function reportDelayAction(token: string, _prev: FormState, form: F
     if (e instanceof DelayError) return { error: DELAY_MESSAGES[e.reason] };
     throw e;
   }
-  schedulePush();
+  scheduleAlerts();
   revalidatePath(`/suivi/${encodeURIComponent(token)}`);
   return { info: "Votre chauffeur est prévenu." };
 }

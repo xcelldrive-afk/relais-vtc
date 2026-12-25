@@ -1,0 +1,27 @@
+import { pathToFileURL } from "node:url";
+
+// Réglages nécessaires avant d'ouvrir le site au public. Affiche des noms de réglages, jamais une valeur. Aucune requête réseau.
+const text = (env, k) => env[k]?.trim() ?? "";
+const all = (...keys) => (env) => keys.filter((k) => !text(env, k));
+
+export const CHECKS = [
+  ["Base de données", all("DATABASE_URL")],
+  ["Comptes (Neon Auth)", (env) => [...all("NEON_AUTH_BASE_URL")(env), ...(text(env, "NEON_AUTH_COOKIE_SECRET").length < 32 ? ["NEON_AUTH_COOKIE_SECRET"] : [])]],
+  ["Photos et justificatifs", all("NEON_STORAGE_ENDPOINT", "NEON_STORAGE_BUCKET", "NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY")],
+  ["Adresse définitive du site", (env) => (/^https:\/\/(?!.*\.vercel\.app)[a-z0-9.-]+\.[a-z]{2,}\/?$/.test(text(env, "NEXT_PUBLIC_SITE_URL")) ? [] : ["NEXT_PUBLIC_SITE_URL"])],
+  ["E-mails (Brevo)", (env) => [...all("BREVO_API_KEY")(env), ...(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(text(env, "NOTIFY_FROM_EMAIL")) ? [] : ["NOTIFY_FROM_EMAIL"])]],
+  ["Notifications du téléphone", all("RELAIS_VAPID_PUBLIC_KEY", "RELAIS_VAPID_PRIVATE_KEY")],
+  ["Tâche planifiée du soir", (env) => (text(env, "CRON_SECRET").length < 16 ? ["CRON_SECRET"] : [])],
+  ["Itinéraires Google", (env) => (text(env, "GOOGLE_ROUTES_API_KEY") || text(env, "GOOGLE_MAPS_API_KEY") ? [] : ["GOOGLE_ROUTES_API_KEY"])],
+  ["Surveillance des erreurs", all("SENTRY_DSN", "NEXT_PUBLIC_SENTRY_DSN")],
+  // Règle du projet : aucun paiement réel avant la validation juridique, aucun réglage du pilote en production.
+  ["Aucun paiement réel ni réglage du pilote", (env) => Object.keys(env).filter((k) => text(env, k) && (/^RELAIS_PILOT/.test(k) || /STRIPE.*(KEY|SECRET)/.test(k)))],
+];
+
+export const report = (env) => CHECKS.map(([label, test]) => ({ label, problems: test(env) }));
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const rows = report(process.env);
+  for (const { label, problems } of rows) console.log(`${problems.length ? "À FAIRE" : "OK     "}  ${label}${problems.length ? ` : ${problems.join(", ")}` : ""}`);
+  if (rows.some((r) => r.problems.length)) process.exitCode = 1;
+}
