@@ -270,6 +270,11 @@ describe("comparePublicRide", () => {
     base({ "goloire-cab": driverRow, b: { ...cheaper, seats: 1 } }, ["goloire-cab"]);
     expect((await comparePublicRide(["goloire-cab", "b"], ride, now)).prices).toEqual({ "goloire-cab": { unavailable: true }, b: { unavailable: true } });
   });
+  it("option demandée : comptée au prix du chauffeur, et indisponible chez celui qui ne la propose pas", async () => {
+    base({ "goloire-cab": driverRow, b: { ...cheaper, options: {} } });
+    const r = await comparePublicRide(["goloire-cab", "b"], { ...ride, options: { welcome_sign: 1 } }, now);
+    expect(r.prices).toEqual({ "goloire-cab": { cents: 3739 }, b: { unavailable: true } });
+  });
   it("trajet passé, hors de France ou incomplet : refusé avant tout calcul", async () => {
     for (const bad of [{ ...ride, pickupAt: "2026-12-17T12:30" }, { ...ride, dropoff: { label: "Madrid", lon: -3.7, lat: 40.4 } }, { ...ride, passengers: 9 }, {}]) {
       await expect(comparePublicRide(["goloire-cab"], bad, now)).rejects.toBeInstanceOf(PublicBookingError);
