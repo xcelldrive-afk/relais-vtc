@@ -14,6 +14,7 @@ import { getLiveTrip, trackingVehiclePhoto } from "@/lib/live-ride";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { LiveTripPanel } from "./live-trip";
 import { getPublicNoShowBp, getPublicNoShowWait } from "@/lib/rides/no-show";
+import { getPublicWaiting, waitingRule } from "@/lib/rides/waiting";
 import { getPublicDelay } from "@/lib/rides/delay";
 import { DelayForm } from "./delay-form";
 import { CancelForm } from "./cancel-form";
@@ -38,12 +39,13 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   const showDriver = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   // Carte et photo sont des plus : en panne ou sans migration 0080, le suivi par étapes reste complet.
   const mapped = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
-  const [live, photo, noShowBp, waitMin, delay] = await Promise.all([
+  const [live, photo, noShowBp, waitMin, delay, wait] = await Promise.all([
     mapped ? getLiveTrip(token).catch(() => null) : null,
     showDriver ? trackingVehiclePhoto(token).then(photoUrl).catch(() => null) : null,
     ["cancelled", "completed"].includes(t.status) ? null : getPublicNoShowBp(token).catch(() => null),
     getPublicNoShowWait(token).catch(() => 0),
     DELAYABLE.has(t.status) ? getPublicDelay(token).catch(() => null) : null,
+    ["cancelled", "no_show"].includes(t.status) ? null : getPublicWaiting(token).catch(() => null),
   ]);
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-12 pt-6 sm:gap-5 sm:pt-10">
@@ -80,6 +82,8 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         <p className="flex flex-wrap items-baseline gap-x-3"><span className="font-display text-4xl font-medium tabular-nums">{timeLabel(t.pickupAt)}</span><span className="text-muted first-letter:uppercase">{dayLabel(t.pickupAt)}</span></p>
         <RouteLine from={t.pickupAddress} to={t.dropoffAddress} />
         {t.totalCents !== null && <p className="flex items-baseline justify-between gap-4 border-t border-hairline pt-4"><span className="text-muted">{step === 0 || step === null ? "Montant de la demande" : "Prix"}, TTC</span><span className="font-display text-2xl font-medium tabular-nums">{formatEuros(t.totalCents)}</span></p>}
+        {t.totalCents !== null && !!wait?.billedCents && <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-xl bg-sunken p-3 text-sm tabular-nums"><dt>Attente</dt><dd className="text-right">{formatEuros(wait.billedCents)}</dd><dt className="font-semibold">Total, TTC</dt><dd className="text-right font-semibold">{formatEuros(t.totalCents + wait.billedCents)}</dd></dl>}
+        {wait && !wait.billedCents && !["on_board", "completed"].includes(t.status) && <p className="text-sm text-muted">Attente du chauffeur {delay?.until ? "après l’arrivée annoncée" : "après l’heure prévue"} : {waitingRule(wait)}. Votre chauffeur peut choisir de l’offrir.</p>}
         {delay?.until && <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Retard annoncé : arrivée le <strong>{formatParis(delay.until)}</strong>. Votre chauffeur est prévenu.</p>}
         {noShowBp !== null && t.totalCents !== null && <p className="text-sm text-muted">{t.status === "no_show" ? "Vous n’étiez pas au rendez-vous :" : <>{waitMin > 0 && <>Le chauffeur vous attend {waitLabel(waitMin)} après {delay?.until ? "l’arrivée annoncée" : "l’heure prévue"}. </>}En cas d’absence,</>} {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(t.totalCents, noShowBp))}.</p>}
       </section>

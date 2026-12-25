@@ -59,7 +59,7 @@ export async function getMonthlyStats(driverId: string, now: Date = new Date()):
   const from = `${months[0]}-01`;
   const [rides, invoices] = await withUser(driverId, (sql) => [
     sql`SELECT to_char(b.pickup_at AT TIME ZONE 'Europe/Paris', 'YYYY-MM') AS month, b.owner_driver_id, b.assigned_driver_id,
-               pv.total_cents, b.partner_commission_bp AS partner_bp,
+               pv.total_cents + coalesce(b.waiting_billed_cents, 0) AS total_cents, b.partner_commission_bp AS partner_bp,
                (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_bp
         FROM app.bookings b LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
         WHERE (b.owner_driver_id = ${driverId} OR b.assigned_driver_id = ${driverId}) AND b.status = 'completed'
@@ -125,7 +125,7 @@ export function buildOrigins(
 export async function getOrigins(driverId: string, now: Date = new Date()): Promise<Origin[]> {
   const from = `${lastMonths(now)[0]}-01`;
   const [rows] = await withUser(driverId, (sql) => [
-    sql`SELECT b.owner_driver_id, b.source, b.channel, b.partner_id IS NOT NULL AS from_partner, pv.total_cents
+    sql`SELECT b.owner_driver_id, b.source, b.channel, b.partner_id IS NOT NULL AS from_partner, pv.total_cents + coalesce(b.waiting_billed_cents, 0) AS total_cents
         FROM app.bookings b LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
         WHERE (b.owner_driver_id = ${driverId} OR b.assigned_driver_id = ${driverId}) AND b.status = 'completed'
           AND b.pickup_at >= (${from}::date::timestamp AT TIME ZONE 'Europe/Paris')`,

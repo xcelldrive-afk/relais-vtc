@@ -44,6 +44,7 @@ export function documentLayout(d: DocumentPdfData): Section[] {
   const isInvoice = d.kind === "facture";
   const subcontracting = isInvoice && /sous-traitance/i.test(title);
   const absent = isInvoice && /client absent/i.test(title);
+  const waited = isInvoice && /attente .*comprise/i.test(title);
   const sections: Section[] = [{ lines: [`${title} n° ${d.number}`, `Date : ${date(d.issuedAt)}`], emphasis: "title" }];
   if (d.testMode) sections.push({ lines: ["MODE TEST — sans valeur comptable"], emphasis: "warning" });
 
@@ -76,7 +77,7 @@ export function documentLayout(d: DocumentPdfData): Section[] {
 
   if (isInvoice && d.amountCents !== null) {
     const { htCents, vatCents } = splitTtc(d.amountCents, d.vatBp);
-    const designation = `${subcontracting ? "Sous-traitance de transport de personnes" : "Transport de personnes"}${absent ? ", client absent au rendez-vous" : ""} : ${b.pickupAddress} -> ${b.dropoffAddress}, le ${date(b.pickupAt)}`;
+    const designation = `${subcontracting ? "Sous-traitance de transport de personnes" : "Transport de personnes"}${absent ? ", client absent au rendez-vous" : ""}${waited ? ", attente comprise" : ""} : ${b.pickupAddress} -> ${b.dropoffAddress}, le ${date(b.pickupAt)}`;
     const vatTotal =
       d.vatBp === null ? `TVA : ${MISSING}` : d.vatBp === 0 ? "TVA : 0,00 €" : `TVA ${d.vatBp / 100} % : ${formatEuros(vatCents)}`;
     sections.push({ heading: "Détail", lines: [designation] });

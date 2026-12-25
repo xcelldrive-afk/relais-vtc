@@ -5,9 +5,11 @@ import { btn } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { paymentBlocksDeparture,paymentLabel,type PaymentStatus } from "@/lib/payments/required-payment";
 import type { NoShowFrom, NoShowTerms } from "@/lib/rides/no-show";
+import type { RideWaiting } from "@/lib/rides/waiting";
 import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
 import { ClientDelay } from "./delay";
 import { advanceRideAction, cancelRideAction, takeRideAction } from "./progress-actions";
+import { Waiting } from "./waiting";
 
 const STEP_LABELS: Record<RideStep, string> = {
   en_route: "Je pars",
@@ -50,11 +52,13 @@ type Props = {
   noShow?: NoShowTerms | null;
   /** Fin de l'attente : « client absent » n'est possible qu'à partir de là. */
   noShowFrom?: NoShowFrom | null;
+  /** Attente du client ; null si elle n'est pas facturable sur cette course. */
+  waiting?: RideWaiting | null;
   pickupAt: Date;
 };
 
 /** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
-export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null,pickupAt }: Props) {
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null,waiting=null,pickupAt }: Props) {
   const awaitingPayment=status==="accepted"&&paymentBlocksDeparture(payment);
   const possible = assignedToMe&&!awaitingPayment ? nextSteps(status) : [];
   const steps = possible.filter((s) => s !== "no_show");
@@ -69,6 +73,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
       </h2>
 
       {payment!=="not_required"&&<p role="status" className={`rounded-xl p-3 text-sm font-semibold ${awaitingPayment?"bg-accent-soft":"bg-brand-soft"}`}>{paymentLabel(payment)}{awaitingPayment?" · Ne démarre pas la course tant que le règlement de test n’est pas validé.":""}</p>}
+      {waiting && <Waiting bookingId={bookingId} status={status} waiting={waiting} assignedToMe={assignedToMe} from="fiche" />}
       {steps.length > 0 && (
         <div className="flex flex-col gap-2">
           {steps.map((s, i) => (

@@ -20,7 +20,7 @@ Page de réservation du chauffeur (avant l'envoi), devis (avant l'acceptation), 
 
 ## À décider ou à faire valider avant tout paiement réel
 - Un retard non annoncé n'est pas détecté : l'appli ne suit pas les vols toute seule. Le chauffeur doit vérifier l'horaire et appeler le client.
-- Attente due à un retard : non facturée aujourd'hui. Règle à décider.
+- Attente payante : voir [attente-payante.md](attente-payante.md). Elle ne s'ajoute jamais aux 75 % d'une absence.
 - Validité de la clause pour un particulier, preuve de l'attente, TVA sur cette somme (avocat, comptable).
 - Client ayant déjà réglé 100 % : le remboursement de 25 % reste une action humaine, aucun remboursement automatique.
 - Commission du partenaire apporteur : non comptée en cas d'absence.
