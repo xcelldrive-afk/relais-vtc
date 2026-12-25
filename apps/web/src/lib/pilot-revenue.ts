@@ -36,7 +36,7 @@ export async function getPilotRevenueReport(driverId:string,now:Date=new Date())
      JOIN app.ledger_transactions tx ON tx.id=e.transaction_id AND tx.test_mode
      JOIN app.bookings b ON b.id=tx.booking_id
    WHERE a.owner_id=${driverId} AND a.kind IN ('driver_earnings','sharer_commission')
-     AND (b.owner_driver_id=${driverId} OR b.assigned_driver_id=${driverId}) AND b.status = 'completed'
+     AND (b.owner_driver_id=${driverId} OR b.assigned_driver_id=${driverId}) AND b.status IN ('completed','no_show')
      AND b.pickup_at >= (${from}::date::timestamp AT TIME ZONE 'Europe/Paris')
      AND b.pickup_at < (${until}::date::timestamp AT TIME ZONE 'Europe/Paris') GROUP BY 1`,
   sql`SELECT to_char(d.issued_at AT TIME ZONE 'Europe/Paris','YYYY-MM') AS month,

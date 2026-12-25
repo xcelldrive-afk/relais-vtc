@@ -27,6 +27,6 @@ En local, avec une base jetable et trois chauffeurs fictifs. Aucun paiement, auc
 
 ## Reste ouvert
 
-- Client absent : aucun montant n'est enregistré, ni pour le chauffeur qui s'est déplacé, ni pour le détenteur. Règle à décider par Mehdi et à faire valider.
+- Client absent : règle décidée le 25/12/2026, voir `client-absent.md`.
 - Paiement par carte en mode test (Stripe) : non rejoué ici, faute de clés de test dans l'environnement local.
 - Vrai téléphone et vrai compte en ligne : non vérifiés.

@@ -1,5 +1,5 @@
 import { RouteLine } from "@/components/ui";
-import { formatEuros } from "@relais/shared";
+import { formatEuros, noShowDueCents } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +13,7 @@ import { clientStatusText, getTracking } from "@/lib/tracking";
 import { getLiveTrip, trackingVehiclePhoto } from "@/lib/live-ride";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { LiveTripPanel } from "./live-trip";
+import { getPublicNoShowBp } from "@/lib/rides/no-show";
 import { CancelForm } from "./cancel-form";
 import { ReviewForm } from "./review-form";
 
@@ -33,9 +34,10 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   const showDriver = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   // Carte et photo sont des plus : en panne ou sans migration 0080, le suivi par étapes reste complet.
   const mapped = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
-  const [live, photo] = await Promise.all([
+  const [live, photo, noShowBp] = await Promise.all([
     mapped ? getLiveTrip(token).catch(() => null) : null,
     showDriver ? trackingVehiclePhoto(token).then(photoUrl).catch(() => null) : null,
+    ["cancelled", "completed"].includes(t.status) ? null : getPublicNoShowBp(token).catch(() => null),
   ]);
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-12 pt-6 sm:gap-5 sm:pt-10">
@@ -72,6 +74,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         <p className="flex flex-wrap items-baseline gap-x-3"><span className="font-display text-4xl font-medium tabular-nums">{timeLabel(t.pickupAt)}</span><span className="text-muted first-letter:uppercase">{dayLabel(t.pickupAt)}</span></p>
         <RouteLine from={t.pickupAddress} to={t.dropoffAddress} />
         {t.totalCents !== null && <p className="flex items-baseline justify-between gap-4 border-t border-hairline pt-4"><span className="text-muted">{step === 0 || step === null ? "Montant de la demande" : "Prix"}, TTC</span><span className="font-display text-2xl font-medium tabular-nums">{formatEuros(t.totalCents)}</span></p>}
+        {noShowBp !== null && t.totalCents !== null && <p className="text-sm text-muted">{t.status === "no_show" ? "Vous n’étiez pas au rendez-vous" : "En cas d’absence au rendez-vous"} : {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(t.totalCents, noShowBp))}.</p>}
       </section>
 
       {showDriver && (

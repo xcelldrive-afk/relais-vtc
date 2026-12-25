@@ -1,0 +1,38 @@
+import "server-only";
+import { sqlOwner, withUser } from "@/lib/db";
+
+export type NoShowTerms = {
+  bp: number;
+  /** Part du chauffeur connecté, ou null s'il n'en a pas. */
+  mineCents: number | null;
+  /** Montant dû par le client : visible du détenteur seulement. */
+  dueCents: number | null;
+};
+
+const cents = (v: unknown) => (v === null || v === undefined ? null : Number(v));
+// Fonction absente : migration 0086 pas encore appliquée. Aucune règle n'est alors annoncée.
+const missing = (e: unknown) => (e as { code?: string }).code === "42883";
+
+/** Client absent : ce qui est compté pour cette course ; null si rien n'est dû (ancienne course, plateforme, assistance). */
+export async function getNoShowTerms(driverId: string, bookingId: string): Promise<NoShowTerms | null> {
+  try {
+    const [rows] = await withUser(driverId, (sql) => [sql`SELECT bp, mine_cents, due_cents FROM app.no_show_terms(${bookingId})`]);
+    const r = (rows as { bp: number; mine_cents: unknown; due_cents: unknown }[])[0];
+    return r ? { bp: Number(r.bp), mineCents: cents(r.mine_cents), dueCents: cents(r.due_cents) } : null;
+  } catch (e) {
+    if (missing(e)) return null;
+    throw e;
+  }
+}
+
+/** Même règle pour le client, avec son lien de suivi ou de devis (format du jeton déjà contrôlé par la page). */
+export async function getPublicNoShowBp(token: string): Promise<number | null> {
+  try {
+    const rows = (await sqlOwner()`SELECT app.public_no_show_bp(${token}) AS bp`) as { bp: number | null }[];
+    const bp = cents(rows[0]?.bp);
+    return bp === null || bp <= 0 ? null : bp;
+  } catch (e) {
+    if (missing(e)) return null;
+    throw e;
+  }
+}

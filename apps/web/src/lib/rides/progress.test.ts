@@ -93,6 +93,11 @@ describe("cancelRide", () => {
   });
 });
 
+it("client absent avant l'heure du rendez-vous : too_early", async () => {
+  db.replies.push(Object.assign(new Error("Client attendu"), { code: "P0086" }));
+  await expect(advanceRide(D, BK, "no_show")).rejects.toMatchObject({ reason: "too_early" });
+});
+
 describe("getRideClosing", () => {
   it("documents, gain du chauffeur et historique", async () => {
     db.replies.push([

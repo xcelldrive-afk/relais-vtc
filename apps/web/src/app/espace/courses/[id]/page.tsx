@@ -45,6 +45,7 @@ import { QuoteSender } from "./quote";
 import { Reschedule } from "./reschedule";
 import { ClientRequest } from "./request";
 import { cancelShareAction } from "./partager/actions";
+import { getNoShowTerms } from "@/lib/rides/no-show";
 import { Withdraw } from "./withdraw";
 import {DriverChangeRequestPanel} from "./change-request-panel";
 
@@ -65,6 +66,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const awaitingPayment=!!payment&&["confirmed","accepted"].includes(b.status)&&paymentBlocksDeparture(payment);
   const navigation = awaitingPayment?null:rideNavigation(b);
   const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
+  const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
   const quoteState=quoteSenderStatus(b.pickupAt,quote,new Date());
   const openUntil = quote && (quoteState==="open"||quoteState==="soon") ? quote.expiresAt.toISOString() : null;
@@ -87,8 +89,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const isMission = b.source === "assistance";
   const transportReference=readTransportReference(b.notes,b.clientMessage);
   const clientLink = b.trackingToken && !fromPlatform && !isMission ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
-  // Annulée ou client absent : rien n'est inscrit au registre, donc aucun montant à annoncer.
-  const closedUnpaid = b.status === "cancelled" || b.status === "no_show";
+  // Annulée, ou client absent sur une course d'avant la règle des 75 % : rien n'est au registre, donc aucun montant à annoncer.
+  const absent = b.status === "no_show";
+  const closedUnpaid = b.status === "cancelled" || (absent && !noShow);
   const canReschedule = b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date();
   return (
     <>
@@ -167,7 +170,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
       {!b.isOwner && share && (
         <p className="rounded-2xl bg-brand-soft p-4">
-          Course partagée par <strong>{share.fromCompany}</strong>{closedUnpaid ? ". Aucun montant n'est enregistré pour cette course." : <> · tu touches <strong>{formatEuros(share.netCents)}</strong></>}
+          Course partagée par <strong>{share.fromCompany}</strong>{closedUnpaid ? ". Aucun montant n'est enregistré pour cette course." : <> · {absent && "client absent, "}tu touches <strong>{formatEuros(absent ? noShow?.mineCents ?? 0 : share.netCents)}</strong></>}
         </p>
       )}
       {!b.isOwner && b.assignedToMe && b.status === "accepted" && b.pickupAt > new Date() && (
@@ -248,6 +251,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         taken={b.assignedToMe || share?.status === "accepted"}
         closing={closing}
         payment={payment}
+        noShow={noShow}
+        pickupAt={b.pickupAt}
       />
       {b.isOwner && (b.status === "quoted" || b.status === "draft") && (quoteState==="past"||quoteState==="review"?
         <p role="status" className="rounded-xl bg-accent-soft p-4 text-sm">{quoteState==="past"?"Départ passé : vérifie l’horaire du dossier avant de préparer un devis.":"État du devis à vérifier avant de renouveler son lien."}</p>:

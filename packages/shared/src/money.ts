@@ -22,6 +22,15 @@ export const PLATFORM_FEE_BP = { share: 500, public: 1500 } as const;
 /** Commission du chauffeur qui partage : 5 à 20 %, 10 % par défaut. */
 export const SHARE_COMMISSION_BP = { min: 500, max: 2000, default: 1000 } as const;
 
+/** Part du prix due si le client est absent au rendez-vous. Figée sur chaque course par la base (migration 0086). */
+export const NO_SHOW_BP = 7500;
+
+export function noShowDueCents(totalCents: number, bp: number = NO_SHOW_BP): number {
+  assertInt("totalCents", totalCents, 1);
+  assertInt("bp", bp, 0, 10_000);
+  return pct(totalCents, bp);
+}
+
 export type SplitInput = {
   totalCents: number;
   platformFeeBp: number;

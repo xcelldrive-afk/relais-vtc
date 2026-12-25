@@ -99,7 +99,7 @@ export async function getClient(driverId: string, clientId: string): Promise<Cli
                (SELECT -sum(e.amount_cents) FROM app.ledger_transactions tx
                  JOIN app.ledger_entries e ON e.transaction_id=tx.id
                  JOIN app.ledger_accounts a ON a.id=e.account_id AND a.kind='sharer_commission' AND a.owner_id=${driverId}
-                 WHERE tx.booking_id=b.id AND tx.test_mode AND b.status='completed') AS commission_cents
+                 WHERE tx.booking_id=b.id AND tx.test_mode AND b.status IN ('completed','no_show')) AS commission_cents
         FROM app.bookings b
         LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
         LEFT JOIN app.shares s ON s.booking_id = b.id AND s.from_driver_id = b.owner_driver_id AND s.status IN ('offered','accepted')

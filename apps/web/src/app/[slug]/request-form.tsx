@@ -1,6 +1,6 @@
 "use client";
 
-import { formatEuros, OPTION_LABELS, toParisLocal, type OptionKind } from "@relais/shared";
+import { formatEuros, NO_SHOW_BP, OPTION_LABELS, toParisLocal, type OptionKind } from "@relais/shared";
 import Link from "next/link";
 import { localDateLabel } from "@/lib/local-date-label";
 import { useRouter } from "next/navigation";
@@ -233,7 +233,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           </label>
           <FormMessage state={state} />
           {state?.deliveryUnknown && pilot && <p className="rounded-xl bg-sunken p-3 text-sm text-muted">Vos coordonnées, le trajet et le prix sont conservés dans cet onglet pour rejouer exactement le même envoi. Ne fermez pas la page et ne créez pas une nouvelle demande.</p>}
-          <p className="text-sm text-muted">Aucun paiement maintenant. Votre course n’est réservée qu’après confirmation du chauffeur. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link></p>
+          <p className="text-sm text-muted">Aucun paiement maintenant. Votre course n’est réservée qu’après confirmation du chauffeur. En cas d’absence au rendez-vous, {NO_SHOW_BP / 100} % du prix reste dû. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link></p>
           <div className="sticky bottom-2 z-20 grid rounded-2xl bg-raised p-1 shadow-lg">
             {confirmationHref ? (
               <Link href={confirmationHref} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Voir ma demande</Link>
