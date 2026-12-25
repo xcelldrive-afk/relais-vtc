@@ -61,7 +61,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ ajoute?: stri
             {missions.map((m) => {
               const state = missionPayState(m);
               return (
-                <li id={`mission-${m.bookingId}`} key={m.bookingId} className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+                <li id={`mission-${m.bookingId}`} key={m.bookingId} className="flex flex-col gap-1 rounded-2xl border border-line bg-raised p-4">
                   <span className="flex flex-wrap items-baseline justify-between gap-2">
                     <Link href={`/espace/courses/${m.bookingId}`} className="font-semibold text-brand underline">
                       {m.company} · dossier {m.fileNumber}
@@ -101,7 +101,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ ajoute?: stri
         {companies.length === 0 && <p className="text-muted">Ajoute les sociétés d&apos;assistance chez qui XCELL est référencée.</p>}
         <ul className="flex flex-col gap-2">
           {companies.map((c) => (
-            <li key={c.id} className="rounded-2xl bg-raised p-4 text-sm">
+            <li key={c.id} className="rounded-2xl border border-line bg-raised p-4 text-sm">
               <p className="font-semibold">{c.name}{!c.active && " (inactif)"}</p>
               <p className="text-muted">
                 Paiement à {c.paymentDays} jours · marge {c.marginBp / 100} %{c.acceptedFees && ` · frais acceptés : ${c.acceptedFees}`}

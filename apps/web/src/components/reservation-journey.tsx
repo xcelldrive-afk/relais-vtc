@@ -40,19 +40,22 @@ export function swapPlaces(from: Place | null,to: Place | null): {from:Place;to:
   return from && to ? {from:to,to:from} : null;
 }
 
-type RouteProps = {from:Place|null;to:Place|null;onFrom:(p:Place|null)=>void;onTo:(p:Place|null)=>void;onSwap:()=>void;revision:number;disabled:boolean;initialFromText?:string;initialToText?:string};
-export function RouteAddressFields({from,to,onFrom,onTo,onSwap,revision,disabled,initialFromText,initialToText}:RouteProps) {
+type RouteProps = {from:Place|null;to:Place|null;onFrom:(p:Place|null)=>void;onTo:(p:Place|null)=>void;onSwap:()=>void;revision:number;disabled:boolean;initialFromText?:string;initialToText?:string;
+  /** Saisie chauffeur : adresses lues dans une demande, à rechercher tout de suite puis à confirmer. */
+  draft?:{fromWarning:boolean;toWarning:boolean}};
+export function RouteAddressFields({from,to,onFrom,onTo,onSwap,revision,disabled,initialFromText,initialToText,draft}:RouteProps) {
+  const first=revision===0||!!draft;
   const proximity=useAddressProximity(disabled);
   return <div className="grid gap-2">
     <div className="relative grid gap-4">
     <span aria-hidden="true" className="absolute left-[6px] top-12 bottom-8 w-px bg-brand/35"/>
     <div className="relative flex min-w-0 items-start gap-3">
       <span aria-hidden="true" className="mt-11 size-3 shrink-0 rounded-full border-2 border-brand bg-raised"/>
-      <div className="min-w-0 grow"><AddressField key={`from-${revision}`} label="Départ" value={from} onSelect={onFrom} initialText={revision===0?initialFromText:undefined} deferInitialSearch={!!initialFromText&&revision===0} sharedOrigin={proximity.origin} disabled={disabled}/></div>
+      <div className="min-w-0 grow"><AddressField key={`from-${revision}`} label="Départ" value={from} onSelect={onFrom} initialText={first?initialFromText:undefined} warning={draft?.fromWarning} deferInitialSearch={!draft&&!!initialFromText&&revision===0} sharedOrigin={proximity.origin} disabled={disabled}/></div>
     </div>
     <div className="relative flex min-w-0 items-start gap-3">
       <span aria-hidden="true" className="mt-11 size-3 shrink-0 rounded-full bg-brand"/>
-      <div className="min-w-0 grow"><AddressField key={`to-${revision}`} label="Arrivée" value={to} onSelect={onTo} initialText={revision===0?initialToText:undefined} deferInitialSearch={!!initialToText&&revision===0} sharedOrigin={proximity.origin} disabled={disabled}/></div>
+      <div className="min-w-0 grow"><AddressField key={`to-${revision}`} label="Arrivée" value={to} onSelect={onTo} initialText={first?initialToText:undefined} warning={draft?.toWarning} deferInitialSearch={!draft&&!!initialToText&&revision===0} sharedOrigin={proximity.origin} disabled={disabled}/></div>
       <button type="button" disabled={disabled||!from||!to} aria-label="Inverser le départ et l’arrivée" title="Inverser le départ et l’arrivée" onClick={onSwap}
         className="relais-action mt-[1.625rem] grid size-12 shrink-0 place-items-center rounded-xl text-brand hover:bg-brand-soft disabled:opacity-35">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="M8 3v15m-4-4 4 4 4-4M16 21V6m-4 4 4-4 4 4"/></svg>

@@ -23,3 +23,9 @@ Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B9
 - Lien « Agenda du réseau » du menu admin : 404 sans course précise, retiré.
 - Tutoiement dans l'espace passager.
 - Test SQL 0080 : à lancer avant 0083, qui remplace les fonctions testées (`rehearse-0080-0084.pglite.mjs`).
+
+## Finitions (`amelioration/pilote-finitions`)
+- Hôte mobile : les fichiers `/_next/static/` gardent leur cache ; pages et API restent `private, no-store`.
+- « Coller une demande » annonce le service réellement utilisé et masque les captures quand Mistral remplace Anthropic (il ne les lit pas).
+- Saisie chauffeur : `RouteAddressFields` (un seul accord de position, bouton d'inversion), comme côté client.
+- `MonthNav` pour les pages par mois ; documents en une liste ; « Mes chiffres » sans pavés ; un seul chevron pour tous les blocs à déplier.

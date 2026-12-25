@@ -18,7 +18,7 @@ const when = (d: Date) =>
 async function List() {
   await connection();
   const items = await listNotifications(await driverIdOrRedirect());
-  if (items.length === 0) return <p className="rounded-2xl bg-raised p-5 text-muted">Aucune notification pour l&apos;instant.</p>;
+  if (items.length === 0) return <p className="rounded-2xl border border-line bg-raised p-5 text-muted">Aucune notification pour l&apos;instant.</p>;
   return (
     <>
       {items.some((n) => !n.read) && (

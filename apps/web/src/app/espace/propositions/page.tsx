@@ -44,7 +44,7 @@ export default async function OffersPage({searchParams}:{searchParams:Promise<{v
   const query=offerFeedQuery(await searchParams);
   return <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-5">
     <PageHead title="Courses proposées" lead="Le client reste rattaché au chauffeur qui partage la course."/>
-    <Suspense fallback={<RelaisLoader label="Chargement des offres…" className="rounded-2xl bg-raised p-5" />}><Offers query={query}/></Suspense>
+    <Suspense fallback={<RelaisLoader label="Chargement des offres…" className="rounded-2xl border border-line bg-raised p-5" />}><Offers query={query}/></Suspense>
     {isDriverPilot(process.env)&&<nav aria-label="Autres vues du réseau" className={group}><Row href="/espace/propositions/partages">Suivre mes courses confiées</Row><Row href="/espace/propositions/comparaison">Demandes de prix réseau</Row></nav>}
   </main>;
 }

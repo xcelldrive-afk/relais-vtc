@@ -8,7 +8,7 @@ const monthLong = (m: string) => new Intl.DateTimeFormat("fr-FR", { month: "long
 export function MonthBars({ title, items }: { title: string; items: { month: string; value: number; label: string }[] }) {
   const max = Math.max(...items.map((i) => i.value), 1);
   return (
-    <figure className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+    <figure className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
       <figcaption className="font-display text-lg font-bold">{title}</figcaption>
       <div className="relative flex h-44 items-end gap-0.5 border-b border-hairline" role="img" aria-label={`${title} sur ${items.length} mois ; le détail est dans le tableau ci-dessous.`}>
         {items.map((it, i) => {

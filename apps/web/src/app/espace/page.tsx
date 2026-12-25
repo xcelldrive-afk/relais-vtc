@@ -147,7 +147,7 @@ async function Space() {
       <section aria-labelledby="a-traiter" className="flex flex-col gap-2">
         <h2 id="a-traiter" className="font-display text-xl font-bold">À traiter</h2>
         {todo.length === 0 ? (
-          <p className="rounded-2xl bg-raised p-4 text-muted">Rien à traiter pour le moment.</p>
+          <p className="rounded-2xl border border-line bg-raised p-4 text-muted">Rien à traiter pour le moment.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {todo.map((t) => (
@@ -166,7 +166,7 @@ async function Space() {
           <Link href="/espace/agenda" className="min-h-11 content-center text-sm font-semibold text-brand">Mon agenda</Link>
         </div>
         {dash.today.length === 0 ? (
-          <p className="rounded-2xl bg-raised p-4 text-muted">Rien de prévu aujourd&apos;hui.</p>
+          <p className="rounded-2xl border border-line bg-raised p-4 text-muted">Rien de prévu aujourd&apos;hui.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {dash.today.map((r) => (
@@ -190,11 +190,11 @@ async function Space() {
           <h2 id="ce-mois" className="font-display text-xl font-bold">Ce mois-ci</h2>
           <Link href="/espace/chiffres" className="min-h-11 content-center text-sm font-semibold text-brand">Mes chiffres</Link>
         </div>
-        <div className="rounded-2xl bg-raised p-4">
+        <div className="rounded-2xl border border-line bg-raised p-4">
           <p className="text-sm text-muted">Courses terminées</p>
           <p className="font-display text-2xl font-bold tabular-nums">{dash.month.rides}</p>
         </div>
-        <Link href="/espace/documents" className="rounded-2xl bg-raised p-4 hover:bg-sunken">
+        <Link href="/espace/documents" className="rounded-2xl border border-line bg-raised p-4 hover:bg-sunken">
           <p className="text-sm text-muted">Facturé (TTC)</p>
           <p className="font-display text-2xl font-bold tabular-nums">{formatEuros(dash.month.invoicedCents)}</p>
         </Link>

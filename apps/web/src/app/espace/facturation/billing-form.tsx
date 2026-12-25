@@ -18,7 +18,7 @@ export function BillingForm({ values }: { values: Billing }) {
         <Field label="Numéro d'inscription au registre VTC" name="vtcRegistry" defaultValue={values.vtcRegistry ?? ""} hint="Il figure sur ton attestation d'inscription (ex. EVTC…)." />
       </section>
 
-      <fieldset className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+      <fieldset className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
         <legend className="float-left mb-2 font-display text-lg font-bold">TVA</legend>
         {([
           ["franchise", "Je ne facture pas la TVA", "Franchise en base : « TVA non applicable, art. 293 B du CGI » sur tes factures."],

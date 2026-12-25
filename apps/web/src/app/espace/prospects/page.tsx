@@ -47,7 +47,7 @@ async function List({ searchParams }: { searchParams: Promise<{ supprime?: strin
         <ul className="flex flex-col gap-2">
           {list.map((p) => (
             <li key={p.id}>
-              <Link href={`/espace/prospects/${p.id}`} className="flex flex-col gap-0.5 rounded-2xl bg-raised p-4 hover:bg-sunken">
+              <Link href={`/espace/prospects/${p.id}`} className="flex flex-col gap-0.5 rounded-2xl border border-line bg-raised p-4 hover:bg-sunken">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="font-semibold">{p.name}</span>
                   <span className="text-xs text-muted">{statusLabel(p.status)}</span>

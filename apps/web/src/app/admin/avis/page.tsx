@@ -23,7 +23,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ fait?: string
         honnête reste publié.
       </p>
       {reviews.length === 0 ? (
-        <p className="rounded-2xl bg-raised p-4 text-muted">Pas encore d&apos;avis.</p>
+        <p className="rounded-2xl border border-line bg-raised p-4 text-muted">Pas encore d&apos;avis.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {reviews.map((r) => (

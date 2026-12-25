@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Chevron } from "./icons";
+import { Chevron, Icon } from "./icons";
 
 /** Trois niveaux de bouton, une seule action principale par écran. */
 const base = "relais-action inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-center font-semibold";
@@ -18,7 +18,8 @@ export function PageHead({ title, lead, actions }: { title: ReactNode; lead?: Re
         <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{title}</h1>
         {lead && <p className="mt-1.5 break-words text-muted">{lead}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {/* Téléphone : les actions se partagent la largeur sur une seule ligne. */}
+      {actions && <div className="flex w-full gap-2 *:flex-1 max-sm:*:px-3 max-sm:*:text-[0.9375rem] sm:w-auto sm:*:flex-none">{actions}</div>}
     </header>
   );
 }
@@ -66,4 +67,16 @@ export function RouteLine({ from, to, dark = false, large = false }: { from: str
 
 export function Notice({ children, tone = "accent" }: { children: ReactNode; tone?: "accent" | "brand" }) {
   return <p role="status" className={`rounded-2xl p-4 text-sm text-ink ${tone === "accent" ? "bg-accent-soft" : "bg-brand-soft"}`}>{children}</p>;
+}
+
+/** Mois précédent, mois affiché, mois suivant. */
+export function MonthNav({ label, previous, next }: { label: string; previous: string; next?: string }) {
+  const arrow = "grid min-h-11 min-w-11 place-items-center rounded-xl hover:bg-sunken";
+  return (
+    <nav aria-label="Choisir le mois" className="flex items-center justify-between gap-2 border-y border-line py-1.5">
+      <Link href={previous} aria-label="Mois précédent" className={arrow}><Icon name="back" /></Link>
+      <h2 className="text-center text-lg first-letter:uppercase">{label}</h2>
+      {next ? <Link href={next} aria-label="Mois suivant" className={arrow}><Icon name="back" className="size-5 rotate-180" /></Link> : <span className="min-w-11" />}
+    </nav>
+  );
 }

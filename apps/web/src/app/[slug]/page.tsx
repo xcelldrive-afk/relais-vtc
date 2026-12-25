@@ -108,7 +108,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
           </h2>
           <ul className="flex flex-col gap-2">
             {reviews.reviews.map((r, i) => (
-              <li key={i} className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+              <li key={i} className="flex flex-col gap-1 rounded-2xl border border-line bg-raised p-4">
                 <div className="flex items-center justify-between gap-2">
                   <span aria-label={`${r.rating} sur 5`} className="text-accent">{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</span>
                   <span className="text-xs text-muted">

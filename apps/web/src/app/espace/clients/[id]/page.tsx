@@ -51,7 +51,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
         <h2 className="font-display text-lg font-bold">Historique</h2>
         {c.history.length>=100&&<p className="text-xs text-muted">Les 100 derniers dossiers sont affichés. Les indicateurs incluent tout l’historique.</p>}
         {c.history.length === 0 ? (
-          <p className="rounded-2xl bg-raised p-4 text-muted">Aucune course pour ce client.</p>
+          <p className="rounded-2xl border border-line bg-raised p-4 text-muted">Aucune course pour ce client.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {c.history.map((r) => (

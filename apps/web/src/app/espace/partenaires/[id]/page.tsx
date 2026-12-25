@@ -75,11 +75,11 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           )}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-raised p-4">
+          <div className="rounded-2xl border border-line bg-raised p-4">
             <p className="text-sm text-muted">Courses terminées · chiffre TTC</p>
             <p className="font-display text-xl font-bold tabular-nums">{p.totals.rides} · {formatEuros(p.totals.revenueCents)}</p>
           </div>
-          <div className="rounded-2xl bg-raised p-4">
+          <div className="rounded-2xl border border-line bg-raised p-4">
             <p className="text-sm text-muted">Commission à lui verser</p>
             <p className="font-display text-xl font-bold tabular-nums">{formatEuros(p.totals.commissionCents)}</p>
           </div>
@@ -93,12 +93,12 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </a>
         </div>
         {p.rides.length === 0 ? (
-          <p className="rounded-2xl bg-raised p-4 text-muted">Aucune course apportée ce mois-ci.</p>
+          <p className="rounded-2xl border border-line bg-raised p-4 text-muted">Aucune course apportée ce mois-ci.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {p.rides.map((r) => (
               <li key={r.id}>
-                <Link href={`/espace/courses/${r.id}`} className="flex items-center gap-3 rounded-2xl bg-raised p-4 hover:bg-sunken">
+                <Link href={`/espace/courses/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-raised p-4 hover:bg-sunken">
                   <span className="flex min-w-0 grow flex-col">
                     <span className="font-semibold">{when(r.pickupAt)} · {r.clientName ?? "Client"}</span>
                     <span className="text-xs text-muted">{r.reference} · {STATUS_LABELS[r.status] ?? r.status}</span>

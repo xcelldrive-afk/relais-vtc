@@ -27,7 +27,7 @@ async function Content() {
   const approved = docs.filter((d) => d.state === "approved" || d.state === "expiring").length;
   return (
     <>
-      <p className="rounded-2xl bg-raised p-4 text-sm">
+      <p className="rounded-2xl border border-line bg-raised p-4 text-sm">
         {approved} pièce{approved > 1 ? "s" : ""} validée{approved > 1 ? "s" : ""} sur {Object.keys(DOC_KINDS).length}. XCELL s&apos;en sert pour vérifier ton compte.
         Tes pièces ne sont visibles que par toi et par XCELL.
       </p>

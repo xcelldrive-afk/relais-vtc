@@ -1,6 +1,7 @@
 import { formatEuros } from "@relais/shared";
 import Link from "next/link";
 import { CountUp } from "@/components/count-up";
+import { btn } from "@/components/ui";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { paymentBlocksDeparture,paymentLabel,type PaymentStatus } from "@/lib/payments/required-payment";
 import { nextSteps, type RideClosing, type RideStep } from "@/lib/rides/progress";
@@ -61,7 +62,6 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
       {payment!=="not_required"&&<p role="status" className={`rounded-xl p-3 text-sm font-semibold ${awaitingPayment?"bg-accent-soft":"bg-brand-soft"}`}>{paymentLabel(payment)}{awaitingPayment?" · Ne démarre pas la course tant que le règlement de test n’est pas validé.":""}</p>}
       {steps.length > 0 && (
         <div className="flex flex-col gap-2">
-          <Link href="/espace/conduite" className="flex min-h-12 items-center justify-center rounded-xl border border-brand px-4 font-semibold text-brand">Ouvrir le mode conduite</Link>
           {steps.map((s, i) => (
             <form key={s} action={advanceRideAction}>
               <input type="hidden" name="bookingId" value={bookingId} />
@@ -78,6 +78,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
               </button>
             </form>
           ))}
+          <Link href="/espace/conduite" className={btn.quiet + " mx-auto"}>Ouvrir le mode conduite</Link>
           {status === "on_board" && <p className="text-xs text-muted">« Course terminée » crée les factures et la répartition (mode test).</p>}
         </div>
       )}

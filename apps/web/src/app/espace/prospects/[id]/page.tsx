@@ -52,7 +52,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       )}
       {open && !step && <p className="rounded-2xl bg-sunken p-4">Les deux relances sont faites. Mets à jour le statut quand tu as une réponse.</p>}
       {open && (
-        <details className="rounded-2xl bg-raised p-4">
+        <details className="rounded-2xl border border-line bg-raised p-4">
           <summary className="min-h-11 content-center font-semibold">Script d&apos;appel</summary>
           <ol className="mt-2 flex list-decimal flex-col gap-2 pl-5 text-sm">
             {phoneScript(p.kind, ctx).map((line) => (

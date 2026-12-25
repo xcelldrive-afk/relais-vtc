@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { btn } from "@/components/ui";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { rescheduleAction } from "./reschedule-actions";
 
@@ -10,13 +11,13 @@ export function Reschedule({ bookingId, current, offerOpen }: { bookingId: strin
   const [state, action] = useActionState(rescheduleAction.bind(null, bookingId), null);
   if (!open && !state) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-xl border border-line bg-raised px-4 text-sm font-semibold">
+      <button type="button" onClick={() => setOpen(true)} className={btn.secondary}>
         Changer l&apos;heure
       </button>
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
+    <form action={action} className="grid gap-3 border-y border-hairline py-4 sm:col-span-2">
       <label className="flex flex-col gap-1.5">
         <span className="font-semibold">Nouvelle heure de prise en charge</span>
         <input type="datetime-local" name="pickupAt" defaultValue={current} required

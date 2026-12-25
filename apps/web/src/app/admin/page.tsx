@@ -86,7 +86,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
       }))} />
       <section aria-labelledby="douze" className="flex flex-col gap-2">
         <h2 id="douze" className="font-display text-lg font-bold">12 derniers mois</h2>
-        <div className="overflow-x-auto rounded-2xl bg-raised">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-raised">
           <table className="w-full text-sm tabular-nums">
             <thead className="text-left text-muted">
               <tr>

@@ -118,7 +118,7 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
         {queue !== "tout" && <input type="hidden" name="filtre" value={queue} />}
         <label htmlFor="q" className="sr-only">Rechercher une course</label>
         <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 size-5 text-muted" />
-        <input id="q" name="q" type="search" defaultValue={q} placeholder="Référence, client, adresse…" maxLength={80}
+        <input id="q" name="q" type="search" defaultValue={q} placeholder="Client, adresse, n°" maxLength={80}
           className="min-h-12 w-full rounded-xl border border-line bg-raised pl-11 pr-28 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft" />
         <button type="submit" className="absolute right-0.5 top-0.5 min-h-11 rounded-lg px-4 text-sm font-semibold text-brand hover:bg-sunken">Rechercher</button>
       </form>
@@ -162,7 +162,7 @@ export default function RidesPage({ searchParams }: { searchParams: Promise<Sear
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
       <PageHead title="Mes courses" actions={<>
         <Link href="/espace/courses/nouvelle" className={btn.primary}><Icon name="plus" />Nouvelle course</Link>
-        <Link href="/espace/courses/plateforme" className={btn.secondary}>Course d&apos;une plateforme</Link>
+        <Link href="/espace/courses/plateforme" className={btn.secondary}>Course plateforme</Link>
       </>} />
       <Suspense fallback={<RelaisLoader />}>
         <List searchParams={searchParams} />
