@@ -8,7 +8,7 @@ import { AcceptButton } from "./accept-button";
 
 const time = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(d);
 
-export function OfferCard({item,now}:{item:OfferFeedItem<Offer>;now:Date}) {
+export function OfferCard({item,now,vehicleNote=null}:{item:OfferFeedItem<Offer>;now:Date;vehicleNote?:string|null}) {
   const {offer:o,conflict}=item;
   const options=Object.entries(o.options) as [OptionKind,number][];
   const urgency=+o.expiresAt-+now<=30*60_000;
@@ -26,6 +26,7 @@ export function OfferCard({item,now}:{item:OfferFeedItem<Offer>;now:Date}) {
       {o.targeted&&<p className="font-medium text-brand">Pour toi seulement</p>}
       <p className={urgency?"w-fit rounded-lg bg-accent-soft px-2.5 py-1 font-medium text-ink":"text-muted"}>{urgency?"Expire bientôt, réponds avant":"Réponds avant"} le {time(o.expiresAt)}</p>
     </div>
+    {vehicleNote&&<p className="rounded-xl bg-accent-soft p-3 text-sm font-medium text-ink">{vehicleNote}</p>}
     <div className={conflict===null?"text-sm":"rounded-xl bg-accent-soft p-3 text-sm text-ink"}>
       <p className={conflict===null?"flex items-center gap-2 font-medium text-brand":"font-medium"}>{conflict===null&&<Icon name="check" className="size-4"/>}{conflict===null?"Aucun conflit détecté":conflict==="absence"?"Absence déclarée":conflict==="course"?"Chevauchement possible":"Agenda non vérifié"}</p>
       <p className="mt-0.5 text-muted">{conflict===null?"Contrôle indicatif sur la durée estimée. Vérifie ton trajet et ton planning.":"Vérifie ton planning avant d’accepter."}</p>

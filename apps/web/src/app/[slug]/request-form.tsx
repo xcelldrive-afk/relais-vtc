@@ -6,7 +6,7 @@ import { localDateLabel } from "@/lib/local-date-label";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { AddressField, type Place } from "@/components/address-field";
-import { Field, FormMessage, SubmitButton } from "@/components/form";
+import { Field, FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { BookingProgress, BookingRouteSummary, RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
 import { Stepper } from "@/components/stepper";
 import {TRANSPORT_LOCATIONS} from "@/lib/transport-types";
@@ -166,7 +166,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         </section>
       )}
       {showReview && priced && ride && (
-        <form action={submit} aria-busy={sending} className="flex flex-col gap-4 rounded-2xl border border-line bg-raised p-4 sm:p-6">
+        <form action={submit} {...keepInput} aria-busy={sending} className="flex flex-col gap-4 rounded-2xl border border-line bg-raised p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
             <h2 ref={review} tabIndex={-1} className="text-xl font-bold">Vérifiez votre trajet</h2>
             <button disabled={sending || frozen || !!confirmationHref} type="button" className="min-h-11 text-sm font-semibold text-brand underline disabled:opacity-50" onClick={() => setReviewKey(null)}>Modifier le trajet</button>

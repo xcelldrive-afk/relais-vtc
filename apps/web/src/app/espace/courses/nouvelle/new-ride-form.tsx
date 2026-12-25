@@ -6,7 +6,7 @@ import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import {readTransportReference} from "@/lib/transport-reference";
 import type { Place } from "@/components/address-field";
 import { RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
-import { FormMessage, SubmitButton } from "@/components/form";
+import { FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { createBookingAction, estimateAction, type Estimate } from "./actions";
 import { PastePanel, type IntakeReader, type MatchedClient } from "./paste-panel";
 import { pickClient, type ClientChoice } from "./pick-client";
@@ -159,7 +159,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     <div className="flex flex-col gap-4">
       <PastePanel onDraft={applyDraft} reader={reader} />
 
-      <form action={action} className="flex flex-col gap-4">
+      <form action={action} {...keepInput} className="flex flex-col gap-4">
         <input type="hidden" name="payload" value={payload} />
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <RouteAddressFields from={from} to={to} revision={addressRevision} disabled={false} onSwap={reverse}

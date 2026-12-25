@@ -3,6 +3,19 @@
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/lib/form-state";
 
+/**
+ * React vide un formulaire après chaque envoi, même refusé : cases, listes et textes repartent à zéro.
+ * À poser sur un formulaire qui change de page quand l'envoi réussit : `<form {...keepInput}>`.
+ */
+const stopReset = (e: Event) => e.preventDefault();
+// Écouteur natif : React coupe ses propres événements (onReset) pendant cette remise à zéro.
+export const keepInput = {
+  ref: (form: HTMLFormElement | null) => {
+    form?.addEventListener("reset", stopReset);
+    return () => form?.removeEventListener("reset", stopReset);
+  },
+};
+
 type FieldProps = {
   label: string;
   name: string;

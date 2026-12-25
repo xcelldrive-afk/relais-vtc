@@ -6,7 +6,7 @@ import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import {readTransportReference} from "@/lib/transport-reference";
 import type { Place } from "@/components/address-field";
 import { RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
-import { FormMessage, SubmitButton } from "@/components/form";
+import { FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { eurosToCents } from "@/lib/money-input";
 import { PastePanel, type IntakeReader } from "../nouvelle/paste-panel";
 import { createPlatformRideAction } from "./actions";
@@ -105,7 +105,7 @@ export function PlatformRideForm({ transportPilot = false, reader }: { transport
     <div className="flex flex-col gap-4">
       <PastePanel onDraft={(d) => applyDraft(d)} reader={reader} />
 
-      <form action={action} className="flex flex-col gap-4">
+      <form action={action} {...keepInput} className="flex flex-col gap-4">
         <input type="hidden" name="payload" value={payload} />
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <h2 className="font-semibold">Réservation</h2>

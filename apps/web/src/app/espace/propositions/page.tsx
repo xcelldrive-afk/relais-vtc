@@ -4,6 +4,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { checkOfferAgenda, offerFeed, offerFeedQuery, type OfferFeedQuery } from "@/lib/dispatch/offer-agenda";
+import { listActiveVehicles, vehicleWarning } from "@/lib/dispatch/vehicle-fit";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
@@ -22,7 +23,7 @@ async function Offers({query}:{query:OfferFeedQuery}) {
   const driverId=await driverIdOrRedirect();
   const [rows]=await withUser(driverId,(sql)=>[sql`SELECT status FROM app.drivers WHERE id = ${driverId}`]);
   if ((rows as {status:string}[])[0]?.status!=="verified") return <p className="rounded-2xl bg-accent-soft p-4">{SHARE_MESSAGES.not_verified}</p>;
-  const offers=await listMyOffers(driverId);
+  const [offers,vehicles]=await Promise.all([listMyOffers(driverId),listActiveVehicles(driverId)]);
   const agenda=isDriverPilot(process.env)?await checkOfferAgenda(driverId,offers):new Map();
   const now=new Date();
   const {counts,items}=offerFeed(offers,agenda,now,query);
@@ -33,7 +34,7 @@ async function Offers({query}:{query:OfferFeedQuery}) {
       <label className="grid min-w-0 flex-1 gap-1 text-xs font-bold text-muted">Trier les offres<select name="tri" defaultValue={query.sort} className="min-h-11 w-full rounded-xl border border-line bg-raised px-3 text-sm text-ink">{sorts.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
       <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-4 font-semibold text-brand">Appliquer</button>
     </form>
-    {items.length===0?<div className="rounded-2xl border border-hairline bg-raised p-5"><p className="font-semibold">{counts.all?"Aucune offre pour ce filtre.":"Aucune course proposée pour l’instant."}</p>{counts.all>0&&<Link href={href("all",query.sort)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand underline">Voir toutes les offres</Link>}</div>:<ul className="grid gap-4">{items.map(item=><OfferCard key={item.offer.shareId} item={item} now={now}/>)}</ul>}
+    {items.length===0?<div className="rounded-2xl border border-hairline bg-raised p-5"><p className="font-semibold">{counts.all?"Aucune offre pour ce filtre.":"Aucune course proposée pour l’instant."}</p>{counts.all>0&&<Link href={href("all",query.sort)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand underline">Voir toutes les offres</Link>}</div>:<ul className="grid gap-4">{items.map(item=><OfferCard key={item.offer.shareId} item={item} now={now} vehicleNote={vehicleWarning(item.offer,vehicles)}/>)}</ul>}
     <p className="text-xs text-muted">Le montant affiché déduit les frais de plateforme et la commission de partage éventuelle. Il ne représente pas un bénéfice net ou un versement effectué. Les offres peuvent expirer ou être prises par un collègue.</p>
   </>;
 }
