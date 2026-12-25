@@ -4,6 +4,7 @@
     "pilote": {
       "distribution": "internal",
       "environment": "preview",
+      "autoIncrement": true,
       "android": { "buildType": "apk" }
     },
     "pilote-dev": { "extends": "pilote", "developmentClient": true, "environment": "development" }

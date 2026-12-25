@@ -13,17 +13,18 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const pilot = hasFullApp(process.env);
   const verified = pilot && params.verification === "ok";
   const passenger = pilot && params.espace === "passager";
+  const admin = pilot && params.espace === "admin";
   const pending=passenger?await readPendingClientInvite():null;
   return (
-    <AuthCard title={passenger ? "Connexion passager" : "Connexion"} intro={passenger ? "Retrouvez votre chauffeur, vos demandes et vos réservations." : "Retrouve tes courses, tes clients et ton réseau."}>
+    <AuthCard title={passenger ? "Connexion passager" : admin ? "Connexion administrateur" : "Connexion"} intro={passenger ? "Retrouvez votre chauffeur, vos demandes et vos réservations." : admin ? "Réservé aux comptes administrateurs de Relais VTC." : "Retrouve tes courses, tes clients et ton réseau."}>
       {verified && (
         <p role="status" className="mb-4 rounded-xl bg-brand-soft px-3 py-2 text-sm text-ink">
           E-mail confirmé. Connecte-toi avec ton adresse et ton mot de passe pour terminer la création de ton espace.
         </p>
       )}
       {pending&&<p role="status" className="mb-4 rounded-xl bg-brand-soft p-3 text-sm">Votre invitation est conservée. Connectez-vous avec le contact renseigné chez votre chauffeur.</p>}
-      <SignInForm passenger={passenger} />
-      {pilot && <>
+      <SignInForm passenger={passenger} admin={admin} />
+      {pilot && !admin && <>
         <p className="my-5 flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">ou sans mot de passe</p>
         <div className="grid grid-cols-2 gap-2">
           <Link href={passenger ? "/connexion/email?espace=passager" : "/connexion/email"} className={btn.secondary + " px-3"}>Code par e-mail</Link>

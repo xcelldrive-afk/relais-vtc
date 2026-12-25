@@ -4,7 +4,8 @@ import { startOf } from "./space";
 
 it("premier lancement : on demande ; ensuite, le dernier choix", () => {
   expect(startOf(null, null)).toBeNull();
-  expect(startOf("admin", null)).toBeNull();
+  expect(startOf("inconnu", null)).toBeNull();
+  expect(startOf("admin", null)).toEqual({ space: "admin", path: "/admin" });
   expect(startOf("client", null)).toEqual({ space: "client", path: "/reserver" });
   expect(startOf("chauffeur", null)).toEqual({ space: "chauffeur", path: "/espace" });
 });

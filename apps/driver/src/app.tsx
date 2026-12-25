@@ -22,7 +22,7 @@ function Notice({ title, text, action, onPress }: { title: string; text: string;
   );
 }
 
-/** Premier lancement, ou « Changer d'espace » : deux réponses, une seule question. */
+/** Premier lancement, ou « Changer d'espace ». L'administration reste discrète : le site refuse tout compte non administrateur. */
 function Choice({ onChoose }: { onChoose: (space: SpaceName) => void }) {
   return (
     <View style={styles.choice}>
@@ -35,6 +35,7 @@ function Choice({ onChoose }: { onChoose: (space: SpaceName) => void }) {
         <Text style={styles.bigTitle}>Je suis chauffeur</Text>
         <Text style={styles.bigText}>Tes courses, ton agenda, tes clients et le partage entre collègues.</Text>
       </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => onChoose("admin")} style={styles.small}><Text style={styles.smallText}>Administration</Text></Pressable>
     </View>
   );
 }
@@ -122,6 +123,8 @@ const styles = StyleSheet.create({
   bigMain: { backgroundColor: "#7FD6C2", borderColor: "#7FD6C2" },
   bigTitle: { color: "#F1EFE9", fontSize: 22, fontWeight: "700" },
   bigText: { color: "#A9B4BA", fontSize: 16, lineHeight: 22 },
+  small: { minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 6 },
+  smallText: { color: "#A9B4BA", fontSize: 16, fontWeight: "600" },
   onMain: { color: "#0B2A28" },
   button: { minHeight: 52, justifyContent: "center", borderRadius: 14, paddingHorizontal: 28, backgroundColor: "#7FD6C2" },
   buttonText: { color: "#0B2A28", fontSize: 17, fontWeight: "700" },
