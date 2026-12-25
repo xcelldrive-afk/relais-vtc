@@ -12,3 +12,4 @@ export * from "./platforms";
 export * from "./prospecting";
 export * from "./social-posts";
 export * from "./territories";
+export * from "./free-documents";
