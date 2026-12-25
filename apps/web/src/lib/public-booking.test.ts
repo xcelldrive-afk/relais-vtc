@@ -4,7 +4,7 @@ const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner }));
 const computeRoute = vi.fn();
 vi.mock("@/lib/route", async (orig) => ({ ...(await orig<typeof import("@/lib/route")>()), computeRoute: (...a: unknown[]) => computeRoute(...a) }));
-const { estimatePublicRide, getPublicDriver, getPublicPartner, getSlugRedirect, PublicBookingError, submitPublicRequest } = await import("./public-booking");
+const { comparePublicRide, estimatePublicRide, getPublicDriver, getPublicPartner, getSlugRedirect, PublicBookingError, submitPublicRequest } = await import("./public-booking");
 
 const now = new Date("2026-12-17T12:00:00Z");
 const driverRow = {
@@ -251,4 +251,29 @@ describe("historique autonome",()=>{
  }finally{vi.unstubAllEnvs();}
  });
  it("refuse avant la base si drapeau absent",async()=>{await expect(submitPublicRequest("goloire-cab",{...ride,...contact,requestId},now,undefined,false,id)).rejects.toMatchObject({reason:"account_link"});expect(owner).not.toHaveBeenCalled();});
+});
+
+describe("comparePublicRide", () => {
+  const cheaper = { ...driverRow, slug: "b", tariff: { ...driverRow.tariff, perKmCents: 100 } };
+  // Chauffeur par chauffeur, puis la liste des absents.
+  const base = (rows: Record<string, unknown>, away: string[] = []) => owner.mockImplementation(async (strings: TemplateStringsArray, ...v: unknown[]) =>
+    strings.join("").includes("unnest") ? away.map((slug) => ({ slug })) : rows[String(v[0])] ? [rows[String(v[0])]] : []);
+
+  it("un seul itinéraire, chaque grille ; même prix que la page du chauffeur sans option", async () => {
+    base({ "goloire-cab": driverRow, b: cheaper });
+    const r = await comparePublicRide(["goloire-cab", "b", "b", "inconnu"], ride, now);
+    expect(r.prices).toEqual({ "goloire-cab": { cents: 3239 }, b: { cents: 2674 } });
+    expect(computeRoute).toHaveBeenCalledTimes(1);
+    expect(await estimatePublicRide("b", { ...ride, options: {} }, now)).toMatchObject({ totalCents: 2674 });
+  });
+  it("absent ou sans assez de places : indisponible, jamais un prix", async () => {
+    base({ "goloire-cab": driverRow, b: { ...cheaper, seats: 1 } }, ["goloire-cab"]);
+    expect((await comparePublicRide(["goloire-cab", "b"], ride, now)).prices).toEqual({ "goloire-cab": { unavailable: true }, b: { unavailable: true } });
+  });
+  it("trajet passé, hors de France ou incomplet : refusé avant tout calcul", async () => {
+    for (const bad of [{ ...ride, pickupAt: "2026-12-17T12:30" }, { ...ride, dropoff: { label: "Madrid", lon: -3.7, lat: 40.4 } }, { ...ride, passengers: 9 }, {}]) {
+      await expect(comparePublicRide(["goloire-cab"], bad, now)).rejects.toBeInstanceOf(PublicBookingError);
+    }
+    expect(computeRoute).not.toHaveBeenCalled();
+  });
 });

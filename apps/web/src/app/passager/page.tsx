@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { btn, Notice, PageHead } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
+import { SpaceSwitch } from "@/components/space-switch";
 import { PassengerInstall } from "@/components/passenger-install";
 import { PassengerRepeatCard } from "@/components/passenger-repeat-card";
 import { selectRepeatSpotlight } from "@/lib/passenger-repeat";
@@ -53,5 +54,6 @@ export default async function PassengerPage(){
     {identity&&!spotlight&&<PassengerHomeSummary history={history} spotlight={null} checkoutEnabled={false}/>}
     {identity && (info||!pending) && <PassengerInstall/>}
     {user.emailVerified && !user.verifiedPhone && <Link href="/connexion/telephone?mode=associer" className={btn.quiet}>Associer un téléphone à mon compte</Link>}
+    <SpaceSwitch label="Passer à l’espace chauffeur"/>
   </main>;
 }

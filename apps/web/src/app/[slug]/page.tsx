@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { cache } from "react";
 import { hubPrefill } from "@/lib/hub-prefill";
+import { publicPage } from "@/lib/seo";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { normalizePartnerCode } from "@/lib/partners";
 import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
@@ -22,11 +23,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const d = await load(slug);
   if (!d) return { title: "Chauffeur introuvable", robots: { index: false } };
   const where = d.city ? ` à ${d.city}` : "";
-  return {
+  return publicPage({
     title: `${d.company} — chauffeur VTC${where}, réservation en ligne`,
     description: `Réservez votre course avec ${d.company}, chauffeur VTC${where}. Prix du trajet affiché avant l'envoi de votre demande. Confirmation par le chauffeur.`,
-    alternates: { canonical: `/${d.slug}` },
-  };
+    path: `/${d.slug}`,
+  });
 }
 
 export default async function DriverPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ p?: string | string[]; o?: string | string[]; vers?: string | string[]; depuis?: string | string[]; compte?: string | string[] }> }) {

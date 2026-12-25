@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { robotsRules, sitemapEntries } from "./seo";
+import { breadcrumbs, faqSchema, graph, isIndexable, robotsRules, sitemapEntries } from "./seo";
 
 describe("robotsRules", () => {
   it("espaces privés interdits, plan du site déclaré", () => {
@@ -18,12 +18,34 @@ describe("sitemapEntries", () => {
     const urls = entries.map((e) => e.url);
     expect(urls).toEqual(expect.arrayContaining([
       "https://relais.example/", "https://relais.example/simulateur", "https://relais.example/chauffeurs",
-      "https://relais.example/chauffeurs/nantes", "https://relais.example/chauffeurs/reze",
+      "https://relais.example/chauffeurs/nantes", "https://relais.example/chauffeurs/departement/loire-atlantique",
       "https://relais.example/xcell-cars", "https://relais.example/r-vtc",
       "https://relais.example/mentions-legales", "https://relais.example/confidentialite",
       "https://relais.example/chauffeurs/nantes/aeroport-nantes-atlantique", "https://relais.example/chauffeurs/nantes/gare-de-nantes",
     ]));
     expect(urls.some((u) => u.includes("lyon"))).toBe(false);
+    // Ville servie mais page pas encore relue : elle fonctionne, sans être proposée à Google.
+    expect(urls).not.toContain("https://relais.example/chauffeurs/reze");
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);
+  });
+});
+
+describe("indexation", () => {
+  const open = { VERCEL_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://relais.example", RELAIS_INDEXATION: "1" };
+  it("ouverte seulement en production, sur l'adresse définitive, après décision", () => {
+    expect(isIndexable(open)).toBe(true);
+    for (const patch of [{ RELAIS_INDEXATION: undefined }, { VERCEL_ENV: "preview" }, { RELAIS_PILOT: "1" }, { NEXT_PUBLIC_SITE_URL: undefined }, { NEXT_PUBLIC_SITE_URL: "https://relais-vtc.vercel.app" }, { NEXT_PUBLIC_SITE_URL: "http://relais.example" }]) {
+      expect(isIndexable({ ...open, ...patch })).toBe(false);
+    }
+  });
+});
+
+describe("données structurées", () => {
+  it("fil d'Ariane et questions, sans balise injectable", () => {
+    const json = graph(breadcrumbs("https://relais.example", [{ name: "Accueil", path: "/" }, { name: "</script>", path: "/x" }]), faqSchema([{ question: "Q ?", answer: "R" }]));
+    expect(json).not.toContain("</script>");
+    const g = JSON.parse(json)["@graph"];
+    expect(g[0].itemListElement[1]).toEqual({ "@type": "ListItem", position: 2, name: "</script>", item: "https://relais.example/x" });
+    expect(g[1].mainEntity[0].acceptedAnswer.text).toBe("R");
   });
 });

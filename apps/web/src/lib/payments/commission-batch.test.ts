@@ -12,7 +12,7 @@ describe("contrôle du registre par page",()=>{
   const r=await adminCommissionPreviews(admin,[a,b,a,"invalide"]);
   expect(db.calls).toHaveLength(1);expect(db.calls[0]?.userId).toBe(admin);
   expect(db.calls[0]?.queries[0]?.values).toEqual([[a,b]]);
-  expect(r).toEqual({[a]:{state:"estimated",totalCents:7000,stripeCents:130,platformCents:344,sharerCents:1031,driverCents:5495,commissionBp:1500,platformBp:500},[b]:{state:"review"}});
+  expect(r).toEqual({[a]:{state:"estimated",totalCents:7000,stripeCents:130,platformCents:344,sharerCents:1031,driverCents:5495,commissionBp:1500,platformBp:500,waitingCents:0},[b]:{state:"review"}});
  });
  it("une réponse manquante ou incohérente ne devient pas un montant",async()=>{
   db.replies.push([[{reference:a,data:{...sample,driver_cents:1}},{reference:b,data:sample},{reference:b,data:sample}]]);

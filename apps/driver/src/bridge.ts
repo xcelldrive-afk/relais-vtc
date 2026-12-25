@@ -5,7 +5,9 @@ export type PageMessage =
   | { type: "position-status" }
   /** start : demande l'autorisation. status : ne demande jamais rien. */
   | { type: "push-start" }
-  | { type: "push-status" };
+  | { type: "push-status" }
+  /** Revenir au choix « client ou chauffeur ». */
+  | { type: "space-choose" };
 export type PushState = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
 export type PositionState = { bookingId: string | null; state: "off" | "on" | "denied" | "error" | "stop-error" };
 
@@ -22,7 +24,7 @@ export function parseMessage(data: string, pageUrl: string, site: string): PageM
   try { m = JSON.parse(data); } catch { return null; }
   if (!m || typeof m !== "object") return null;
   const { type, bookingId, token } = m as Record<string, unknown>;
-  if (type === "position-stop" || type === "position-status" || type === "push-start" || type === "push-status") return { type };
+  if (type === "position-stop" || type === "position-status" || type === "push-start" || type === "push-status" || type === "space-choose") return { type };
   if (type === "position-start" && typeof bookingId === "string" && UUID.test(bookingId) && typeof token === "string" && /^[\w-]+\.[\w-]+$/.test(token) && token.length <= 600) return { type, bookingId, token };
   return null;
 }
@@ -39,8 +41,8 @@ export const stateScript = (s: PositionState): string =>
   `window.dispatchEvent(new CustomEvent("relais-position",{detail:${JSON.stringify(s)}}));true;`;
 export const pushScript = (s: PushState): string =>
   `window.dispatchEvent(new CustomEvent("relais-push",{detail:${JSON.stringify(s)}}));true;`;
-/** Version 2 : notifications natives. */
-export const HELLO = "window.RelaisNative={version:2};true;";
+/** Version 2 : notifications natives. Version 3 : espaces client et chauffeur. */
+export const HELLO = "window.RelaisNative={version:3};true;";
 
 /** Page à ouvrir depuis une notification : l'espace chauffeur seulement, jamais une adresse complète. */
 export function pushPath(data: unknown): string | null {

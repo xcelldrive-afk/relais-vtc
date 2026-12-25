@@ -1,17 +1,24 @@
-import { Back } from "@/components/ui";
-import { formatEuros, hubBySlug } from "@relais/shared";
+import { formatEuros, hubBySlug, hubsOfCity, type Hub } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Icon } from "@/components/icons";
+import { Facts, FaqList, PriceTable, RelatedLinks } from "@/components/local-page";
+import { btn, group } from "@/components/ui";
 import { getCity } from "@/lib/directory";
+import { hubFaq, isApproved, placeFacts } from "@/lib/local-content";
+import { getLocalPrices } from "@/lib/local-prices";
+import { breadcrumbs, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
 import { photoUrl } from "@/lib/vehicles/photos";
-import { publicOrigin } from "@/lib/seo";
 import { NantesEmpty } from "../../nantes-empty";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ ville: string; lieu: string }>;
+
+/** « à l'aéroport Nantes Atlantique », « à la gare de Nantes ». */
+const place = (hub: Hub) => ({ to: `à ${hub.kind === "aeroport" ? "l'" : "la "}${hub.name.replace(/^(Aéroport|Gare)/, (m) => m.toLowerCase())}` });
 
 async function load(params: Params) {
   const { ville, lieu } = await params;
@@ -25,11 +32,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const r = await load(params);
   if (!r) return { title: "Page introuvable", robots: { index: false } };
   const { hub, city } = r;
-  return {
-    title: `VTC ${hub.name} — chauffeurs privés de ${city.name}`,
-    description: `Réservez un chauffeur VTC indépendant de ${city.name} pour aller à ${hub.kind === "aeroport" ? "l'" : "la "}${hub.name.replace(/^(Aéroport|Gare) /, (m) => m.toLowerCase())} ou en revenir. Prix calculé en ligne avec la grille du chauffeur.`,
-    alternates: { canonical: `/chauffeurs/${city.slug}/${hub.slug}` },
-  };
+  const at = place(hub);
+  return publicPage({
+    title: `VTC ${hub.name} : réservation et prix`,
+    description: hub.kind === "aeroport"
+      ? `Réservez un chauffeur VTC pour aller ${at.to} ou en revenir. Prix affiché avant votre demande, 60 minutes d'attente gratuites à l'arrivée.`
+      : `Réservez un chauffeur VTC pour aller ${at.to} ou en revenir. Prix affiché avant votre demande, 15 minutes d'attente gratuites.`,
+    path: `/chauffeurs/${city.slug}/${hub.slug}`,
+    approved: isApproved(`/chauffeurs/${city.slug}/${hub.slug}`),
+  });
 }
 
 export default async function HubPage({ params }: { params: Params }) {
@@ -41,62 +52,62 @@ export default async function HubPage({ params }: { params: Params }) {
     notFound();
   }
   const { hub, city } = r;
-  const origin = publicOrigin();
-  const photos = await Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null)));
-  const isAirport = hub.kind === "aeroport";
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: `VTC ${hub.name}`,
-    itemListElement: city.drivers.map((d, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      item: {
-        "@type": "TaxiService", name: d.company, url: `${origin}/${d.slug}`,
-        areaServed: [{ "@type": "City", name: city.name }, { "@type": isAirport ? "Airport" : "TrainStation", name: hub.name, geo: { "@type": "GeoCoordinates", latitude: hub.lat, longitude: hub.lon } }],
-      },
-    })),
-  };
+  const origin = publicOrigin(), cityPath = `/chauffeurs/${city.slug}`, isAirport = hub.kind === "aeroport", at = place(hub), faq = hubFaq(hub);
+  const [photos, prices] = await Promise.all([
+    Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null))),
+    getLocalPrices(city.slug, city.drivers).catch(() => null),
+  ]);
+  const jsonLd = graph(
+    breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: `VTC ${city.name}`, path: cityPath }, { name: `VTC ${hub.name}`, path: `${cityPath}/${hub.slug}` }]),
+    {
+      "@type": "ItemList", name: `VTC ${hub.name}`, numberOfItems: city.drivers.length,
+      itemListElement: city.drivers.map((d, i) => ({
+        "@type": "ListItem", position: i + 1,
+        item: {
+          "@type": "TaxiService", name: d.company, url: `${origin}/${d.slug}`, provider: { "@type": "LocalBusiness", name: d.company },
+          areaServed: [{ "@type": "City", name: city.name }, { "@type": isAirport ? "Airport" : "TrainStation", name: hub.name, geo: { "@type": "GeoCoordinates", latitude: hub.lat, longitude: hub.lon } }],
+        },
+      })),
+    },
+    faqSchema(faq),
+  );
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <Back href={`/chauffeurs/${city.slug}`}>Chauffeurs VTC à {city.name}</Back>
-      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">VTC {hub.name}</h1>
-      <p className="text-muted">
-        {isAirport
-          ? "Pour un vol, réservez à l'avance : indiquez votre numéro de vol dans le message, votre chauffeur suit l'heure d'arrivée."
-          : "Pour un train, réservez à l'avance et indiquez votre numéro de train dans le message."}{" "}
-        Choisissez un chauffeur de {city.name} : son formulaire s&apos;ouvre avec {hub.name} déjà rempli, et le prix se calcule avec sa grille.
-      </p>
-      <ul className="flex flex-col gap-3">
-        {city.drivers.map((d, i) => (
-          <li key={d.slug} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
-            <div className="flex items-center justify-between gap-3">
-              {photos[i] && (
-                // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé
-                <img src={photos[i]!} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
-              )}
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate font-semibold">{d.company}</span>
-                <span className="text-sm text-muted">{d.vehicle ?? "Véhicule à préciser"}</span>
-              </span>
-              <span className="flex flex-col items-end">
-                <span className="text-xs text-muted">à partir de</span>
-                <span className="font-semibold tabular-nums">{formatEuros(d.minimumCents)}</span>
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Link href={`/${d.slug}?vers=${hub.slug}`} className="flex min-h-11 items-center justify-center rounded-xl bg-brand px-3 text-center text-sm font-bold text-brand-ink">
-                {isAirport ? "Aller à l'aéroport" : "Aller à la gare"}
-              </Link>
-              <Link href={`/${d.slug}?depuis=${hub.slug}`} className="flex min-h-11 items-center justify-center rounded-xl border border-line bg-surface px-3 text-center text-sm font-semibold">
-                {isAirport ? "Partir de l'aéroport" : "Partir de la gare"}
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-muted">Le prix « à partir de » est le minimum de course fixé par chaque chauffeur ; le prix de votre trajet est calculé sur sa page.</p>
+    <main className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-3 sm:gap-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <header className="rounded-3xl bg-deep p-6 text-surface sm:p-10">
+        <Link href={cityPath} className="-mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-mint hover:underline"><Icon name="back" className="size-4" />VTC à {city.name}</Link>
+        <h1 className="mt-1 max-w-[16ch] text-[clamp(2.2rem,6vw,3.75rem)] leading-[1.04]">VTC {hub.name}</h1>
+        <p className="mt-4 max-w-xl text-lg leading-relaxed text-mist">
+          Réservez votre chauffeur pour aller {at.to} ou en revenir. Le prix s&apos;affiche avant votre demande{isAirport ? ", et l'attente est gratuite pendant 60 minutes" : ", et l'attente est gratuite pendant 15 minutes"}.
+        </p>
+      </header>
+      <section aria-labelledby="titre-chauffeurs" className="grid gap-4">
+        <div>
+          <h2 id="titre-chauffeurs" className="text-2xl">Choisissez votre chauffeur</h2>
+          <p className="mt-1 text-muted">Son formulaire s&apos;ouvre avec {hub.name} déjà rempli. Indiquez votre numéro de {isAirport ? "vol" : "train"} dans le message.</p>
+        </div>
+        <ul className={group}>
+          {city.drivers.map((d, i) => (
+            <li key={d.slug} className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div className="flex min-w-0 items-center gap-4">
+                {photos[i] && (
+                  // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé
+                  <img src={photos[i]!} alt="" className="size-14 shrink-0 rounded-xl object-cover" />
+                )}
+                <span className="min-w-0"><span className="block break-words font-medium">{d.company}</span><span className="block text-sm text-muted">{d.vehicle ?? "Véhicule à préciser"}, à partir de {formatEuros(d.minimumCents)}</span></span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Link href={`/${d.slug}?vers=${hub.slug}`} className={btn.primary + " max-sm:px-3"}>Y aller<span className="sr-only"> avec {d.company}</span></Link>
+                <Link href={`/${d.slug}?depuis=${hub.slug}`} className={btn.secondary + " max-sm:px-3"}>En revenir<span className="sr-only"> avec {d.company}</span></Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {prices && <PriceTable data={prices} />}
+      <Facts title={isAirport ? "À savoir pour l'aéroport" : "À savoir pour la gare"} facts={placeFacts(hub.slug)} />
+      <FaqList faq={faq} />
+      <RelatedLinks links={[{ href: cityPath, label: `Tous les chauffeurs VTC à ${city.name}` }, ...hubsOfCity(city.slug).filter((h) => h.slug !== hub.slug).map((h) => ({ href: `${cityPath}/${h.slug}`, label: `VTC ${h.name}` }))]} />
     </main>
   );
 }

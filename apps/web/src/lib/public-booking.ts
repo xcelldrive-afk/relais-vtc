@@ -137,6 +137,37 @@ export async function estimatePublicRide(slug: string, input: unknown, now: Date
   return price(driver, ride);
 }
 
+export type ComparedPrice = { cents: number } | { unavailable: true };
+export type Comparison = { prices: Record<string, ComparedPrice>; distanceM: number; durationS: number; routeSource: RouteSource };
+const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: true, passengers: true });
+
+/**
+ * Le prix du même trajet chez plusieurs chauffeurs, chacun avec sa grille, sans option. Un seul itinéraire est calculé.
+ * Un chauffeur absent, sans place ou introuvable n'a pas de prix. Le prix est recalculé avant l'envoi de la demande.
+ */
+export async function comparePublicRide(slugs: string[], input: unknown, now: Date = new Date()): Promise<Comparison> {
+  const parsed = compareInput.safeParse(input);
+  if (!parsed.success) throw new PublicBookingError("form");
+  const ride = parsed.data, pickupAt = parisLocalToUtc(ride.pickupAt);
+  if (!inFrance(ride.pickup)) throw new PublicBookingError("pickup");
+  if (!inFrance(ride.dropoff)) throw new PublicBookingError("dropoff");
+  if (!pickupAt || pickupAt.getTime() < now.getTime() + MIN_LEAD_MS) throw new PublicBookingError("pickupAt");
+  const wanted = [...new Set(slugs)].slice(0, 12);
+  const [route, drivers, away] = await Promise.all([
+    computeRoute(ride.pickup, ride.dropoff, undefined, pickupAt),
+    Promise.all(wanted.map((s) => getPublicDriver(s).catch(() => null))),
+    sqlOwner()`SELECT s AS slug FROM unnest(${wanted}::text[]) AS s WHERE app.public_driver_unavailable(s, ${pickupAt.toISOString()}::timestamptz)`,
+  ]);
+  const absent = new Set((away as { slug: string }[]).map((r) => r.slug));
+  const prices: Record<string, ComparedPrice> = {};
+  for (const d of drivers) {
+    if (!d) continue;
+    prices[d.slug] = absent.has(d.slug) || (d.seats !== null && d.seats < ride.passengers) ? { unavailable: true }
+      : { cents: quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: d.tariff }).totalCents };
+  }
+  return { prices, distanceM: route.distanceM, durationS: route.durationS, routeSource: route.source };
+}
+
 const contactInput = z.object({
   requestId: z.string().optional(),
   displayedQuote: z.object({ totalCents: z.number().int().nonnegative(), routeSource: z.enum(["google", "ign", "estimation"]) }).optional(),

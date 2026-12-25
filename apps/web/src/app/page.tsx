@@ -1,9 +1,16 @@
 import { Chevron } from "@/components/icons";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { PassengerHome } from "@/components/passenger-home";
 import { btn } from "@/components/ui";
 import { nantesEntry } from "@/lib/passenger-journey";
+import { publicPage } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  ...publicPage({ title: "Relais VTC : réserver un chauffeur à Nantes, espace chauffeur", path: "/", description: "Réservez un chauffeur VTC à Nantes, vers l’aéroport, la gare ou une autre adresse. Prix affiché avant votre demande. Espace chauffeur et partage de courses." }),
+  title: { absolute: "Relais VTC : réserver un chauffeur à Nantes, espace chauffeur" },
+};
 
 const pillars = [
   {

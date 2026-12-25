@@ -1,6 +1,7 @@
 "use server";
-import {isDriverPilot} from "@/lib/pilot-config";
-import {getPublicDriver,type PublicDriver} from "@/lib/public-booking";
+import {headers} from "next/headers";
+import {comparePublicRide,getPublicDriver,PublicBookingError,type Comparison,type PublicDriver} from "@/lib/public-booking";
+import {allowRouteEstimate,clientKey} from "@/lib/rate-limit";
 import {bookingModeForChoice} from "@/lib/booking-portal";
 import {readBookingContext} from "@/lib/booking-portal-server";
 import type {BookingContactPrefill} from "@/lib/booking-contact";
@@ -10,7 +11,7 @@ export type BookingSelectionResult={selection:BookingSelection}|{error:string};
 
 /** Aucun prix, compte, ni disponibilité ne sont décidés par le navigateur. */
 export async function selectBookingDriver(slug:unknown,passengers:unknown):Promise<BookingSelectionResult>{
- if(!isDriverPilot(process.env)||typeof slug!=="string"||typeof passengers!=="number"||!Number.isInteger(passengers)||passengers<1||passengers>8)return {error:"Vérifiez votre trajet et le chauffeur choisi."};
+ if(typeof slug!=="string"||typeof passengers!=="number"||!Number.isInteger(passengers)||passengers<1||passengers>8)return {error:"Vérifiez votre trajet et le chauffeur choisi."};
  const {account,contact}=await readBookingContext();
  const mode=bookingModeForChoice(account,slug);
  if(mode==="blocked")return {error:"Votre compte ou votre rattachement a changé. Revenez dans votre espace passager avant de réserver."};
@@ -20,4 +21,12 @@ export async function selectBookingDriver(slug:unknown,passengers:unknown):Promi
   if(driver.seats!==null&&driver.seats<passengers)return {error:"La capacité du véhicule a changé. Ajustez le nombre de passagers ou choisissez un autre chauffeur."};
   return {selection:{slug:driver.slug,company:driver.company,vehicle:driver.vehicleLabel,seats:driver.seats,options:driver.options,accountBooking:mode==="linked",...(mode==="account"?{historyBooking:true}:{}),...((mode==="linked"||mode==="account")&&contact?{contact}:{})}};
  }catch{return {error:"Impossible de vérifier le chauffeur pour le moment. Réessayez sans envoyer de demande."};}
+}
+
+/** Prix du trajet chez les chauffeurs affichés. Purement indicatif pour le choix : tout est recalculé avant l'envoi. */
+export async function compareDrivers(slugs:unknown,ride:unknown):Promise<{comparison:Comparison}|{error:string}>{
+ if(!Array.isArray(slugs)||slugs.length<1||slugs.length>12||slugs.some(s=>typeof s!=="string"))return {error:"Comparaison indisponible."};
+ if(!allowRouteEstimate(clientKey(await headers())))return {error:"Trop de calculs en peu de temps. Réessayez dans quelques minutes."};
+ try{return {comparison:await comparePublicRide(slugs as string[],ride)};}
+ catch(e){return {error:e instanceof PublicBookingError?"Vérifiez les adresses et l’heure du trajet.":"Les prix n’ont pas pu être calculés. Vous pouvez choisir un chauffeur pour voir le sien."};}
 }

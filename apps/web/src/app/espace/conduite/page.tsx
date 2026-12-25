@@ -67,7 +67,7 @@ async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string 
         {gps && <a href={gps.href} target="_blank" rel="noopener noreferrer" className={secondary}>Ouvrir le GPS</a>}
         {phone && <a href={`tel:${phone}`} className={secondary}>Appeler le client</a>}
       </div>
-      {waiting && <Waiting bookingId={b.id} status={b.status} waiting={waiting} assignedToMe from="conduite" />}
+      {waiting && <Waiting bookingId={b.id} status={b.status} waiting={waiting} assignedToMe prepaid={payment === "paid"} from="conduite" />}
       {b.status !== "accepted" && <PositionShare bookingId={b.id} />}
       <div className="mt-auto grid gap-2 pt-2">
         {blocked && payment ? <p role="status" className="rounded-2xl bg-accent-soft p-4 font-semibold">{paymentLabel(payment)} · Ne démarre pas la course tant que le règlement de test n&apos;est pas validé.</p> : (

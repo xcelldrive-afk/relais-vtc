@@ -30,6 +30,9 @@ async function Content() {
         </a>
         <p className="text-xs text-muted">Le lien ne change pas, pour que les liens déjà envoyés à tes clients continuent de marcher. Écris à XCELL pour le modifier.</p>
       </section>}
+      <nav className={group} aria-label="Annuaire public">
+        <Row href="/espace/profil/annuaire" detail="Où les clients te trouvent et réservent">Mes villes dans l&apos;annuaire</Row>
+      </nav>
       {pilot && (
         <nav className={group} aria-label="Réglages pilote">
           <Row href="/espace/profil/zones">Mes zones de prise en charge</Row>

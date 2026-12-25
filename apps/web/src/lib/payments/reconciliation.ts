@@ -43,7 +43,7 @@ export function verifyCommissionRead(item:PaymentEvidenceInput,split:CommissionP
  if(!paymentEvidence(item).canReadSplit)return {state:"review"};
  if(split.state==="unavailable"||split.state==="review")return split;
  if(split.state!=="estimated"&&split.state!=="recorded")return {state:"review"};
- if(split.totalCents!==item.priceCents||
+ if(split.totalCents-split.waitingCents!==item.priceCents||
    (item.bookingStatus==="completed")!==(split.state==="recorded"))return {state:"review"};
  return split;
 }
