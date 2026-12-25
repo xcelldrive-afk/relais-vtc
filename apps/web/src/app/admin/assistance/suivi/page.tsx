@@ -5,7 +5,7 @@ import {connection} from "next/server";
 import {notFound} from "next/navigation";
 import {formatEuros,formatParis} from "@relais/shared";
 import {adminIdOrNotFound} from "@/lib/admin-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {STATUS_LABELS} from "@/lib/booking-labels";
 import {assistanceViews,parseAssistanceQuery,readAssistanceOverview,type ClassifiedMission} from "@/lib/assistance-overview";
 export const metadata:Metadata={title:"Suivi assistance · Relais VTC",robots:{index:false,follow:false}};
@@ -26,7 +26,7 @@ function MissionCard({item}:{item:ClassifiedMission}){
  </li>;
 }
 export default async function AssistanceOverviewPage({searchParams}:{searchParams:Promise<{vue?:string;page?:string}>}){
- await connection();if(!isDriverPilot(process.env))notFound();
+ await connection();if(!hasFullApp(process.env))notFound();
  const id=await adminIdOrNotFound(),params=await searchParams,q=parseAssistanceQuery(params.vue,params.page);
  const data=await readAssistanceOverview(id,q).catch(()=>null);
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">

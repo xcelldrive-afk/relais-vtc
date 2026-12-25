@@ -72,6 +72,11 @@ export const ADMIN_TOOL_GROUPS: readonly ToolGroup[] = [
   ] },
 ];
 
+const TEST_ONLY = new Set(["/admin/paiements", "/admin/pilote"]);
+/** Les écrans qui n'existent que dans l'environnement de test sortent du menu ailleurs. */
+export const adminToolGroups = (pilot: boolean): readonly ToolGroup[] =>
+  pilot ? ADMIN_TOOL_GROUPS : ADMIN_TOOL_GROUPS.map((g) => ({ ...g, links: g.links.filter((l) => !TEST_ONLY.has(l.href)) }));
+
 /** Une seule destination active par navigation, le chemin le plus spécifique. */
 export function currentTool(path: string | null, groups: readonly ToolGroup[]): WorkspaceLink | undefined {
   if (!path) return undefined;

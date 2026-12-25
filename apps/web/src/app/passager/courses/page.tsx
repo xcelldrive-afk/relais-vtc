@@ -10,7 +10,7 @@ import { passengerBookings,passengerBookingView,passengerBookingPage,PASSENGER_P
 import { isPilotCheckoutEnabled } from "@/lib/payments/pilot-checkout";
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
 import { paymentLabel, paymentBlocksDeparture } from "@/lib/payments/required-payment";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { dayLabel,timeLabel,STATUS_LABELS } from "@/lib/booking-labels";
 
 export const metadata:Metadata={title:"Mes réservations",robots:{index:false,follow:false},referrer:"no-referrer"};
@@ -18,7 +18,7 @@ const views=[["upcoming","À venir"],["past","Historique"]] as const;
 const href=(view:PassengerView,page=1)=>`/passager/courses?vue=${view}${page>1?`&page=${page}`:""}`;
 export default async function PassengerRidesPage({searchParams}:{searchParams:Promise<{vue?:string;page?:string}>}){
   await connection();
-  if(!isDriverPilot(process.env))notFound();
+  if(!hasFullApp(process.env))notFound();
   const identity=passengerIdentity(await getCurrentUser());
   if(!identity)redirect("/passager");
   const params=await searchParams;
@@ -52,14 +52,14 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
                 Télécharger le récapitulatif PDF
               </a>
-              <p className="text-center text-xs text-muted">Document informatif du pilote, ni facture ni preuve de paiement.</p>
+              <p className="text-center text-xs text-muted">Document informatif, ni facture ni preuve de paiement.</p>
             </div>
           </div>}
           {item.trackingHref&&!item.replacementReference&&<Link href={item.trackingHref} className={view==="upcoming"?btn.primary:btn.secondary}>Suivre cette course</Link>}
           {view==="upcoming"&&!item.replacementReference&&["draft","quoted","confirmed","accepted"].includes(item.status)&&item.pickupAt.getTime()>Date.now()&&/^RV-\d{4}-\d{6}$/.test(item.reference)&&<Link prefetch={false} href={`/passager/courses/gestion?reference=${encodeURIComponent(item.reference)}`} className={btn.quiet+" justify-self-center"}>Modifier ou annuler</Link>}
         </li>)}</ul>}
       {(page>1||page<maxPage)&&<nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2">{page>1?<Link href={href(view,page-1)} className="min-h-11 content-center text-brand underline">Précédente</Link>:<span/>}<span className="text-sm text-muted">Page {page} / {maxPage}</span>{page<maxPage&&<Link href={href(view,page+1)} className="min-h-11 content-center text-brand underline">Suivante</Link>}</nav>}
-      <p className="text-xs text-muted">Une demande reçue n’est pas encore une réservation confirmée. Seules les demandes envoyées depuis ce compte après activation du pilote apparaissent ici. Les courses saisies séparément par le chauffeur ne sont pas automatiquement partagées.</p>
+      <p className="text-xs text-muted">Une demande reçue n’est pas encore une réservation confirmée. Seules les demandes envoyées depuis ce compte apparaissent ici. Les courses saisies séparément par le chauffeur ne sont pas automatiquement partagées.</p>
     </>}
   </main>;
 }

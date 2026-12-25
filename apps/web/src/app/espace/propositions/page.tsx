@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { checkOfferAgenda, offerFeed, offerFeedQuery, type OfferFeedQuery } from "@/lib/dispatch/offer-agenda";
 import { listActiveVehicles, vehicleWarning } from "@/lib/dispatch/vehicle-fit";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
@@ -24,7 +24,7 @@ async function Offers({query}:{query:OfferFeedQuery}) {
   const [rows]=await withUser(driverId,(sql)=>[sql`SELECT status FROM app.drivers WHERE id = ${driverId}`]);
   if ((rows as {status:string}[])[0]?.status!=="verified") return <p className="rounded-2xl bg-accent-soft p-4">{SHARE_MESSAGES.not_verified}</p>;
   const [offers,vehicles]=await Promise.all([listMyOffers(driverId),listActiveVehicles(driverId)]);
-  const agenda=isDriverPilot(process.env)?await checkOfferAgenda(driverId,offers):new Map();
+  const agenda=hasFullApp(process.env)?await checkOfferAgenda(driverId,offers):new Map();
   const now=new Date();
   const {counts,items}=offerFeed(offers,agenda,now,query);
   return <>
@@ -44,6 +44,6 @@ export default async function OffersPage({searchParams}:{searchParams:Promise<{v
   return <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-5">
     <PageHead title="Courses proposées" lead="Le client reste rattaché au chauffeur qui partage la course."/>
     <Suspense fallback={<RelaisLoader label="Chargement des offres…" className="rounded-2xl border border-line bg-raised p-5" />}><Offers query={query}/></Suspense>
-    {isDriverPilot(process.env)&&<nav aria-label="Autres vues du réseau" className={group}><Row href="/espace/propositions/partages">Suivre mes courses confiées</Row><Row href="/espace/propositions/comparaison">Demandes de prix réseau</Row></nav>}
+    {hasFullApp(process.env)&&<nav aria-label="Autres vues du réseau" className={group}><Row href="/espace/propositions/partages">Suivre mes courses confiées</Row><Row href="/espace/propositions/comparaison">Demandes de prix réseau</Row></nav>}
   </main>;
 }

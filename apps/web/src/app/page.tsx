@@ -1,7 +1,7 @@
 import { Chevron } from "@/components/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { PassengerHome } from "@/components/passenger-home";
 import { btn } from "@/components/ui";
 import { nantesEntry } from "@/lib/passenger-journey";
@@ -35,7 +35,7 @@ const steps = [
 ];
 
 export default function Home() {
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   return (
     <main className="mx-auto max-w-6xl px-5">
       {pilot ? <PassengerHome /> : <section className="grid items-center gap-8 pb-12 pt-5 md:grid-cols-[1.05fr_1fr] md:gap-12 md:pb-20 md:pt-12" aria-labelledby="titre-passager">

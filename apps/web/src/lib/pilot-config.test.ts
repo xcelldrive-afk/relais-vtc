@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertDriverPilotConfig, isDriverPilot, PILOT_BRANCH } from "./pilot-config";
+import { assertDriverPilotConfig, hasFullApp, isAccountBookingEnabled, isDriverPilot, isPilotPhoneAuthEnabled, isSiteOpen, PILOT_BRANCH } from "./pilot-config";
 
 const env = {
   VERCEL_ENV: "preview",
@@ -48,5 +48,32 @@ describe("sécurité de déploiement du pilote chauffeurs", () => {
     const run = () => assertDriverPilotConfig({ ...env, ...override });
     expect(run).toThrow(key);
     try { run(); } catch (e) { expect(String(e)).not.toContain("secret-live"); }
+  });
+});
+
+describe("appli complète, séparée de l'environnement de test", () => {
+  const live = { VERCEL_ENV: "production", VERCEL_GIT_COMMIT_REF: "main" };
+  it("fermée par défaut hors pilote, ouverte seulement par le réglage exact", () => {
+    expect(hasFullApp(env)).toBe(true);
+    expect(hasFullApp(live)).toBe(false);
+    for (const v of ["true", "0", " 1"]) expect(hasFullApp({ ...live, RELAIS_APP_COMPLETE: v })).toBe(false);
+    expect(hasFullApp({ ...live, RELAIS_APP_COMPLETE: "1" })).toBe(true);
+  });
+  it("l'appli complète n'est jamais l'environnement de test", () => {
+    const full = { ...live, RELAIS_APP_COMPLETE: "1" };
+    expect(isDriverPilot(full)).toBe(false);
+    expect(isAccountBookingEnabled(full)).toBe(true);
+    expect(isAccountBookingEnabled(live)).toBe(false);
+    // Le SMS dépend d'un fournisseur pas encore choisi pour la vraie version.
+    expect(isPilotPhoneAuthEnabled({ ...full, RELAIS_PILOT_PHONE_AUTH: "1" })).toBe(false);
+  });
+  it("l'historique du pilote garde son propre interrupteur", () => {
+    expect(isAccountBookingEnabled(env)).toBe(false);
+    expect(isAccountBookingEnabled({ ...env, RELAIS_PILOT_ACCOUNT_BOOKING: "1" })).toBe(true);
+  });
+  it("site ouvert : production, appli complète et réglage à part ; jamais le pilote", () => {
+    const open = { ...live, RELAIS_APP_COMPLETE: "1", RELAIS_SITE_OUVERT: "1" };
+    expect(isSiteOpen(open)).toBe(true);
+    for (const patch of [{ RELAIS_SITE_OUVERT: undefined }, { RELAIS_APP_COMPLETE: undefined }, { VERCEL_ENV: "preview" }, { RELAIS_PILOT: "1" }]) expect(isSiteOpen({ ...open, ...patch })).toBe(false);
   });
 });

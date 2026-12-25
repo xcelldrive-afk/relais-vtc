@@ -5,6 +5,7 @@ const text = (env, k) => env[k]?.trim() ?? "";
 const all = (...keys) => (env) => keys.filter((k) => !text(env, k));
 
 export const CHECKS = [
+  ["Appli complète activée", (env) => (text(env, "RELAIS_APP_COMPLETE") === "1" ? [] : ["RELAIS_APP_COMPLETE"])],
   ["Base de données", all("DATABASE_URL")],
   ["Comptes (Neon Auth)", (env) => [...all("NEON_AUTH_BASE_URL")(env), ...(text(env, "NEON_AUTH_COOKIE_SECRET").length < 32 ? ["NEON_AUTH_COOKIE_SECRET"] : [])]],
   ["Photos et justificatifs", all("NEON_STORAGE_ENDPOINT", "NEON_STORAGE_BUCKET", "NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY")],

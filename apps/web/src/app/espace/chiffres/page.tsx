@@ -8,7 +8,7 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { MonthBars } from "@/components/month-bars";
 import { getReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { getMonthlyStats, getOrigins } from "@/lib/stats";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {getPilotRevenueReport} from "@/lib/pilot-revenue";
 import {PilotRevenuePanel} from "@/components/pilot-revenue";
 
@@ -25,7 +25,7 @@ function Delta({ now, before }: { now: number; before: number }) {
 async function Content() {
   await connection();
   const id = await driverIdOrRedirect();
-  const pilot=isDriverPilot(process.env),now=new Date();
+  const pilot=hasFullApp(process.env),now=new Date();
   const [statsRead,reliability,origins,report]=await Promise.all([
     getMonthlyStats(id,now).catch(()=>null),getReliability(id,[id]),getOrigins(id,now),
     pilot?getPilotRevenueReport(id,now).catch(()=>null):Promise.resolve(null),

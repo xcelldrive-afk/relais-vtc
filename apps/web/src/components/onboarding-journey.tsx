@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isDriverPilot } from "@/lib/pilot-config";
 
 const steps = ["Créer mon compte chauffeur", "Confirmer mon e-mail", "Compléter mon profil"];
 
@@ -11,7 +12,7 @@ export function OnboardingJourney({ children }: { children?: ReactNode }) {
         </ol>
         <div><h1 id="onboarding-title" className="text-3xl font-bold leading-tight sm:text-4xl">Créer mon compte chauffeur</h1><p className="mt-3 text-sm leading-relaxed text-muted">Renseigne tes coordonnées. Tu recevras un code de confirmation par e-mail avant de compléter ton profil.</p></div>
         {children}
-        <p className="border-t border-hairline pt-4 text-xs leading-relaxed text-muted">La validation du profil est nécessaire avant de pouvoir recevoir des demandes. Le pilote reste réservé aux essais fictifs.</p>
+        <p className="border-t border-hairline pt-4 text-xs leading-relaxed text-muted">La validation du profil est nécessaire avant de pouvoir recevoir des demandes. {isDriverPilot(process.env) && "Le pilote reste réservé aux essais fictifs."}</p>
       </section>
       <section className="relais-reveal order-2 relative isolate overflow-hidden rounded-2xl bg-deep p-7 text-white sm:p-10 lg:order-1" aria-labelledby="onboarding-benefits">
         <h2 id="onboarding-benefits" className="max-w-[13ch] text-4xl leading-[1.08] sm:text-5xl">Ton activité. Ton réseau. Tes règles.</h2>

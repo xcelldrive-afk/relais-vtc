@@ -21,7 +21,7 @@ export function TargetOffer({ reference, driver, company, commission, net }: {
         <p className="text-sm text-muted">Elle expire au bout de 30 min au plus, au minimum une heure avant le départ. Aucun e-mail ni paiement n’est déclenché.</p>
         <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 size-4" name="ack" required /> J’ai vérifié le chauffeur, le montant et les conditions du trajet.</label>
         <FormMessage state={state} />
-        <SubmitButton pending="Envoi…">Envoyer l’offre pilote à {company}</SubmitButton>
+        <SubmitButton pending="Envoi…">Envoyer l’offre à {company}</SubmitButton>
       </form>
     </details>
   );

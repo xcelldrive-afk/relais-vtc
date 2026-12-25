@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { bookingPortalHub, BOOKING_PORTAL_URL } from "@/lib/booking-portal";
+import { isDriverPilot } from "@/lib/pilot-config";
 import { Chevron, Icon, type IconName } from "./icons";
 import { group, Row } from "./ui";
 
@@ -36,7 +37,7 @@ export function PassengerHome() {
               </li>
             ))}
           </ul>
-          <p className="px-4 pb-4 pt-3 text-sm text-muted">Votre demande doit être confirmée par le chauffeur. Aucun paiement réel pendant le pilote.</p>
+          <p className="px-4 pb-4 pt-3 text-sm text-muted">Votre demande doit être confirmée par le chauffeur. {isDriverPilot(process.env) ? "Aucun paiement réel pendant le pilote." : "Aucun paiement n’est demandé à cette étape."}</p>
         </div>
       </section>
       <section aria-labelledby="deja-client" className="grid gap-5 py-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12 lg:py-20">

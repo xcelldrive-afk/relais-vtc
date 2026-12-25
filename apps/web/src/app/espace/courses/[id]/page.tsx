@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 import { getDispatchCommissionChoice } from "@/lib/dispatch/commission-choice";
 import { getOwnerPublication, getNetworkQuoteReview } from "@/lib/network-publication";
@@ -74,10 +74,10 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const quoteState=quoteSenderStatus(b.pickupAt,quote,new Date());
   const openUntil = quote && (quoteState==="open"||quoteState==="soon") ? quote.expiresAt.toISOString() : null;
   const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
-  const networkRequested = isDriverPilot(process.env) && b.channel ? await withUser(driverId, sql=>[sql`SELECT app.booking_network_requested(${id}::uuid) AS requested`]).then(([rows])=>rows[0]?.requested===true).catch(()=>false) : false;
+  const networkRequested = hasFullApp(process.env) && b.channel ? await withUser(driverId, sql=>[sql`SELECT app.booking_network_requested(${id}::uuid) AS requested`]).then(([rows])=>rows[0]?.requested===true).catch(()=>false) : false;
   const [networkQuote, publication] = networkRequested && b.isOwner ? await Promise.all([getNetworkQuoteComparison(driverId,b.reference).catch(()=>null), getOwnerPublication(driverId,b.reference).catch(()=>null)]) : [null,null];
   const review = publication?.selected_id ? await getNetworkQuoteReview(driverId,b.reference,"private").catch(()=>null) : null;
-  const commissionChoice = isDriverPilot(process.env) && b.isOwner && b.channel ? await getDispatchCommissionChoice(driverId,id).catch(()=>null) : null;
+  const commissionChoice = hasFullApp(process.env) && b.isOwner && b.channel ? await getDispatchCommissionChoice(driverId,id).catch(()=>null) : null;
   const shareWindow=shareWindowStatus(b.pickupAt,new Date());
   const shareCandidate = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share && !(publication?.selected_id && publication.state==="open") && !review?.consented_at && !networkQuote?.has_final_consent && networkQuote?.state!=="open";
   const canShare=shareCandidate&&shareWindow==="available";
@@ -180,7 +180,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <Withdraw bookingId={id} late={b.pickupAt.getTime() - Date.now() < 24 * 3600_000} />
       )}
       {noShowFrom?.delayUntil && <p role="status" className="rounded-2xl bg-accent-soft p-4"><strong>Client en retard</strong> : arrivée annoncée le {formatParis(noShowFrom.delayUntil)}.</p>}
-      {isDriverPilot(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
+      {hasFullApp(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 grid-cols-1 gap-6">
       <section aria-label="Trajet" className="grid min-w-0 gap-5 rounded-2xl border border-line bg-raised p-5 sm:p-6">
@@ -276,7 +276,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {publication && <NetworkPublicationForm reference={b.reference} data={publication} converted={!!review&&review.invite_id===publication.selected_id&&review.state.startsWith("offer_")}/> }
       {review && review.invite_id===publication?.selected_id && <><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={b.reference} mode="owner"/></>}
       {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
-      {isDriverPilot(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Vérifie la migration 0055 du pilote.</p>}
+      {hasFullApp(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Réessaie dans un instant.</p>}
       {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
         <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} />
       )}
@@ -294,8 +294,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-6">
-      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
-      {isDriverPilot(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} reference={transportReference} delayFor={noShowFrom?.delayUntil !== undefined ? id : undefined}/>}
+      {hasFullApp(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
+      {hasFullApp(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} reference={transportReference} delayFor={noShowFrom?.delayUntil !== undefined ? id : undefined}/>}
       {/* Une fois la course finie, le collègue n'a plus le nom ni le téléphone du passager : c'est le détenteur qui le remercie. */}
       {(b.isOwner || b.passengerName) && <Notify
           phone={b.passengerPhone}
@@ -322,7 +322,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <nav aria-label="Réutiliser cette course" className={group}>
           <Row href={`/espace/courses/nouvelle?depuis=${id}&type=retour`}>Créer la course retour</Row>
           <Row href={`/espace/courses/nouvelle?depuis=${id}&type=refaire`}>Refaire cette course</Row>
-          {isDriverPilot(process.env) && <Row href="/espace/propositions/partages">Suivre mes partages</Row>}
+          {hasFullApp(process.env) && <Row href="/espace/propositions/partages">Suivre mes partages</Row>}
         </nav>
       )}
         </div>

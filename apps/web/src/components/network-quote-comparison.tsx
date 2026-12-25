@@ -3,7 +3,7 @@ import type {NetworkQuoteComparison as Comparison} from "@/lib/network-quotes";
 const labels={none:"Aucun tour ouvert",open:"Comparaison en cours",expired:"Tour expiré",stale:"Demande modifiée",closed:"Tour clôturé"} as const;
 export function NetworkQuoteComparison({data}:{data:Comparison}){
  return <section className="grid gap-3 rounded-[1.5rem] border border-hairline bg-raised p-4 sm:p-5" aria-labelledby="comparaison-reseau">
-  <p className="text-xs font-bold text-brand">Comparaison réseau · Pilote</p>
+  <p className="text-xs font-bold text-brand">Comparaison réseau</p>
   <h2 id="comparaison-reseau" className="font-display text-xl font-bold">{labels[data.state]}</h2>
   {data.state==="none"?<p className="text-sm text-muted">La centrale peut solliciter plusieurs chauffeurs qualifiés après validation de la demande et choix de commission.</p>:<>
    <p className="text-sm text-muted">{data.expires_at&&<>Échéance : {formatParis(new Date(data.expires_at))} · </>}{data.commission_bp!==null&&<>Commission référent : {data.commission_bp/100} %.</>}</p>

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getProfile } from "@/lib/drivers/profile";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { group, PageHead, Row } from "@/components/ui";
 import { ProfileForm } from "./profile-form";
 import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
@@ -17,7 +17,7 @@ async function Content() {
   const id = await driverIdOrRedirect();
   const profile = await getProfile(id);
   if (!profile) return null;
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   const bookingPage = pilot ? await getPilotBookingPage(id) : null;
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
@@ -34,7 +34,7 @@ async function Content() {
         <Row href="/espace/profil/annuaire" detail="Où les clients te trouvent et réservent">Mes villes dans l&apos;annuaire</Row>
       </nav>
       {pilot && (
-        <nav className={group} aria-label="Réglages pilote">
+        <nav className={group} aria-label="Réglages d&apos;activité">
           <Row href="/espace/profil/zones">Mes zones de prise en charge</Row>
           <Row href="/espace/profil/vehicules">Mes véhicules et échéances</Row>
           <Row href="/espace/profil/bagages">Capacité bagages</Row>

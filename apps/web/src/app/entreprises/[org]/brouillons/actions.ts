@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 import { field, type FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 const uuid = z.uuid();
 const fields = z.object({
@@ -18,7 +18,7 @@ const fields = z.object({
 });
 
 export async function saveDraft(org: string, id: string | null, _prev: FormState, form: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   if (!user.emailVerified) return { error: "Vérifie ton adresse e-mail." };
@@ -48,7 +48,7 @@ export async function reviewDraft(
   org: string, id: string, version: string, transition: "submit" | "return" | "approve" | "send",
   _prev: FormState, form: FormData,
 ): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   if (!user.emailVerified) return { error: "Vérifie ton adresse e-mail." };
@@ -76,7 +76,7 @@ export async function reviewDraft(
 }
 
 export async function respondQuote(org: string, id: string, _prev: FormState, data: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user || !user.emailVerified) notFound();
   if (![org,id].every(v => uuid.safeParse(v).success)) return { error: "Demande invalide." };

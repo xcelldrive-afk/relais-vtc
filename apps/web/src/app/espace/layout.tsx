@@ -8,11 +8,11 @@ import { FeedbackLink } from "@/components/feedback-link";
 import { WorkspaceNav } from "@/components/workspace-nav";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { DRIVER_LINKS } from "@/lib/workspace-navigation";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { DRIVER_MAIN, DRIVER_TOOL_GROUPS } from "@/lib/pilot-workspace-tools";
 
 export default function SpaceLayout({ children }: { children: React.ReactNode }) {
-  if (isDriverPilot(process.env)) return (
+  if (hasFullApp(process.env)) return (
     <WorkspaceShell home="/espace" name="Relais VTC" main={DRIVER_MAIN} groups={DRIVER_TOOL_GROUPS} label="Navigation chauffeur" menuHref="/espace/menu"
       actions={<><ThemeToggle /><Suspense fallback={null}><Bell adminLink wrap /></Suspense></>}>
       {children}

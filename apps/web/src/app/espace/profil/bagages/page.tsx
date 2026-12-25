@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { CapacityForm } from "./capacity-form";
 
 export const metadata: Metadata = { title: "Capacité bagages", robots: { index: false, follow: false } };
@@ -25,7 +25,7 @@ async function getVehicles(driverId: string): Promise<Vehicle[] | null> {
 
 export default async function LuggagePage() {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const driverId = await driverIdOrRedirect();
   const vehicles = await getVehicles(driverId);
   return (

@@ -4,7 +4,7 @@
 import { normalizePhone } from "@relais/shared";
 import { withUser } from "@/lib/db";
 import { getAuth } from "@/lib/neon-auth";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { confirmedAbsentSession, sdkAuthDiagnostic } from "@/lib/auth-diagnostics";
 
 export type CurrentUser = { id: string; name: string; email: string; emailVerified: boolean; verifiedPhone?: string };
@@ -43,7 +43,7 @@ function sessionFailure(meta: unknown, stage: "response" | "exception" | "invali
 }
 
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   let result: Awaited<ReturnType<ReturnType<typeof getAuth>["getSession"]>>;
   try {
     result = await getAuth().getSession();

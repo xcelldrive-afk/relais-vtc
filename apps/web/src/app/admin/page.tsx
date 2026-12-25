@@ -8,7 +8,7 @@ import { group, PageHead, Row, MonthNav } from "@/components/ui";
 import { MonthBars } from "@/components/month-bars";
 import { getAdminOverview, getAdminTrend } from "@/lib/admin";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { parseMonth, shiftMonth } from "@/lib/documents/list";
 
 export const metadata: Metadata = { title: "Vue d'ensemble", robots: { index: false } };
@@ -41,12 +41,12 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
         <div className={group}>
           <Row href="/admin/chauffeurs?statut=pending" detail="Contrôler la fiche et les pièces" end={<Count n={o.driversPending} />}>Chauffeurs à vérifier</Row>
           <Row href="/admin/reservations" detail="De la demande à la course">Réservations web</Row>
-          {isDriverPilot(process.env) && <>
+          {hasFullApp(process.env) && <>
             <Row href="/admin/dispatch/suivi" detail="Offres en attente et courses à reprendre">Suivi du dispatch</Row>
             <Row href="/admin/demandes-entreprises" detail="Trajets transmis par les référents">Demandes entreprises</Row>
           </>}
           <Row href="/admin/retours" detail="Problèmes, idées et questions">Retours des testeurs</Row>
-          {!isDriverPilot(process.env) && <>
+          {!hasFullApp(process.env) && <>
             <Row href="/admin/assistance">Missions d’assistance</Row>
             <Row href="/admin/avis">Avis des passagers</Row>
           </>}

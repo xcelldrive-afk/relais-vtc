@@ -8,7 +8,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { ContactActions } from "@/components/contact-actions";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { parseMonth, shiftMonth } from "@/lib/documents/list";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { portalUrl } from "@/lib/partner-portal";
@@ -43,7 +43,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">Partenaire ajouté. Envoie-lui son lien ou imprime son QR code.</p>
       )}
 
-      {isDriverPilot(process.env) && <ContactActions title="Contacter le partenaire" phone={p.phone} email={p.email} message="Bonjour, je vous contacte au sujet de notre partenariat Relais VTC." />}
+      {hasFullApp(process.env) && <ContactActions title="Contacter le partenaire" phone={p.phone} email={p.email} message="Bonjour, je vous contacte au sujet de notre partenariat Relais VTC." />}
 
       <section aria-labelledby="lien" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 id="lien" className="font-display text-lg font-bold">Son lien de réservation</h2>

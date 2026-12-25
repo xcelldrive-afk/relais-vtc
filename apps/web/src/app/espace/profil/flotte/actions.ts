@@ -2,11 +2,11 @@
 import {notFound} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
 import {mutateFleet} from "@/lib/drivers/fleet-teams";
 export async function fleetAction(_previous:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await driverIdOrRedirect(),kind=field(form,"kind");
  if(["accept","remove","revoke","proposeManager","acceptManager","endManager"].includes(kind)&&field(form,"confirm")!=="yes")return {error:"Confirme explicitement cette action."};
  try{

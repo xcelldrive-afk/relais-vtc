@@ -10,7 +10,7 @@ import { getBooking } from "@/lib/bookings/list";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getReliability, reliabilityLabel } from "@/lib/sharing/reliability";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { getShareState, recentColleagues } from "@/lib/sharing/shares";
 import { offeredShareTiming,shareWindowStatus } from "@/lib/sharing/pilot-owner-followup";
@@ -53,7 +53,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       {blocked ? (
         <div className="grid gap-2 rounded-2xl bg-accent-soft p-4"><p>{expired?"La proposition précédente a expiré. Vérifie son état et retire-la dans le dossier avant un nouveau partage, s’il est autorisé.":blocked}</p><Link href={`/espace/courses/${id}`} className="inline-flex min-h-11 w-fit items-center font-semibold text-brand">Revenir au dossier</Link></div>
       ) : (
-        <ShareForm allowZeroCommission={isDriverPilot(process.env)} bookingId={id} totalCents={b.totalCents} defaultCommission={Math.round(Number(me!.default_share_commission_bp) / 100)} recent={recent} />
+        <ShareForm allowZeroCommission={hasFullApp(process.env)} bookingId={id} totalCents={b.totalCents} defaultCommission={Math.round(Number(me!.default_share_commission_bp) / 100)} recent={recent} />
       )}
     </>
   );

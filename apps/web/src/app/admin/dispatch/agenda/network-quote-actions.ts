@@ -3,11 +3,11 @@ import {notFound} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {adminIdOrNotFound} from "@/lib/admin-guard";
 import {withUser} from "@/lib/db";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function openNetworkRoundAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await adminIdOrNotFound();
  const ref=field(form,"reference"),targets=form.getAll("target");
  if(!/^RV-\d{4}-\d{6}$/.test(ref)||field(form,"ack")!=="on"||targets.length<2||targets.length>5||
@@ -16,12 +16,12 @@ export async function openNetworkRoundAction(_prev:FormState,form:FormData):Prom
  try{
   const [rows]=await withUser(id,sql=>[sql`SELECT app.admin_open_network_quote_round(${ref},${targets as string[]}::uuid[]) AS id`]);
   revalidatePath("/admin/dispatch/agenda");revalidatePath("/espace/propositions/comparaison");
-  return typeof rows[0]?.id==="string"?{info:"Tour ouvert dans le pilote. Aucun chauffeur n’est engagé."}:{error:"Tour non ouvert : vérifiez la commission, les critères et les propositions déjà ouvertes."};
+  return typeof rows[0]?.id==="string"?{info:"Tour ouvert. Aucun chauffeur n’est engagé."}:{error:"Tour non ouvert : vérifiez la commission, les critères et les propositions déjà ouvertes."};
  }catch{return {error:"Impossible de vérifier l’ouverture. Actualisez avant de recommencer."};}
 }
 
 export async function checkNetworkQuoteAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await adminIdOrNotFound(),ref=field(form,"reference"),invite=field(form,"invite"),raw=field(form,"cents");
  if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{3,7}$/.test(raw)||Number(raw)<100||Number(raw)>1_000_000||field(form,"ack")!=="on")
   return {error:"Vérifiez le montant exact et confirmez le contrôle."};
@@ -35,7 +35,7 @@ export async function checkNetworkQuoteAction(_prev:FormState,form:FormData):Pro
 }
 
 export async function sendNetworkQuoteOfferAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await adminIdOrNotFound(),ref=field(form,"reference"),invite=field(form,"invite"),raw=field(form,"cents");
  if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{3,7}$/.test(raw)||Number(raw)<100||Number(raw)>1_000_000||field(form,"ack")!=="on")
   return {error:"Vérifiez le montant exact et confirmez l’envoi de l’offre ciblée."};
@@ -50,7 +50,7 @@ export async function sendNetworkQuoteOfferAction(_prev:FormState,form:FormData)
 }
 
 export async function replaceNetworkRepriceAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await adminIdOrNotFound(),ref=field(form,"reference"),invite=field(form,"invite"),previous=field(form,"previousCents"),raw=field(form,"cents");
  if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{1,15}$/.test(previous)||!/^\d{3,7}$/.test(raw)
  ||!Number.isSafeInteger(Number(previous))||Number(previous)<=0||Number(raw)<100||Number(raw)>1_000_000||Number(previous)===Number(raw)||field(form,"ack")!=="on")

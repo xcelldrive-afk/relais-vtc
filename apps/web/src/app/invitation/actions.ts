@@ -3,9 +3,9 @@ import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {validClientInvitation,invitationDestination} from "@/lib/client-invitation";
 import {storePendingClientInvite} from "@/lib/pending-client-invite";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 export async function beginClientInvitationAction(input:unknown):Promise<{destination:string}|{error:string}>{
- if(!isDriverPilot(process.env))return {error:"Invitation indisponible."};
+ if(!hasFullApp(process.env))return {error:"Invitation indisponible."};
  const invitation=validClientInvitation(input);
  if(!invitation)return {error:"Lien d’invitation incomplet. Demandez un nouveau lien à votre chauffeur."};
  try{

@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { rankDispatch } from "@/lib/dispatch/rank";
 import { DEMO_PICKUP, dispatchScenario, DISPATCH_SCENARIOS } from "@/lib/dispatch/scenarios";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 export const metadata: Metadata = { title: "Simulation de dispatch", robots: { index: false, follow: false } };
 
@@ -27,7 +27,7 @@ const reasons = {
 
 export default async function DispatchPage({ searchParams }: { searchParams: Promise<{ scenario?: string | string[] }> }) {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   await adminIdOrNotFound();
   const { scenario, candidates } = dispatchScenario((await searchParams).scenario);
   const { eligible, excluded } = rankDispatch(scenario, candidates);
@@ -35,7 +35,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
     <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
       <Back href="/admin">Administration</Back>
       <header className="grid gap-2">
-        <p className="text-sm font-bold text-brand">Pilote · Données fictives</p>
+        <p className="text-sm font-bold text-brand">Données fictives</p>
         <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Simulation de dispatch</h1>
         <p className="text-muted">Comparez les chauffeurs selon leurs justificatifs, leur zone, les places disponibles et le temps avant la prise en charge. La simulation n’envoie aucune offre.</p>
       </header>

@@ -3,7 +3,7 @@ import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { PortfolioList, PortfolioMetrics } from "@/components/client-portfolio";
 import { getClientPortfolio, parsePortfolioPage } from "@/lib/client-portfolio";
 import {parsePortfolioFilters,PORTFOLIO_PERIOD_LABELS} from "@/lib/client-portfolio-filters";
@@ -29,7 +29,7 @@ async function List({ searchParams }: { searchParams: Promise<Query> }) {
     <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">Données du client effacées. Ses factures sont gardées pour la comptabilité.</p>
   ) : null;
   let unavailable = false;
-  if (isDriverPilot(process.env)) {
+  if (hasFullApp(process.env)) {
     const report = await getClientPortfolio(id,q,page,undefined,filters).catch(()=>null);
     if(report)return <>{erased}<PortfolioMetrics summary={report.summary} period={filters.period}/><PortfolioList data={report} page={page} q={q} filters={filters}/></>;
     unavailable = true;
@@ -73,7 +73,7 @@ async function List({ searchParams }: { searchParams: Promise<Query> }) {
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<Query> }) {
   const params=await searchParams;
   const filters=parsePortfolioFilters(params);
-  const pilot=isDriverPilot(process.env);
+  const pilot=hasFullApp(process.env);
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
       <PageHead title="Mes clients" lead="Tes collègues ne les voient jamais." actions={pilot && <Link href="/espace/clients/nouveau" className={btn.primary}><Icon name="plus"/>Ajouter un client</Link>}/>

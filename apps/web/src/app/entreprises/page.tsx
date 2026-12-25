@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { BusinessAccessForm } from "./access-form";
 
 export const metadata: Metadata = { title: "Espace entreprise", robots: { index: false, follow: false } };
@@ -14,7 +14,7 @@ const membershipSchema = z.array(z.object({ id: z.uuid(), name: z.string(), role
 
 export default async function BusinessPage() {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   let access: { reference?: string; memberships: z.infer<typeof membershipSchema> } | null = null;
@@ -31,7 +31,7 @@ export default async function BusinessPage() {
 
   return <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
     <header className="grid gap-2">
-      <p className="text-sm font-bold text-brand">Pilote · Comptes entreprises</p>
+      <p className="text-sm font-bold text-brand">Comptes entreprises</p>
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Espace entreprise</h1>
       <p className="text-muted">Cet espace sépare les accès de chaque société. Prépare les déplacements en brouillon. La réservation et la facturation ne sont pas encore ouvertes ici.</p>
     </header>

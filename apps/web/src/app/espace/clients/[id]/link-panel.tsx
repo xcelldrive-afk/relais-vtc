@@ -29,8 +29,8 @@ export function ClientLinkPanel({clientId,status,hasEmail,hasPhone,phoneEnabled=
      {hasEmail&&<label className="flex items-center gap-2 text-sm"><input type="radio" name="kind" value="email" required defaultChecked className="size-4 accent-brand"/>E-mail</label>}
      {phoneAvailable&&<label className="flex items-center gap-2 text-sm"><input type="radio" name="kind" value="phone" required defaultChecked={!hasEmail} className="size-4 accent-brand"/>Téléphone (SMS)</label>}
     </fieldset><FormMessage state={state}/><SubmitButton pending="Création…">{status==="invited"?"Renouveler le lien":"Créer un lien d’invitation"}</SubmitButton>
-   </form>:<p className="rounded-xl bg-accent-soft p-3 text-sm">Ajoute un e-mail valide pour créer un lien pendant le pilote.</p>}
-   {hasPhone&&!phoneEnabled&&<p className="text-xs text-muted">La vérification SMS sera disponible après activation du fournisseur du pilote.</p>}
+   </form>:<p className="rounded-xl bg-accent-soft p-3 text-sm">Ajoute un e-mail valide pour créer un lien.</p>}
+   {hasPhone&&!phoneEnabled&&<p className="text-xs text-muted">La vérification SMS sera disponible plus tard.</p>}
    {status==="invited"&&state?.link&&<div className="grid min-w-0 grid-cols-1 gap-3 rounded-2xl bg-sunken p-4">
     <label htmlFor="invite-link" className="text-sm font-semibold">Lien personnel à transmettre</label>
     <input id="invite-link" ref={linkInput} readOnly value={state.link} onFocus={e=>e.currentTarget.select()} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-surface px-3 text-sm"/>

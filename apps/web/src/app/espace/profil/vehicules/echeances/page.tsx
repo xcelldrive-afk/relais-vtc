@@ -4,7 +4,7 @@ import Link from "next/link";
 import {connection} from "next/server";
 import {notFound} from "next/navigation";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {listVehicles,parisToday} from "@/lib/drivers/vehicle-inventory";
 import {listVehicleCompliance} from "@/lib/drivers/vehicle-review";
 import {buildFleetDeadlines,filterFleetDeadlines,parseDeadlineQuery,deadlineViews,deadlineScopes,type FleetDeadline} from "@/lib/drivers/fleet-deadlines";
@@ -27,7 +27,7 @@ function Task({item}:{item:FleetDeadline}){
  </li>;
 }
 export default async function DeadlinesPage({searchParams}:{searchParams:Promise<{vue?:string;parc?:string}>}){
- await connection();if(!isDriverPilot(process.env))notFound();
+ await connection();if(!hasFullApp(process.env))notFound();
  const id=await driverIdOrRedirect(),params=await searchParams,q=parseDeadlineQuery(params.vue,params.parc),today=parisToday();
  const [vehicles,docs]=await Promise.all([listVehicles(id).catch(()=>null),listVehicleCompliance(id,id).catch(()=>null)]);
  const items=vehicles?buildFleetDeadlines(vehicles,docs,today):null;

@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 
 export const metadata: Metadata = { title:"Vigilance dispatch", robots:{index:false,follow:false} };
@@ -46,7 +46,7 @@ async function readWatchlist(admin:string,view:View,page:number){
 
 export default async function DispatchWatchlistPage({searchParams}:{searchParams:Promise<{vue?:string|string[];page?:string|string[]}>}){
  await connection();
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const admin=await adminIdOrNotFound(),params=await searchParams;
  const view=(Object.keys(views) as View[]).find(v=>v===params.vue)??"all";
  const page=typeof params.page==="string"&&/^[1-9][0-9]{0,3}$/.test(params.page)?Number(params.page):1;

@@ -6,11 +6,11 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 import { field, type FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 const uuid = z.uuid();
 async function verifiedUserId() {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   return user.emailVerified ? user.id : null;

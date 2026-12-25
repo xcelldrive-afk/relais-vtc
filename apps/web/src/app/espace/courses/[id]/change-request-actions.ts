@@ -3,11 +3,11 @@ import {notFound} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
 import {field,type FormState} from "@/lib/form-state";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {changeId} from "@/lib/passenger-change-input";
 import {readDriverChange} from "@/lib/passenger-change-requests";
 export async function markChangeReadAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await driverIdOrRedirect(),booking=field(form,"booking"),request=field(form,"request");
  if(!changeId.test(booking)||!changeId.test(request))return {error:"Demande invalide."};
  try{

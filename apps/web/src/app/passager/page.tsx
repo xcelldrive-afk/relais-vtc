@@ -17,12 +17,12 @@ import { readPendingClientInvite } from "@/lib/pending-client-invite";
 import { passengerClientLink,previewClientInvite } from "@/lib/client-links";
 import { getPublicDriver } from "@/lib/public-booking";
 import { passengerIdentity } from "@/lib/passenger-identity";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { LinkForm, UnlinkForm,PendingInvitationForm,PendingInvitationUnavailable } from "./link-form";
 export const metadata:Metadata={title:"Mon espace passager",robots:{index:false,follow:false},referrer:"no-referrer",manifest:"/manifest-passager.webmanifest"};
 export default async function PassengerPage(){
   await connection();
-  if(!isDriverPilot(process.env))notFound();
+  if(!hasFullApp(process.env))notFound();
   const user=await getCurrentUser();
   if(!user)redirect("/connexion?espace=passager");
   const identity=passengerIdentity(user);
@@ -47,7 +47,7 @@ export default async function PassengerPage(){
     <PageHead title={firstName?`Bonjour ${firstName}`:"Mon espace passager"} lead="Votre espace passager" actions={identity&&<Link href="/reserver" className={btn.primary}><Icon name="plus"/>Réserver un trajet</Link>}/>
     {identity&&spotlight&&<PassengerHomeSummary history={history} spotlight={spotlight} payment={payments[spotlight.reference]} checkoutEnabled={isPilotCheckoutEnabled(process.env)}/>}
     {!identity?<Notice>Confirmez votre adresse e-mail ou votre numéro de téléphone avant de rattacher votre compte. <Link href="/connexion?espace=passager" className="font-semibold underline">Revenir à la connexion</Link></Notice>:
-      unavailable?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Rattachement indisponible. Vérifiez la configuration du pilote.</p>:
+      unavailable?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Rattachement indisponible. Réessayez dans un instant.</p>:
       info?<section aria-labelledby="mon-chauffeur" className="grid gap-3"><h2 id="mon-chauffeur" className="text-xl">Votre chauffeur</h2><div className="grid gap-4 rounded-2xl border border-line bg-raised p-5"><div><p className="font-display text-2xl font-medium">{info.company}</p><p className="mt-1 text-sm text-muted">Compte rattaché. Vos demandes lui sont adressées en premier.</p></div>{bookingReady?<Link href="/reserver" className={btn.secondary}>Réserver avec mon chauffeur</Link>:<p className="text-sm text-muted">La réservation en ligne de ce chauffeur est indisponible pour le moment.</p>}
         <details className="border-t border-hairline pt-1"><summary className="min-h-11 cursor-pointer content-center text-sm text-muted">Gérer le rattachement</summary><UnlinkForm/></details></div>{pending&&<PendingInvitationUnavailable linked/>}</section>:pending?invitedCompany?<PendingInvitationForm company={invitedCompany}/>:<PendingInvitationUnavailable phone={pending.kind==="phone"}/>:<LinkForm/>}
     {recent&&<PassengerRepeatCard ride={recent}/>}

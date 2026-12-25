@@ -1,5 +1,5 @@
 import "server-only";
-import {isDriverPilot,isPilotAccountBookingEnabled} from "./pilot-config";
+import {hasFullApp,isAccountBookingEnabled} from "./pilot-config";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {passengerClientLink} from "@/lib/client-links";
@@ -12,14 +12,14 @@ import {bookingContactPrefill,type BookingContactPrefill} from "./booking-contac
 /** Vérification à nouveau côté serveur, sans se fier à un slug/compte transmis par le client. */
 export async function readBookingContext():Promise<{account:BookingAccountState;contact?:BookingContactPrefill}>{
  // Les comptes passagers n'existent que sur le pilote : ailleurs, on réserve sans compte.
- if(!isDriverPilot(process.env))return {account:{kind:"guest"}};
+ if(!hasFullApp(process.env))return {account:{kind:"guest"}};
  try{
   const user=await getCurrentUser();
   if(!user)return {account:{kind:"guest"}};
   const identity=passengerIdentity(user);
   if(!identity)return {account:{kind:"unverified"}};
   const link=await passengerClientLink(identity.id);
-  return link?{account:{kind:"linked",slug:link.slug},contact:bookingContactPrefill(identity,user.name)}:isPilotAccountBookingEnabled(process.env)?{account:{kind:"account"},contact:bookingContactPrefill(identity,user.name)}:{account:{kind:"unlinked"}};
+  return link?{account:{kind:"linked",slug:link.slug},contact:bookingContactPrefill(identity,user.name)}:isAccountBookingEnabled(process.env)?{account:{kind:"account"},contact:bookingContactPrefill(identity,user.name)}:{account:{kind:"unlinked"}};
  }catch{return {account:{kind:"unavailable"}};}
 }
 export async function readBookingAccount():Promise<BookingAccountState>{return (await readBookingContext()).account;}

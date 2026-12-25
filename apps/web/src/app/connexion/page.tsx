@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 import {readPendingClientInvite} from "@/lib/pending-client-invite";
 import { AuthCard } from "@/components/form";
 import { btn } from "@/components/ui";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Connexion" };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ verification?: string; espace?: string }> }) {
   const params = await searchParams;
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   const verified = pilot && params.verification === "ok";
   const passenger = pilot && params.espace === "passager";
   const pending=passenger?await readPendingClientInvite():null;

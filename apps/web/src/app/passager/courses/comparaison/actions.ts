@@ -4,11 +4,11 @@ import {revalidatePath} from "next/cache";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {withUser} from "@/lib/db";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function choosePassengerQuoteAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const identity=passengerIdentity(await getCurrentUser());
  if(!identity)return {error:"Connectez-vous avec votre compte vérifié."};
  const ref=field(form,"reference"),invite=field(form,"invite"),raw=field(form,"cents");
@@ -22,7 +22,7 @@ export async function choosePassengerQuoteAction(_prev:FormState,form:FormData):
 }
 
 export async function confirmPassengerQuoteAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const identity=passengerIdentity(await getCurrentUser());
  if(!identity)return {error:"Connectez-vous avec votre compte vérifié."};
  const ref=field(form,"reference"),invite=field(form,"invite"),raw=field(form,"cents");
@@ -38,7 +38,7 @@ export async function confirmPassengerQuoteAction(_prev:FormState,form:FormData)
 }
 
 export async function consentPassengerRepriceAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const identity=passengerIdentity(await getCurrentUser());
  if(!identity)return {error:"Connectez-vous avec votre compte vérifié."};
  const ref=field(form,"reference"),invite=field(form,"invite"),previous=field(form,"previousCents"),raw=field(form,"cents");

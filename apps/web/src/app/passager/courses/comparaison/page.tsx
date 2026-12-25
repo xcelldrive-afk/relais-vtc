@@ -7,14 +7,14 @@ import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {NetworkQuoteReviewStatus} from "@/components/network-quote-review";
 import {getPassengerPublication,getNetworkQuoteReview} from "@/lib/network-publication";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {PassengerConfirmQuoteForm} from "./confirm-form";
 import {PassengerRepriceForm} from "./reprice-form";
 import {ComparisonOptions} from "./comparison-options";
 export const metadata:Metadata={title:"Comparer mes trajets",robots:{index:false,follow:false},referrer:"no-referrer"};
 const labels={berline:"Berline",premium:"Premium",van:"Van",electrique:"Électrique"};
 export default async function PassengerQuoteComparisonPage({searchParams}:{searchParams:Promise<{reference?:string|string[]}>}){
- await connection();if(!isDriverPilot(process.env))notFound();
+ await connection();if(!hasFullApp(process.env))notFound();
  const identity=passengerIdentity(await getCurrentUser());if(!identity)redirect("/passager");
  const {reference}=await searchParams;if(typeof reference!=="string"||!/^RV-\d{4}-\d{6}$/.test(reference))notFound();
  const data=await getPassengerPublication(identity.id,reference).catch(()=>undefined);

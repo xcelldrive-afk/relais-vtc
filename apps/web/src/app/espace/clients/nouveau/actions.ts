@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ClientInputError, createClient, type ClientField } from "@/lib/clients";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field, type FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 const MESSAGES: Record<ClientField, string> = {
   fullName: "Nom : entre 2 et 120 caractères.",
@@ -13,7 +13,7 @@ const MESSAGES: Record<ClientField, string> = {
 };
 
 export async function addClientAction(requestId: string, _previous: FormState, form: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) return { error: "Fonction réservée au pilote." };
+  if (!hasFullApp(process.env)) return { error: "Fonction pas encore ouverte." };
   const driverId = await driverIdOrRedirect();
   let result: Awaited<ReturnType<typeof createClient>>;
   try {

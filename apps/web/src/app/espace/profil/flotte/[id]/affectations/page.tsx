@@ -6,7 +6,7 @@ import {notFound} from "next/navigation";
 import {randomUUID} from "node:crypto";
 import {toParisLocal} from "@relais/shared";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {isFleetId} from "@/lib/drivers/fleet-vehicles";
 import {readFleetUse,type FleetUseState} from "@/lib/drivers/fleet-use";
 import {ProposeUseForm,RespondUseForm} from "./use-forms";
@@ -24,7 +24,7 @@ function Proposal({p,fleet,canAct}:{p:FleetUseState["proposals"][number];fleet:s
  </article>;
 }
 export default async function FleetUsePage({params}:{params:Promise<{id:string}>}){
- await connection();if(!isDriverPilot(process.env))notFound();const driver=await driverIdOrRedirect(),{id}=await params;if(!isFleetId(id))notFound();
+ await connection();if(!hasFullApp(process.env))notFound();const driver=await driverIdOrRedirect(),{id}=await params;if(!isFleetId(id))notFound();
  const result=await readFleetUse(driver,id).then(data=>({data,error:false as const})).catch(()=>({data:null,error:true as const}));if(!result.error&&result.data===null)notFound();const data=result.data,now=new Date();
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
   <Back href="/espace/profil/flotte">Mon équipe</Back>

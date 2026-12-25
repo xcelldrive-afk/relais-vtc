@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { DraftForm, QuoteResponseForm, ReviewForm } from "./form";
 import { businessDraftViews, paginateBusinessDrafts, parseBusinessDraftView, parseBusinessDraftPage, type BusinessDraftView } from "./workflow";
 
@@ -23,7 +23,7 @@ const draftSchema = z.object({
 
 export default async function BusinessDraftsPage({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ vue?: string | string[]; page?: string | string[] }> }) {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   if (!user.emailVerified) redirect("/entreprises");

@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
-import { isDriverPilot,isPilotPhoneAuthEnabled } from "@/lib/pilot-config";
+import { hasFullApp,isPilotPhoneAuthEnabled } from "@/lib/pilot-config";
 import { ContactActions } from "@/components/contact-actions";
 import { PortfolioMetrics } from "@/components/client-portfolio";
 import { getClientPortfolio } from "@/lib/client-portfolio";
@@ -28,7 +28,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const c = await getClient(driverId, id);
   if (!c) notFound();
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   const portfolio = pilot ? await getClientPortfolio(driverId,"",1,id).catch(()=>null) : null;
   const linkStatus = portfolio?.items[0]?.linkStatus;
   const done = c.history.filter((r) => r.status === "completed");
@@ -43,7 +43,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       <Link href={`/espace/courses/nouvelle?client=${c.id}`} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
         Nouvelle course pour ce client
       </Link>
-      {isDriverPilot(process.env) && <p className="rounded-2xl bg-brand-soft p-4 text-sm">Client rattaché à ton espace. Pour chaque course confirmée, tu peux choisir une commission ou la transmettre sans commission à un collègue. Le client reste rattaché à toi.</p>}
+      {hasFullApp(process.env) && <p className="rounded-2xl bg-brand-soft p-4 text-sm">Client rattaché à ton espace. Pour chaque course confirmée, tu peux choisir une commission ou la transmettre sans commission à un collègue. Le client reste rattaché à toi.</p>}
       {pilot && (portfolio ? <PortfolioMetrics summary={portfolio.summary} detail/> : <p role="alert" className="rounded-2xl bg-accent-soft p-3 text-sm">Indicateurs indisponibles.</p>)}
       {pilot && <ContactActions title="Contacter ce client" phone={c.phone} email={c.email} />}
       <ClientForm client={c} />

@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ContactActions } from "@/components/contact-actions";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getProfile } from "@/lib/drivers/profile";
 import { listProspects } from "@/lib/prospects";
@@ -43,7 +43,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           {p.nextFollowupAt && ` · prochaine relance le ${day(p.nextFollowupAt)}`}
         </p>
       </div>
-      {isDriverPilot(process.env) && open && <ContactActions title="Contacter le prospect" phone={p.phone} email={p.email} subject={msg ? msg.subject : "Relais VTC"} message={msg ? msg.body : "Bonjour, je me permets de vous contacter au sujet de Relais VTC."} />}
+      {hasFullApp(process.env) && open && <ContactActions title="Contacter le prospect" phone={p.phone} email={p.email} subject={msg ? msg.subject : "Relais VTC"} message={msg ? msg.body : "Bonjour, je me permets de vous contacter au sujet de Relais VTC."} />}
       {p.status === "refus" && <p className="rounded-2xl bg-sunken p-4">Ce prospect a dit non : plus aucune relance.</p>}
       {msg && step && (
         <>

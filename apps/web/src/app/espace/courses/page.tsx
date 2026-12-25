@@ -3,7 +3,7 @@ import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { BookingReferenceSearch } from "@/components/booking-reference-search";
 import { Chevron, Icon } from "@/components/icons";
 import { btn, group, PageHead, Row } from "@/components/ui";
@@ -54,7 +54,7 @@ function Ride({ b, withDate, now }: { b: BookingSummary; withDate: boolean; now:
           {b.channel && <span className="rounded-md bg-brand-soft px-2 py-1 text-xs font-medium text-brand">{b.channel === "qr" ? "QR code" : "Demande web"}</span>}
           {close && <span className="rounded-md bg-accent-soft px-2 py-1 text-xs font-medium text-ink">Départ dans les 2 h</span>}
         </span>}
-        {isDriverPilot(process.env) && <span className="mt-1 text-xs text-muted">{b.reference}</span>}
+        {hasFullApp(process.env) && <span className="mt-1 text-xs text-muted">{b.reference}</span>}
       </span>
       <span className="flex shrink-0 flex-col items-end">
         <span className="font-medium leading-6 tabular-nums">{formatEuros(b.totalCents)}</span>
@@ -68,7 +68,7 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   const id = await driverIdOrRedirect();
   const sp = await searchParams;
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   let referenceError: string | undefined;
   if (pilot && sp.reference !== undefined) {
     const ref = normalizeBookingReference(sp.reference);

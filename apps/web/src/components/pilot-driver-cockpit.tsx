@@ -94,7 +94,7 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
     {setup.length>0&&<section aria-labelledby="demarrer" className="grid gap-3"><h2 id="demarrer" className="text-xl">Pour bien démarrer</h2><ul className={group}>{setup.map(s=><li key={s.label}><Row href={s.href}>{s.label}</Row></li>)}</ul></section>}
    </div>
   </div>
-  {!onboardingFirst&&bookingPage&&(bookingPage.kind==="ready"?<details className="border-t border-line"><summary className="min-h-14 cursor-pointer content-center font-medium">Tester ma page de réservation</summary><div className="pb-4"><PilotBookingCard state={bookingPage}/></div></details>:<PilotBookingCard state={bookingPage}/>)}
+  {!onboardingFirst&&bookingPage&&(bookingPage.kind==="ready"?<details className="border-t border-line"><summary className="min-h-14 cursor-pointer content-center font-medium">Ma page de réservation</summary><div className="pb-4"><PilotBookingCard state={bookingPage}/></div></details>:<PilotBookingCard state={bookingPage}/>)}
   {footer}
  </main>;
 }

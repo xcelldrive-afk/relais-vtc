@@ -8,7 +8,7 @@ import "./globals.css";
 import { RenderNudge } from "@/components/render-nudge";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { THEME_SCRIPT } from "@/lib/theme";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp, isDriverPilot, isSiteOpen } from "@/lib/pilot-config";
 import { publicOrigin } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -34,10 +34,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-dvh bg-surface text-ink">
-        <aside aria-label="Version de test" className="bg-accent-soft text-center text-xs text-ink py-1.5 px-4 print:hidden">
+        {!isSiteOpen(process.env) && <aside aria-label="Version de test" className="bg-accent-soft text-center text-xs text-ink py-1.5 px-4 print:hidden">
           {pilot ? <>Pilote chauffeurs : trajets fictifs, aucun paiement réel{revision && <span className="max-sm:hidden"> (version {revision})</span>}</> : "Version de test : aucun paiement réel, aucune course réelle."}
-        </aside>
-        <SiteHeader pilot={pilot} />
+        </aside>}
+        <SiteHeader pilot={hasFullApp(process.env)} />
         {children}
         <SiteFooter />
         <RenderNudge />

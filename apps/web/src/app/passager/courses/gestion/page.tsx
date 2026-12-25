@@ -6,14 +6,14 @@ import {randomUUID} from "node:crypto";
 import {formatParis} from "@relais/shared";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {changeReference} from "@/lib/passenger-change-input";
 import {passengerChangeContext} from "@/lib/passenger-change-requests";
 import {ChangeForm} from "./change-form";
 export const metadata:Metadata={title:"Gérer ma réservation",robots:{index:false,follow:false},referrer:"no-referrer"};
 
 export default async function ManageBookingPage({searchParams}:{searchParams:Promise<{reference?:string|string[]}>}){
- await connection();if(!isDriverPilot(process.env))notFound();
+ await connection();if(!hasFullApp(process.env))notFound();
  const identity=passengerIdentity(await getCurrentUser());if(!identity)redirect("/passager");
  const {reference}=await searchParams;if(typeof reference!=="string"||!changeReference.test(reference))notFound();
  const data=await passengerChangeContext(identity.id,reference).catch(()=>undefined);

@@ -1,6 +1,6 @@
 import type {Metadata} from "next";
 import {connection} from "next/server";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {hubPrefill} from "@/lib/hub-prefill";
 import {readBookingAccount,readBookingChoices} from "@/lib/booking-portal-server";
 import {cityBySlug} from "@relais/shared";
@@ -12,5 +12,5 @@ export default async function BookingPortalPage({searchParams}:{searchParams:Pro
  const [account,params]=await Promise.all([readBookingAccount(),searchParams]);
  const choices=await readBookingChoices(account);
  const prefill=hubPrefill(params);
- return <ReservationPortal account={account} choices={choices} initialFrom={prefill.from} initialTo={prefill.to} initialCity={typeof params.ville==="string"?cityBySlug(params.ville)?.name??"":""} pilot={isDriverPilot(process.env)}/>;
+ return <ReservationPortal account={account} choices={choices} initialFrom={prefill.from} initialTo={prefill.to} initialCity={typeof params.ville==="string"?cityBySlug(params.ville)?.name??"":""} pilot={hasFullApp(process.env)}/>;
 }

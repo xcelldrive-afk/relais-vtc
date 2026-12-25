@@ -1,7 +1,7 @@
 /** Nombre de notifications non lues du chauffeur connecté (interrogé par la cloche toutes les 20 s). */
 import { NextResponse } from "next/server";
 import { requireDriverId, NotSignedInError, NoDriverProfileError } from "@/lib/auth";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { unreadCount } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const unavailable = () => NextResponse.json({ error: "Lecture momentanément indisponible." }, { status: 503, headers: { "cache-control": "no-store" } });
 
 export async function GET() {
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   let driverId: string;
   try {
     driverId = await requireDriverId();

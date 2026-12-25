@@ -6,18 +6,18 @@ import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
 import { field, type FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 const path = "/admin/entreprises";
 const uuid = z.uuid();
 async function admin() {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   return adminIdOrNotFound();
 }
 function failure(e: unknown): FormState {
   const code = (e as { code?: string })?.code;
   if (code === "P0002") return { error: "Entreprise ou référence de rattachement introuvable." };
-  if (code === "23505") return { error: "Une entreprise utilise déjà ce nom dans le pilote." };
+  if (code === "23505") return { error: "Une entreprise utilise déjà ce nom." };
   if (code === "23514") return { error: "Ajoute un autre référent avant de retirer ou modifier le dernier." };
   return { error: "Modification non confirmée. Actualise la page avant de réessayer." };
 }
