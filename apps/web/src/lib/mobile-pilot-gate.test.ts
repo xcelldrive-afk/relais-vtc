@@ -87,7 +87,8 @@ it("le pilote Android autorisé passe directement à la connexion compte seul",a
   expect(oldGate?.headers.get("location")).toBe(base+"/connexion");
   expect(oldGate?.headers.get("set-cookie")).toBeNull();
   expect(await mobilePilotGate(request("/connexion"),account,now)).toBeNull();
-  for(const path of ["/admin","/admin/secret","/entreprises","/api/admin/paiements","/api/entreprises/x","/api/auth/admin/list-users","/api/auth/sign-up/email"])expect((await mobilePilotGate(request(path),account,now))?.status).toBe(403);
+  for(const path of ["/admin","/admin/paiements"]){expect(await mobilePilotGate(request(path),account,now)).toBeNull();expect(mobilePilotNeedsAccount(request(path),account)).toBe(true);}
+  for(const path of ["/entreprises","/api/admin/paiements","/api/entreprises/x","/api/auth/admin/list-users","/api/auth/sign-up/email"])expect((await mobilePilotGate(request(path),account,now))?.status).toBe(403);
   for(const path of ["/connexion","/connexion/email","/connexion/telephone","/inscription","/inscription/code","/_next/static/chunk.js","/api/auth/get-session"])expect(mobilePilotNeedsAccount(request(path),account)).toBe(false);
   for(const path of ["/espace","/passager","/bienvenue","/api/position","/api/bookings","/api/auth/admin/list-users","/connexion/private"])expect(mobilePilotNeedsAccount(request(path),account)).toBe(true);
   expect(mobilePilotNeedsAccount(request("/api/position","POST","Bearer abc.def"),account)).toBe(false);

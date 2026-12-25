@@ -1,8 +1,9 @@
 # Appli mobile Relais VTC
 
-Une seule appli, deux entrées au premier lancement :
+Une seule appli, trois entrées au premier lancement :
 - **Réserver une course** : ouvre la réservation du site (`/reserver`), sans compte obligatoire hors pilote ;
-- **Je suis chauffeur** : ouvre l'espace chauffeur (`/espace`).
+- **Je suis chauffeur** : ouvre l'espace chauffeur (`/espace`) ;
+- **Administration** : ouvre `/admin`. Le site vérifie le rôle administrateur sur chaque page et chaque action ; tout autre compte voit « introuvable ».
 
 Le choix est retenu sur le téléphone. « Changer d'espace » (menu chauffeur, espace passager) y revient et arrête tout partage de position. Une notification de course ouvre toujours l'espace chauffeur.
 

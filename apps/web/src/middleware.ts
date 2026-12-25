@@ -9,9 +9,10 @@ export default async function middleware(request: NextRequest) {
   if (gate) return gate;
   const path = request.nextUrl.pathname;
   const passenger = hasFullApp(process.env) && (path === "/reserver" || path === "/passager" || path.startsWith("/passager/"));
+  const admin = hasFullApp(process.env) && (path === "/admin" || path.startsWith("/admin/"));
   const needsMobileAccount = mobilePilotNeedsAccount(request, process.env);
   const response = (protectedRelaisPath(path) || needsMobileAccount)
-    ? await getAuth().middleware({ loginUrl: passenger ? "/connexion?espace=passager" : "/connexion" })(request)
+    ? await getAuth().middleware({ loginUrl: passenger ? "/connexion?espace=passager" : admin ? "/connexion?espace=admin" : "/connexion" })(request)
     : NextResponse.next();
   // En mode compte seul, les API privées ne renvoient jamais une page de connexion.
   if (needsMobileAccount && (path === "/api" || path.startsWith("/api/")) && response.status >= 300 && response.status < 400) {

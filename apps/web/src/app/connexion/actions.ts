@@ -9,6 +9,8 @@ import { hasFullApp } from "@/lib/pilot-config";
 
 export async function signInAction(_prev: FormState, form: FormData): Promise<FormState> {
   const passenger = hasFullApp(process.env) && field(form, "espace") === "passager";
+  // Simple page d'arrivée : le rôle est vérifié par l'espace d'administration lui-même.
+  const admin = hasFullApp(process.env) && field(form, "espace") === "admin";
   const email = field(form, "email").toLowerCase();
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
   const code = await authFormErrorCode(() => getAuth().signIn.email({ email, password }),hasFullApp(process.env)?"signin":undefined);
@@ -18,5 +20,5 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
     }
     return { error: authErrorMessage(code) };
   }
-  redirect(passenger ? "/passager" : "/espace");
+  redirect(passenger ? "/passager" : admin ? "/admin" : "/espace");
 }
