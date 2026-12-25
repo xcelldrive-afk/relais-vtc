@@ -12,7 +12,7 @@ vi.mock("@/lib/payments/commission-preview",()=>({adminCommissionPreview:(...a:u
 const {default:Page}=await import("./page");
 const base={counts:{all:1,attention:1,waiting:0,paid:0},validatedCents:0,matched:1,policyEnabled:false,items:[{reference:"RV-2612-000042",pickupAt:new Date("2026-12-25T10:00:00Z"),state:"review_required",bookingStatus:"accepted",priceCents:3825,attempts:[{number:1,state:"review_required",cents:3825,createdAt:new Date("2026-12-23T12:00:00Z"),expiresAt:new Date("2026-12-23T12:45:00Z"),paidAt:new Date("2026-12-23T13:00:00Z"),localExpired:false}]}]};
 const paid={...base,counts:{all:1,attention:0,waiting:0,paid:1},validatedCents:7000,items:[{...base.items[0],state:"paid",priceCents:7000,attempts:[{...base.items[0].attempts[0],state:"paid",cents:7000}]}]};
-beforeEach(()=>{vi.clearAllMocks();vi.stubGlobal("React",React);vi.stubEnv("RELAIS_PILOT","1");guard.mockResolvedValue("admin-fictif");read.mockResolvedValue(base);split.mockResolvedValue({state:"estimated",totalCents:7000,stripeCents:130,platformCents:344,sharerCents:1031,driverCents:5495,commissionBp:1500,platformBp:500});});
+beforeEach(()=>{vi.clearAllMocks();vi.stubGlobal("React",React);vi.stubEnv("RELAIS_PILOT","1");guard.mockResolvedValue("admin-fictif");read.mockResolvedValue(base);split.mockResolvedValue({state:"estimated",totalCents:7000,stripeCents:130,platformCents:344,sharerCents:1031,driverCents:5495,commissionBp:1500,platformBp:500,waitingCents:0});});
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
 describe("suivi règlements",()=>{
  it("ne lit rien avant autorisation admin et refuse hors pilote",async()=>{
@@ -36,7 +36,7 @@ describe("suivi règlements",()=>{
  });
  it("indique la concordance du registre sur les dossiers réglés de la page, sans virement",async()=>{
   read.mockResolvedValueOnce({...paid,items:[{...paid.items[0],bookingStatus:"completed"}]});
-  batch.mockResolvedValueOnce({"RV-2612-000042":{state:"recorded",totalCents:7000,stripeCents:130,platformCents:344,sharerCents:1031,driverCents:5495,commissionBp:1500,platformBp:500}});
+  batch.mockResolvedValueOnce({"RV-2612-000042":{state:"recorded",totalCents:7000,stripeCents:130,platformCents:344,sharerCents:1031,driverCents:5495,commissionBp:1500,platformBp:500,waitingCents:0}});
   const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({vue:"paid"})}));
   expect(batch).toHaveBeenCalledWith("admin-fictif",["RV-2612-000042"]);
   expect(html).toContain("Registre de test concordant");

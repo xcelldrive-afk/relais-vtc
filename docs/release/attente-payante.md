@@ -30,6 +30,6 @@
 ## À régler avant tout paiement réel
 - Validité de la clause pour un particulier, information avant la commande, TVA sur l'attente (avocat, comptable).
 - Preuve de l'attente : les heures viennent des boutons « Je suis arrivé » et « Client à bord ».
-- Course déjà payée en ligne : le supplément n'est pas encaissé automatiquement.
+- Course déjà payée en ligne : l'attente n'est pas encaissée automatiquement. Le chauffeur, le client et l'administration voient « à régler en plus » (migration 0090) ; le moyen de l'encaisser reste à construire.
 - Commission du partenaire apporteur : calculée sur le prix de la course, sans l'attente.
 - L'option « Attente » choisie à la réservation reste à part : elle ne réduit pas l'attente facturée.

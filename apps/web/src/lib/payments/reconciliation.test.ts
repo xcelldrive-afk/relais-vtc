@@ -2,7 +2,7 @@ import {describe,it,expect} from "vitest";
 import {paymentEvidence,verifyCommissionRead,type PaymentEvidenceInput} from "./reconciliation";
 const paidAttempt={number:1,state:"paid",cents:7000,createdAt:new Date("2026-12-23T12:00:00Z"),expiresAt:new Date("2026-12-23T12:45:00Z"),paidAt:new Date("2026-12-23T12:30:00Z"),localExpired:false} as const;
 const paid:PaymentEvidenceInput={state:"paid",bookingStatus:"completed",priceCents:7000,attempts:[paidAttempt]};
-const recorded={state:"recorded",totalCents:7000,stripeCents:130,platformCents:344,sharerCents:1031,driverCents:5495,commissionBp:1500,platformBp:500} as const;
+const recorded={state:"recorded",totalCents:7000,stripeCents:130,platformCents:344,sharerCents:1031,driverCents:5495,commissionBp:1500,platformBp:500,waitingCents:0} as const;
 describe("contrôle de concordance des règlements de test",()=>{
  it("ne qualifie un contrôle de preuve que pour une seule tentative validée concordante",()=>{
   expect(paymentEvidence(paid)).toMatchObject({canReadSplit:true,issues:[]});

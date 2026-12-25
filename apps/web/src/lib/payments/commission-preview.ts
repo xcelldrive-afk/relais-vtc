@@ -2,7 +2,7 @@ import "server-only";
 import {withUser} from "@/lib/db";
 import {computeSplit} from "@relais/shared";
 import {parsePaymentRef} from "./admin-payments";
-export type CommissionPreview={state:"unverified"|"review"|"unavailable"}|({state:"estimated"|"recorded";commissionBp:number;platformBp:number}&ReturnType<typeof computeSplit>);
+export type CommissionPreview={state:"unverified"|"review"|"unavailable"}|({state:"estimated"|"recorded";commissionBp:number;platformBp:number;/** Attente facturée, comprise dans totalCents mais pas dans le règlement en ligne. */waitingCents:number}&ReturnType<typeof computeSplit>);
 export async function adminCommissionPreview(admin:string,reference:string):Promise<CommissionPreview>{
  const ref=parsePaymentRef(reference);if(!ref)return {state:"unavailable"};
  const [rows]=await withUser(admin,sql=>[sql`SELECT app.admin_commission_preview(${ref}) AS data`]);
@@ -17,7 +17,9 @@ function parseCommissionPreview(r:Record<string,unknown>|null|undefined):Commiss
  if(typeof r.platform_bp!=="number"||![0,500,1500].includes(r.platform_bp)||typeof r.total_cents!=="number"||!Number.isSafeInteger(r.total_cents)||r.total_cents<50||r.total_cents>1000000||typeof r.commission_bp!=="number"||!Number.isSafeInteger(r.commission_bp))throw Error("Répartition incohérente");
  const s=computeSplit({totalCents:r.total_cents,platformFeeBp:r.platform_bp,sharerCommissionBp:r.commission_bp});
  if(s.stripeCents!==r.stripe_cents||s.platformCents!==r.platform_cents||s.sharerCents!==r.sharer_cents||s.driverCents!==r.driver_cents)throw Error("Répartition incohérente");
- return {state:r.state,commissionBp:r.commission_bp,platformBp:r.platform_bp,...s};
+ const waiting=r.waiting_cents??0;
+ if(typeof waiting!=="number"||!Number.isSafeInteger(waiting)||waiting<0||waiting>=r.total_cents)throw Error("Répartition incohérente");
+ return {state:r.state,waitingCents:waiting,commissionBp:r.commission_bp,platformBp:r.platform_bp,...s};
 }
 /** Les contrôles du registre de la page courante en une lecture admin bornée. */
 export async function adminCommissionPreviews(admin:string,refs:readonly string[]):Promise<Record<string,CommissionPreview>>{

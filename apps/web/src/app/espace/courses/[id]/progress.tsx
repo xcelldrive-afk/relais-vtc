@@ -73,7 +73,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
       </h2>
 
       {payment!=="not_required"&&<p role="status" className={`rounded-xl p-3 text-sm font-semibold ${awaitingPayment?"bg-accent-soft":"bg-brand-soft"}`}>{paymentLabel(payment)}{awaitingPayment?" · Ne démarre pas la course tant que le règlement de test n’est pas validé.":""}</p>}
-      {waiting && <Waiting bookingId={bookingId} status={status} waiting={waiting} assignedToMe={assignedToMe} from="fiche" />}
+      {waiting && <Waiting bookingId={bookingId} status={status} waiting={waiting} assignedToMe={assignedToMe} prepaid={payment==="paid"} from="fiche" />}
       {steps.length > 0 && (
         <div className="flex flex-col gap-2">
           {steps.map((s, i) => (
