@@ -6,7 +6,7 @@ import Link from "next/link";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {bookingContactPrefill} from "@/lib/booking-contact";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {repeatPassengerRoute} from "@/lib/passenger-bookings";
 import {passengerClientLink} from "@/lib/client-links";
 import {getPublicDriver} from "@/lib/public-booking";
@@ -26,7 +26,7 @@ function Unavailable({description,title="Trajet indisponible",to=back}:{descript
 
 export default async function RepeatRidePage({searchParams}:{searchParams:Promise<Search>}){
   await connection();
-  if(!isDriverPilot(process.env))notFound();
+  if(!hasFullApp(process.env))notFound();
   const sessionUser=await getCurrentUser();
   const identity=passengerIdentity(sessionUser);
   if(!identity)redirect("/passager");

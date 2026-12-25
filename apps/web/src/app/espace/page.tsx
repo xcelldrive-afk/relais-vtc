@@ -14,7 +14,7 @@ import { getDashboard } from "@/lib/dashboard";
 import { countDueFollowups } from "@/lib/prospects";
 import { listMyOffers } from "@/lib/sharing/shares";
 import { signOutAction } from "./actions";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
 import { PilotDriverCockpit } from "@/components/pilot-driver-cockpit";
 import {getPilotDriverPriorities} from "@/lib/drivers/pilot-priorities";
@@ -36,7 +36,7 @@ async function Space() {
   }
   const user = await getCurrentUser();
   const now = new Date();
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   const [offersRead, dash, followupsRead, priorities] = await Promise.all([
     listMyOffers(id).catch(() => null),
     getDashboard(id, now, pilot),

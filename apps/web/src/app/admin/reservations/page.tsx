@@ -13,7 +13,7 @@ import { STATUS_LABELS, dayLabel, timeLabel } from "@/lib/booking-labels";
 
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
 import { paymentLabel,paymentBlocksDeparture } from "@/lib/payments/required-payment";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 export const metadata: Metadata = { title: "Réservations web", robots: { index: false, follow: false } };
 type Search = Promise<{ vue?: string | string[]; page?: string | string[]; reference?: string | string[] }>;
@@ -24,14 +24,14 @@ async function ReservationList({ searchParams }: { searchParams: Search }) {
   await connection();
   const adminId = await adminIdOrNotFound();
   const params = await searchParams;
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   if (pilot && params.reference !== undefined) {
     const ref = normalizeBookingReference(params.reference);
     let error = ref ? undefined : "Saisis une référence au format RV-2612-000042.";
     let result: Awaited<ReturnType<typeof findAdminWebBookingByReference>> = null;
     if (ref) {
       try { result = await findAdminWebBookingByReference(adminId, ref); }
-      catch { error = "Recherche indisponible. Vérifie la migration 0050 de la base pilote."; }
+      catch { error = "Recherche indisponible. Réessaie dans un instant."; }
       if (!error && !result) error = "Aucune demande web ne correspond à cette référence.";
     }
     const payments=await pilotPaymentStates(adminId,result?[result.reference]:[]);

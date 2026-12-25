@@ -4,7 +4,7 @@ import Link from "next/link";
 import {connection} from "next/server";
 import {notFound} from "next/navigation";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {dateLabels,dueState,listVehicles,parisToday,vehicleCategories,type VehicleDates,type InventoryVehicle} from "@/lib/drivers/vehicle-inventory";
 import {AddVehicleForm,VehicleDatesForm} from "./vehicle-forms";
 export const metadata:Metadata={title:"Mes véhicules · Relais VTC",robots:{index:false,follow:false}};
@@ -20,7 +20,7 @@ function VehicleCard({v,today}:{v:InventoryVehicle;today:string}){
  </article>;
 }
 export default async function VehiclesPage(){
- await connection();if(!isDriverPilot(process.env))notFound();const id=await driverIdOrRedirect();
+ await connection();if(!hasFullApp(process.env))notFound();const id=await driverIdOrRedirect();
  const list=await listVehicles(id).catch(()=>null),today=parisToday();
  const concerns=list?.flatMap(v=>fields.map(([k])=>dueState(v[k],today)))??[];
  const overdue=concerns.filter(x=>x==="overdue").length,soon=concerns.filter(x=>x==="soon").length;

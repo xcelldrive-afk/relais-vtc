@@ -5,7 +5,7 @@ import Link from "next/link";
 import {connection} from "next/server";
 import {notFound} from "next/navigation";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {readFleets,type FleetState} from "@/lib/drivers/fleet-teams";
 import {FleetForm} from "./fleet-form";
 export const metadata:Metadata={title:"Mon équipe · Relais VTC",robots:{index:false,follow:false}};
@@ -28,7 +28,7 @@ function Team({team,verified}:{team:FleetState["teams"][number];verified:boolean
  </article>;
 }
 export default async function FleetPage(){
- await connection();if(!isDriverPilot(process.env))notFound();const id=await driverIdOrRedirect();const state=await readFleets(id).catch(()=>null);
+ await connection();if(!hasFullApp(process.env))notFound();const id=await driverIdOrRedirect();const state=await readFleets(id).catch(()=>null);
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
   <Back href="/espace/profil">Mon profil</Back>
   <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mon équipe</h1><p className="max-w-prose text-muted">Travaille avec tes collègues tout en gardant ton activité privée. Rejoindre une équipe ne partage ni les clients, ni les revenus, ni les documents, ni les courses.</p>{state&&<div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-4">{[[state.teams.length,"Équipes"],[state.invitations.length,"Invitations reçues"]].map(([n,l])=><div key={l} className="min-w-0"><strong className="block font-display text-2xl font-medium tabular-nums">{n}</strong><span className="text-sm text-muted">{l}</span></div>)}</div>}</header>

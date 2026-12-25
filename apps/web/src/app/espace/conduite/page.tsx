@@ -12,7 +12,7 @@ import { getDashboard } from "@/lib/dashboard";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { paymentBlocksDeparture, paymentLabel } from "@/lib/payments/required-payment";
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { drivingScreen } from "@/lib/rides/driving";
 import { getNoShowFrom } from "@/lib/rides/no-show";
 import { getRideWaiting } from "@/lib/rides/waiting";
@@ -35,7 +35,7 @@ async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string 
   await connection();
   const driverId = await driverIdOrRedirect();
   const { suivi } = await searchParams;
-  const next = (await getDashboard(driverId, new Date(), isDriverPilot(process.env))).nextRide;
+  const next = (await getDashboard(driverId, new Date(), hasFullApp(process.env))).nextRide;
   if (!next) return <Empty href="/espace" text="Aucune course à conduire" label="Retour à l'accueil" />;
   const b = await getBooking(driverId, next.id);
   const screen = b?.assignedToMe ? drivingScreen(b.status) : null;

@@ -3,11 +3,11 @@ import {notFound} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
 import {withUser} from "@/lib/db";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function publishQuotesAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await driverIdOrRedirect(),ref=field(form,"reference"),invites=form.getAll("invite");
  if(!/^RV-\d{4}-\d{6}$/.test(ref)||field(form,"ack")!=="on"||invites.length<1||invites.length>5||
    invites.some(i=>typeof i!=="string"||!uuid.test(i))||new Set(invites.map(i=>String(i).toLowerCase())).size!==invites.length)
@@ -20,7 +20,7 @@ export async function publishQuotesAction(_prev:FormState,form:FormData):Promise
 }
 
 export async function reviewNetworkQuoteAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await driverIdOrRedirect(),ref=field(form,"reference"),invite=field(form,"invite"),raw=field(form,"cents");
  if(!/^RV-\d{4}-\d{6}$/.test(ref)||!uuid.test(invite)||!/^\d{3,7}$/.test(raw)||Number(raw)<100||Number(raw)>1_000_000||field(form,"ack")!=="on")
   return {error:"Vérifie le montant et confirme la transmission du choix."};

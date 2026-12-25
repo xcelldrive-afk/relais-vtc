@@ -2,11 +2,11 @@
 import {notFound} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
 import {changeFleetVehicle,type FleetShareConsent} from "@/lib/drivers/fleet-vehicles";
 export async function fleetVehicleAction(fleet:string,target:string,kind:string,consent:FleetShareConsent|null,_previous:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await driverIdOrRedirect();
  if(field(form,"confirm")!=="yes")return {error:"Confirme explicitement ce choix."};
  try{

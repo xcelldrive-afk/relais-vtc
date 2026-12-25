@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { TargetOffer } from "./target-offer";
 import { ExpiredOffer } from "./expired-offer";
 import { getNetworkQuoteComparison } from "@/lib/network-quotes";
@@ -84,7 +84,7 @@ async function readAgenda(adminId: string, reference: string) {
 
 export default async function DispatchAgendaPage({ searchParams }: { searchParams: Promise<{ course?: string | string[] }> }) {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const adminId = await adminIdOrNotFound();
   const { course } = await searchParams;
   if (typeof course !== "string" || !/^RV-[0-9]{4}-[0-9]{6}$/.test(course)) notFound();
@@ -99,7 +99,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
         <Link href="/admin/dispatch/suivi" className="font-semibold text-brand underline">Suivi du dispatch</Link>
       </nav>
       <header className="grid gap-2">
-        <p className="text-sm font-bold text-brand">Pilote · Offre interne</p>
+        <p className="text-sm font-bold text-brand">Offre interne</p>
         <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Présélection des chauffeurs</h1>
         <p className="text-sm text-muted">Référence {course}. Une offre ne peut être envoyée qu’après confirmation de la réservation.</p>
       </header>
@@ -107,7 +107,7 @@ export default async function DispatchAgendaPage({ searchParams }: { searchParam
       {review&&<><NetworkQuoteReviewStatus review={review} privateView adminView/><NetworkQuoteReviewForm review={review} reference={course} mode="admin"/></>}
       {comparison&&comparison.state!=="open"&&agenda.kind==="ok"&&agenda.result.offer.state==="ready"&&targets.length>=2&&<NetworkQuoteForm reference={course} targets={targets}/>}
       {agenda.kind === "unavailable" && <p className="rounded-xl bg-accent-soft p-4">Vérification indisponible. Aucun chauffeur n’a été présélectionné. Réessayez plus tard.</p>}
-      {agenda.kind === "missing" && <p className="rounded-xl bg-raised p-4">Cette demande n’est ni en attente ni confirmée, ou est en dehors de la période du pilote.</p>}
+      {agenda.kind === "missing" && <p className="rounded-xl bg-raised p-4">Cette demande n’est ni en attente ni confirmée, ou est en dehors de la période affichée.</p>}
       {agenda.kind === "ok" && (
         <section className="grid gap-3" aria-labelledby="slot">
           <h2 id="slot" className="font-display text-xl font-bold">{formatParis(new Date(agenda.result.pickup_at))}</h2>

@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { listCompanies, listMissions, missionPayState } from "@/lib/assistance";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { markPaidAction } from "./actions";
 import { AddCompany } from "./company-form";
@@ -125,7 +125,7 @@ export default function AssistancePage({ searchParams }: { searchParams: Promise
         Saisis chaque mission reçue, fais-la ou partage-la au réseau avec la marge XCELL, puis note le paiement de l&apos;assisteur : le
         chauffeur qui a roulé est prévenu que sa part est due.
       </p>
-      {isDriverPilot(process.env)&&<Link href="/admin/assistance/suivi" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-brand bg-brand-soft px-4 py-3 font-semibold text-brand"><span>Centre de suivi des missions et règlements</span><Chevron/></Link>}
+      {hasFullApp(process.env)&&<Link href="/admin/assistance/suivi" className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-brand bg-brand-soft px-4 py-3 font-semibold text-brand"><span>Centre de suivi des missions et règlements</span><Chevron/></Link>}
       <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />
       </Suspense>

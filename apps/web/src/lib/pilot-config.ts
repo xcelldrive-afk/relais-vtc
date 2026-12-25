@@ -91,6 +91,20 @@ function url(value: string) {
 
 const withoutPooler = (host: string) => host.toLowerCase().replace(/-pooler(?=\.)/, "");
 
+/**
+ * Appli complète : interface et fonctions actuelles. Toujours sur le pilote ; ailleurs, seulement quand la vraie version
+ * est prête (toutes les migrations appliquées) et ouverte par RELAIS_APP_COMPLETE=1.
+ * isDriverPilot reste réservé à l'environnement de test : bandeau, règlements simulés, clés, protections.
+ */
+export function hasFullApp(env: Env): boolean {
+  return isDriverPilot(env) || env.RELAIS_APP_COMPLETE === "1";
+}
+
+/** Site ouvert au public : le bandeau « Version de test » disparaît. Jamais sur le pilote ni sur une préversion. */
+export function isSiteOpen(env: Env): boolean {
+  return env.VERCEL_ENV === "production" && !isDriverPilot(env) && hasFullApp(env) && env.RELAIS_SITE_OUVERT === "1";
+}
+
 export function assertDriverPilotConfig(env: Env) {
   if (!isDriverPilot(env)) return;
   const errors: string[] = [];
@@ -145,5 +159,8 @@ export function isPilotPhoneAuthEnabled(env: Env): boolean { return isDriverPilo
 /** Activé seulement après configuration du fournisseur de liens sur Auth pilote. */
 export function isPilotMagicLinkEnabled(env: Env): boolean { return isDriverPilot(env) && env.RELAIS_PILOT_MAGIC_LINK === "1"; }
 
-/** Historique autonome : activable après migration 0084, seulement sur la release pilote. */
-export function isPilotAccountBookingEnabled(env:Env):boolean{return env.VERCEL_ENV==="preview"&&env.VERCEL_GIT_COMMIT_REF===PILOT_BRANCH&&isDriverPilot(env)&&env.RELAIS_PILOT_ACCOUNT_BOOKING==="1";}
+/** Historique autonome (migration 0084) : à activer à part sur le pilote, compris dans l'appli complète. */
+export function isAccountBookingEnabled(env: Env): boolean {
+  if (!isDriverPilot(env)) return hasFullApp(env);
+  return env.VERCEL_ENV === "preview" && env.VERCEL_GIT_COMMIT_REF === PILOT_BRANCH && env.RELAIS_PILOT_ACCOUNT_BOOKING === "1";
+}

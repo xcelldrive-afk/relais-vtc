@@ -7,7 +7,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 export const metadata: Metadata = { title: "Suivi du dispatch", robots: { index: false, follow: false } };
 const path = "/admin/dispatch/suivi";
@@ -51,7 +51,7 @@ const href = (filter: Filter, page = 1) => `${path}?vue=${filter}${page > 1 ? `&
 
 export default async function DispatchQueuePage({ searchParams }: { searchParams: Promise<{ vue?: string | string[]; page?: string | string[] }> }) {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const id = await adminIdOrNotFound();
   const params = await searchParams;
   const filter = filters.find(([key]) => params.vue === key)?.[0] ?? "action";
@@ -63,7 +63,7 @@ export default async function DispatchQueuePage({ searchParams }: { searchParams
     <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
       <Back href="/admin">Administration</Back>
       <header className="grid gap-2">
-        <p className="text-sm font-bold text-brand">Pilote · Lecture seule</p>
+        <p className="text-sm font-bold text-brand">Lecture seule</p>
         <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Suivi du dispatch</h1>
         <p className="text-muted">Réservations web confirmées des sept prochains jours, sans chauffeur affecté ou déjà suivies par le dispatch sans acceptation. Les départs dans l’heure sont à traiter manuellement.</p>
       </header>

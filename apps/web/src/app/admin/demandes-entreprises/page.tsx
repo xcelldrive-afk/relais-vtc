@@ -7,7 +7,7 @@ import { toParisLocal } from "@relais/shared";
 import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { RequestSummary } from "./request-summary";
 import { PublishForm, QuoteForm, SeenForm } from "./form";
 import { groupBusinessQueue, parseQueueFilter, type QueueFilter, type QueueGroup } from "./queue";
@@ -26,7 +26,7 @@ const queueSchema = z.array(z.object({
 
 export default async function BusinessOpsQueue({ searchParams }: { searchParams: Promise<{ vue?: string | string[] }> }) {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const admin = await adminIdOrNotFound();
   const queue = await withUser(admin, (sql) => [
     sql`SELECT app.admin_business_ops_queue() AS data`,
@@ -38,7 +38,7 @@ export default async function BusinessOpsQueue({ searchParams }: { searchParams:
   return <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 sm:px-8 sm:py-10">
     <Back href="/admin">Administration</Back>
     <header className="grid gap-2 rounded-3xl border border-brand/15 bg-brand-soft px-5 py-6 sm:px-8 sm:py-8">
-      <p className="text-xs font-bold tracking-widest text-brand">Pilote · Administration</p>
+      <p className="text-xs font-bold tracking-widest text-brand">Administration</p>
       <h1 className="font-display text-3xl font-bold sm:text-4xl">Demandes entreprises</h1>
       <p className="max-w-prose text-sm text-ink sm:text-base">Suis les demandes transmises et les réponses aux devis. Une lecture ou une réponse ne confirme pas le trajet.</p>
     </header>

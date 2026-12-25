@@ -4,7 +4,7 @@ import Link from "next/link";
 import {connection} from "next/server";
 import {notFound} from "next/navigation";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {parseOverviewQuery,readFleetUseOverview,type FleetUseOverview,type OverviewView} from "@/lib/drivers/fleet-use-overview";
 import {RespondUseForm} from "../[id]/affectations/use-forms";
 export const metadata:Metadata={title:"Suivi de mes créneaux · Relais VTC",robots:{index:false,follow:false}};
@@ -28,7 +28,7 @@ function Slot({p}:{p:FleetUseOverview["items"][number]}){
  </article>;
 }
 export default async function FleetUseOverviewPage({searchParams}:{searchParams:Promise<{vue?:string;page?:string}>}){
- await connection();if(!isDriverPilot(process.env))notFound();const driver=await driverIdOrRedirect(),q=await searchParams,{view,page}=parseOverviewQuery(q.vue,q.page);
+ await connection();if(!hasFullApp(process.env))notFound();const driver=await driverIdOrRedirect(),q=await searchParams,{view,page}=parseOverviewQuery(q.vue,q.page);
  const data=await readFleetUseOverview(driver,view,page).catch(()=>null);
  return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
   <Back href="/espace/profil/flotte">Mon équipe</Back>

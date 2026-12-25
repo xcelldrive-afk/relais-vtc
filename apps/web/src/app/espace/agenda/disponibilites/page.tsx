@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { AddWindowForm, RemoveWindowForm } from "./forms";
 
 export const metadata: Metadata = { title: "Mes créneaux disponibles", robots: { index: false, follow: false } };
@@ -25,7 +25,7 @@ async function listWindows(driver: string): Promise<Window[] | null> {
 
 export default async function DispatchWindowsPage() {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const id = await driverIdOrRedirect();
   const windows = await listWindows(id);
   return (

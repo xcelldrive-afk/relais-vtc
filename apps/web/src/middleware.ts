@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { getAuth } from "@/lib/neon-auth";
 import { isMobilePilotHost, mobilePilotGate, mobilePilotNeedsAccount, protectedRelaisPath } from "@/lib/mobile-pilot-gate";
 
@@ -8,7 +8,7 @@ export default async function middleware(request: NextRequest) {
   const gate = await mobilePilotGate(request, process.env);
   if (gate) return gate;
   const path = request.nextUrl.pathname;
-  const passenger = isDriverPilot(process.env) && (path === "/reserver" || path === "/passager" || path.startsWith("/passager/"));
+  const passenger = hasFullApp(process.env) && (path === "/reserver" || path === "/passager" || path.startsWith("/passager/"));
   const needsMobileAccount = mobilePilotNeedsAccount(request, process.env);
   const response = (protectedRelaisPath(path) || needsMobileAccount)
     ? await getAuth().middleware({ loginUrl: passenger ? "/connexion?espace=passager" : "/connexion" })(request)

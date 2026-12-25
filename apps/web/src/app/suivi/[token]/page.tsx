@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ContactActions } from "@/components/contact-actions";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { dayLabel, timeLabel } from "@/lib/booking-labels";
 import { TRACKING_STEPS, trackingStage } from "@/lib/passenger-journey";
 import { RefreshTracking } from "./refresh-tracking";
@@ -98,7 +98,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
           {/* eslint-disable-next-line @next/next/no-img-element -- lien signé, de courte durée */}
           {photo && <img src={photo} alt={t.vehicleLabel ? `Véhicule : ${t.vehicleLabel}` : "Véhicule de votre chauffeur"} className="aspect-video w-full rounded-2xl object-cover" />}
           {t.vehicleLabel && <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-sunken p-3 text-sm"><span>{t.vehicleLabel}</span>{t.plate && <strong className="rounded-lg border border-line bg-raised px-2.5 py-1 font-medium tabular-nums tracking-wide">{t.plate}</strong>}</div>}
-          {t.driverPhone && isDriverPilot(process.env) ? <ContactActions title="Contacter votre chauffeur" phone={t.driverPhone} email={null} message={`Bonjour, je vous contacte au sujet de ma course ${t.reference}.`} /> : t.driverPhone && (
+          {t.driverPhone && hasFullApp(process.env) ? <ContactActions title="Contacter votre chauffeur" phone={t.driverPhone} email={null} message={`Bonjour, je vous contacte au sujet de ma course ${t.reference}.`} /> : t.driverPhone && (
             <a href={`tel:${t.driverPhone}`} className={`flex min-h-12 items-center justify-center rounded-xl px-4 font-bold ${LIVE.has(t.status) ? "bg-brand text-brand-ink" : "border border-line text-brand"}`}>
               Appeler le chauffeur
             </a>

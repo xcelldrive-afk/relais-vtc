@@ -6,14 +6,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { WorkspaceNav } from "@/components/workspace-nav";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { ADMIN_LINKS } from "@/lib/workspace-navigation";
-import { ADMIN_MAIN, ADMIN_TOOL_GROUPS } from "@/lib/pilot-workspace-tools";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { ADMIN_MAIN, adminToolGroups } from "@/lib/pilot-workspace-tools";
+import { hasFullApp, isDriverPilot } from "@/lib/pilot-config";
 
 /** Les pages et actions contrôlent elles-mêmes l’accès admin côté serveur. */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const toDriver = <Link href="/espace" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-muted hover:bg-sunken hover:text-ink">Espace chauffeur</Link>;
-  if (isDriverPilot(process.env)) return (
-    <WorkspaceShell home="/admin" name="Administration" main={ADMIN_MAIN} groups={ADMIN_TOOL_GROUPS} label="Navigation administration" menuHref="/admin/menu"
+  if (hasFullApp(process.env)) return (
+    <WorkspaceShell home="/admin" name="Administration" main={ADMIN_MAIN} groups={adminToolGroups(isDriverPilot(process.env))} label="Navigation administration" menuHref="/admin/menu"
       actions={<><span className="max-sm:hidden">{toDriver}</span><ThemeToggle /><Suspense fallback={null}><Bell wrap /></Suspense></>}>
       {children}
     </WorkspaceShell>

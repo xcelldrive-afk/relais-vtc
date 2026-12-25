@@ -5,12 +5,12 @@ import { notFound } from "next/navigation";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
 import { field, type FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function sendPilotOffer(_prev: FormState, form: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const adminId = await adminIdOrNotFound();
   const ref = field(form, "reference");
   const driver = field(form, "driver");
@@ -36,7 +36,7 @@ export async function sendPilotOffer(_prev: FormState, form: FormData): Promise<
 }
 
 export async function releaseExpiredPilotOffer(_prev: FormState, form: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const adminId = await adminIdOrNotFound();
   const ref = field(form, "reference");
   const offerId = field(form, "offerId");

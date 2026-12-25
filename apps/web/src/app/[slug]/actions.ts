@@ -10,7 +10,7 @@ import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/auth";
 import { passengerIdentity } from "@/lib/passenger-identity";
 import { passengerClientLink } from "@/lib/client-links";
-import { isDriverPilot,isPilotAccountBookingEnabled } from "@/lib/pilot-config";
+import { hasFullApp,isAccountBookingEnabled } from "@/lib/pilot-config";
 import {passengerTransportNote} from "@/lib/passenger-transport-note";
 
 const MESSAGES: Record<PublicBookingReason, string> = {
@@ -40,7 +40,7 @@ export async function estimateAction(slug: string, ride: unknown,networkRequeste
   if (!allowRouteEstimate(clientKey(await headers()))) return { error: "Trop de calculs en peu de temps. Réessayez dans quelques minutes." };
   try {
     if (networkRequested) {
-      if (!isDriverPilot(process.env)) return {error:MESSAGES.account_link};
+      if (!hasFullApp(process.env)) return {error:MESSAGES.account_link};
       const identity=passengerIdentity(await getCurrentUser());
       if (!identity || (await passengerClientLink(identity.id))?.slug !== slug) return {error:MESSAGES.account_link};
     }
@@ -71,14 +71,14 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
   const displayedQuote = /^\d{1,12}$/.test(rawTotal) && (source === "google" || source === "ign" || source === "estimation")
     ? { totalCents: Number(rawTotal), routeSource: source }
     : undefined;
-  const transport=passengerTransportNote({pilot:isDriverPilot(process.env),flight:field(form,"flight"),train:field(form,"train"),
+  const transport=passengerTransportNote({pilot:hasFullApp(process.env),flight:field(form,"flight"),train:field(form,"train"),
     arrivalDate:field(form,"transportArrivalDate"),location:field(form,"transportLocation"),departureDate:field(form,"transportDepartureDate"),message:field(form,"message")});
   if("error" in transport)return {error:transport.error};
   const message=transport.message;
   let linkedAccountId: string | undefined;
   let historyAccountId: string | undefined;
   const mode=field(form,"accountBooking");
-  const historyEnabled=isPilotAccountBookingEnabled(process.env);
+  const historyEnabled=isAccountBookingEnabled(process.env);
   if(mode==="unlinked"&&!historyEnabled)return {error:MESSAGES.account_link};
   if(historyEnabled&&mode!=="yes"){
     try{
@@ -91,7 +91,7 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     }catch{return {error:MESSAGES.account_link};}
   }
   if (mode === "yes") {
-    if (!isDriverPilot(process.env)) return { error: MESSAGES.account_link };
+    if (!hasFullApp(process.env)) return { error: MESSAGES.account_link };
     try {
       const account = passengerIdentity(await getCurrentUser());
       if (!account) return { error: MESSAGES.account_link };
@@ -125,7 +125,7 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
       return { quoteUpdate: { totalCents, lines, routeSource }, rideKey };
     }
     if (e instanceof PublicBookingError) {
-      if (e.reason === "request_reused" && isDriverPilot(process.env)) {
+      if (e.reason === "request_reused" && hasFullApp(process.env)) {
         return { conflict: true, error: "Une demande différente existe déjà pour cette tentative. Ne recommencez pas : contactez le chauffeur pour vérifier votre demande." };
       }
       return { error: MESSAGES[e.reason] };

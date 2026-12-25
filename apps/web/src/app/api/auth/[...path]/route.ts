@@ -1,4 +1,4 @@
-import { isDriverPilot, isPilotMagicLinkEnabled } from "@/lib/pilot-config";
+import { hasFullApp, isPilotMagicLinkEnabled } from "@/lib/pilot-config";
 import { getAuth } from "@/lib/neon-auth";
 
 // Proxy vers Neon Auth : inscription, connexion, codes, session.
@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ path: string[] }> };
 let handlers: Handlers | null = null;
 const forward = (method: Method) => async (req: Request, ctx: Ctx) => {
   // Le pilote ne permet les SMS que via les actions serveur filtrées et limitées.
-  if (isDriverPilot(process.env)) {
+  if (hasFullApp(process.env)) {
     const path=(await ctx.params).path;
     if(path.some(part=>!/^[a-zA-Z0-9_-]+$/.test(part)||part.toLowerCase()==="phone-number"))
       return Response.json({ error: "Utilisez le formulaire de connexion téléphonique." }, { status: 403 });

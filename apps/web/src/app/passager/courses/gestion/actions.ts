@@ -4,13 +4,13 @@ import {revalidatePath} from "next/cache";
 import {scheduleAlerts} from "@/lib/alerts";
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
 import {changeId,changeReference} from "@/lib/passenger-change-input";
 import {submitPassengerChange} from "@/lib/passenger-change-requests";
 
 export async function requestChangeAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const identity=passengerIdentity(await getCurrentUser());
  if(!identity)return {error:"Connectez-vous avec votre compte vérifié."};
  const reference=field(form,"reference"),request=field(form,"request"),kind=field(form,"kind"),note=field(form,"note");

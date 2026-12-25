@@ -1,7 +1,7 @@
 import {getCurrentUser} from "@/lib/auth";
 import {passengerIdentity} from "@/lib/passenger-identity";
 import {passengerBookings,passengerBookingPage} from "@/lib/passenger-bookings";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {buildTripSummaryPdf} from "@/lib/passenger-trip-summary";
 
 export const dynamic="force-dynamic";
@@ -12,7 +12,7 @@ function unavailable(status:number,message:string){
 }
 
 export async function GET(request:Request){
-  if(!isDriverPilot(process.env))return unavailable(404,"Récapitulatif indisponible.");
+  if(!hasFullApp(process.env))return unavailable(404,"Récapitulatif indisponible.");
   try {
     const identity=passengerIdentity(await getCurrentUser());
     if(!identity)return unavailable(401,"Connectez-vous à votre compte vérifié.");

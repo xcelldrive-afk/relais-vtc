@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { report } from "./check-production.mjs";
 
 const ready = {
+  RELAIS_APP_COMPLETE: "1",
   DATABASE_URL: "x", NEON_AUTH_BASE_URL: "x", NEON_AUTH_COOKIE_SECRET: "s".repeat(32), NEON_STORAGE_ENDPOINT: "x", NEON_STORAGE_BUCKET: "x", NEON_STORAGE_ACCESS_KEY_ID: "x", NEON_STORAGE_SECRET_ACCESS_KEY: "x",
   NEXT_PUBLIC_SITE_URL: "https://relais.example", BREVO_API_KEY: "x", NOTIFY_FROM_EMAIL: "a@relais.example", RELAIS_VAPID_PUBLIC_KEY: "x", RELAIS_VAPID_PRIVATE_KEY: "x", CRON_SECRET: "c".repeat(16),
   GOOGLE_MAPS_API_KEY: "x", SENTRY_DSN: "x", NEXT_PUBLIC_SENTRY_DSN: "x",
@@ -10,7 +11,7 @@ const ready = {
 const problems = (env) => report(env).flatMap((r) => r.problems);
 
 test("réglages complets : rien à faire", () => assert.deepEqual(problems(ready), []));
-test("un environnement vide signale chaque manque", () => assert.equal(report({}).filter((r) => r.problems.length).length, 9));
+test("un environnement vide signale chaque manque", () => assert.equal(report({}).filter((r) => r.problems.length).length, 10));
 test("paiement réel, réglage du pilote ou adresse provisoire : refusé", () => {
   for (const [k, v] of [["STRIPE_SECRET_KEY", "x"], ["RELAIS_PILOT", "1"], ["NEXT_PUBLIC_SITE_URL", "https://relais-vtc.vercel.app"]]) assert.deepEqual(problems({ ...ready, [k]: v }), [k]);
 });

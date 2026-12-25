@@ -5,7 +5,7 @@ import {redirect} from "next/navigation";
 import {getAuth} from "@/lib/neon-auth";
 import {authFormErrorCode} from "@/lib/auth-form-request";
 import {field,type FormState} from "@/lib/form-state";
-import {isDriverPilot,isPilotMagicLinkEnabled} from "@/lib/pilot-config";
+import {hasFullApp,isPilotMagicLinkEnabled} from "@/lib/pilot-config";
 import {clientKey,createLimiter} from "@/lib/rate-limit";
 import {siteOrigin} from "@/lib/site-origin";
 
@@ -28,7 +28,7 @@ function emailValue(form:FormData){
  return email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:null;
 }
 export async function requestEmailLogin(_previous:EmailState,form:FormData):Promise<EmailState>{
- if(!isDriverPilot(process.env))return {error:"Connexion sans mot de passe indisponible."};
+ if(!hasFullApp(process.env))return {error:"Connexion sans mot de passe indisponible."};
  const email=emailValue(form),method=field(form,"method");
  if(!email||!(method==="code"||method==="link"))return {error:"Saisissez une adresse e-mail valide."};
  if(method==="link"&&!isPilotMagicLinkEnabled(process.env))return {error:"Le lien magique n’est pas encore activé. Utilisez le code par e-mail."};
@@ -42,7 +42,7 @@ export async function requestEmailLogin(_previous:EmailState,form:FormData):Prom
    const h=await headers();
    return process.env.VERCEL_ENV==="preview"&&alias&&/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.vercel\.app$/.test(alias)&&h.get("host")?.toLowerCase()===alias?`https://${alias}`:fallback;
   }).catch(()=>null);
-  if(!origin)return {error:"Adresse du pilote non vérifiable. Utilisez le code par e-mail."};
+  if(!origin)return {error:"Adresse du site non vérifiable. Utilisez le code par e-mail."};
   const callbackURL=origin+(passenger?"/passager":"/espace");
   const errorCallbackURL=origin+"/connexion/email?"+(passenger?"espace=passager&":"")+"erreur=lien";
   error=await authFormErrorCode(()=>provider().signIn.magicLink({email,callbackURL,newUserCallbackURL:callbackURL,errorCallbackURL}),"email-link");
@@ -54,7 +54,7 @@ export async function requestEmailLogin(_previous:EmailState,form:FormData):Prom
  return {email,method,info:method==="link"?"Si l’adresse est admissible, un lien de connexion vous sera envoyé. Vérifiez vos e-mails et les indésirables.":"Si l’adresse est admissible, un code de connexion vous sera envoyé. Saisissez-le ci-dessous."};
 }
 export async function verifyEmailLogin(_previous:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))return {error:"Connexion sans mot de passe indisponible."};
+ if(!hasFullApp(process.env))return {error:"Connexion sans mot de passe indisponible."};
  const email=emailValue(form),otp=field(form,"code");
  if(!email||!/^\d{6}$/.test(otp))return {error:"Vérifiez votre adresse et saisissez le code à six chiffres."};
  if(!verifyVisitor(clientKey(await headers()))||!verifyEmail(hash(email)))return {error:"Trop de tentatives. Demandez un nouveau code dans quelques minutes."};

@@ -9,7 +9,7 @@ import { agendaRole, agendaRoleLabel, flagAbsenceConflicts, flagTight, listWeekR
 import { getFeedState } from "@/lib/calendar/feed";
 import { listAbsences } from "@/lib/drivers/absences";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { Icon } from "@/components/icons";
 import { btn, group, PageHead } from "@/components/ui";
 import { AbsencesPanel } from "./absences-panel";
@@ -28,7 +28,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
   const id = await driverIdOrRedirect();
   const monday = parseWeek((await searchParams).semaine);
   const today = toParisLocal(new Date()).slice(0, 10);
-  const pilot = isDriverPilot(process.env);
+  const pilot = hasFullApp(process.env);
   const days = weekDays(monday);
   const [rides, feed, absences] = await Promise.all([listWeekRides(id, monday, pilot), getFeedState(id), listAbsences(id)]);
   const absentOn = (d: string) => absences.find((a) => a.firstDay <= d && d <= a.lastDay);
@@ -121,7 +121,7 @@ export default function AgendaPage({ searchParams }: { searchParams: Promise<{ s
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
       <PageHead title="Mon agenda" actions={<>
         <Link href="/espace/courses/nouvelle" className={btn.primary}><Icon name="plus" />Nouvelle course</Link>
-        {isDriverPilot(process.env) && <Link href="/espace/agenda/disponibilites" className={btn.secondary}>Mes créneaux</Link>}
+        {hasFullApp(process.env) && <Link href="/espace/agenda/disponibilites" className={btn.secondary}>Mes créneaux</Link>}
       </>} />
       <Suspense fallback={<RelaisLoader />}>
         <Week searchParams={searchParams} />

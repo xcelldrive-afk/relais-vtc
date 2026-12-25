@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { ArchiveCenterForm, CostCenterForm } from "./forms";
 
 export const metadata: Metadata = { title: "Centres de coûts", robots: { index: false, follow: false } };
@@ -14,7 +14,7 @@ const centerSchema = z.array(z.object({ id: z.uuid(), code: z.string(), label: z
 
 export default async function CostCenters({ params }: { params: Promise<{ org: string }> }) {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
   if (!user.emailVerified) redirect("/entreprises");
@@ -40,7 +40,7 @@ export default async function CostCenters({ params }: { params: Promise<{ org: s
   return <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
     {back}
     <header className="grid gap-2">
-      <p className="text-sm font-bold text-brand">Pilote · {data.member.name}</p>
+      <p className="text-sm font-bold text-brand">{data.member.name}</p>
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Centres de coûts</h1>
       <p className="text-muted">Prépare les codes internes qui serviront à rattacher les déplacements de cette entreprise. Aucune course n’est créée ici.</p>
     </header>

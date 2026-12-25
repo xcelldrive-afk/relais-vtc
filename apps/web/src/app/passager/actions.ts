@@ -6,11 +6,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { claimClientInvite, previewClientInvite, unlinkPassengerClient } from "@/lib/client-links";
 import { passengerIdentity } from "@/lib/passenger-identity";
 import { field, type FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 type PreviewState = ({company?:string;code?:string} & NonNullable<FormState>) | null;
 const verified = async () => {
-  if(!isDriverPilot(process.env))return null;
+  if(!hasFullApp(process.env))return null;
   return passengerIdentity(await getCurrentUser());
 };
 const invalid="Code non reconnu, expiré ou destiné à une autre adresse e-mail ou un autre téléphone.";
@@ -58,11 +58,11 @@ export async function confirmPendingInvitationAction(_previous:FormState,form:Fo
  redirect("/passager");
 }
 export async function dismissPendingInvitationAction(){
- if(isDriverPilot(process.env))await clearPendingClientInvite();
+ if(hasFullApp(process.env))await clearPendingClientInvite();
  redirect("/passager");
 }
 export async function changeInvitationAccountAction(){
- if(!isDriverPilot(process.env))redirect("/connexion");
+ if(!hasFullApp(process.env))redirect("/connexion");
  const pending=await readPendingClientInvite();
  const {getAuth}=await import("@/lib/neon-auth");
  await getAuth().signOut();

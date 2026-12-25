@@ -6,13 +6,13 @@ import { withUser } from "@/lib/db";
 import { parseDeclaredWindow } from "@/lib/dispatch/declared-windows";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field, type FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 const path = "/espace/agenda/disponibilites";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function addWindow(_prev: FormState, form: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const driver = await driverIdOrRedirect();
   const window = parseDeclaredWindow(field(form, "startsAt"), field(form, "endsAt"), new Date());
   if (!window) return { error: "Choisis des heures valides en heure de Paris : jusqu’à 24 h par créneau, à terminer dans les 31 prochains jours." };
@@ -30,7 +30,7 @@ export async function addWindow(_prev: FormState, form: FormData): Promise<FormS
 }
 
 export async function removeWindow(_prev: FormState, form: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const driver = await driverIdOrRedirect();
   const id = field(form, "window");
   if (!uuid.test(id)) return { error: "Créneau non reconnu." };

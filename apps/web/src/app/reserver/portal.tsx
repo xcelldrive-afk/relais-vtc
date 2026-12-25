@@ -111,7 +111,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
        <p className="mt-5 border-t border-hairline pt-4 text-sm text-muted">{pickupAt?localDateLabel(pickupAt):"Date à définir"}, {passengers} passager{passengers>1?"s":""}, {luggage} bagage{luggage>1?"s":""}</p>
       </section>
       {!linked&&pilot&&<section aria-labelledby="compte"><h2 id="compte" className="text-lg">Votre compte passager</h2><p className="mt-1.5 text-sm text-muted">{account.kind==="account"?"Les demandes faites depuis votre compte restent dans votre historique privé. Vous pouvez aussi rattacher un chauffeur grâce à son invitation.":account.kind==="unlinked"?"Utilisez l’invitation de votre chauffeur pour garder l’historique de vos demandes. Sans rattachement, votre demande est envoyée en tant qu’invité.":"Vous pouvez réserver sans compte. Pour garder un historique, connectez-vous avec l’invitation de votre chauffeur."}</p><Link href="/passager" className={btn.quiet}>Accéder à mon compte</Link></section>}
-      <p className="text-sm text-muted">Le chauffeur confirme votre course après réception de la demande.{pilot&&" Aucun paiement ni trajet réel pendant le pilote."}</p>
+      <p className="text-sm text-muted">Le chauffeur confirme votre course après réception de la demande. Aucun paiement n’est demandé à cette étape.</p>
       <SpaceSwitch label="Je suis chauffeur"/>
     </aside>
    </div>}

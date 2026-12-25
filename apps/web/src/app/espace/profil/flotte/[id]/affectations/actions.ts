@@ -2,7 +2,7 @@
 import {notFound} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
 import {proposeFleetUse,respondFleetUse} from "@/lib/drivers/fleet-use";
 const path=(fleet:string)=>`/espace/profil/flotte/${fleet}/affectations`;
@@ -14,12 +14,12 @@ function outcome(r:string,fleet:string):FormState{
  revalidatePath(path(fleet));revalidatePath("/espace/profil/flotte/suivi");return {info:messages[r]};
 }
 export async function proposeUseAction(fleet:string,_previous:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();const driver=await driverIdOrRedirect();
+ if(!hasFullApp(process.env))notFound();const driver=await driverIdOrRedirect();
  if(field(form,"confirm")!=="yes")return {error:"Confirme explicitement cette proposition."};
  try{return outcome(await proposeFleetUse(driver,fleet,{share:field(form,"share"),target:field(form,"target"),request:field(form,"request"),start:field(form,"start"),end:field(form,"end")}),fleet);}catch{return {error:"Proposition non confirmée. Vérifie les dates, les droits et le créneau (heure de Paris)."};}
 }
 export async function respondUseAction(fleet:string,proposal:string,kind:string,_previous:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();const driver=await driverIdOrRedirect();
+ if(!hasFullApp(process.env))notFound();const driver=await driverIdOrRedirect();
  if(field(form,"confirm")!=="yes")return {error:"Confirme explicitement cette action."};
  try{return outcome(await respondFleetUse(driver,fleet,proposal,kind),fleet);}catch{return {error:"Action non confirmée. Actualise avant de réessayer."};}
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import {connection} from "next/server";
 import {notFound} from "next/navigation";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {isFleetId} from "@/lib/drivers/fleet-vehicles";
 import {readFleetDashboard,type FleetDashboard} from "@/lib/drivers/fleet-dashboard";
 import {vehicleCategories} from "@/lib/drivers/vehicle-inventory";
@@ -27,7 +27,7 @@ function FleetComposition({data}:{data:FleetDashboard["vehicles"]}){
  </section>;
 }
 export default async function FleetDashboardPage({params}:{params:Promise<{id:string}>}){
- await connection();if(!isDriverPilot(process.env))notFound();
+ await connection();if(!hasFullApp(process.env))notFound();
  const driver=await driverIdOrRedirect(),{id}=await params;if(!isFleetId(id))notFound();
  const result=await readFleetDashboard(driver,id).then(data=>({data,error:false as const})).catch(()=>({data:null,error:true as const}));
  if(!result.error&&result.data===null)notFound();const data=result.data;

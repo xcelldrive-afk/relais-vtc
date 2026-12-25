@@ -1,5 +1,5 @@
 import { isMistralIntakeAvailable } from "@/lib/intake/extract-mistral";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Course d'une plateforme" };
 async function Content() {
   await connection();
   await driverIdOrRedirect();
-  return <PlatformRideForm reader={isMistralIntakeAvailable(process.env) ? "mistral" : "anthropic"} transportPilot={isDriverPilot(process.env)} />;
+  return <PlatformRideForm reader={isMistralIntakeAvailable(process.env) ? "mistral" : "anthropic"} transportPilot={hasFullApp(process.env)} />;
 }
 
 export default function PlatformRidePage() {

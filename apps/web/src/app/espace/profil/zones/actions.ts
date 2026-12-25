@@ -5,12 +5,12 @@ import { notFound } from "next/navigation";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import type { FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 const zoneCodes = ["nantes", "brest", "tours"];
 
 export async function savePickupZones(_previous: FormState, form: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const driverId = await driverIdOrRedirect();
   const selected = form.getAll("zones");
   if (selected.length > zoneCodes.length || selected.some((zone) => typeof zone !== "string" || !zoneCodes.includes(zone))) {

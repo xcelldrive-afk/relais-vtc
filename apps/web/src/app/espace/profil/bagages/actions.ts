@@ -5,12 +5,12 @@ import { notFound } from "next/navigation";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field, type FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function saveLuggageCapacity(_previous: FormState, form: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const driverId = await driverIdOrRedirect();
   const vehicle = field(form, "vehicle");
   const raw = form.get("capacity");

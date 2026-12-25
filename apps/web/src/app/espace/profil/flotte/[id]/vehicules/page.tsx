@@ -4,7 +4,7 @@ import Link from "next/link";
 import {connection} from "next/server";
 import {notFound} from "next/navigation";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {isFleetId,readFleetVehicles,type FleetVehicles} from "@/lib/drivers/fleet-vehicles";
 import {vehicleCategories} from "@/lib/drivers/vehicle-inventory";
 import {ShareVehicleForm} from "./share-form";
@@ -14,7 +14,7 @@ function Characteristics({v}:{v:FleetVehicles["shared"][number]|FleetVehicles["o
  return <><p className="text-xs font-bold text-brand">{vehicleCategories[v.category]}</p><h3 className="break-words font-display text-2xl font-bold">{v.make} {v.model}</h3><div className="flex flex-wrap gap-2 text-sm"><span className="rounded-xl bg-sunken px-3 py-2">{v.seats} places passager</span><span className="rounded-xl bg-sunken px-3 py-2">{v.luggage===null?"Bagages à renseigner":`${v.luggage} valises standard`}</span></div></>;
 }
 export default async function FleetVehiclesPage({params}:{params:Promise<{id:string}>}){
- await connection();if(!isDriverPilot(process.env))notFound();
+ await connection();if(!hasFullApp(process.env))notFound();
  const driver=await driverIdOrRedirect(),{id}=await params;if(!isFleetId(id))notFound();
  const result=await readFleetVehicles(driver,id).then(data=>({data,error:false as const})).catch(()=>({data:null,error:true as const}));
  if(!result.error&&result.data===null)notFound();const data=result.data;

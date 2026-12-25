@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import { BusinessMemberForm, BusinessOrgForm } from "./forms";
 
 export const metadata: Metadata = { title: "Comptes entreprises", robots: { index: false, follow: false } };
@@ -20,13 +20,13 @@ async function listOrgs(adminId: string) {
 
 export default async function BusinessAdminPage() {
   await connection();
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const id = await adminIdOrNotFound();
   const orgs = await listOrgs(id);
   return <main className="mx-auto grid w-full max-w-4xl gap-5 px-5 py-8">
     <Back href="/admin">Administration</Back>
     <header className="grid gap-2">
-      <p className="text-sm font-bold text-brand">Pilote · Gestion des accès</p>
+      <p className="text-sm font-bold text-brand">Gestion des accès</p>
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Comptes entreprises</h1>
       <p className="text-muted">Rattache uniquement des comptes vérifiés qui t’ont transmis leur référence. Aucune invitation ni facturation n’est envoyée ici.</p>
     </header>

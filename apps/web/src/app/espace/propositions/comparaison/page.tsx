@@ -3,14 +3,14 @@ import {formatEuros,formatParis,OPTION_LABELS,type OptionKind} from "@relais/sha
 import type {Metadata} from "next";
 import {notFound} from "next/navigation";
 import {connection} from "next/server";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
 import {getNetworkQuoteInvites} from "@/lib/network-quotes";
 import {NetworkQuoteReply} from "./quote-form";
 export const metadata:Metadata={title:"Demandes de prix réseau",robots:{index:false,follow:false}};
 const categories={berline:"Berline",premium:"Premium",van:"Van",electrique:"Électrique"};
 export default async function NetworkQuotePage(){
- await connection();if(!isDriverPilot(process.env))notFound();
+ await connection();if(!hasFullApp(process.env))notFound();
  const id=await driverIdOrRedirect();
  const invites=await getNetworkQuoteInvites(id).catch(()=>null);
  return <main className="mx-auto grid w-full max-w-2xl grid-cols-1 gap-5 px-4 py-8">

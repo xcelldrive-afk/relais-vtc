@@ -3,7 +3,7 @@
  * le chauffeur qui roule et, dès l'acceptation, le véhicule. Annulation en ligne jusqu'à 2 h avant la prise en charge.
  * Jamais les coordonnées du client ni la commission.
  */
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 import {isPilotCheckoutEnabled} from "@/lib/payments/pilot-checkout";
 import {paymentStatus,paymentLabel,paymentBlocksDeparture,type PaymentStatus} from "@/lib/payments/required-payment";
 import { sqlOwner } from "@/lib/db";
@@ -50,7 +50,7 @@ type Row = {
 export async function getTracking(token: string): Promise<Tracking | null> {
   if (!TOKEN.test(token)) return null;
   let rows:Row[];
-  if (isDriverPilot(process.env)) {
+  if (hasFullApp(process.env)) {
     try {
       // Même instantané SQL pour le chauffeur et l'état d'attribution.
       rows=(await sqlOwner()`SELECT t.*, app.public_network_tracking(${token}) AS network_state, app.public_pilot_payment_state(${token}) AS payment_state FROM app.public_tracking(${token}) t`) as Row[];

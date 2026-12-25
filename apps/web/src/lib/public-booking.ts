@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine } from "@relais/shared";
 import { z } from "zod";
 import { sqlOwner } from "@/lib/db";
-import {isPilotAccountBookingEnabled} from "@/lib/pilot-config";
+import {isAccountBookingEnabled} from "@/lib/pilot-config";
 import { normalizePartnerCode } from "@/lib/partners";
 import { computeRoute, inFrance, type RouteSource } from "@/lib/route";
 
@@ -201,7 +201,7 @@ function bookingWriteError(e: unknown): never {
 
 /** Demande du client : contrôles anti-robot, prix recalculé, course « brouillon » créée par la base. */
 export async function submitPublicRequest(slug: string, input: PublicRideInput & PublicContactInput, now: Date = new Date(), linkedAccountId?: string, networkRequested = false, historyAccountId?:string): Promise<{ reference: string; trackingToken: string | null }> {
-  if(historyAccountId!==undefined&&(!isPilotAccountBookingEnabled(process.env)||linkedAccountId!==undefined||networkRequested||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(historyAccountId))))throw new PublicBookingError("account_link");
+  if(historyAccountId!==undefined&&(!isAccountBookingEnabled(process.env)||linkedAccountId!==undefined||networkRequested||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(historyAccountId))))throw new PublicBookingError("account_link");
   if (networkRequested && !linkedAccountId) throw new PublicBookingError("account_link");
   if (linkedAccountId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(linkedAccountId)) throw new PublicBookingError("account_link");
   const raw = input as Record<string, unknown>;

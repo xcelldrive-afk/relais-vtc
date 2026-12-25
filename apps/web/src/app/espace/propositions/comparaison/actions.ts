@@ -3,11 +3,11 @@ import {notFound} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
 import {withUser} from "@/lib/db";
-import {isDriverPilot} from "@/lib/pilot-config";
+import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function answerNetworkQuoteAction(_prev:FormState,form:FormData):Promise<FormState>{
- if(!isDriverPilot(process.env))notFound();
+ if(!hasFullApp(process.env))notFound();
  const id=await driverIdOrRedirect();
  const invite=field(form,"invite"),mode=field(form,"mode"),raw=field(form,"amount");
  if(!uuid.test(invite)||(mode!=="quote"&&mode!=="decline")||form.getAll("mode").length!==1)return {error:"Demande non reconnue."};

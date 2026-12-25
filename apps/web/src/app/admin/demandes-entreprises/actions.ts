@@ -6,10 +6,10 @@ import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
 import type { FormState } from "@/lib/form-state";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { hasFullApp } from "@/lib/pilot-config";
 
 export async function seeRequest(org: string, id: string, _prev: FormState): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const admin = await adminIdOrNotFound();
   const uuid = z.uuid();
   if (![org,id].every(v => uuid.safeParse(v).success)) return { error: "Demande invalide." };
@@ -23,7 +23,7 @@ export async function seeRequest(org: string, id: string, _prev: FormState): Pro
 }
 
 export async function saveQuote(org: string, id: string, version: string | null, _prev: FormState, data: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const admin = await adminIdOrNotFound();
   const uuid = z.uuid();
   if (![org,id,...(version === null ? [] : [version])].every(v => uuid.safeParse(v).success)) {
@@ -53,7 +53,7 @@ export async function saveQuote(org: string, id: string, version: string | null,
 }
 
 export async function publishQuote(org: string, id: string, version: string, _prev: FormState, data: FormData): Promise<FormState> {
-  if (!isDriverPilot(process.env)) notFound();
+  if (!hasFullApp(process.env)) notFound();
   const admin = await adminIdOrNotFound();
   if (![org,id,version].every(v => z.uuid().safeParse(v).success)) return { error: "Demande invalide." };
   if (data.get("confirm") !== "yes") return { error: "Confirme la mise à disposition du devis." };
