@@ -18,7 +18,7 @@ const config: ExpoConfig = {
   name: "Relais VTC",
   slug: "relais-vtc",
   owner: "xcell-carsandservices",
-  version: "0.1.0",
+  version: "0.2.0",
   platforms: ["ios", "android"],
   orientation: "portrait",
   userInterfaceStyle: "automatic",

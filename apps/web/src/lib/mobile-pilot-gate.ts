@@ -114,7 +114,8 @@ export async function mobilePilotGate(req: Request, env: Env, now=Date.now()): P
       if (!["GET","HEAD","POST"].includes(req.method)) return respond("Méthode non autorisée.",405);
       return redirect(url.origin,"/connexion");
     }
-    if (["/admin","/entreprises","/api/admin","/api/entreprises"].some(prefix=>under(url.pathname,prefix))) return respond("Utilise le pilote web pour cet espace.",403);
+    // /admin passe : session exigée ici (mobilePilotNeedsAccount), puis rôle administrateur vérifié par chaque page et action.
+    if (["/entreprises","/api/admin","/api/entreprises"].some(prefix=>under(url.pathname,prefix))) return respond("Utilise le pilote web pour cet espace.",403);
     // Le proxy Auth ne doit pas exposer d'actions administratives ou de création brute.
     if (under(url.pathname,"/api/auth") && !publicAuthApi(req)) return respond('{"ok":false}',403,"application/json; charset=utf-8");
     // Les autres routes passent au contrôle de session dans middleware.ts.
