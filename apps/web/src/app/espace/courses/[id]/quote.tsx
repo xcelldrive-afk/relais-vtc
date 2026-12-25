@@ -28,7 +28,7 @@ export function QuoteSender({ bookingId, phone, name, pickupAt, openUntil, previ
   const text = ready ? quoteMessage(lang, { lastName: name, company: ready.company, pickupAt: new Date(pickupAt), url: ready.url }) : "";
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-display text-lg font-bold">Devis</h2>
       {!ready && (
         <>
@@ -42,7 +42,7 @@ export function QuoteSender({ bookingId, phone, name, pickupAt, openUntil, previ
             <SubmitButton pending="Création du lien…">{openUntil ? "Créer un nouveau lien" : "Créer le lien du devis"}</SubmitButton>
           </form>
           {state && "error" in state && (
-            <p role="alert" className="text-sm font-semibold text-accent">
+            <p role="alert" className="text-sm font-semibold text-ink">
               {state.error}
             </p>
           )}

@@ -46,7 +46,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
           </Link>
         ))}
       </nav>
-      <section className="grid gap-1 rounded-2xl bg-raised p-4">
+      <section className="grid gap-1 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-display text-xl font-bold">{scenario.title} · Nantes</h2>
         <p>{scenario.passengers} passagers · {scenario.luggage} bagages · {scenario.category === "van" ? "Van requis" : "Berline ou van"} · délai max. {scenario.maxWaitSeconds / 60} min</p>
         {scenario.id === "agenda" && <p className="text-sm text-muted">Prise en charge fictive : {formatParis(DEMO_PICKUP)} · trajet 30 min · battement 15 min.</p>}

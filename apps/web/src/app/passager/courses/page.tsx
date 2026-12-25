@@ -26,12 +26,12 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
   const maxPage=data?Math.max(1,Math.ceil(data.counts[view]/PASSENGER_PAGE_SIZE)):1;
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     <Link href="/passager" className="inline-flex min-h-11 items-center font-semibold text-brand underline">← Mon espace passager</Link>
-    <header className="grid gap-2 rounded-3xl bg-ink px-5 py-6 text-surface">
-      <p className="text-xs font-bold uppercase tracking-widest text-brand-soft">Espace passager · Pilote</p>
+    <header className="grid gap-2 rounded-3xl bg-deep px-5 py-6 text-surface">
+      <p className="text-xs font-bold text-brand-soft">Espace passager · Pilote</p>
       <h1 className="font-display text-3xl font-bold">Mes réservations</h1>
       <p className="text-sm opacity-90">Retrouve les demandes envoyées depuis ton compte vérifié, même après un changement de chauffeur rattaché.</p>
     </header>
-    <Link href="/reserver" className="relais-action flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Nouvelle réservation →</Link>
+    <Link href="/reserver" className="relais-action flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Nouvelle réservation</Link>
     {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Historique indisponible. Réessaie plus tard.</p>:<>
       <nav aria-label="Vues de mes réservations" className="grid grid-cols-2 gap-2">
         {views.map(([key,label])=><Link key={key} href={href(key)} aria-current={key===view?"page":undefined} className={`grid min-h-20 content-center gap-1 rounded-2xl border px-4 py-2 ${key===view?"border-brand bg-brand-soft text-brand":"border-line bg-raised"}`}><span className="font-semibold">{label}</span><strong className="font-display text-2xl tabular-nums">{data.counts[key]}</strong></Link>)}

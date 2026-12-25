@@ -16,7 +16,7 @@ export function OfferCard({item,now}:{item:OfferFeedItem<Offer>;now:Date}) {
       <span className={`text-xs font-semibold ${urgency?"rounded-full bg-accent-soft px-3 py-1 text-ink":"text-muted"}`}>{urgency?"Expire bientôt · ":""}Avant le {time(o.expiresAt)}</span>
     </div>
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-xs font-bold uppercase tracking-wider text-muted">Prise en charge</p><p className="mt-1 font-display text-xl font-bold">{formatParis(o.pickupAt)}</p></div>
+      <div><p className="text-xs font-bold text-muted">Prise en charge</p><p className="mt-1 font-display text-xl font-bold">{formatParis(o.pickupAt)}</p></div>
       <div className="rounded-2xl bg-brand-soft px-4 py-2 text-brand">
         <p className="text-xs font-semibold">Montant chauffeur estimé</p>
         <p className="font-display text-2xl font-bold tabular-nums">{formatEuros(o.netCents)}</p>

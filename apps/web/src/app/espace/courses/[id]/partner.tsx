@@ -22,7 +22,7 @@ export function BookingPartner({ bookingId, current, choices, closed }: {
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
       <label htmlFor="partnerId" className="font-semibold">Apportée par</label>
       <select id="partnerId" name="partnerId" defaultValue={current?.id ?? ""}
         className="min-h-11 rounded-xl border border-line bg-raised px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft">

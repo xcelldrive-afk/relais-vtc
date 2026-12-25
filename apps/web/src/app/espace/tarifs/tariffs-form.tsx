@@ -37,13 +37,13 @@ export function TariffsForm({ values, options, continuation }: Props) {
           </p>
         </>
       )}
-      <section className="grid grid-cols-2 gap-3 rounded-2xl bg-raised p-4">
+      <section className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-raised p-4">
         <Euro name="base" label="Prise en charge" value={values.base} hint="8" required />
         <Euro name="perKm" label="Prix au km" value={values.perKm} hint="2" required />
         <Euro name="perMin" label="Prix à la minute" value={values.perMin} hint="0" />
         <Euro name="minimum" label="Course minimum" value={values.minimum} hint="25" />
       </section>
-      <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+      <section className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-display text-lg font-bold">Options</h2>
         <p className="text-sm text-muted">Coche ce que tu proposes. 0 € = offert. Une course avec option n&apos;est proposée qu&apos;aux chauffeurs équipés.</p>
         {options.map((o) => (

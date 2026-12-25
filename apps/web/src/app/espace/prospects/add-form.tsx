@@ -15,7 +15,7 @@ export function AddProspect() {
       </button>
     );
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-semibold">Nouveau prospect</h2>
       <ProspectFields />
       <p className="text-xs text-muted">Contacts professionnels seulement. Tu peux supprimer un prospect à tout moment, et tu dois le faire s&apos;il te le demande.</p>

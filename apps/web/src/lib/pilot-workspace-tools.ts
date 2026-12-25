@@ -1,6 +1,21 @@
+import type { MainLink } from "@/components/workspace-shell";
 import { workspaceLinkActive, type WorkspaceLink } from "./workspace-navigation";
 
 export type ToolGroup = { label: string; links: readonly WorkspaceLink[] };
+
+/** Onglets principaux ; tout le reste est rangé par sujet dans les groupes. */
+export const DRIVER_MAIN: readonly MainLink[] = [
+  { href: "/espace", label: "Accueil", icon: "home" },
+  { href: "/espace/courses", label: "Courses", icon: "rides" },
+  { href: "/espace/agenda", label: "Agenda", icon: "calendar" },
+  { href: "/espace/clients", label: "Clients", icon: "clients" },
+];
+export const ADMIN_MAIN: readonly MainLink[] = [
+  { href: "/admin", label: "Accueil", icon: "home" },
+  { href: "/admin/reservations", label: "Demandes", icon: "rides" },
+  { href: "/admin/chauffeurs", label: "Chauffeurs", icon: "clients" },
+  { href: "/admin/assistance", label: "Assistance", icon: "route" },
+];
 
 /** Les raccourcis ne remplacent ni les règles d'accès ni les contrôles de chaque page. */
 export const DRIVER_TOOL_GROUPS: readonly ToolGroup[] = [
@@ -33,13 +48,17 @@ export const DRIVER_TOOL_GROUPS: readonly ToolGroup[] = [
     { href: "/espace/publications", label: "Mes publications" },
     { href: "/espace/avis", label: "Mes avis" },
   ] },
+  { label: "Mon compte", links: [
+    { href: "/espace/profil", label: "Mon profil" },
+    { href: "/espace/notifications", label: "Notifications" },
+    { href: "/espace/retour", label: "Un problème, une idée" },
+  ] },
 ];
 
 export const ADMIN_TOOL_GROUPS: readonly ToolGroup[] = [
   { label: "Coordination", links: [
     { href: "/admin/dispatch/suivi", label: "Suivi du dispatch" },
     { href: "/admin/dispatch/vigilance", label: "Vigilance dispatch" },
-    { href: "/admin/dispatch/agenda", label: "Agenda du réseau" },
     { href: "/admin/dispatch", label: "Simulation dispatch" },
     { href: "/admin/assistance/suivi", label: "Suivi assistance" },
   ] },
@@ -47,6 +66,8 @@ export const ADMIN_TOOL_GROUPS: readonly ToolGroup[] = [
     { href: "/admin/entreprises", label: "Comptes entreprises" },
     { href: "/admin/demandes-entreprises", label: "Demandes entreprises" },
     { href: "/admin/paiements", label: "Règlements de test" },
+    { href: "/admin/avis", label: "Avis clients" },
+    { href: "/admin/retours", label: "Retours des testeurs" },
     { href: "/admin/pilote", label: "Préparation du pilote" },
   ] },
 ];

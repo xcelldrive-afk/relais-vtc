@@ -149,7 +149,7 @@ export function Simulator() {
       </div>
 
       <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-        <div className="rounded-2xl bg-ink p-6 text-white">
+        <div className="rounded-2xl bg-deep p-6 text-white">
           <p className="text-sm text-white/70">Prix de la course</p>
           <p className="mt-1 font-display text-5xl font-bold tabular-nums" aria-live="polite">
             {result ? formatEuros(result.totalCents) : "—"}

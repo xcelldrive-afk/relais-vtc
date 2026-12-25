@@ -10,8 +10,8 @@ export function PilotQuoteFollowup({data,query}:{data:QuoteFollowupData|null;que
  const tabs=[["suivre","À suivre",suivre],["preparer","À préparer / vérifier",preparer],["liens","Liens valables",liens],["passes","Départs passés",c.past],["tout","Tous",suivre+c.past]] as const;
  const href=(page:number)=>quoteFollowupHref({...query,page});
  return <section className="grid gap-4">
-  <div className="grid gap-3 rounded-2xl bg-ink p-4 text-surface">
-   <div><p className="text-xs font-semibold uppercase tracking-wide opacity-75">Suivi des devis</p><p className="font-display text-3xl font-bold tabular-nums">{suivre}</p><p className="text-sm opacity-90">dossier(s) avant le départ</p></div>
+  <div className="grid gap-3 rounded-2xl bg-deep p-4 text-surface">
+   <div><p className="text-xs font-semibold opacity-75">Suivi des devis</p><p className="font-display text-3xl font-bold tabular-nums">{suivre}</p><p className="text-sm opacity-90">dossier(s) avant le départ</p></div>
    <div className="grid grid-cols-2 gap-3 text-sm"><div><strong className="font-display text-2xl tabular-nums">{preparer}</strong><p>À préparer / vérifier</p></div><div><strong className="font-display text-2xl tabular-nums">{c.soon}</strong><p>Échéance proche</p></div></div>
   </div>
   <p className="text-sm text-muted">Un lien créé n’est pas un devis envoyé. Aucune relance ni réservation n’est déclenchée ici. Les devis déjà acceptés se retrouvent dans les courses confirmées.</p>
@@ -26,7 +26,7 @@ export function PilotQuoteFollowup({data,query}:{data:QuoteFollowupData|null;que
       <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${urgent(item.state)?"bg-accent-soft text-ink":"bg-brand-soft text-brand"}`}>{labels[item.state]}</span>
       {item.expiresAt&&Number.isFinite(+item.expiresAt)&&<span className="text-xs text-muted">Échéance du lien : {formatParis(item.expiresAt)}</span>}
       <span className="text-xs text-muted">{details[item.state]}</span>
-      <span className="text-sm font-bold text-brand">Ouvrir le dossier →</span>
+      <span className="text-sm font-bold text-brand">Ouvrir le dossier</span>
     </Link>
   </li>)}</ul>}
   {(query.page>1||query.page*QUOTE_PAGE_SIZE<data.matched)&&<nav aria-label="Pages du suivi" className="flex flex-wrap items-center justify-between gap-2">{query.page>1?<Link href={href(query.page-1)} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Précédente</Link>:<span/>}<span className="text-sm text-muted">Page {query.page}</span>{query.page*QUOTE_PAGE_SIZE<data.matched&&<Link href={href(query.page+1)} className="inline-flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Suivante</Link>}</nav>}

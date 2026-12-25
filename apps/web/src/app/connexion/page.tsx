@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import {readPendingClientInvite} from "@/lib/pending-client-invite";
 import { AuthCard } from "@/components/form";
+import { btn } from "@/components/ui";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { SignInForm } from "./sign-in-form";
 
@@ -22,9 +23,14 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       )}
       {pending&&<p role="status" className="mb-4 rounded-xl bg-brand-soft p-3 text-sm">Votre invitation est conservée. Connectez-vous avec le contact renseigné chez votre chauffeur.</p>}
       <SignInForm passenger={passenger} />
-      {pilot && <Link href={passenger ? "/connexion/email?espace=passager" : "/connexion/email"} className="mt-3 flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 font-semibold text-brand">Me connecter sans mot de passe</Link>}
-      {pilot && <Link href="/connexion/telephone" className="mt-3 flex min-h-12 items-center justify-center rounded-xl border border-brand px-3 font-semibold text-brand">Me connecter avec mon téléphone</Link>}
-      {pilot && <Link href={passenger ? "/connexion" : "/connexion?espace=passager"} className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-brand underline">{passenger ? "Accès chauffeur" : "Accès passager"}</Link>}
+      {pilot && <>
+        <p className="my-5 flex items-center gap-3 text-sm text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">ou sans mot de passe</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Link href={passenger ? "/connexion/email?espace=passager" : "/connexion/email"} className={btn.secondary + " px-3"}>Code par e-mail</Link>
+          <Link href="/connexion/telephone" className={btn.secondary + " px-3"}>Par téléphone</Link>
+        </div>
+        <Link href={passenger ? "/connexion" : "/connexion?espace=passager"} className={btn.quiet + " mt-6"}>{passenger ? "Vous êtes chauffeur ? Accès chauffeur" : "Tu cherches un trajet ? Accès passager"}</Link>
+      </>}
     </AuthCard>
   );
 }

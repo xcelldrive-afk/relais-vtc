@@ -53,7 +53,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
   const shown = closing.events.filter((e) => e.status !== "draft");
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4" aria-labelledby="suivi-titre">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4" aria-labelledby="suivi-titre">
       <h2 id="suivi-titre" className="font-display text-lg font-bold">
         Suivi
       </h2>
@@ -135,7 +135,7 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
 
       {canCancel && (
         <details className="rounded-xl border border-line p-3">
-          <summary className="min-h-11 cursor-pointer content-center font-semibold text-accent">Annuler la course</summary>
+          <summary className="min-h-11 cursor-pointer content-center font-medium text-muted">Annuler la course</summary>
           <form action={cancelRideAction} className="mt-2 flex flex-col gap-2">
             <input type="hidden" name="bookingId" value={bookingId} />
             <p className="text-sm text-muted">L&apos;annulation est définitive. Si un collègue a pris la course, il est prévenu.</p>

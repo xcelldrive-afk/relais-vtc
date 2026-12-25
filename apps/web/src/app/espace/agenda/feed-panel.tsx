@@ -15,7 +15,7 @@ export function FeedPanel({ state }: { state: { createdAt: string; lastReadAt: s
   const links = created?.url ? subscriptionLinks(created.url) : null;
 
   return (
-    <section aria-labelledby="sync" className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section aria-labelledby="sync" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 id="sync" className="font-display text-lg font-bold">Synchroniser avec ton calendrier</h2>
       <p className="text-sm text-muted">
         Ajoute une fois ton lien dans Google Agenda ou le calendrier de ton téléphone : tes courses y apparaissent et se mettent à jour

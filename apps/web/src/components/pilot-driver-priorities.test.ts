@@ -20,7 +20,7 @@ it("présente les dossiers à vérifier avant les compteurs commerciaux, sans pr
   expect(html).toContain("En attente de règlement");
   expect(html).toContain("Consulter la course");
   expect(html).not.toContain("Rien à traiter");
-  expect(html.indexOf("Horaire dépassé")).toBeLessThan(html.indexOf("Mon activité"));
+  expect(html.indexOf("Horaire dépassé")).toBeLessThan(html.indexOf("Ce mois-ci"));
 });
 it("une lecture indisponible ne signifie pas zéro priorité",()=>{
   const html=render({priorities:null,nextPayment:"unavailable"});

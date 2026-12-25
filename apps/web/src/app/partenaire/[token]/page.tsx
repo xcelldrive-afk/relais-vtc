@@ -33,7 +33,7 @@ export default async function PartnerPortalPage({ params, searchParams }: { para
       </div>
 
       {link && qr && (
-        <section aria-labelledby="lien" className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <section aria-labelledby="lien" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <h2 id="lien" className="font-display text-lg font-bold">Votre lien de réservation</h2>
           <p className="text-sm text-muted">Donnez-le à vos clients ou affichez le QR code : chaque demande envoyée par ce lien vous est rattachée.</p>
           <p className="break-all rounded-xl bg-sunken p-3 text-sm">{link}</p>

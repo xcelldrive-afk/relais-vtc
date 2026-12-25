@@ -40,7 +40,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-12 pt-6 sm:gap-5 sm:pt-10">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-widest text-brand">Votre suivi</p>
+          <p className="text-xs font-bold text-brand">Votre suivi</p>
           <p className="mt-1 break-words text-sm text-muted">Référence {t.reference} · {t.ownerCompany}</p>
         </div>
         {refresh && <RefreshTracking />}
@@ -48,7 +48,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
       <section aria-live="polite" className={`relais-reveal overflow-hidden rounded-[1.75rem] p-5 sm:p-8 ${step === null ? "border border-line bg-raised" : "bg-deep text-sand"}`}>
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
-            {step !== null && <p className="mb-2 text-xs font-bold uppercase tracking-widest text-mint">Étape {step + 1} sur {TRACKING_STEPS.length}</p>}
+            {step !== null && <p className="mb-2 text-xs font-bold text-mint">Étape {step + 1} sur {TRACKING_STEPS.length}</p>}
             <h1 className="font-display text-[clamp(1.65rem,5vw,2.4rem)] font-bold leading-tight">{text.title}</h1>
             {text.detail && <p className={`mt-3 text-sm leading-relaxed sm:text-base ${step === null ? "text-muted" : "text-mist"}`}>{text.detail}</p>}
           </div>
@@ -76,7 +76,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
       <section className="relais-reveal relais-reveal-next overflow-hidden rounded-[1.5rem] border border-hairline bg-raised p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-widest text-muted">Votre trajet</h2>
+            <h2 className="text-xs font-bold text-muted">Votre trajet</h2>
             <p className="mt-1 font-display text-xl font-bold first-letter:uppercase">{dayLabel(t.pickupAt)} à {timeLabel(t.pickupAt)}</p>
           </div>
           {t.totalCents !== null && <div className="rounded-xl bg-brand-soft px-3 py-2 text-brand">
@@ -92,7 +92,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
 
       {showDriver && (
         <section className="flex flex-col gap-3 rounded-[1.5rem] border border-hairline bg-raised p-5 sm:p-6">
-          <h2 className="text-xs font-bold uppercase tracking-widest text-muted">Votre chauffeur</h2>
+          <h2 className="text-xs font-bold text-muted">Votre chauffeur</h2>
           <p>
             <strong className="font-display text-xl">{t.driverCompany}</strong>
             {shared && <span className="text-sm text-muted"> · partenaire de {t.ownerCompany}</span>}

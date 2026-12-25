@@ -6,7 +6,7 @@ export function OnboardingJourney({ children }: { children?: ReactNode }) {
   return (
     <main className="mx-auto grid max-w-6xl gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-8 lg:py-10">
       <section className="relais-reveal relais-reveal-next order-1 grid content-center gap-5 rounded-[2rem] border border-line bg-raised p-5 shadow-[0_24px_70px_-48px_rgba(18,62,60,0.65)] sm:p-10 lg:order-2" aria-labelledby="onboarding-title">
-        <div className="flex items-center justify-between gap-2"><p className="text-xs font-bold tracking-widest uppercase text-brand">Bienvenue dans le réseau</p><span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">1 sur 3</span></div>
+        <div className="flex items-center justify-between gap-2"><p className="text-xs font-bold text-brand">Bienvenue dans le réseau</p><span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand">1 sur 3</span></div>
         <ol aria-label="Étapes de l’inscription" className="grid grid-cols-3 gap-2">
           {steps.map((step, index) => <li key={step} aria-current={index === 0 ? "step" : undefined} className="grid gap-2"><span aria-hidden="true" className={`h-1.5 rounded-full ${index === 0 ? "bg-brand" : "bg-sunken"}`} /><span className={`text-xs leading-tight ${index === 0 ? "font-bold text-brand" : "text-muted"}`}>{step}</span></li>)}
         </ol>
@@ -16,7 +16,7 @@ export function OnboardingJourney({ children }: { children?: ReactNode }) {
       </section>
       <section className="relais-reveal order-2 relative isolate overflow-hidden rounded-[2rem] bg-deep p-7 text-white sm:p-10 lg:order-1" aria-labelledby="onboarding-benefits">
         <div aria-hidden="true" className="relais-orbit absolute -right-36 -top-32 -z-10 h-96 w-96 rounded-full bg-[#528f7f]/30 blur-3xl" />
-        <p className="text-sm font-semibold tracking-widest text-mist uppercase">Relais VTC · Espace pro</p>
+        <p className="text-sm font-semibold tracking-widest text-mist">Relais VTC · Espace pro</p>
         <h2 id="onboarding-benefits" className="mt-5 max-w-[13ch] text-4xl font-bold leading-[1.08] sm:text-5xl">Ton activité. Ton réseau. Tes règles.</h2>
         <p className="mt-4 max-w-md text-[15px] leading-relaxed text-mist">Un espace pour organiser tes courses, entretenir ta relation client et travailler avec des collègues de confiance.</p>
         <div aria-hidden="true" className="relative my-8 overflow-hidden rounded-[1.5rem] border border-white/15 bg-[#0e3331] p-3 sm:p-5">

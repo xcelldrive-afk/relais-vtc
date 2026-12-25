@@ -25,5 +25,5 @@ L'appli fonctionne comme avant : suivi par étapes sans carte ni photo, partage 
 ```sh
 pnpm typecheck && pnpm test
 npm install --prefix /tmp/pglite --no-save --ignore-scripts @electric-sql/pglite@0.6.4
-node apps/web/scripts/rehearse-0080-0082.pglite.mjs /tmp/pglite/node_modules/@electric-sql/pglite
+node apps/web/scripts/rehearse-0080-0083.pglite.mjs /tmp/pglite/node_modules/@electric-sql/pglite
 ```

@@ -16,7 +16,7 @@ export function Reschedule({ bookingId, current, offerOpen }: { bookingId: strin
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
       <label className="flex flex-col gap-1.5">
         <span className="font-semibold">Nouvelle heure de prise en charge</span>
         <input type="datetime-local" name="pickupAt" defaultValue={current} required

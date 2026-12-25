@@ -12,7 +12,7 @@ function UnverifiedReceipt() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-10">
       <section className="rounded-3xl border border-hairline bg-raised p-6 sm:p-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-muted">Vérification nécessaire</p>
+        <p className="text-xs font-bold text-muted">Vérification nécessaire</p>
         <h1 className="mt-3 font-display text-3xl font-bold">Impossible de vérifier cette demande</h1>
         <p className="mt-3 text-muted">Ce lien ne permet pas de confirmer si votre demande a été enregistrée.</p>
         <p className="mt-4 rounded-xl bg-accent-soft p-4 font-semibold">Ne renvoyez pas la même demande. Actualisez cette page ou contactez votre chauffeur pour vérifier son enregistrement.</p>
@@ -42,14 +42,14 @@ export default async function ThanksPage({ searchParams }: { params: Promise<{ s
     <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 py-10">
       <section className="overflow-hidden rounded-3xl border border-hairline bg-raised">
         <div className={`p-6 sm:p-8 ${closed ? "bg-accent-soft" : "bg-brand-soft"}`}>
-          <p className="text-xs font-bold uppercase tracking-widest text-muted">Référence vérifiée</p>
+          <p className="text-xs font-bold text-muted">Référence vérifiée</p>
           <h1 className="mt-3 font-display text-3xl font-bold">{status.title}</h1>
           {status.detail && <p className="mt-2">{status.detail}</p>}
           <span className="mt-4 inline-block rounded-full border border-line bg-raised px-3 py-1.5 font-mono text-sm font-bold">{t.reference}</span>
         </div>
         <div className="space-y-4 p-6 sm:p-8">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">Votre trajet</p>
+            <p className="text-xs font-bold text-muted">Votre trajet</p>
             <p className="mt-1 font-semibold first-letter:uppercase">{dayLabel(t.pickupAt)} à {timeLabel(t.pickupAt)}</p>
           </div>
           <ol className="space-y-3 border-l-2 border-hairline pl-4">

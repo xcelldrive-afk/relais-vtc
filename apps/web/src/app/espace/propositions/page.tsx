@@ -9,6 +9,7 @@ import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { listMyOffers } from "@/lib/sharing/shares";
+import { group, PageHead, Row } from "@/components/ui";
 import { OfferCard } from "./offer-card";
 
 export const metadata: Metadata = { title: "Courses proposées" };
@@ -26,8 +27,8 @@ async function Offers({query}:{query:OfferFeedQuery}) {
   const now=new Date();
   const {counts,items}=offerFeed(offers,agenda,now,query);
   return <>
-    <nav aria-label="Filtrer les offres" className="grid grid-cols-3 gap-2">
-      {views.map(([key,label])=><Link aria-current={key===query.view?"page":undefined} key={key} href={href(key,query.sort)} className={`relais-action grid min-h-20 content-center gap-1 rounded-2xl border px-3 py-3 ${key===query.view?"border-brand bg-brand-soft text-brand":"border-line bg-raised"}`}><strong className="font-display text-2xl tabular-nums">{counts[key]}</strong><span className="text-xs font-semibold">{label}</span></Link>)}
+    <nav aria-label="Filtrer les offres" className="flex gap-5 overflow-x-auto border-b border-line">
+      {views.map(([key,label])=><Link aria-current={key===query.view?"page":undefined} key={key} href={href(key,query.sort)} className={`-mb-px flex min-h-12 shrink-0 items-center gap-2 border-b-2 font-medium ${key===query.view?"border-brand text-ink":"border-transparent text-muted hover:text-ink"}`}>{label}<span className="text-sm tabular-nums text-muted">{counts[key]}</span></Link>)}
     </nav>
     <form method="get" className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="vue" value={query.view}/>
@@ -42,13 +43,8 @@ async function Offers({query}:{query:OfferFeedQuery}) {
 export default async function OffersPage({searchParams}:{searchParams:Promise<{vue?:string|string[];tri?:string|string[]}>}) {
   const query=offerFeedQuery(await searchParams);
   return <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-5">
-    <header className="relais-reveal rounded-[1.75rem] bg-deep p-6 text-sand sm:p-8">
-      <p className="text-xs font-bold uppercase tracking-widest text-mint">Réseau Relais VTC</p>
-      <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Courses proposées</h1>
-      <p className="mt-2 leading-relaxed text-mist">Choisis les courses adaptées à ton planning. Le client reste rattaché au chauffeur qui partage la course.</p>
-    </header>
-    {isDriverPilot(process.env)&&<Link href="/espace/propositions/partages" className="relais-action flex min-h-12 items-center justify-between rounded-xl bg-brand px-4 font-semibold text-brand-ink">Suivre mes courses confiées <span aria-hidden="true">→</span></Link>}
-    {isDriverPilot(process.env)&&<Link href="/espace/propositions/comparaison" className="relais-action flex min-h-12 items-center justify-between rounded-xl border border-line bg-raised px-4 font-semibold text-brand">Demandes de prix réseau <span aria-hidden="true">→</span></Link>}
+    <PageHead title="Courses proposées" lead="Le client reste rattaché au chauffeur qui partage la course."/>
     <Suspense fallback={<RelaisLoader label="Chargement des offres…" className="rounded-2xl bg-raised p-5" />}><Offers query={query}/></Suspense>
+    {isDriverPilot(process.env)&&<nav aria-label="Autres vues du réseau" className={group}><Row href="/espace/propositions/partages">Suivre mes courses confiées</Row><Row href="/espace/propositions/comparaison">Demandes de prix réseau</Row></nav>}
   </main>;
 }

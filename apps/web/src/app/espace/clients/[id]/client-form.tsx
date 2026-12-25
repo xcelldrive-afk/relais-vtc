@@ -8,7 +8,7 @@ import { updateClientAction } from "./actions";
 export function ClientForm({ client }: { client: ClientDetail }) {
   const [state, action] = useActionState(updateClientAction.bind(null, client.id), null);
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-display text-lg font-bold">Coordonnées</h2>
       <Field label="Nom" name="fullName" defaultValue={client.fullName} required autoComplete="off" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

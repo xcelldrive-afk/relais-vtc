@@ -96,7 +96,7 @@ export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean
 
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="payload" value={payload} />
-        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <h2 className="font-semibold">Réservation</h2>
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">Plateforme</span>
@@ -120,7 +120,7 @@ export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean
           </label>
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <AddressField key={`from-${version}`} label="Départ" value={from} initialText={fromText} warning={!from && fromText !== ""} onSelect={setFrom} />
           <AddressField key={`to-${version}`} label="Arrivée" value={to} initialText={toText} warning={!to && toText !== ""} onSelect={setTo} />
           <label className="flex flex-col gap-1.5">
@@ -142,7 +142,7 @@ export function PlatformRideForm({transportPilot=false}:{transportPilot?:boolean
 
         {transportPilot && <TransportArrivalPanel key={`transport-${version}-${pickupAt.slice(0,10)}`} date={pickupAt} reference={readTransportReference(notes)} onReference={value=>{if(notes.includes(value))return true;const next=[notes,value].filter(Boolean).join(" · ");if(next.length>500)return false;setNotes(next);return true;}}/>}
 
-        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <h2 className="font-semibold">Passager</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1.5">

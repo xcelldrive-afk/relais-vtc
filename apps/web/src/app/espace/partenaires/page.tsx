@@ -26,7 +26,7 @@ async function List({ searchParams }: { searchParams: Promise<{ mois?: string }>
         <Link href={`/espace/partenaires?mois=${shiftMonth(month, -1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">← Précédent</Link>
         <p className="font-semibold first-letter:uppercase">{monthLabel(month)}</p>
         {month < current ? (
-          <Link href={`/espace/partenaires?mois=${shiftMonth(month, 1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Suivant →</Link>
+          <Link href={`/espace/partenaires?mois=${shiftMonth(month, 1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Suivant</Link>
         ) : (
           <span className="min-w-24" />
         )}

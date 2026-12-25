@@ -2,18 +2,19 @@
 
 /* Design system Relais VTC (artifact « Design System ») — thème clair. */
 :root {
-  --surface: #f4f3ef;
+  --surface: #f7f7f4;
   --surface-raised: #ffffff;
-  --surface-sunken: #f0eee8;
+  --surface-sunken: #f0f0ec;
   --ink: #12181d;
   --ink-muted: #5b6570;
-  --border: #d9d6ce;
-  --hairline: #eceae4;
+  --border: #e2e1db;
+  --hairline: #ecebe6;
+  --field: #8b948f;
   --brand: #0e6b66;
   --brand-ink: #ffffff;
-  --brand-soft: #e3f1ef;
+  --brand-soft: #e6f2f0;
   --accent: #e08a1e;
-  --accent-soft: #fbeedd;
+  --accent-soft: #fbf0df;
   /* Panneaux toujours sombres et leurs textes, identiques de jour et de nuit. */
   --deep: #123e3c;
   --mint: #c0ebd2;
@@ -29,7 +30,8 @@
   --surface-sunken: #1f292f;
   --ink: #f1efe9;
   --ink-muted: #a9b4ba;
-  --border: #3a4851;
+  --border: #2c3940;
+  --field: #74848d;
   --hairline: #263138;
   --brand: #7fd6c2;
   --brand-ink: #0b2a28;
@@ -40,18 +42,19 @@
 }
 /* Les cartes déjà sombres (ou blanches à imprimer) gardent leurs couleurs de jour. */
 :root[data-theme="nuit"] :is(.bg-ink, .bg-deep, .bg-white) {
-  --surface: #f4f3ef;
+  --surface: #f7f7f4;
   --surface-raised: #ffffff;
-  --surface-sunken: #f0eee8;
+  --surface-sunken: #f0f0ec;
   --ink: #12181d;
   --ink-muted: #5b6570;
-  --border: #d9d6ce;
-  --hairline: #eceae4;
+  --border: #e2e1db;
+  --hairline: #ecebe6;
+  --field: #8b948f;
   --brand: #0e6b66;
   --brand-ink: #ffffff;
-  --brand-soft: #e3f1ef;
+  --brand-soft: #e6f2f0;
   --accent: #e08a1e;
-  --accent-soft: #fbeedd;
+  --accent-soft: #fbf0df;
 }
 :root[data-theme="nuit"] .bg-ink { --ink: #1b262c; }
 :root[data-theme="nuit"] .bg-accent { --ink: #12181d; }
@@ -73,6 +76,10 @@
   --color-mint: var(--mint);
   --color-sand: var(--sand);
   --color-mist: var(--mist);
+  --color-field: var(--field);
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.125rem;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
@@ -92,7 +99,13 @@ h2,
 h3 {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
+/* Hiérarchie par la taille, pas par la graisse. */
+h1, h2 { font-weight: 500; }
+h1 { letter-spacing: -0.035em; }
+/* Contour des champs lisible (3:1), alors que les séparations restent discrètes. */
+:is(input, select, textarea).border-line { border-color: var(--field); }
 
 :focus-visible {
   outline: 3px solid var(--brand);
@@ -128,16 +141,10 @@ h3 {
 
 /* Motion design: animations finies, sans masquer le contenu en cas de préférence réduite. */
 @media (prefers-reduced-motion: no-preference) {
-  .relais-reveal { animation: relais-reveal 420ms cubic-bezier(.16,1,.3,1) both; }
-  .relais-reveal-next { animation-delay: 80ms; }
   .relais-route-draw { stroke-dasharray: 1; animation: relais-route-draw 1050ms 180ms ease-out both; }
-  .relais-orbit { animation: relais-orbit 1400ms ease-out both; }
-  .relais-action { transition: transform 180ms ease, box-shadow 180ms ease; }
-  .relais-action:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -16px #0e6b66; }
-  .relais-action:active { transform: translateY(0); }
-  @keyframes relais-reveal { from { opacity: .7; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .relais-action { transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease; }
+  .relais-action:active { transform: scale(.985); }
   @keyframes relais-route-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  @keyframes relais-orbit { from { transform: translate(22px,-12px) scale(.92); } to { transform: translate(0,0) scale(1); } }
 }
 
 /* Motion du tableau : apparition en séquence, barres de composition (pas de signal temps réel).
@@ -157,14 +164,9 @@ h3 {
 
 /* Cockpit chauffeur : hiérarchie animée, sans boucle ni position GPS simulée. */
 @media (prefers-reduced-motion: no-preference) {
-  .relais-cockpit-enter { animation: relais-cockpit-enter 360ms cubic-bezier(.16,1,.3,1) both; }
   .relais-cockpit-route { animation: relais-cockpit-route 460ms 110ms cubic-bezier(.2,.8,.2,1) both; }
   .relais-cockpit-nav { transition: background-color 160ms ease, color 160ms ease, transform 160ms ease; }
   .relais-cockpit-nav:active { transform: scale(.97); }
-  @keyframes relais-cockpit-enter {
-    from { opacity: .8; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
   @keyframes relais-cockpit-route {
     from { transform: scaleY(0); }
     to { transform: scaleY(1); }
@@ -199,3 +201,8 @@ h3 {
 /* Fond de carte IGN adouci aux couleurs de Relais. */
 .relais-tuile { filter: grayscale(.85) sepia(.18) contrast(.92) brightness(1.04); }
 :root[data-theme="nuit"] .relais-tuile { filter: invert(.92) hue-rotate(160deg) grayscale(.55) brightness(.85) contrast(.9); }
+
+/* Espaces connectés : toutes les pages partent du même bord gauche et gardent les mêmes marges. */
+@media screen { .relais-shell main { margin-inline: max(0px, (100% - 64rem) / 2) auto; padding-inline: 1rem; padding-top: 1rem; } }
+@media screen and (min-width: 40rem) { .relais-shell main { padding-inline: 1.5rem; padding-top: 1.5rem; } }
+summary::marker { color: var(--ink-muted); }

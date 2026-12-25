@@ -17,7 +17,7 @@ export function TemplateForm({ lang, step, label, custom }: { lang: MessageLang;
   const [text, setText] = useState(custom ?? "");
   const preview = renderMessage(step, lang, SAMPLE, text.trim() ? { [step]: text } : undefined);
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+    <section className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-semibold">{label}</h2>
         <span className="rounded-lg bg-sunken px-2 py-1 text-xs">{custom ? "Personnalisé" : "Texte par défaut"}</span>

@@ -23,8 +23,8 @@ export default async function AdminPilotPage() {
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-6 sm:px-7 sm:py-8">
       <Link href="/admin" className="w-fit text-sm font-semibold text-brand underline">← Administration</Link>
-      <header className="grid gap-3 rounded-3xl bg-ink px-5 py-6 text-surface sm:px-8">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-soft">Pilote · Lecture seule</p>
+      <header className="grid gap-3 rounded-3xl bg-deep px-5 py-6 text-surface sm:px-8">
+        <p className="text-xs font-bold text-brand-soft">Pilote · Lecture seule</p>
         <h1 className="font-display text-3xl font-bold sm:text-4xl">Préparation du pilote</h1>
         <p className="max-w-prose text-sm opacity-90">Repère les blocages avant d’inviter des chauffeurs testeurs. Ce contrôle ne valide aucun compte, ne crée aucune course et n’envoie rien.</p>
       </header>

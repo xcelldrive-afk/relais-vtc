@@ -6,8 +6,8 @@ export function PilotRevenuePanel({report}:{report:PilotRevenueMonth[]|null}){
  const cur=report?.at(-1);
  if(!report||!cur)return <section aria-label="Registre de test" role="alert" className="rounded-2xl bg-accent-soft p-4 text-sm">Le relevé des écritures de test est indisponible. Aucun zéro n’est déduit de cette erreur.</section>;
  return <section aria-labelledby="revenue-title" className="grid gap-3">
-  <div className="rounded-2xl bg-ink p-4 text-surface">
-   <p className="text-xs font-semibold uppercase tracking-wide opacity-80">Pilote · registre de test</p>
+  <div className="rounded-2xl bg-deep p-4 text-surface">
+   <p className="text-xs font-semibold opacity-80">Pilote · registre de test</p>
    <h2 id="revenue-title" className="mt-1 font-display text-2xl font-bold first-letter:uppercase">{monthLabel(cur.month)}</h2>
    <p className="mt-1 text-sm opacity-90">{cur.driven} course(s) terminée(s) conduites · {cur.sharedOut} confiée(s)</p>
   </div>
