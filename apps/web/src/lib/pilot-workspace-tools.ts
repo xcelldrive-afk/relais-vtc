@@ -29,6 +29,7 @@ export const DRIVER_TOOL_GROUPS: readonly ToolGroup[] = [
   ] },
   { label: "Activité et facturation", links: [
     { href: "/espace/chiffres", label: "Mes chiffres" },
+    { href: "/espace/chiffres/depenses", label: "Mes dépenses" },
     { href: "/espace/tarifs", label: "Mes tarifs" },
     { href: "/espace/facturation", label: "Ma facturation" },
     { href: "/espace/documents", label: "Mes devis et factures" },

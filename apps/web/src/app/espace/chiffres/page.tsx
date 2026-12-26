@@ -8,6 +8,7 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { MonthBars } from "@/components/month-bars";
 import { getReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { getMonthlyStats, getOrigins } from "@/lib/stats";
+import {group,Row} from "@/components/ui";
 import {hasFullApp} from "@/lib/pilot-config";
 import {getPilotRevenueReport} from "@/lib/pilot-revenue";
 import {PilotRevenuePanel} from "@/components/pilot-revenue";
@@ -106,6 +107,7 @@ async function Content() {
   ):<p role="alert" className="rounded-xl bg-accent-soft p-3 text-sm">Statistiques historiques indisponibles.</p>;
   return <>
       {pilot&&<PilotRevenuePanel report={report}/>}
+      <nav aria-label="Dépenses" className={group}><Row href="/espace/chiffres/depenses" detail="Carburant, péages, assurance : ce qu’il te reste">Mes dépenses</Row></nav>
       {pilot?<details className="rounded-2xl border border-line bg-raised px-3"><summary className="min-h-12 content-center cursor-pointer font-semibold">Activité historique et estimations de commissions</summary><div className="grid gap-4 pb-3">{legacy}<p className="text-xs text-muted">Le partage et les commissions partenaires de ce tableau sont calculés d’après les tarifs figés ; ils ne sont pas un rapprochement du registre test.</p></div></details>:legacy}
       {origins.length > 0 && (
         <section aria-labelledby="origines" className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
