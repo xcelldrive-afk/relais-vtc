@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
+import { btn } from "@/components/ui";
 import { archiveCostCenter, createCostCenter } from "./actions";
 
 export function CostCenterForm({ org }: { org: string }) {
@@ -24,9 +25,9 @@ export function CostCenterForm({ org }: { org: string }) {
 }
 
 export function ArchiveCenterForm({ org, id, code }: { org: string; id: string; code: string }) {
-  const [state, action] = useActionState(archiveCostCenter.bind(null, org, id), null);
-  return <form action={action} className="grid gap-2">
+  const [state, action, pending] = useActionState(archiveCostCenter.bind(null, org, id), null);
+  return <form action={action} className="grid justify-items-start gap-2">
     <FormMessage state={state} />
-    <SubmitButton pending="Archivage…">Archiver {code}</SubmitButton>
+    <button type="submit" disabled={pending} className={btn.quiet}>{pending ? "Archivage…" : `Archiver ${code}`}</button>
   </form>;
 }
