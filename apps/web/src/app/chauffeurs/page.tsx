@@ -5,6 +5,8 @@ import { DriverList } from "@/components/local-page";
 import { btn, group } from "@/components/ui";
 import { getDirectory, groupByCity, groupByDepartment, searchDirectory, type DirectoryFilters } from "@/lib/directory";
 import { breadcrumbs, departmentPath, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { publicFacts } from "@/lib/drivers/showcase";
+import { factLabel, isFact } from "@/lib/drivers/showcase-kinds";
 import { photoUrl } from "@/lib/vehicles/photos";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
@@ -14,11 +16,12 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 const CATEGORIES = [["", "Tous"], ["berline", "Berline"], ["van", "Van"], ["premium", "Premium"], ["electrique", "Électrique"]] as const;
 const MAX_RESULTS = 60;
 
-function read(sp: Awaited<Search>): DirectoryFilters & { active: boolean } {
+function read(sp: Awaited<Search>): DirectoryFilters & { language: string; active: boolean } {
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const q = one("q").trim().slice(0, 60), category = CATEGORIES.some(([v]) => v === one("vehicule")) ? one("vehicule") : "";
   const n = Number(one("passagers")), passengers = Number.isInteger(n) && n >= 1 && n <= 8 ? n : 1;
-  return { q, category, passengers, active: !!q || !!category || passengers > 1 };
+  const language = isFact(one("langue")) && one("langue").startsWith("lang-") ? one("langue") : "";
+  return { q, category, passengers, language, active: !!q || !!category || !!language || passengers > 1 };
 }
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
@@ -33,8 +36,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 
 export default async function DirectoryPage({ searchParams }: { searchParams: Search }) {
   const filters = read(await searchParams);
-  const directory = await getDirectory();
-  const found = filters.active ? searchDirectory(directory, filters) : [];
+  const [directory, facts] = await Promise.all([getDirectory(), publicFacts()]);
+  // Seulement les langues vraiment proposées par un chauffeur de l'annuaire.
+  const languages = [...new Set(directory.flatMap((d) => facts.get(d.slug) ?? []))].filter((f) => f.startsWith("lang-") && f !== "lang-fr").sort((a, b) => factLabel(a).localeCompare(factLabel(b), "fr"));
+  if (filters.language && !languages.includes(filters.language)) languages.push(filters.language);
+  const found = (filters.active ? searchDirectory(directory, filters) : []).filter((d) => !filters.language || facts.get(d.slug)?.includes(filters.language));
   const shown = found.slice(0, MAX_RESULTS), photos = await Promise.all(shown.map((d) => photoUrl(d.photoKey).catch(() => null)));
   const departments = groupByDepartment(directory), placed = new Set(departments.flatMap((d) => d.cities.map((c) => c.slug)));
   const others = groupByCity(directory).filter((c) => !placed.has(c.slug));
@@ -47,11 +53,12 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
           <h1 className="max-w-[16ch] text-[clamp(2.2rem,6vw,3.75rem)] leading-[1.04]">Trouver un chauffeur VTC</h1>
           <p className="mt-4 max-w-xl text-lg leading-relaxed text-mist">Des chauffeurs indépendants, vérifiés par Relais VTC. Réservez directement auprès de celui que vous choisissez.</p>
         </div>
-        <form action="/chauffeurs" role="search" className="grid gap-3 rounded-2xl bg-raised p-4 text-ink sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_7rem_auto] sm:items-end">
-          <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Ville, département ou chauffeur</span><input name="q" type="search" defaultValue={filters.q} maxLength={60} placeholder="Nantes, 44…" className={input} /></label>
+        <form action="/chauffeurs" role="search" className={`grid gap-3 rounded-2xl bg-raised p-4 text-ink sm:items-end ${languages.length ? "sm:grid-cols-3" : "sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_7rem_auto]"}`}>
+          <label className={`grid gap-1.5 ${languages.length ? "sm:col-span-3" : ""}`}><span className="text-sm font-medium text-muted">Ville, département ou chauffeur</span><input name="q" type="search" defaultValue={filters.q} maxLength={60} placeholder="Nantes, 44…" className={input} /></label>
           <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Véhicule</span><select name="vehicule" defaultValue={filters.category} className={input}>{CATEGORIES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></label>
           <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Passagers</span><input name="passagers" type="number" inputMode="numeric" min={1} max={8} defaultValue={filters.passengers} className={input} /></label>
-          <button type="submit" className={btn.primary}><Icon name="search" />Chercher</button>
+          {languages.length > 0 && <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Langue parlée</span><select name="langue" defaultValue={filters.language} className={input}><option value="">Toutes</option>{languages.map((l) => <option key={l} value={l}>{factLabel(l)}</option>)}</select></label>}
+          <button type="submit" className={`${btn.primary} ${languages.length ? "sm:col-span-3" : ""}`}><Icon name="search" />Chercher</button>
         </form>
       </section>
       {filters.active && (
@@ -61,8 +68,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
             <Link href="/chauffeurs" className={btn.quiet}>Effacer la recherche</Link>
           </div>
           {found.length === 0
-            ? <p className="text-muted">Essayez une ville voisine, le numéro du département, ou un autre véhicule.</p>
-            : <DriverList drivers={shown} photos={photos} showCity />}
+            ? <p className="text-muted">Essayez une ville voisine, le numéro du département, un autre véhicule ou une autre langue.</p>
+            : <DriverList drivers={shown} photos={photos} facts={facts} showCity />}
           {found.length > shown.length && <p className="text-sm text-muted">Les {shown.length} premiers sont affichés. Précisez votre recherche pour voir les autres.</p>}
         </section>
       )}

@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { cache } from "react";
 import { hubPrefill } from "@/lib/hub-prefill";
-import { publicPage } from "@/lib/seo";
+import { breadcrumbs, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { RelatedLinks } from "@/components/local-page";
+import { publicFacts } from "@/lib/drivers/showcase";
+import { languageCodes, showcaseSections, spokenLine } from "@/lib/drivers/showcase-kinds";
+import { citySlug, getCity } from "@/lib/directory";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { normalizePartnerCode } from "@/lib/partners";
 import { getPublicDriver, getPublicPartner, getSlugRedirect } from "@/lib/public-booking";
@@ -24,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!d) return { title: "Chauffeur introuvable", robots: { index: false } };
   const where = d.city ? ` à ${d.city}` : "";
   return publicPage({
-    title: `${d.company} — chauffeur VTC${where}, réservation en ligne`,
+    title: `${d.company} : chauffeur VTC${where}, réservation en ligne`,
     description: `Réservez votre course avec ${d.company}, chauffeur VTC${where}. Prix du trajet affiché avant l'envoi de votre demande. Confirmation par le chauffeur.`,
     path: `/${d.slug}`,
   });
@@ -68,17 +72,21 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   }
   const code = normalizePartnerCode(Array.isArray(raw) ? raw[0] : raw);
   const partner = code ? await getPublicPartner(d.slug, code) : null;
-  const [photo, reviews] = await Promise.all([photoUrl(d.photoKey).catch(() => null), getPublicReviews(d.slug)]);
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "TaxiService",
+  const [photo, reviews, found, city] = await Promise.all([photoUrl(d.photoKey).catch(() => null), getPublicReviews(d.slug), publicFacts(d.slug), d.city ? getCity(citySlug(d.city)).catch(() => null) : null]);
+  const facts = found.get(d.slug) ?? [], sections = showcaseSections(facts), spoken = spokenLine(facts);
+  const paid = sections.find((s) => s.key === "pay"), languages = languageCodes(facts), origin = publicOrigin();
+  const jsonLd = graph(
+    breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Annuaire des chauffeurs VTC", path: "/chauffeurs" }, ...(city ? [{ name: `VTC ${city.name}`, path: `/chauffeurs/${city.slug}` }] : []), { name: d.company, path: `/${d.slug}` }]),
+    {
+    "@type": "TaxiService", url: `${origin}/${d.slug}`,
     name: d.company,
-    provider: { "@type": "LocalBusiness", name: d.company, ...(d.city ? { address: { "@type": "PostalAddress", addressLocality: d.city, addressCountry: "FR" } } : {}) },
+    provider: { "@type": "LocalBusiness", name: d.company, ...(d.city ? { address: { "@type": "PostalAddress", addressLocality: d.city, addressCountry: "FR" } } : {}),
+      ...(languages.length ? { knowsLanguage: languages } : {}), ...(paid ? { paymentAccepted: paid.labels.join(", ") } : {}) },
     ...(d.city ? { areaServed: d.city } : {}),
-  };
+  });
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pb-12 pt-4">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <header className="flex flex-col gap-1 rounded-2xl bg-deep p-5 text-surface">
         <p className="text-xs font-semibold text-brand-soft">Chauffeur VTC{d.city ? ` · ${d.city}` : ""}</p>
         <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{d.company}</h1>
@@ -88,6 +96,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
             {d.seats ? ` · ${d.seats} places` : ""}
           </p>
         )}
+        {spoken && <p className="text-sm opacity-80">{spoken}</p>}
       </header>
       {photo && (
         // eslint-disable-next-line @next/next/no-img-element -- adresse signée de courte durée, seau privé
@@ -102,6 +111,15 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
       {historyBooking&&<p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Cette demande sera conservée dans votre historique privé, sans rattachement automatique au chauffeur.</p>}
       <RequestForm accountBooking={accountBooking} historyBooking={historyBooking} pilot={hasFullApp(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
         initialContact={initialContact} initialFrom={prefill.from} initialTo={prefill.to} />
+      {sections.length > 0 && (
+        <section aria-labelledby="fiche" className="grid gap-3">
+          <h2 id="fiche" className="font-display text-xl font-bold">Bon à savoir</h2>
+          <dl className="divide-y divide-hairline border-y border-line">
+            {sections.map((s) => <div key={s.key} className="grid gap-1 py-3.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4"><dt className="font-medium">{s.title}</dt><dd className="text-muted">{s.labels.map((l, i) => (i === 0 || l === "Wi-Fi" ? l : l[0]!.toLowerCase() + l.slice(1))).join(", ")}</dd></div>)}
+          </dl>
+          <p className="text-sm text-muted">Informations données par {d.company}.</p>
+        </section>
+      )}
       {reviews.summary && (
         <section aria-labelledby="avis" className="flex flex-col gap-3">
           <h2 id="avis" className="font-display text-xl font-bold">
@@ -127,6 +145,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
           </p>
         </section>
       )}
+      {city && <RelatedLinks links={[{ href: `/chauffeurs/${city.slug}`, label: `Tous les chauffeurs VTC à ${city.name}` }]} />}
     </main>
   );
 }

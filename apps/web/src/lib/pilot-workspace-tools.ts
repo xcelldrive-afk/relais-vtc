@@ -43,6 +43,7 @@ export const DRIVER_TOOL_GROUPS: readonly ToolGroup[] = [
     { href: "/espace/profil/flotte/suivi", label: "Suivi des flottes" },
   ] },
   { label: "Relation client", links: [
+    { href: "/espace/profil/fiche", label: "Ma fiche publique" },
     { href: "/espace/messages", label: "Mes messages" },
     { href: "/espace/partenaires", label: "Mes partenaires" },
     { href: "/espace/prospects", label: "Prospects et relances" },

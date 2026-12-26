@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/annuaire-local": false,
       "feature/suivi-direct": false,
       "feature/factures-reglees": false,
       "feature/dispatch-agenda-prive": false,
