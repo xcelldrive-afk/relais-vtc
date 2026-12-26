@@ -22,6 +22,12 @@ Relais VTC est un site distinct des autres sites de XCELL. Il sert d'annuaire : 
 - L'annuaire se filtre par langue, parmi celles réellement parlées par un chauffeur listé.
 - Données structurées : `knowsLanguage`, `paymentAccepted`, fil d'Ariane vers la ville.
 
+## Prix vers les destinations courantes
+- Page d'une ville : tableau au départ de la gare (Nantes : Clisson, Pornic, Saint-Nazaire, Puy du Fou, La Roche-sur-Yon, La Baule, Angers, Rennes). Liste dans `packages/shared/src/hubs.ts`.
+- Du moins cher au plus cher, avec la grille réelle de chaque chauffeur de la page. Un itinéraire seulement estimé n'est pas montré. Itinéraires relus une fois par semaine.
+- Une ligne ouvre `/reserver` avec le trajet rempli.
+- **Pas de page par trajet** : « VTC Nantes Angers », « Rennes » ou « Puy du Fou » n'ont pas de volume de recherche mesurable (Ubersuggest, 26/12/2026), alors que « vtc nantes » est à 1 600 par mois. Des pages presque identiques feraient baisser le site.
+
 ## Ce que Google verra
 Seules les pages relues par Mehdi peuvent être indexées (`APPROVED` dans `lib/local-content.ts`) : Nantes et la Loire-Atlantique pour commencer. Les autres fonctionnent, sans être proposées aux moteurs. Des centaines de pages presque identiques feraient baisser tout le site.
 

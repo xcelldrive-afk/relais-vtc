@@ -1,10 +1,10 @@
-import { DriverList, FaqList, LocalHero, PriceTable, RelatedLinks } from "@/components/local-page";
+import { DestinationTable, DriverList, FaqList, LocalHero, PriceTable, RelatedLinks } from "@/components/local-page";
 import { cityBySlug, departmentByCode, hubsOfCity } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCity } from "@/lib/directory";
 import { cityFaq, isApproved, townsAround } from "@/lib/local-content";
-import { getLocalPrices } from "@/lib/local-prices";
+import { getDestinationPrices, getLocalPrices } from "@/lib/local-prices";
 import { breadcrumbs, departmentPath, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { photoUrl } from "@/lib/vehicles/photos";
@@ -30,10 +30,11 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     if ((await params).ville === "nantes") return <NantesEmpty />;
     notFound();
   }
-  const [photos, prices, facts] = await Promise.all([
+  const [photos, prices, facts, destinations] = await Promise.all([
     Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null))),
     getLocalPrices(city.slug, city.drivers).catch(() => null),
     publicFacts(),
+    getDestinationPrices(city.slug, city.drivers).catch(() => null),
   ]);
   const origin = publicOrigin(), path = `/chauffeurs/${city.slug}`, hubs = hubsOfCity(city.slug), towns = townsAround(city.slug), faq = cityFaq(city.name);
   const department = departmentByCode(cityBySlug(city.slug)?.department ?? city.drivers.find((d) => d.department)?.department);
@@ -68,6 +69,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
         <DriverList drivers={city.drivers} photos={photos} facts={facts} />
       </section>
       {prices && <PriceTable data={prices} />}
+      {destinations && <DestinationTable data={destinations} />}
       <FaqList faq={faq} />
       {towns.length > 0 && (
         <section aria-labelledby="communes" className="grid gap-3">

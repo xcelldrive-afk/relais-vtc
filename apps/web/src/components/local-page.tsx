@@ -5,7 +5,7 @@ import { group } from "@/components/ui";
 import { spokenLine } from "@/lib/drivers/showcase-kinds";
 import type { DirectoryEntry } from "@/lib/directory";
 import type { Fact, Faq } from "@/lib/local-content";
-import type { LocalPrices } from "@/lib/local-prices";
+import type { DestinationPrices, LocalPrices } from "@/lib/local-prices";
 
 const km = (m: number) => `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 
@@ -52,6 +52,35 @@ export function PriceTable({ data }: { data: LocalPrices }) {
         </tbody>
       </table>
       <p className="text-sm text-muted">Calculés avec les tarifs actuels de chaque chauffeur. Le prix de votre trajet peut varier selon l&apos;heure et la circulation : celui affiché avant votre demande fait foi.</p>
+    </section>
+  );
+}
+
+const drive = (s: number) => { const m = Math.round(s / 300) * 5; return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`; };
+
+/** Fourchette réelle des chauffeurs de la ville ; chaque ligne ouvre le comparateur avec le trajet rempli. */
+export function DestinationTable({ data }: { data: DestinationPrices }) {
+  return (
+    <section aria-labelledby="destinations" className="grid gap-4">
+      <div>
+        <h2 id="destinations" className="text-2xl">Vers les destinations courantes</h2>
+        <p className="mt-1 text-muted">Au départ de la {data.from.name.replace(/^Gare/, "gare")}. Prix TTC pour toute la voiture, aller simple, sans option.</p>
+      </div>
+      <table className="w-full text-left">
+        <thead className="sr-only"><tr><th scope="col">Destination</th><th scope="col">Prix TTC</th></tr></thead>
+        <tbody className="divide-y divide-hairline border-y border-line">
+          {data.rows.map((r) => (
+            <tr key={r.slug}>
+              <th scope="row" className="py-2 pr-3 font-medium">
+                <Link href={`/reserver?depuis=${data.from.slug}&vers=${r.slug}`} prefetch={false} className="block min-h-11 content-center break-words hover:underline">{r.name}
+                  <span className="block text-sm font-normal text-muted">{Math.round(r.distanceM / 1000)} km, environ {drive(r.durationS)}</span></Link>
+              </th>
+              <td className="py-2 text-right font-display text-lg font-medium tabular-nums">{r.minCents === r.maxCents ? formatEuros(r.minCents) : <><span className="whitespace-nowrap">{formatEuros(r.minCents)}</span> <span className="whitespace-nowrap font-sans text-sm font-normal text-muted">à {formatEuros(r.maxCents)}</span></>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-sm text-muted">Calculés avec les tarifs actuels des chauffeurs de cette page, jusqu&apos;au centre de la commune ou à l&apos;entrée du site. Choisissez une destination pour voir le prix de chacun. Le chauffeur confirme s&apos;il peut faire le trajet.</p>
     </section>
   );
 }
