@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { scheduleAlerts } from "@/lib/alerts";
 import { getCurrentUser } from "@/lib/auth";
 import { BusinessBookingError, setTraveller } from "@/lib/business-booking";
 import { withUser } from "@/lib/db";
@@ -72,6 +73,7 @@ export async function reviewDraft(
     if (detail === "cost_center") return { error: "Le centre doit être actif pour poursuivre avec cette demande." };
     return { error: "Action non confirmée. Actualisez la page avant de réessayer." };
   }
+  if (transition === "send") scheduleAlerts();
   revalidatePath(`/entreprises/${org}/brouillons`);
   return { info: "État mis à jour. Aucune course n’est réservée." };
 }
@@ -93,9 +95,10 @@ export async function respondQuote(org: string, id: string, _prev: FormState, da
     if (code === "22023") return { error: "Ce devis a expiré ou le centre de coûts a été archivé." };
     return { error: "Impossible d’enregistrer cette réponse." };
   }
+  scheduleAlerts();
   revalidatePath(`/entreprises/${org}/brouillons`);
   revalidatePath("/admin/demandes-entreprises");
-  return { info: "Réponse enregistrée. Le trajet n’est pas réservé." };
+  return { info: response.data === "proceed" ? "Réponse enregistrée. Relais VTC est prévenu et va créer la course." : "Réponse enregistrée. Aucune course ne sera créée." };
 }
 
 const TRAVELLER_MESSAGES: Partial<Record<BusinessBookingError["reason"], string>> = {
@@ -115,6 +118,7 @@ export async function saveTraveller(org: string, id: string, _prev: FormState, d
     if (e instanceof BusinessBookingError) return { error: TRAVELLER_MESSAGES[e.reason] ?? "Vérifiez le formulaire." };
     return { error: "Enregistrement non confirmé. Actualisez la page avant de réessayer." };
   }
+  scheduleAlerts();
   revalidatePath(`/entreprises/${org}/brouillons`);
   revalidatePath("/admin/demandes-entreprises");
   return { info: "Voyageur enregistré." };

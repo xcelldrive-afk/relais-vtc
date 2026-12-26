@@ -88,6 +88,12 @@ export async function getAdminOverview(adminId: string, month: string): Promise<
   };
 }
 
+/** Demandes entreprises qui attendent XCELL : à chiffrer, ou devis accepté sans course. */
+export async function getBusinessPending(adminId: string): Promise<number> {
+  const [rows] = await withUser(adminId, (sql) => [sql`SELECT app.admin_business_pending() AS n`]);
+  return Number((rows as { n: number | string }[])[0]?.n ?? 0);
+}
+
 export type AdminMonth = { month: string; ridesCompleted: number; revenueCents: number; platformCents: number; newDrivers: number; publicRequests: number };
 
 /** Les 12 derniers mois du réseau (mêmes règles que la vue d'ensemble), en une transaction. */
