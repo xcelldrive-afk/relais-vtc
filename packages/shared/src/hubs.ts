@@ -35,3 +35,28 @@ export const hubsOfCity = (citySlug: string): Hub[] => TRANSPORT_HUBS.filter((h)
 
 /** Lieu prêt pour le champ d'adresse du formulaire. */
 export const hubPlace = (h: Hub) => ({ label: h.name, lat: h.lat, lon: h.lon, kind: "poi" as const });
+
+/**
+ * Destinations courantes au départ d'une ville : pour montrer de vrais prix sur la page de la ville, sans page par trajet
+ * (« VTC Nantes Angers » n'a pas de volume de recherche mesurable, Ubersuggest, 26/12/2026).
+ * Centre de la commune ou entrée du site, contrôlés avec GeoNames, Wikipédia et OpenChargeMap.
+ */
+export type Destination = { slug: string; name: string; label: string; citySlug: string; lat: number; lon: number };
+export const DESTINATIONS: readonly Destination[] = [
+  { slug: "clisson", name: "Clisson", label: "Clisson, centre", citySlug: "nantes", lat: 47.0871, lon: -1.283 },
+  { slug: "pornic", name: "Pornic", label: "Pornic, centre", citySlug: "nantes", lat: 47.1158, lon: -2.1033 },
+  { slug: "saint-nazaire", name: "Saint-Nazaire", label: "Saint-Nazaire, centre", citySlug: "nantes", lat: 47.2751, lon: -2.2179 },
+  { slug: "la-baule", name: "La Baule", label: "La Baule, centre", citySlug: "nantes", lat: 47.2867, lon: -2.3908 },
+  { slug: "la-roche-sur-yon", name: "La Roche-sur-Yon", label: "La Roche-sur-Yon, centre", citySlug: "nantes", lat: 46.6697, lon: -1.4276 },
+  { slug: "puy-du-fou", name: "Puy du Fou", label: "Puy du Fou, Les Epesses", citySlug: "nantes", lat: 46.8934, lon: -0.9313 },
+  { slug: "angers", name: "Angers", label: "Angers, centre", citySlug: "nantes", lat: 47.4716, lon: -0.552 },
+  { slug: "rennes", name: "Rennes", label: "Rennes, centre", citySlug: "nantes", lat: 48.1111, lon: -1.6743 },
+];
+export const destinationsOf = (citySlug: string): Destination[] => DESTINATIONS.filter((d) => d.citySlug === citySlug);
+/** Gare, aéroport ou destination, prêt pour le champ d'adresse. */
+export function bookingPlace(slug: string | undefined | null) {
+  const hub = hubBySlug(slug);
+  if (hub) return hubPlace(hub);
+  const d = DESTINATIONS.find((x) => x.slug === slug);
+  return d ? { label: d.label, lat: d.lat, lon: d.lon, kind: "poi" as const } : null;
+}

@@ -5,7 +5,7 @@ vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 const computeRoute = vi.fn(), getPublicDriver = vi.fn();
 vi.mock("@/lib/route", () => ({ computeRoute: (...a: unknown[]) => computeRoute(...a) }));
 vi.mock("@/lib/public-booking", () => ({ getPublicDriver: (...a: unknown[]) => getPublicDriver(...a) }));
-const { getLocalPrices } = await import("./local-prices");
+const { getDestinationPrices, getLocalPrices } = await import("./local-prices");
 
 const entry = (slug: string) => ({ slug, company: slug }) as DirectoryEntry;
 const driver = (slug: string, perKmCents: number) => ({ slug, company: slug, tariff: { baseCents: 500, perKmCents, perMinCents: 0, minimumCents: 1500 } });
@@ -24,5 +24,24 @@ describe("prix gare ↔ aéroport", () => {
     expect(await getLocalPrices("nantes", [entry("a")])).toBeNull();
     expect(await getLocalPrices("reze", [entry("a")])).toBeNull();
     expect(await getLocalPrices("nantes", [])).toBeNull();
+  });
+});
+
+describe("destinations courantes", () => {
+  it("fourchette réelle des chauffeurs, du plus proche au plus loin ; un trajet seulement estimé est retiré", async () => {
+    computeRoute.mockImplementation(async (_from: unknown, to: { lat: number }) => to.lat === 47.0871 ? { distanceM: 30_000, durationS: 1800, source: "google" } : to.lat === 47.1158 ? { distanceM: 50_000, durationS: 3000, source: "ign" } : { distanceM: 1, durationS: 1, source: "estimation" });
+    getPublicDriver.mockResolvedValueOnce(driver("a", 300)).mockResolvedValueOnce(driver("b", 200));
+    const r = await getDestinationPrices("nantes", [entry("a"), entry("b")]);
+    expect(r?.from.slug).toBe("gare-de-nantes");
+    expect(r?.rows).toEqual([
+      { slug: "clisson", name: "Clisson", distanceM: 30_000, durationS: 1800, minCents: 6500, maxCents: 9500 },
+      { slug: "pornic", name: "Pornic", distanceM: 50_000, durationS: 3000, minCents: 10_500, maxCents: 15_500 },
+    ]);
+  });
+  it("aucun chauffeur, ville sans destination ou itinéraires en panne : pas de tableau", async () => {
+    expect(await getDestinationPrices("nantes", [])).toBeNull();
+    expect(await getDestinationPrices("paris", [entry("a")])).toBeNull();
+    computeRoute.mockRejectedValue(new Error("panne")); getPublicDriver.mockResolvedValue(driver("a", 300));
+    expect(await getDestinationPrices("nantes", [entry("a")])).toBeNull();
   });
 });
