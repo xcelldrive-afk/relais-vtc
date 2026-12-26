@@ -7,6 +7,7 @@ import {authFormErrorCode} from "@/lib/auth-form-request";
 import {field,type FormState} from "@/lib/form-state";
 import {hasFullApp,isPilotMagicLinkEnabled} from "@/lib/pilot-config";
 import {clientKey,createLimiter} from "@/lib/rate-limit";
+import {authSpace,spaceHome,spaceQuery} from "@/lib/auth-space";
 import {siteOrigin} from "@/lib/site-origin";
 
 type EmailState=({email?:string;method?:"code"|"link"} & NonNullable<FormState>)|null;
@@ -33,7 +34,7 @@ export async function requestEmailLogin(_previous:EmailState,form:FormData):Prom
  if(!email||!(method==="code"||method==="link"))return {error:"Saisissez une adresse e-mail valide."};
  if(method==="link"&&!isPilotMagicLinkEnabled(process.env))return {error:"Le lien magique n’est pas encore activé. Utilisez le code par e-mail."};
  if(!visitor(clientKey(await headers()))||!sendEmail(hash(email)))return {error:"Trop de demandes. Réessayez dans quelques minutes."};
- const passenger=field(form,"espace")==="passager";
+ const space=authSpace(field(form,"espace"),true);
  let error:string|null;
  if(method==="link"){
   // Aucune redirection fournie par le navigateur n'est utilisée.
@@ -43,8 +44,8 @@ export async function requestEmailLogin(_previous:EmailState,form:FormData):Prom
    return process.env.VERCEL_ENV==="preview"&&alias&&/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.vercel\.app$/.test(alias)&&h.get("host")?.toLowerCase()===alias?`https://${alias}`:fallback;
   }).catch(()=>null);
   if(!origin)return {error:"Adresse du site non vérifiable. Utilisez le code par e-mail."};
-  const callbackURL=origin+(passenger?"/passager":"/espace");
-  const errorCallbackURL=origin+"/connexion/email?"+(passenger?"espace=passager&":"")+"erreur=lien";
+  const callbackURL=origin+spaceHome(space,"/espace");
+  const errorCallbackURL=origin+"/connexion/email"+(space?spaceQuery(space)+"&":"?")+"erreur=lien";
   error=await authFormErrorCode(()=>provider().signIn.magicLink({email,callbackURL,newUserCallbackURL:callbackURL,errorCallbackURL}),"email-link");
  }else{
   error=await authFormErrorCode(()=>provider().emailOtp.sendVerificationOtp({email,type:"sign-in"}),"email-code-send");
@@ -60,5 +61,5 @@ export async function verifyEmailLogin(_previous:FormState,form:FormData):Promis
  if(!verifyVisitor(clientKey(await headers()))||!verifyEmail(hash(email)))return {error:"Trop de tentatives. Demandez un nouveau code dans quelques minutes."};
  const error=await authFormErrorCode(()=>provider().signIn.emailOtp({email,otp}),"email-code-verify");
  if(error)return {error:"Code incorrect, expiré ou service indisponible. Demandez un nouveau code."};
- redirect(field(form,"espace")==="passager"?"/passager":"/espace");
+ redirect(spaceHome(authSpace(field(form,"espace"),true),"/espace"));
 }

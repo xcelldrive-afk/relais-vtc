@@ -12,7 +12,7 @@ const uuid = z.uuid();
 async function verifiedUserId() {
   if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion");
+  if (!user) redirect("/connexion?espace=entreprise");
   return user.emailVerified ? user.id : null;
 }
 

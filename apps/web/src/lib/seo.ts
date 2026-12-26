@@ -2,6 +2,7 @@
 import { hubsOfCity } from "@relais/shared";
 import type { Metadata, MetadataRoute } from "next";
 import { citySlug, groupByCity, groupByDepartment, type DirectoryEntry } from "@/lib/directory";
+import { BUSINESS_PATH } from "@/lib/business-content";
 import { isApproved, type Faq } from "@/lib/local-content";
 import { isDriverPilot } from "@/lib/pilot-config";
 
@@ -62,6 +63,7 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/mentions-legales`, changeFrequency: "yearly", priority: 0.1 },
     { url: `${o}/confidentialite`, changeFrequency: "yearly", priority: 0.1 },
   ];
+  if (isApproved(BUSINESS_PATH)) fixed.push({ url: `${o}${BUSINESS_PATH}`, changeFrequency: "monthly", priority: 0.7 });
   const departments = groupByDepartment(drivers)
     .filter((d) => isApproved(departmentPath(d.department.slug)))
     .map((d) => ({ url: `${o}${departmentPath(d.department.slug)}`, changeFrequency: "weekly" as const, priority: 0.8 }));

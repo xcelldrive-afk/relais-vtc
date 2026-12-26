@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { hasFullApp } from "@/lib/pilot-config";
 import { PassengerHome } from "@/components/passenger-home";
+import { StepLine } from "@/components/step-line";
 import { btn } from "@/components/ui";
 import { nantesEntry } from "@/lib/passenger-journey";
 import { publicPage } from "@/lib/seo";
@@ -32,7 +33,7 @@ const steps = [
   ["Tu la partages", "À un collègue précis ou à tout ton réseau. Il voit le trajet, pas ton fichier clients."],
   ["Il accepte et roule", "Le client suit la course. Tu restes informé à chaque étape."],
   ["Tu retrouves les montants", "Consulte la répartition prévue et les documents de la course."],
-];
+] as const;
 
 export default function Home() {
   const pilot = hasFullApp(process.env);
@@ -103,19 +104,13 @@ export default function Home() {
 
       <section id="comment" aria-labelledby="titre-comment" className="border-t border-line py-14 lg:py-20">
         <h2 id="titre-comment" className="text-3xl sm:text-4xl">Une course, deux chauffeurs</h2>
-        <ol className="mt-10 grid md:grid-cols-4">
-          {steps.map(([title, text], i) => (
-            <li key={title} className="relative grid grid-cols-[0.75rem_minmax(0,1fr)] gap-x-5 pb-8 md:block md:pb-0 md:pr-8">
-              <span aria-hidden="true" className={`absolute left-[0.3125rem] top-3 h-full w-0.5 bg-brand/25 md:left-0 md:top-[0.3125rem] md:h-0.5 md:w-full ${i === steps.length - 1 ? "hidden" : ""}`} />
-              <span aria-hidden="true" className={`relative mt-1.5 block size-3 rounded-full md:mt-0 ${i === steps.length - 1 ? "bg-accent" : "bg-brand"}`} />
-              <div className="md:mt-6">
-                <h3 className="text-lg font-medium">{title}</h3>
-                <p className="mt-1.5 text-muted">{text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-10"><StepLine steps={steps} /></div>
       </section>
+
+      {pilot && <section aria-labelledby="titre-entreprise" className="flex flex-wrap items-center justify-between gap-5 border-t border-line py-12">
+        <div className="max-w-xl"><h2 id="titre-entreprise" className="text-2xl">Vous réservez pour votre société ?</h2><p className="mt-2 text-muted">Prix validé avant chaque course et relevé mensuel par centre de coûts.</p></div>
+        <Link href="/vtc-entreprise" className={btn.secondary}>Découvrir l’espace entreprise</Link>
+      </section>}
     </main>
   );
 }

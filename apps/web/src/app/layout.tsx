@@ -39,7 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </aside>}
         <SiteHeader pilot={hasFullApp(process.env)} />
         {children}
-        <SiteFooter />
+        <SiteFooter pilot={hasFullApp(process.env)} />
         <RenderNudge />
       </body>
     </html>

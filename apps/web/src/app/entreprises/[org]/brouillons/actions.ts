@@ -22,7 +22,7 @@ const fields = z.object({
 export async function saveDraft(org: string, id: string | null, _prev: FormState, form: FormData): Promise<FormState> {
   if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion");
+  if (!user) redirect("/connexion?espace=entreprise");
   if (!user.emailVerified) return { error: "Vérifiez votre adresse e-mail." };
   if (!uuid.safeParse(org).success || (id !== null && !uuid.safeParse(id).success)) return { error: "Brouillon invalide." };
   const input = fields.safeParse(Object.fromEntries(
@@ -52,7 +52,7 @@ export async function reviewDraft(
 ): Promise<FormState> {
   if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion");
+  if (!user) redirect("/connexion?espace=entreprise");
   if (!user.emailVerified) return { error: "Vérifiez votre adresse e-mail." };
   if (![org,id,version].every(v => uuid.safeParse(v).success) || !["submit","return","approve","send"].includes(transition)) {
     return { error: "Demande invalide." };
