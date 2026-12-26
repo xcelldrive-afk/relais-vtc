@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/fiche-prete": false,
       "feature/prix-destinations-fiables": false,
       "feature/presentation-chauffeur": false,
       "feature/pages-trajets": false,

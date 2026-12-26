@@ -4,7 +4,7 @@ vi.mock("next/link",()=>({default:({children,href,prefetch: _prefetch,...rest}:{
 const {PilotDriverCockpit}=await import("./pilot-driver-cockpit");
 const NOW=new Date("2026-12-23T12:00:00Z");
 const ride={id:"r1",reference:"RV-TEST",pickupAt:NOW,pickupAddress:"Gare de Nantes",dropoffAddress:"Aéroport Nantes Atlantique",status:"on_board",totalCents:5200,clientName:null,isOwner:true,durationS:2700};
-const dash:Dashboard={today:[ride],nextRide:ride,pendingRequests:3,webRequests:2,openQuotes:1,month:{rides:7,invoicedCents:123450},setup:{tariff:true,billing:true,vehicle:true,feed:true}};
+const dash:Dashboard={today:[ride],nextRide:ride,pendingRequests:3,webRequests:2,openQuotes:1,month:{rides:7,invoicedCents:123450},ready:[]};
 const defaults={firstName:"Mehdi",driver:{slug:"test",company_name:"Société fictive",city:"Nantes",status:"verified" as const},dash,offerCount:2,followups:1,bookingPage:{kind:"ready" as const,slug:"test",href:"https://preview.example.test/test"},now:NOW,footer:createElement("div",{},"Tous les outils et déconnexion")};
 beforeEach(()=>{vi.stubGlobal("React",React);vi.stubEnv("RELAIS_PILOT","1");});afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
 const render=(p:Partial<Parameters<typeof PilotDriverCockpit>[0]>={})=>renderToStaticMarkup(createElement(PilotDriverCockpit,{...defaults,...p}));

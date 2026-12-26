@@ -34,7 +34,7 @@ async function Content() {
         <LogoPicker logo={logo} />
         <LetterheadForm values={head.values} />
       </section>
-      <section aria-labelledby="photos" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
+      <section aria-labelledby="photos" className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 id="photos" className="font-display text-lg font-bold">Photos du véhicule</h2>
         <VehiclePhotos photos={photos?.photos ?? []} enabled={storageConfigured()} hasVehicle={!!photos} />
       </section>

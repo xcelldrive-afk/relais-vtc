@@ -7,7 +7,7 @@ vi.mock("next/link",()=>({default:({children,href,prefetch:_prefetch,...rest}:{c
 const {PilotDriverCockpit}=await import("./pilot-driver-cockpit");
 const NOW=new Date("2026-12-24T11:00:00Z");
 const r={id:"22222222-2222-4222-8222-222222222222",reference:"RV-2612-000042",pickupAt:new Date("2026-12-24T12:00:00Z"),pickupAddress:"Gare fictive",dropoffAddress:"Aéroport fictif",status:"accepted",totalCents:5200,clientName:null,isOwner:true,durationS:2700};
-const dash:Dashboard={today:[r],nextRide:r,pendingRequests:0,webRequests:0,openQuotes:0,month:{rides:0,invoicedCents:0},setup:{tariff:true,billing:true,vehicle:true,feed:true}};
+const dash:Dashboard={today:[r],nextRide:r,pendingRequests:0,webRequests:0,openQuotes:0,month:{rides:0,invoicedCents:0},ready:[]};
 const defaults={driver:{slug:"test",company_name:"Société fictive",city:"Nantes",status:"verified" as const},dash,offerCount:0,followups:0,bookingPage:null,now:NOW,footer:null};
 const render=(p:Partial<Parameters<typeof PilotDriverCockpit>[0]>)=>renderToStaticMarkup(createElement(PilotDriverCockpit,{...defaults,...p}));
 beforeEach(()=>vi.stubGlobal("React",React));afterEach(()=>vi.unstubAllGlobals());

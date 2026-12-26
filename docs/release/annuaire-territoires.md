@@ -28,6 +28,12 @@ Relais VTC est un site distinct des autres sites de XCELL. Il sert d'annuaire : 
 - Si le chauffeur change son texte pendant la relecture, la décision est refusée : on ne publie que ce qu'on a lu.
 - À renvoyer : prix, avis, promesse invérifiable, donnée de santé.
 
+## Être réservable (0108)
+- **Mon profil → Recevoir des réservations**, et l'accueil tant qu'il reste une étape : ce qui est fait, ce qui manque, pourquoi.
+- Le nécessaire : fiche validée, tarifs, véhicule et immatriculation, annuaire, alertes sur le téléphone. Pour être choisi : facturation, photo, langues et services, présentation, agenda.
+- La photo ne compte pas tant que le stockage de fichiers est coupé.
+- **Administration → Chauffeurs** : avancement de chacun et rappel prêt (WhatsApp, SMS, e-mail) que l'administrateur relit et envoie lui-même. L'agenda relié n'y figure pas.
+
 ## Prix vers les destinations courantes
 - Page d'une ville : tableau au départ de la gare (Nantes : Clisson, Pornic, Saint-Nazaire, Puy du Fou, La Roche-sur-Yon, La Baule, Angers, Rennes). Liste dans `packages/shared/src/hubs.ts`.
 - Du moins cher au plus cher, avec la grille réelle de chaque chauffeur de la page. Un itinéraire seulement estimé n'est pas montré. Itinéraires relus une fois par semaine.
