@@ -9,7 +9,7 @@ import { dayLabel, timeLabel } from "@/lib/booking-labels";
 import { TRACKING_STEPS, trackingStage } from "@/lib/passenger-journey";
 import { RefreshTracking } from "./refresh-tracking";
 import { paymentBlocksDeparture } from "@/lib/payments/required-payment";
-import { clientStatusText, getTracking } from "@/lib/tracking";
+import { clientStatusText, getTracking, trackingUrl } from "@/lib/tracking";
 import { getLiveTrip, trackingVehiclePhoto } from "@/lib/live-ride";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { LiveTripPanel } from "./live-trip";
@@ -25,6 +25,8 @@ import { invoicesReady } from "@/lib/documents/ride-invoice";
 import { ReviewForm } from "./review-form";
 import { getClientIssue } from "@/lib/rides/issues";
 import { ClientIssuePanel } from "./issue";
+import { getClientEvent, getRebook, googleEventUrl } from "@/lib/rides/client-extras";
+import { siteOrigin } from "@/lib/site-origin";
 
 export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -45,7 +47,8 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   const showDriver = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   // Carte et photo sont des plus : en panne ou sans migration 0080, le suivi par étapes reste complet.
   const mapped = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
-  const [live, photo, noShowBp, waitMin, delay, wait, issue] = await Promise.all([
+  const settled = ["confirmed", "accepted"].includes(t.status) && !pending && !waiting;
+  const [live, photo, noShowBp, waitMin, delay, wait, issue, event, rebook] = await Promise.all([
     mapped ? getLiveTrip(token).catch(() => null) : null,
     showDriver ? trackingVehiclePhoto(token).then(photoUrl).catch(() => null) : null,
     ["cancelled", "completed"].includes(t.status) ? null : getPublicNoShowBp(token).catch(() => null),
@@ -53,10 +56,13 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     DELAYABLE.has(t.status) ? getPublicDelay(token).catch(() => null) : null,
     ["cancelled", "no_show"].includes(t.status) ? null : getPublicWaiting(token).catch(() => null),
     getClientIssue(token).catch(() => null),
+    settled ? getClientEvent(token).catch(() => null) : null,
+    settled || t.status === "completed" ? getRebook(token, false).catch(() => null) : null,
   ]);
   const request = ["draft", "cancelled"].includes(t.status) ? await getRequestState(token).catch(() => null) : null;
   if (request?.waiting) scheduleFollowups();
   const invoice = ["completed", "no_show"].includes(t.status) && (await invoicesReady([token])).has(token);
+  const google = event && googleEventUrl(event, trackingUrl(await siteOrigin(), token));
   const late = !!request?.waiting && request.answerBy <= new Date();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-12 pt-6 sm:gap-5 sm:pt-10">
@@ -121,10 +127,27 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         </section>
       )}
 
+      {event && google && <section aria-labelledby="agenda" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
+        <h2 id="agenda" className="text-lg">Ajouter à mon agenda</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <a href={`/suivi/${token}/agenda`} className={btn.secondary}>iPhone, Outlook</a>
+          <a href={google} target="_blank" rel="noopener noreferrer" className={btn.secondary}>Google Agenda</a>
+        </div>
+        <p className="text-sm text-muted">Si l’heure change, seul ce suivi est mis à jour : ajoutez la course à nouveau.</p>
+      </section>}
+
       {invoice && <section aria-labelledby="facture" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
         <h2 id="facture" className="text-lg">Votre facture</h2>
         <a href={`/suivi/${token}/facture`} className={btn.primary}>Télécharger la facture (PDF)</a>
         <p className="text-sm text-muted">Établie par {t.ownerCompany}.</p>
+      </section>}
+      {rebook && <section aria-labelledby="encore" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
+        <h2 id="encore" className="text-lg">{t.status === "completed" ? "Un autre trajet ?" : "Besoin du retour ?"}</h2>
+        <div className={`grid gap-2 ${t.status === "completed" ? "sm:grid-cols-2" : ""}`}>
+          {t.status === "completed" && <Link href={`/suivi/${token}/reserver`} prefetch={false} className={btn.primary}>Réserver à nouveau</Link>}
+          <Link href={`/suivi/${token}/reserver?sens=retour`} prefetch={false} className={btn.secondary}>Réserver le retour</Link>
+        </div>
+        <p className="text-sm text-muted">Avec {t.ownerCompany}. Vos adresses sont reprises.</p>
       </section>}
       {t.payment==="paid"&&<p className="rounded-xl bg-brand-soft p-3 font-semibold text-brand">Règlement de test validé · aucun débit réel</p>}
       {waiting&&<Link href="/passager/courses" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Accéder à mes réservations</Link>}
