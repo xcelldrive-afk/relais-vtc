@@ -52,6 +52,8 @@ import { Withdraw } from "./withdraw";
 import { getDeadline } from "@/lib/unanswered";
 import {DriverChangeRequestPanel} from "./change-request-panel";
 import { listBusy } from "@/lib/calendar/import";
+import { getRidePayment } from "@/lib/rides/payments";
+import { RidePaymentPanel } from "./payment";
 import { getDriverIssue } from "@/lib/rides/issues";
 import { DriverIssuePanel } from "./issue";
 
@@ -74,7 +76,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const [share, closing, templates, invoiceVisible] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId), clientInvoiceVisible(driverId, id).catch(() => null)]);
   // Prévenir avant de confirmer : 45 min de trajet et 15 min de marge, comme pour les offres.
   const privateHours = ["draft", "quoted", "confirmed"].includes(b.status) && b.pickupAt > new Date() ? await listBusy(driverId, b.pickupAt, new Date(b.pickupAt.getTime() + 3600_000)) : [];
-  const issue = await getDriverIssue(driverId, id).catch(() => null);
+  const [issue, ridePayment] = await Promise.all([getDriverIssue(driverId, id).catch(() => null), b.isOwner && ["completed", "no_show"].includes(b.status) ? getRidePayment(driverId, id).catch(() => null) : null]);
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
   const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
   const waiting = ["arrived", "on_board", "completed"].includes(b.status) ? await getRideWaiting(driverId, id) : null;
@@ -259,6 +261,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
         <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} deadline={b.channel ? await getDeadline(driverId, id).catch(() => null) : null} />
       )}
+      {ridePayment && <RidePaymentPanel bookingId={id} payment={ridePayment} />}
       <RideProgress
         bookingId={id}
         networkRequested={networkRequested}

@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { listFreeDocuments, type FreeSummary } from "@/lib/documents/free";
 import { FREE_KIND, FREE_STATE, FREE_TONE, isPending } from "@/lib/documents/free-labels";
+import { listRidePayments, sumLeft } from "@/lib/rides/payments";
 import { listMonthDocuments, parseMonth, shiftMonth, type DocumentRow, type Totals } from "@/lib/documents/list";
 
 export const metadata: Metadata = { title: "Mes documents" };
@@ -75,11 +76,13 @@ async function Content({ searchParams }: { searchParams: Promise<{ mois?: string
   const id = await driverIdOrRedirect();
   const month = parseMonth((await searchParams).mois);
   const current = parseMonth(undefined);
-  const [m, free] = await Promise.all([listMonthDocuments(id, month), listFreeDocuments(id)]);
+  const [m, free, rides] = await Promise.all([listMonthDocuments(id, month), listFreeDocuments(id), listRidePayments(id).catch(() => null)]);
+  const owed = rides ? sumLeft(rides.due) : 0, unanswered = rides?.toNote.length ?? 0;
   const anyTest = [...m.issued, ...m.received].some((d) => d.testMode);
   return (
     <>
       <Pending items={free.filter((f) => isPending(f.state))} />
+      <nav aria-label="Règlements" className={group}><Row href="/espace/documents/reglements" detail={owed > 0 ? `${formatEuros(owed)} à encaisser` : unanswered > 0 ? `${unanswered} course${unanswered > 1 ? "s" : ""} à noter` : "Espèces, carte, virement"}>Règlements de mes courses</Row></nav>
       <MonthNav label={monthLabel(month)} previous={`/espace/documents?mois=${shiftMonth(month, -1)}`}
         next={month < current ? `/espace/documents?mois=${shiftMonth(month, 1)}` : undefined} />
       {anyTest && (

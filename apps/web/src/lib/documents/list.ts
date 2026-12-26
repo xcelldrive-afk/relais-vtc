@@ -5,6 +5,7 @@
  */
 import { splitTtc } from "@relais/shared";
 import { withUser } from "@/lib/db";
+import { isPaymentMethod, PAYMENT_METHODS, type PaymentMethod } from "@/lib/rides/payment-methods";
 
 export type DocumentKind = "facture" | "bon_reservation" | "bon_commande" | "devis" | "avoir";
 
@@ -27,6 +28,9 @@ export type DocumentRow = {
   /** -1 : plusieurs taux sur le même document. */
   vatBp: number | null;
   testMode: boolean;
+  /** Règlement noté par le chauffeur (0094, 0105) ; vide s'il n'a rien noté. */
+  paidOn: string | null;
+  paidBy: PaymentMethod | null;
 };
 
 export type Totals = { htCents: number; vatCents: number; ttcCents: number; count: number };
@@ -66,10 +70,10 @@ function addTo(t: Totals, d: DocumentRow) {
 type Row = {
   id: string; kind: DocumentKind; title: string | null; number: string; issued_at: string | Date; recipient_label: string;
   issuer_driver_id: string | null; issuer_name: string | null; amount_cents: string | number | null; vat_bp: number | null;
-  test_mode: boolean; booking_id: string; booking_reference: string;
+  test_mode: boolean; booking_id: string; booking_reference: string; paid_on?: string | null; paid_by?: string | null;
 };
 
-type FreeRow = { id: string; kind: "devis" | "facture" | "avoir"; number: string; issued_at: string | Date; client_name: string; ht_cents: string; vat_cents: string; ttc_cents: string; test_mode: boolean; rates: number[] };
+type FreeRow = { id: string; kind: "devis" | "facture" | "avoir"; number: string; issued_at: string | Date; client_name: string; ht_cents: string; vat_cents: string; ttc_cents: string; test_mode: boolean; rates: number[]; paid_on?: string | null };
 
 export async function listMonthDocuments(driverId: string, month: string): Promise<MonthDocuments> {
   const result: MonthDocuments = { month, issued: [], received: [], totals: emptyTotals(), receivedTotals: emptyTotals() };
@@ -79,14 +83,16 @@ export async function listMonthDocuments(driverId: string, month: string): Promi
     sql`SELECT d.id, d.kind, d.title, d.number, d.issued_at, d.recipient_label, d.issuer_driver_id, d.amount_cents, d.vat_bp, d.test_mode,
                b.id AS booking_id, b.reference AS booking_reference,
                CASE WHEN d.issuer_driver_id IS DISTINCT FROM ${driverId}::uuid
-                    THEN (SELECT p.seller_name FROM app.document_pdf_data(d.id) p) END AS issuer_name
+                    THEN (SELECT p.seller_name FROM app.document_pdf_data(d.id) p) END AS issuer_name,
+               pay.paid_on::text AS paid_on, pay.method AS paid_by
         FROM app.documents d
         JOIN app.bookings b ON b.id = d.booking_id
+        LEFT JOIN app.ride_payments pay ON pay.booking_id = b.id AND d.kind = 'facture' AND d.issuer_driver_id = b.owner_driver_id
         WHERE d.issued_at >= (${start}::date::timestamp AT TIME ZONE 'Europe/Paris')
           AND d.issued_at <  ((${start}::date + interval '1 month')::timestamp AT TIME ZONE 'Europe/Paris')
           AND (d.issuer_driver_id = ${driverId}::uuid OR (d.kind = 'facture' AND b.owner_driver_id = ${driverId}::uuid))
         ORDER BY d.issued_at, d.number`,
-    sql`SELECT id, kind, number, issued_at, client_name, ht_cents, vat_cents, ttc_cents, test_mode, (SELECT array_agg(DISTINCT (l->>'vat')::int) FROM jsonb_array_elements(lines) l) AS rates
+    sql`SELECT id, kind, number, issued_at, client_name, ht_cents, vat_cents, ttc_cents, test_mode, (SELECT array_agg(DISTINCT (l->>'vat')::int) FROM jsonb_array_elements(lines) l) AS rates, paid_on::text AS paid_on
         FROM app.free_documents
         WHERE issued_at >= (${start}::date::timestamp AT TIME ZONE 'Europe/Paris') AND issued_at < ((${start}::date + interval '1 month')::timestamp AT TIME ZONE 'Europe/Paris')`,
   ]);
@@ -98,7 +104,7 @@ export async function listMonthDocuments(driverId: string, month: string): Promi
       id: r.id, kind: r.kind, title: r.title, number: r.number, issuedAt: new Date(r.issued_at),
       counterpart: mine ? r.recipient_label : (r.issuer_name ?? "XCELL Cars and Services"),
       bookingId: r.booking_id, bookingReference: r.booking_reference, href: `/espace/courses/${r.booking_id}`, pdf: `/espace/documents/${r.id}/pdf`,
-      ttcCents: ttc, htCents: split?.htCents ?? null, vatCents: split?.vatCents ?? null, vatBp: r.vat_bp, testMode: r.test_mode !== false,
+      ttcCents: ttc, htCents: split?.htCents ?? null, vatCents: split?.vatCents ?? null, vatBp: r.vat_bp, testMode: r.test_mode !== false, paidOn: r.paid_on ?? null, paidBy: isPaymentMethod(r.paid_by) ? r.paid_by : null,
     };
     if (mine) {
       result.issued.push(doc);
@@ -112,7 +118,7 @@ export async function listMonthDocuments(driverId: string, month: string): Promi
     const href = `/espace/documents/libre/${r.id}`;
     const doc: DocumentRow = {
       id: r.id, kind: r.kind, title: null, number: r.number, issuedAt: new Date(r.issued_at), counterpart: r.client_name, bookingId: null, bookingReference: "", href, pdf: `${href}/pdf`,
-      ttcCents: Number(r.ttc_cents), htCents: Number(r.ht_cents), vatCents: Number(r.vat_cents), vatBp: r.rates.length === 1 ? r.rates[0]! : -1, testMode: r.test_mode !== false,
+      ttcCents: Number(r.ttc_cents), htCents: Number(r.ht_cents), vatCents: Number(r.vat_cents), vatBp: r.rates.length === 1 ? r.rates[0]! : -1, testMode: r.test_mode !== false, paidOn: r.paid_on ?? null, paidBy: null,
     };
     result.issued.push(doc);
     addTo(result.totals, doc);
@@ -138,10 +144,10 @@ export function csvCell(v: string): string {
 
 /** CSV pour Excel (France) : BOM UTF-8, séparateur « ; », virgule décimale, fins de ligne CRLF. */
 export function documentsCsv(m: MonthDocuments): string {
-  const header = ["Type", "Numéro", "Date", "Client ou fournisseur", "Course", "Montant HT", "TVA", "Taux de TVA", "Montant TTC", "Mode test"];
+  const header = ["Type", "Numéro", "Date", "Client ou fournisseur", "Course", "Montant HT", "TVA", "Taux de TVA", "Montant TTC", "Mode test", "Réglé le", "Moyen de règlement"];
   const line = (d: DocumentRow, type: string) =>
     [type, d.number, frDate(d.issuedAt), d.counterpart, d.bookingReference, euros(d.htCents), euros(d.vatCents),
-      d.ttcCents === null ? "" : rate(d.vatBp ?? 0), euros(d.ttcCents), d.testMode ? "oui" : "non"].map(csvCell).join(";");
+      d.ttcCents === null ? "" : rate(d.vatBp ?? 0), euros(d.ttcCents), d.testMode ? "oui" : "non", d.paidOn ? d.paidOn.split("-").reverse().join("/") : "", d.paidBy ? PAYMENT_METHODS[d.paidBy] : ""].map(csvCell).join(";");
   const lines = [header.join(";"), ...m.issued.map((d) => line(d, KIND_LABELS[d.kind])), ...m.received.map((d) => line(d, "Facture reçue"))];
   return "\uFEFF" + lines.join("\r\n") + "\r\n";
 }
