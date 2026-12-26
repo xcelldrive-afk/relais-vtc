@@ -1,6 +1,6 @@
 "use client";
 
-import { formatEuros, NO_SHOW_BP, noShowWaitMin, OPTION_LABELS, toParisLocal, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel, type OptionKind } from "@relais/shared";
+import { formatEuros, NO_SHOW_BP, noShowWaitMin, OPTION_LABELS, toParisLocal, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel, SEAT_KEYS, seatNeedsForBooking, seatBookingIssue, type RideDraft, type OptionKind } from "@relais/shared";
 import Link from "next/link";
 import { localDateLabel } from "@/lib/local-date-label";
 import { useRouter } from "next/navigation";
@@ -14,24 +14,24 @@ import type {BookingContactPrefill} from "@/lib/booking-contact";
 import { estimateAction, submitRequestAction, type EstimateState, type RequestState } from "./actions";
 import { sendPilotSubmission, type PilotSubmission } from "./pilot-submission";
 
-export type RetainedBookingJourney={from:Place|null;to:Place|null;pickupAt:string;passengers:number;luggage:number};
+export type RetainedBookingJourney={from:Place|null;to:Place|null;pickupAt:string;passengers:number;luggage:number;requestedSeats?:Partial<Record<OptionKind,number>>};
 type Props = {
   slug: string; seats: number | null; vehicle?: string | null; options: Partial<Record<OptionKind, number>>; partnerCode?: string | null; fromQr?: boolean;
-  initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; historyBooking?:boolean; initialRoute?: {from:string;to:string}; initialContact?:BookingContactPrefill; onChangeDriver?:(journey:RetainedBookingJourney)=>void;
+  initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; historyBooking?:boolean; initialRoute?: {from:string;to:string}; initialContact?:BookingContactPrefill; assistantDraft?:RideDraft; onChangeDriver?:(journey:RetainedBookingJourney)=>void;
   /** Dans le portail, qui affiche déjà les étapes. */
   embedded?: boolean;
 };
 
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-base";
 
-export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, historyBooking = false, initialRoute, initialContact, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1, onChangeDriver, embedded = false }: Props) {
+export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, historyBooking = false, initialRoute, initialContact, initialPickupAt = "", initialPassengers = 1, initialLuggage = 1, assistantDraft, onChangeDriver, embedded = false }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [addressRevision, setAddressRevision] = useState(0);
   const [pickupAt, setPickupAt] = useState(initialPickupAt);
   const [passengers, setPassengers] = useState(initialPassengers);
   const [luggage, setLuggage] = useState(initialLuggage);
-  const [chosen, setChosen] = useState<Partial<Record<OptionKind, number>>>({});
+  const [chosen, setChosen] = useState<Partial<Record<OptionKind, number>>>(()=>seatNeedsForBooking(assistantDraft));
   const [result, setResult] = useState<{ key: string; value: EstimateState } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const router = useRouter();
@@ -57,7 +57,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
     return () => window.removeEventListener("beforeunload", warn);
   }, [pilot, state?.deliveryUnknown]);
   const [networkPreference,setNetworkPreference]=useState<"usual"|"network">("usual");
-  const [contact, setContact] = useState(() => ({ clientName: "", phone: "", email: "", ...(pilot&&(accountBooking||historyBooking)&&initialContact?initialContact:{}), flight: "", train:"", message: "" }));
+  const [contact, setContact] = useState(() => ({ clientName: "", phone: "", email: "", ...(pilot&&(accountBooking||historyBooking)&&initialContact?initialContact:{}), flight: initialFrom&&/a[ée]roport|airport/i.test(initialFrom.label)?assistantDraft?.flightNumber??"":"", train:initialFrom&&/\bgare\b|sncf/i.test(initialFrom.label)?assistantDraft?.trainNumber??"":"", message: assistantDraft?.notes?.slice(0,400)??"" }));
   const [flightContext,setFlightContext]=useState({date:"",location:"",departureDate:""});
   const [trainContext,setTrainContext]=useState({date:"",location:""});
   const [reviewKey, setReviewKey] = useState<string | null>(null);
@@ -66,8 +66,10 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
   const [startedAt] = useState(() => String(Date.now()));
   const minDate = useMemo(() => toParisLocal(new Date(Date.now() + 65 * 60 * 1000)), []);
 
-  const ride = useMemo(() => from && to && pickupAt ? { pickup: from, dropoff: to, pickupAt, passengers, luggage, options: chosen } : null,
-    [from, to, pickupAt, passengers, luggage, chosen]);
+  const {unsupported:unsupportedSeats,excess:excessSeats}=seatBookingIssue(chosen,options,passengers);
+  const seatBlock=unsupportedSeats.length>0||excessSeats;
+  const ride = useMemo(() => from && to && pickupAt && !seatBlock ? { pickup: from, dropoff: to, pickupAt, passengers, luggage, options: chosen } : null,
+    [from, to, pickupAt, passengers, luggage, chosen,seatBlock]);
   const rideKey = ride ? JSON.stringify({...ride,...(accountBooking?{networkPreference}:{})}) : "";
   const resultKey = JSON.stringify([slug, rideKey, attempt]);
 
@@ -106,7 +108,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
 
   return (
     <div className="flex flex-col gap-5">
-      {onChangeDriver&&<button type="button" disabled={sending||frozen||!!confirmationHref} onClick={()=>onChangeDriver({from,to,pickupAt,passengers,luggage})} className="relais-action min-h-11 w-fit rounded-xl border border-brand px-3 text-sm font-semibold text-brand disabled:opacity-40">Choisir un autre chauffeur</button>}
+      {onChangeDriver&&<button type="button" disabled={sending||frozen||!!confirmationHref} onClick={()=>onChangeDriver({from,to,pickupAt,passengers,luggage,requestedSeats:Object.fromEntries(SEAT_KEYS.flatMap(k=>(chosen[k]??0)>0?[[k,chosen[k]]]:[]))})} className="relais-action min-h-11 w-fit rounded-xl border border-brand px-3 text-sm font-semibold text-brand disabled:opacity-40">Choisir un autre chauffeur</button>}
       {embedded ? null : pilot ? <BookingProgress review={showReview}/> : <ol aria-label="Étapes de la réservation" className="grid grid-cols-2 gap-2 text-sm font-semibold">
         <li aria-current={!showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${!showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>1. Trajet et options</li>
         <li aria-current={showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>2. Récapitulatif</li>
@@ -132,11 +134,14 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           <Stepper label="Passagers" value={passengers} min={1} max={seats ?? 8} onChange={setPassengers} />
           <Stepper label="Bagages" value={luggage} min={0} max={10} onChange={setLuggage} />
         </div>
+        {unsupportedSeats.length>0&&<div role="alert" className="grid gap-2 rounded-xl bg-accent-soft p-3 text-sm"><p className="font-semibold">Ce chauffeur ne peut pas chiffrer tous les sièges demandés.</p><p>Choisissez un autre chauffeur ou corrigez votre besoin. Aucune réservation ne peut être envoyée avec une option non proposée.</p>{unsupportedSeats.map(k=><div key={k} className="flex flex-wrap items-center justify-between gap-2"><span>{chosen[k]} × {OPTION_LABELS[k]}</span><button type="button" className="min-h-11 font-semibold underline" onClick={()=>setChosen(v=>{const n={...v};delete n[k];return n;})}>Retirer si non nécessaire</button></div>)}</div>}
+        {excessSeats&&<p role="alert" className="rounded-xl bg-accent-soft p-3 text-sm">Le nombre de sièges enfants dépasse le nombre de passagers. Corrigez les quantités.</p>}
         {Object.keys(options).length > 0 && (
-          <details className="rounded-xl border border-line px-3 pb-2">
+          <details open={assistantDraft&&SEAT_KEYS.some(k=>(chosen[k]??0)>0)?true:undefined} className="rounded-xl border border-line px-3 pb-2">
             <summary className="min-h-11 cursor-pointer content-center font-semibold">Options du trajet{Object.keys(chosen).length > 0 ? ` (${Object.keys(chosen).length})` : ""}</summary>
             {Object.entries(options).map(([kind, cents]) => {
               const k = kind as OptionKind;
+              if(pilot&&SEAT_KEYS.some(seat=>seat===k))return <div key={k} className="grid gap-1 border-t border-hairline py-2"><Stepper label={OPTION_LABELS[k]} value={chosen[k]??0} min={0} max={Math.min(passengers,3)} onChange={value=>setChosen(v=>{const n={...v};if(value>0)n[k]=value;else delete n[k];return n;})}/><p className="text-right text-xs text-muted">{cents===0?"Offert":formatEuros(cents)+" par siège"}</p></div>;
               return <label key={k} className="flex min-h-11 items-center gap-3 border-t border-hairline text-sm">
                 <input type="checkbox" className="size-4 accent-brand" checked={chosen[k] !== undefined} onChange={(e) => {
                   const checked = e.target.checked;
@@ -151,7 +156,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
       {!showReview && (
         <section aria-label="Prix du trajet" className={ride ? "sticky bottom-2 z-20 rounded-2xl bg-deep p-4 text-surface" : "text-sm text-muted"}>
           <div aria-live="polite">
-            {!ride && <p className="text-sm">Indiquez les adresses, la date et l’heure pour voir le prix.</p>}
+            {!ride && <p className="text-sm">{seatBlock?"Vérifiez les sièges enfants avant de calculer le prix.":"Indiquez les adresses, la date et l’heure pour voir le prix."}</p>}
             {ride && !estimate && <p className="text-sm">Calcul du prix…</p>}
             {estimate && "error" in estimate && <p className="text-sm text-accent-soft">{estimate.error}</p>}
             {priced && <div className="flex items-center justify-between gap-3">

@@ -24,6 +24,7 @@ function PriceCell({price,comparing,estimated,minimumCents}:{price?:{cents:numbe
 export function ReservationPortal({account,choices,initialFrom,initialTo,initialCity="",pilot=true}:{account:BookingAccountState;choices:BookingDriverCard[]|null;initialFrom:Place|null;initialTo:Place|null;initialCity?:string;pilot?:boolean}){
  const [from,setFrom]=useState(initialFrom),[to,setTo]=useState(initialTo);
  const [read,setRead]=useState<{from:string;to:string}|null>(null);
+ const [assistantDraft,setAssistantDraft]=useState<RideDraft|null>(null);
  const [revision,setRevision]=useState(0),[pickupAt,setPickupAt]=useState("");
  const [passengers,setPassengers]=useState(1),[luggage,setLuggage]=useState(1);
  const [city,setCity]=useState(initialCity),[category,setCategory]=useState("");
@@ -54,12 +55,13 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  const categories=useMemo(()=>Array.from(new Set((choices??[]).flatMap(d=>d.category?[d.category]:[]))).sort(),[choices]);
  /** Message lu : les adresses restent à choisir dans la liste, rien n’est validé à la place du client. */
  function applyDraft(d:RideDraft){
+  setAssistantDraft(d);
   setFrom(null);setTo(null);setRead({from:d.pickupAddress??"",to:d.dropoffAddress??""});setPickupAt(d.pickupAt??"");
   if(d.passengers)setPassengers(d.passengers);
   if(d.luggage!==null)setLuggage(Math.min(d.luggage,10));
   setRevision(n=>n+1);
  }
- function reverse(){const s=swapPlaces(from,to);if(!s)return;setRead(null);setFrom(s.from);setTo(s.to);setRevision(n=>n+1);}
+ function reverse(){const s=swapPlaces(from,to);if(!s)return;setAssistantDraft(d=>d?{...d,flightNumber:null,trainNumber:null}:null);setRead(null);setFrom(s.from);setTo(s.to);setRevision(n=>n+1);}
  async function choose(d:BookingDriverCard){
   if(picking.current||!ready||selection)return;
   picking.current=true;setBusy(true);setError("");
@@ -72,6 +74,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  }
  function showChoices(){if(!ready)return;setStage("choices");setError("");setLimit(12);requestAnimationFrame(()=>heading.current?.focus());}
  function changeDriver(journey:RetainedBookingJourney){
+  if(journey.requestedSeats)setAssistantDraft(d=>d?{...d,options:journey.requestedSeats!}:d);
   setSelection(null);setError("");setRead(null);setFrom(journey.from);setTo(journey.to);setPickupAt(journey.pickupAt);setPassengers(journey.passengers);setLuggage(journey.luggage);setRevision(n=>n+1);
   setStage(journey.from&&journey.to&&journey.pickupAt>=minDate?"choices":"route");
  }
@@ -89,7 +92,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
    account.kind==="unverified"?<section className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Confirmez votre compte</h2><p className="mt-2 text-sm text-muted">Vérifiez votre adresse e-mail ou téléphone avant de réserver depuis votre compte.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Vérifier mon compte</Link></section>:
    selection?<section className="mx-auto grid w-full max-w-xl min-w-0 gap-4">
      <div className="border-b border-line pb-4"><p className="text-sm text-muted">{selection.accountBooking?"Chauffeur référent":"Chauffeur choisi"}</p><h2 className="text-2xl">{selection.company}</h2><p className="mt-1 text-sm text-muted">Aucune demande n’a encore été créée.</p></div>
-     <RequestForm embedded slug={selection.slug} seats={selection.seats} vehicle={selection.vehicle} options={selection.options} pilot={pilot} accountBooking={selection.accountBooking} historyBooking={selection.historyBooking} initialContact={selection.contact} initialFrom={from} initialTo={to} initialPickupAt={pickupAt} initialPassengers={passengers} initialLuggage={luggage} onChangeDriver={selection.accountBooking?undefined:changeDriver}/>
+     <RequestForm embedded slug={selection.slug} seats={selection.seats} vehicle={selection.vehicle} options={selection.options} pilot={pilot} accountBooking={selection.accountBooking} historyBooking={selection.historyBooking} initialContact={selection.contact} initialFrom={from} initialTo={to} initialPickupAt={pickupAt} initialPassengers={passengers} initialLuggage={luggage} assistantDraft={assistantDraft??undefined} onChangeDriver={selection.accountBooking?undefined:changeDriver}/>
    </section>:
    <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
     {stage==="route"?<section aria-label="Votre trajet" className="grid min-w-0 grid-cols-1 gap-6">
