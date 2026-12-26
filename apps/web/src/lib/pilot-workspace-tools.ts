@@ -66,6 +66,7 @@ export const ADMIN_TOOL_GROUPS: readonly ToolGroup[] = [
     { href: "/admin/entreprises", label: "Comptes entreprises" },
     { href: "/admin/demandes-entreprises", label: "Demandes entreprises" },
     { href: "/admin/paiements", label: "Règlements de test" },
+    { href: "/admin/problemes", label: "Problèmes de course" },
     { href: "/admin/avis", label: "Avis clients" },
     { href: "/admin/retours", label: "Retours des testeurs" },
     { href: "/admin/pilote", label: "Préparation du pilote" },

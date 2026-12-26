@@ -66,3 +66,10 @@ it("facture disponible : lien de suivi, montant dû, vouvoiement", () => {
   expect(m.text).toContain("Voir ma facture : ");
   expect(m.text).toContain("/suivi/");
 });
+it("problème signalé : aucun prix, le message reste dans l'appli", () => {
+  const d = composeBookingEmail({ ...row, kind: "driver_issue" }, site), c = composeBookingEmail({ ...row, kind: "client_issue_answer" }, site);
+  expect(d.text).toContain(`${site}/espace/courses/b1`);
+  expect(d.text).not.toContain("jeton-prive");
+  expect(c.text).toContain(`${site}/suivi/jeton-prive`);
+  for (const m of [d, c]) expect(m.text).not.toContain("70,00");
+});

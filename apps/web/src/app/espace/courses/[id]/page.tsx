@@ -51,6 +51,8 @@ import { getNoShowFrom, getNoShowTerms } from "@/lib/rides/no-show";
 import { Withdraw } from "./withdraw";
 import { getDeadline } from "@/lib/unanswered";
 import {DriverChangeRequestPanel} from "./change-request-panel";
+import { getDriverIssue } from "@/lib/rides/issues";
+import { DriverIssuePanel } from "./issue";
 
 export const metadata: Metadata = { title: "Course" };
 
@@ -69,6 +71,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const awaitingPayment=!!payment&&["confirmed","accepted"].includes(b.status)&&paymentBlocksDeparture(payment);
   const navigation = awaitingPayment?null:rideNavigation(b);
   const [share, closing, templates, invoiceVisible] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId), clientInvoiceVisible(driverId, id).catch(() => null)]);
+  const issue = await getDriverIssue(driverId, id).catch(() => null);
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
   const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
   const waiting = ["arrived", "on_board", "completed"].includes(b.status) ? await getRideWaiting(driverId, id) : null;
@@ -182,6 +185,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <Withdraw bookingId={id} late={b.pickupAt.getTime() - Date.now() < 24 * 3600_000} />
       )}
       {noShowFrom?.delayUntil && <p role="status" className="rounded-2xl bg-accent-soft p-4"><strong>Client en retard</strong> : arrivée annoncée le {formatParis(noShowFrom.delayUntil)}.</p>}
+      {issue && <DriverIssuePanel bookingId={id} issue={issue} />}
       {hasFullApp(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 grid-cols-1 gap-6">

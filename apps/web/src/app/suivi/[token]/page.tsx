@@ -23,6 +23,8 @@ import { getRequestState } from "@/lib/unanswered";
 import { Unanswered } from "./unanswered";
 import { invoicesReady } from "@/lib/documents/ride-invoice";
 import { ReviewForm } from "./review-form";
+import { getClientIssue } from "@/lib/rides/issues";
+import { ClientIssuePanel } from "./issue";
 
 export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -43,13 +45,14 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   const showDriver = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   // Carte et photo sont des plus : en panne ou sans migration 0080, le suivi par étapes reste complet.
   const mapped = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
-  const [live, photo, noShowBp, waitMin, delay, wait] = await Promise.all([
+  const [live, photo, noShowBp, waitMin, delay, wait, issue] = await Promise.all([
     mapped ? getLiveTrip(token).catch(() => null) : null,
     showDriver ? trackingVehiclePhoto(token).then(photoUrl).catch(() => null) : null,
     ["cancelled", "completed"].includes(t.status) ? null : getPublicNoShowBp(token).catch(() => null),
     getPublicNoShowWait(token).catch(() => 0),
     DELAYABLE.has(t.status) ? getPublicDelay(token).catch(() => null) : null,
     ["cancelled", "no_show"].includes(t.status) ? null : getPublicWaiting(token).catch(() => null),
+    getClientIssue(token).catch(() => null),
   ]);
   const request = ["draft", "cancelled"].includes(t.status) ? await getRequestState(token).catch(() => null) : null;
   if (request?.waiting) scheduleFollowups();
@@ -128,6 +131,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
       {delay?.available && <DelayForm token={token} suggested={toParisLocal(new Date((delay.until ?? t.pickupAt).getTime() + (delay.until ? 0 : 3600_000)))} />}
       {t.canCancel && <CancelForm token={token} />}
       {t.canReview && <ReviewForm token={token} driver={t.driverCompany} />}
+      {issue && <ClientIssuePanel token={token} issue={issue} rideStatus={t.status} />}
       {t.reviewed && <p className="rounded-2xl bg-brand-soft p-4 font-semibold">Merci pour votre avis.</p>}
       <p className="text-xs text-muted">{refresh ? "Gardez ce lien. La page actualise le statut quand elle reste ouverte et visible." : "Gardez ce lien pour retrouver votre demande."}</p>
     </main>

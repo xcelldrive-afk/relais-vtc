@@ -7,7 +7,7 @@ import { sqlOwner } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { sendBrevoBatch } from "./brevo";
 
-export type BookingEmailKind = "driver_request" | "driver_cancelled" | "client_received" | "client_confirmed" | "client_cancelled" | "client_rescheduled" | "client_alternatives" | "client_invoice";
+export type BookingEmailKind = "driver_request" | "driver_cancelled" | "client_received" | "client_confirmed" | "client_cancelled" | "client_rescheduled" | "client_alternatives" | "client_invoice" | "driver_issue" | "client_issue_answer";
 export type BookingEmail = {
   id: string | number; kind: BookingEmailKind; to_email: string; to_name: string | null; company: string; reference: string; booking_id: string;
   tracking_token: string | null; pickup_at: string | Date; pickup_address: string | null; dropoff_address: string | null; total_cents: string | number | null;
@@ -37,6 +37,8 @@ const COPY: Record<BookingEmailKind, (company: string) => Copy> = {
   client_rescheduled: (c) => ({ subject: "Nouvel horaire pour votre course", title: "Nouvel horaire pour votre course", intro: `${c} a modifié l'heure de votre course.`, note: "Si cet horaire ne vous convient pas, contactez votre chauffeur depuis la page de suivi.", button: "Voir ma course" }),
   client_alternatives: (c) => ({ subject: "Votre chauffeur n'a pas encore répondu", title: "Pas encore de réponse", intro: `${c} n'a pas encore répondu à votre demande. Elle reste valable.`, note: "Vous pouvez aussi choisir un autre chauffeur et voir son prix pour le même trajet. Votre première demande sera alors annulée.", button: "Voir d'autres chauffeurs" }),
   client_invoice: (c) => ({ subject: "Votre facture est disponible", title: "Votre facture est disponible", intro: `Votre course avec ${c} est terminée. Merci pour votre confiance.`, note: "Vous pouvez télécharger la facture et donner votre avis depuis la page de votre course.", button: "Voir ma facture" }),
+  driver_issue: () => ({ subject: "Un client attend ta réponse", title: "Un client attend ta réponse", intro: "Ton client a signalé un problème sur une course. Son message est sur la fiche de la course.", button: "Lire et répondre" }),
+  client_issue_answer: (c) => ({ subject: "Une réponse à votre demande", title: "Vous avez une réponse", intro: `Votre demande au sujet de votre course avec ${c} a reçu une réponse.`, note: "Vous pouvez la lire et y répondre depuis la page de votre course.", button: "Lire la réponse" }),
 };
 
 export function composeBookingEmail(r: BookingEmail, site: string): { subject: string; text: string; html: string } {
@@ -49,7 +51,7 @@ export function composeBookingEmail(r: BookingEmail, site: string): { subject: s
   const facts: [string, string][] = [["Date", `${day.charAt(0).toUpperCase()}${day.slice(1)} à ${timeLabel(at)}`]];
   if (!driver && r.pickup_address) facts.push(["Départ", plain(r.pickup_address)]);
   if (!driver && r.dropoff_address) facts.push(["Arrivée", plain(r.dropoff_address)]);
-  if (r.total_cents !== null && r.kind !== "client_cancelled" && r.kind !== "driver_cancelled") facts.push(["Prix", euros(r.total_cents)]);
+  if (r.total_cents !== null && r.kind !== "client_cancelled" && r.kind !== "driver_cancelled" && r.kind !== "driver_issue" && r.kind !== "client_issue_answer") facts.push(["Prix", euros(r.total_cents)]);
   facts.push(["Référence", r.reference]);
   const why = driver ? "Tu peux couper ces e-mails dans tes notifications." : "Vous recevez cet e-mail car cette adresse a été indiquée lors de la réservation. Le lien de suivi est privé.";
   const text = ["Bonjour,", copy.intro, facts.map(([k, v]) => `${k} : ${v}`).join("\n"), copy.note, `${copy.button} : ${link}`, `${why}\nRelais VTC`].filter(Boolean).join("\n\n");
