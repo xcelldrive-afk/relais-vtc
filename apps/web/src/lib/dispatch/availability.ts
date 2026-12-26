@@ -1,6 +1,6 @@
 export type AgendaSlot = { start: number; end: number };
-export type AgendaBlock = AgendaSlot & { kind: "absence" | "course" };
-export type AgendaConflict = "absence" | "course" | "inconnu" | null;
+export type AgendaBlock = AgendaSlot & { kind: "absence" | "course" | "prive" };
+export type AgendaConflict = "absence" | "course" | "prive" | "inconnu" | null;
 
 export const DEFAULT_RIDE_SECONDS = 45 * 60;
 export const TURNAROUND_SECONDS = 15 * 60;
@@ -25,7 +25,7 @@ export function agendaConflict(slot: AgendaSlot | null, blocks: readonly AgendaB
     }
     if (slot.start < block.end && block.start < slot.end) {
       if (block.kind === "absence") return "absence";
-      found = "course";
+      if (block.kind === "course" || found !== "course") found = block.kind;
     }
   }
   return found;

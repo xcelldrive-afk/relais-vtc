@@ -85,7 +85,10 @@ importers:
         version: link:../../packages/shared
       '@sentry/nextjs':
         specifier: ^11.27.0
-        version: 11.27.0(next@15.5.29(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react@19.1.0)
+        version: 11.27.0(next@15.5.29(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react@19.1.0)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0)(terser@5.51.4))
+      ical.js:
+        specifier: 2.2.1
+        version: 2.2.1
       next:
         specifier: 15.5.29
         version: 15.5.29(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -3449,6 +3452,9 @@ packages:
   https-proxy-agent@9.1.0:
     resolution: {integrity: sha512-ag87y7cJJ9/3+GxFr8Oy4O5faDsGRGnBGsJj/YjOSsSx/5eadKLYTMPlzuR6obgoCDDm0abAAZitXXQkMOPSpA==}
     engines: {node: '>= 20'}
+
+  ical.js@2.2.1:
+    resolution: {integrity: sha512-yK/UlPbEs316igb/tjRgbFA8ZV75rCsBJp/hWOatpyaPNlgw0dGDmU+FoicOcwX4xXkeXOkYiOmCqNPFpNPkQg==}
 
   ignore@5.3.2:
     resolution: {integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==}
@@ -6838,7 +6844,7 @@ snapshots:
     optionalDependencies:
       rollup: 4.70.2
 
-  '@sentry/cloudflare@11.27.0(rollup@4.70.2)':
+  '@sentry/cloudflare@11.27.0(rollup@4.70.2)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0)(terser@5.51.4))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@sentry/bundler-plugins': 11.27.0(rollup@4.70.2)
@@ -6847,6 +6853,8 @@ snapshots:
       '@sentry/opentelemetry': 11.27.0(@opentelemetry/api@1.10.0)
       '@sentry/server-utils': 11.27.0
       magic-string: 0.30.21
+    optionalDependencies:
+      vite: 5.4.21(@types/node@20.19.43)(lightningcss@1.33.0)(terser@5.51.4)
     transitivePeerDependencies:
       - rollup
       - webpack
@@ -6861,13 +6869,13 @@ snapshots:
     dependencies:
       '@sentry/core': 11.27.0
 
-  '@sentry/nextjs@11.27.0(next@15.5.29(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react@19.1.0)':
+  '@sentry/nextjs@11.27.0(next@15.5.29(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(babel-plugin-react-compiler@1.0.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react@19.1.0)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0)(terser@5.51.4))':
     dependencies:
       '@opentelemetry/api': 1.10.0
       '@rollup/plugin-commonjs': 28.0.1(rollup@4.70.2)
       '@sentry/browser-utils': 11.27.0
       '@sentry/bundler-plugins': 11.27.0(rollup@4.70.2)
-      '@sentry/cloudflare': 11.27.0(rollup@4.70.2)
+      '@sentry/cloudflare': 11.27.0(rollup@4.70.2)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0)(terser@5.51.4))
       '@sentry/conventions': 0.38.0
       '@sentry/core': 11.27.0
       '@sentry/node': 11.27.0(rollup@4.70.2)
@@ -8721,6 +8729,8 @@ snapshots:
     transitivePeerDependencies:
       - kerberos
       - supports-color
+
+  ical.js@2.2.1: {}
 
   ignore@5.3.2: {}
 

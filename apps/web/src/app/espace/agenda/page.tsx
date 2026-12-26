@@ -14,6 +14,9 @@ import { Icon } from "@/components/icons";
 import { btn, group, PageHead } from "@/components/ui";
 import { AbsencesPanel } from "./absences-panel";
 import { FeedPanel } from "./feed-panel";
+import { ImportPanel } from "./import-panel";
+import { getCalendarImport, listBusy, scheduleCalendarRefresh } from "@/lib/calendar/import";
+import { busyByDay } from "@/lib/calendar/days";
 
 export const metadata: Metadata = { title: "Mon agenda" };
 
@@ -30,7 +33,10 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
   const today = toParisLocal(new Date()).slice(0, 10);
   const pilot = hasFullApp(process.env);
   const days = weekDays(monday);
-  const [rides, feed, absences] = await Promise.all([listWeekRides(id, monday, pilot), getFeedState(id), listAbsences(id)]);
+  const [rides, feed, absences, personal, busy] = await Promise.all([listWeekRides(id, monday, pilot), getFeedState(id), listAbsences(id), getCalendarImport(id).catch(() => undefined), listBusy(id, new Date(`${days[0]}T00:00:00Z`), new Date(Date.parse(`${days[6]}T00:00:00Z`) + 2 * 86_400_000))]);
+  if (personal) scheduleCalendarRefresh(id);
+  const privateHours = busyByDay(busy, days);
+  const doubled = flagAbsenceConflicts(rides, busy.map((b) => ({ startsAt: b.start, endsAt: b.end })));
   const absentOn = (d: string) => absences.find((a) => a.firstDay <= d && d <= a.lastDay);
   const tight = flagTight(rides);
   const overlaps = flagAbsenceConflicts(rides, absences);
@@ -65,6 +71,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
         </p>
       )}
       {overlaps.size > 0 && <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm font-semibold">Absence et créneau de conduite (marge comprise) se chevauchent : vérifie {overlaps.size === 1 ? "ce dossier" : "ces dossiers"} avant le départ.</p>}
+      {doubled.size > 0 && <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm font-semibold">{doubled.size === 1 ? "Une course tombe" : `${doubled.size} courses tombent`} sur un rendez-vous privé, marge comprise.</p>}
       <div className="flex flex-col">
         {days.map((d) => {
           const items = byDay.get(d)!;
@@ -78,13 +85,14 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
               {away && (
                 <p className="rounded-xl bg-accent-soft px-3 py-2 text-sm font-semibold">Absent{away.label ? ` · ${away.label}` : ""} : pas de réservation en ligne</p>
               )}
+              {privateHours.get(d) && <p className="rounded-xl bg-sunken px-3 py-2 text-sm">Rendez-vous privé : <span className="tabular-nums">{privateHours.get(d)!.join(", ")}</span></p>}
               {items.length === 0 ? (
                 away ? null : <p className="text-sm text-muted sm:pt-3">Aucune course</p>
               ) : (
                 <ul className={group}>
                   {items.map((r) => (
                     <li key={r.id}>
-                      <Link href={`/espace/courses/${r.id}`} className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 px-4 py-3 hover:bg-sunken sm:grid-cols-[auto_minmax(0,1fr)_auto] ${tight.has(r.id) || overlaps.has(r.id) ? "bg-accent-soft/60" : ""}`}>
+                      <Link href={`/espace/courses/${r.id}`} className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 px-4 py-3 hover:bg-sunken sm:grid-cols-[auto_minmax(0,1fr)_auto] ${tight.has(r.id) || overlaps.has(r.id) || doubled.has(r.id) ? "bg-accent-soft/60" : ""}`}>
                         <span className="flex flex-col">
                           <span className="font-display text-lg font-medium leading-6 tabular-nums">{timeLabel(r.pickupAt)}</span>
                           <span className="text-xs text-muted">{minutes(r.durationS) ? `${minutes(r.durationS)} min` : "durée ?"}</span>
@@ -111,6 +119,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ semaine?: string
         })}
       </div>
       <AbsencesPanel items={absences.map((a) => ({ id: a.id, firstDay: a.firstDay, lastDay: a.lastDay, label: a.label }))} today={today} />
+      {personal !== undefined && <ImportPanel state={personal ? { source: personal.source, blockOnline: personal.blockOnline, readAt: personal.readAt?.toISOString() ?? null, failing: personal.failing } : null} />}
       <FeedPanel state={feed ? { createdAt: feed.createdAt.toISOString(), lastReadAt: feed.lastReadAt?.toISOString() ?? null } : null} />
     </>
   );

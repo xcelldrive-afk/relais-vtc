@@ -24,7 +24,7 @@ export function rankDispatch(request: DispatchRequest, candidates: readonly Disp
     else if (!nonnegativeInteger(seats) || !nonnegativeInteger(capacity) || seats < passengers || capacity < luggage) {
       excluded.push({ id, reason: "capacite" });
     } else if (agenda) {
-      const reason = ({ absence: "agenda-absence", course: "agenda-course", inconnu: "agenda-inconnu" } as const)[agenda];
+      const reason = ({ absence: "agenda-absence", course: "agenda-course", prive: "agenda-course", inconnu: "agenda-inconnu" } as const)[agenda];
       excluded.push({ id, reason });
     } else if (etaSeconds === null || !nonnegativeInteger(etaSeconds)) excluded.push({ id, reason: "approche-inconnue" });
     else if (etaSeconds > maxWaitSeconds) excluded.push({ id, reason: "trop-tard" });

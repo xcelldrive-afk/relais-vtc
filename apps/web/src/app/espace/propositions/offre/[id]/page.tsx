@@ -33,7 +33,7 @@ async function Offer({ params }: { params: Promise<{ id: string }> }) {
     when={formatParis(o.pickupAt)}
     details={[CATEGORY[o.vehicleCategory] ?? "Véhicule à vérifier", `${o.passengers} passager${o.passengers > 1 ? "s" : ""}`, `${o.luggage} bagage${o.luggage > 1 ? "s" : ""}`, ...options]}
     vehicle={vehicleWarning(o, vehicles)}
-    warning={conflict === null ? null : conflict === "absence" ? "Tu as déclaré une absence sur ce créneau." : conflict === "course" ? "Cette course peut chevaucher une autre course de ton agenda." : "Agenda non vérifié : contrôle ton planning avant d'accepter."} />;
+    warning={conflict === null ? null : conflict === "absence" ? "Tu as déclaré une absence sur ce créneau." : conflict === "course" ? "Cette course peut chevaucher une autre course de ton agenda." : conflict === "prive" ? "Tu as un rendez-vous privé à cette heure." : "Agenda non vérifié : contrôle ton planning avant d'accepter."} />;
 }
 
 export default function OfferPage(props: { params: Promise<{ id: string }> }) {

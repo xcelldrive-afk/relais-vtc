@@ -23,6 +23,7 @@
     "@neondatabase/serverless": "^1.2.2",
     "@relais/shared": "workspace:*",
     "@sentry/nextjs": "^11.27.0",
+    "ical.js": "2.2.1",
     "next": "15.5.29",
     "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { STATUS_LABELS } from "@/lib/booking-labels";
+import { STATUS_LABELS, timeLabel } from "@/lib/booking-labels";
 import { hasFullApp } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 import { getDispatchCommissionChoice } from "@/lib/dispatch/commission-choice";
@@ -51,6 +51,7 @@ import { getNoShowFrom, getNoShowTerms } from "@/lib/rides/no-show";
 import { Withdraw } from "./withdraw";
 import { getDeadline } from "@/lib/unanswered";
 import {DriverChangeRequestPanel} from "./change-request-panel";
+import { listBusy } from "@/lib/calendar/import";
 import { getDriverIssue } from "@/lib/rides/issues";
 import { DriverIssuePanel } from "./issue";
 
@@ -71,6 +72,8 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const awaitingPayment=!!payment&&["confirmed","accepted"].includes(b.status)&&paymentBlocksDeparture(payment);
   const navigation = awaitingPayment?null:rideNavigation(b);
   const [share, closing, templates, invoiceVisible] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId), clientInvoiceVisible(driverId, id).catch(() => null)]);
+  // Prévenir avant de confirmer : 45 min de trajet et 15 min de marge, comme pour les offres.
+  const privateHours = ["draft", "quoted", "confirmed"].includes(b.status) && b.pickupAt > new Date() ? await listBusy(driverId, b.pickupAt, new Date(b.pickupAt.getTime() + 3600_000)) : [];
   const issue = await getDriverIssue(driverId, id).catch(() => null);
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
   const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
@@ -185,6 +188,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <Withdraw bookingId={id} late={b.pickupAt.getTime() - Date.now() < 24 * 3600_000} />
       )}
       {noShowFrom?.delayUntil && <p role="status" className="rounded-2xl bg-accent-soft p-4"><strong>Client en retard</strong> : arrivée annoncée le {formatParis(noShowFrom.delayUntil)}.</p>}
+      {privateHours.length > 0 && <p role="status" className="rounded-2xl bg-accent-soft p-4"><strong>Rendez-vous privé à la même heure</strong> : {privateHours.map((h) => `${timeLabel(h.start)} à ${timeLabel(h.end)}`).join(", ")} dans ton agenda personnel.</p>}
       {issue && <DriverIssuePanel bookingId={id} issue={issue} />}
       {hasFullApp(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">

@@ -19,7 +19,7 @@ export async function checkOfferAgenda(driverId: string, offers: readonly Agenda
   const from = new Date(Math.min(...slots.map(({ slot }) => slot.start))).toISOString();
   const until = new Date(Math.max(...slots.map(({ slot }) => slot.end))).toISOString();
   try {
-    const [absences, bookings] = await withUser(driverId, (sql) => [
+    const [absences, bookings, busy = []] = await withUser(driverId, (sql) => [
       sql`SELECT starts_at, ends_at FROM app.unavailabilities
           WHERE driver_id = ${driverId} AND starts_at < ${until}::timestamptz AND ends_at > ${from}::timestamptz
           LIMIT ${MAX_BLOCKS + 1}`,
@@ -34,9 +34,10 @@ export async function checkOfferAgenda(driverId: string, offers: readonly Agenda
                 AND b.pickup_at < ${until}::timestamptz
             ) busy WHERE ends_at > ${from}::timestamptz
             LIMIT ${MAX_BLOCKS + 1}`,
+      sql`SELECT starts_at, ends_at FROM app.my_calendar_busy(${from}::timestamptz, ${until}::timestamptz)`,
     ]);
     if (absences.length > MAX_BLOCKS || bookings.length > MAX_BLOCKS) return result;
-    const blocks: AgendaBlock[] = ([["absence", absences], ["course", bookings]] as const).flatMap(([kind, rows]) =>
+    const blocks: AgendaBlock[] = ([["absence", absences], ["course", bookings], ["prive", busy]] as const).flatMap(([kind, rows]) =>
       (rows as Row[]).map(({ starts_at, ends_at }) => ({ kind, start: +new Date(starts_at), end: +new Date(ends_at) })),
     );
     for (const { shareId, slot } of slots) result.set(shareId, agendaConflict(slot, blocks));
