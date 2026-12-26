@@ -9,10 +9,21 @@ export type LocalPrice = { slug: string; company: string; cents: number };
 export type LocalPrices = { from: Hub; to: Hub; distanceM: number; durationS: number; prices: LocalPrice[] };
 
 // Un itinéraire entre deux lieux fixes ne bouge pas : relu une fois par semaine, jamais à chaque visite.
-const routeBetween = unstable_cache((from: Point, to: Point): Promise<Route> => computeRoute(from, to), ["trajet-entre-lieux"], { revalidate: 7 * 24 * 3600 });
+// Une estimation (fournisseur en panne) est une erreur, donc jamais gardée en mémoire : la visite suivante réessaie.
+const cachedRoute = unstable_cache(async (from: Point, to: Point): Promise<Route> => {
+  const r = await computeRoute(from, to);
+  if (r.source === "estimation") throw new Error("Itinéraire indisponible");
+  return r;
+}, ["trajet-entre-lieux-reel"], { revalidate: 7 * 24 * 3600 });
+const routeBetween = (from: Point, to: Point) => cachedRoute({ lat: from.lat, lon: from.lon }, { lat: to.lat, lon: to.lon }).catch(() => null);
 
-const grids = async (drivers: DirectoryEntry[]): Promise<PublicDriver[]> =>
-  (await Promise.all(drivers.slice(0, 20).map((d) => getPublicDriver(d.slug).catch(() => null)))).filter((d): d is PublicDriver => d !== null);
+const BATCH = 20, MAX_SHOWN = 20;
+/** Toutes les grilles, par paquets. `null` à la place d'un chauffeur illisible. */
+async function grids(drivers: DirectoryEntry[]): Promise<(PublicDriver | null)[]> {
+  const out: (PublicDriver | null)[] = [];
+  for (let i = 0; i < drivers.length; i += BATCH) out.push(...(await Promise.all(drivers.slice(i, i + BATCH).map((d) => getPublicDriver(d.slug).catch(() => null)))));
+  return out;
+}
 const cents = (d: PublicDriver, r: Route) => quote({ distanceM: r.distanceM, durationS: r.durationS, tariff: d.tariff }).totalCents;
 
 /**
@@ -24,25 +35,29 @@ export async function getLocalPrices(citySlug: string, drivers: DirectoryEntry[]
   const from = hubs.find((h) => h.kind === "gare"), to = hubs.find((h) => h.kind === "aeroport");
   if (!from || !to || drivers.length === 0) return null;
   const route = await routeBetween(from, to);
-  if (route.source === "estimation") return null;
+  if (!route) return null;
   const list = await grids(drivers);
-  const prices = list.map((d) => ({ slug: d.slug, company: d.company, cents: cents(d, route) }));
+  const prices = list.filter((d) => d !== null).map((d) => ({ slug: d.slug, company: d.company, cents: cents(d, route) }));
   prices.sort((a, b) => a.cents - b.cents);
-  return prices.length ? { from, to, distanceM: route.distanceM, durationS: route.durationS, prices } : null;
+  // Les moins chers de toute la ville, pas les premiers de la liste.
+  return prices.length ? { from, to, distanceM: route.distanceM, durationS: route.durationS, prices: prices.slice(0, MAX_SHOWN) } : null;
 }
 
 export type DestinationPrice = { slug: string; name: string; distanceM: number; durationS: number; minCents: number; maxCents: number };
 export type DestinationPrices = { from: Hub; rows: DestinationPrice[] };
 
-/** Du moins cher au plus cher des chauffeurs de la ville, vers chaque destination courante. Un trajet seulement estimé n'est pas montré. */
+/**
+ * Du moins cher au plus cher de tous les chauffeurs de la ville, vers chaque destination courante. Un trajet seulement estimé n'est pas montré.
+ * Si une seule grille est illisible, la fourchette pourrait être fausse : pas de tableau cette fois-ci.
+ */
 export async function getDestinationPrices(citySlug: string, drivers: DirectoryEntry[]): Promise<DestinationPrices | null> {
   const from = hubsOfCity(citySlug).find((h) => h.kind === "gare"), destinations = destinationsOf(citySlug);
   if (!from || destinations.length === 0 || drivers.length === 0) return null;
-  const [list, routes] = await Promise.all([grids(drivers), Promise.all(destinations.map((d) => routeBetween({ lat: from.lat, lon: from.lon }, { lat: d.lat, lon: d.lon }).catch(() => null)))]);
-  if (list.length === 0) return null;
+  const [list, routes] = await Promise.all([grids(drivers), Promise.all(destinations.map((d) => routeBetween(from, d)))]);
+  if (!list.every((d) => d !== null)) return null;
   const rows = destinations.flatMap((d, i) => {
     const r = routes[i];
-    if (!r || r.source === "estimation") return [];
+    if (!r) return [];
     const all = list.map((x) => cents(x, r));
     return [{ slug: d.slug, name: d.name, distanceM: r.distanceM, durationS: r.durationS, minCents: Math.min(...all), maxCents: Math.max(...all) }];
   }).sort((a, b) => a.distanceM - b.distanceM);
