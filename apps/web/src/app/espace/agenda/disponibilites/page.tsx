@@ -6,6 +6,8 @@ import { connection } from "next/server";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { hasFullApp } from "@/lib/pilot-config";
+import { overlapLabels } from "@/lib/calendar/days";
+import { getCalendarImport, listBusy } from "@/lib/calendar/import";
 import { AddWindowForm, RemoveWindowForm } from "./forms";
 
 export const metadata: Metadata = { title: "Mes créneaux disponibles", robots: { index: false, follow: false } };
@@ -28,11 +30,14 @@ export default async function DispatchWindowsPage() {
   if (!hasFullApp(process.env)) notFound();
   const id = await driverIdOrRedirect();
   const windows = await listWindows(id);
+  const [busy, personal] = windows?.length ? await Promise.all([
+    listBusy(id, new Date(windows[0]!.starts_at), new Date(Math.max(...windows.map((w) => +new Date(w.ends_at))))), getCalendarImport(id).catch(() => null),
+  ]) : [[], null];
   return (
     <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
       <Back href="/espace/agenda">Mon agenda</Back>
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes créneaux disponibles</h1>
-      <p className="text-muted">Indique en heure de Paris quand tu peux prendre des courses : jusqu’à 24 h par créneau, dans les 31 prochains jours. Rien n’est réservé automatiquement. Tes absences et tes courses déjà prévues restent prioritaires.</p>
+      <p className="text-muted">Indique en heure de Paris quand tu peux prendre des courses : jusqu’à 24 h par créneau, dans les 31 prochains jours. Rien n’est réservé automatiquement. Tes absences, tes courses déjà prévues et les rendez-vous privés que tu protèges restent prioritaires.</p>
       {windows === null ? <p className="rounded-xl bg-accent-soft p-4">Impossible de charger tes créneaux.</p> : (
         <>
           <AddWindowForm />
@@ -42,8 +47,12 @@ export default async function DispatchWindowsPage() {
             <ul className="grid gap-2">
               {windows.slice(0, 60).map(({ id: windowId, starts_at, ends_at }) => {
                 const label = `${formatParis(new Date(starts_at))} → ${formatParis(new Date(ends_at))}`;
+                const taken = overlapLabels(busy, new Date(starts_at), new Date(ends_at));
                 return <li key={windowId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-raised p-3">
-                  <strong>{label}</strong>
+                  <div className="min-w-0">
+                    <strong>{label}</strong>
+                    {taken.length > 0 && <p className="text-sm text-muted">Rendez-vous privé : {taken.join(", ")}. {personal?.blockOnline ? "Relais VTC ne t’envoie pas de course à ces heures." : "Tu seras averti avant d’accepter une course."}</p>}
+                  </div>
                   <RemoveWindowForm id={windowId} label={label} />
                 </li>;
               })}

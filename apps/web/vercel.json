@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/dispatch-agenda-prive": false,
       "feature/ticket-depense": false,
       "feature/depenses-chauffeur": false,
       "feature/agenda-personnel": false,
