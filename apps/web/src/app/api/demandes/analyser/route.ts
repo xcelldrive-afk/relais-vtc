@@ -2,10 +2,11 @@
  * Coller une demande : texte, capture d'écran ou vocal → brouillon de course à vérifier.
  * Réservé aux chauffeurs connectés. Aucune course n'est créée ici, et le contenu collé
  * n'est ni stocké ni journalisé.
+ * Un texte est toujours lu : sans service d'IA, ou s'il ne répond pas, par le lecteur intégré, qui n'envoie rien à l'extérieur.
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
-import { IntakeFormatError } from "@relais/shared";
+import { IntakeFormatError, readRideText, type RideDraft } from "@relais/shared";
 import { getCurrentUser, NoDriverProfileError, NotSignedInError, requireDriverId } from "@/lib/auth";
 import { extractDraft, IntakeUnavailableError, type IntakeInput } from "@/lib/intake/extract";
 import { extractMistralDraft, isMistralIntakeAvailable } from "@/lib/intake/extract-mistral";
@@ -23,10 +24,11 @@ const BAD_INPUT = "Colle un texte, une capture ou un vocal.";
 const TOO_BIG = "Fichier trop lourd : 4 Mo maximum pour une image ou un vocal.";
 const TOO_MANY = "Trop de lectures automatiques. Réessaie dans quelques minutes ou saisis la course à la main.";
 const UNAVAILABLE = "Lecture automatique indisponible. Remplis la course à la main.";
+const TEXT_ONLY = "Seuls les messages écrits sont lus pour le moment. Colle le texte du message.";
 
-function client(): Anthropic {
+function client(): Anthropic | null {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
-  if (!apiKey) throw new IntakeUnavailableError();
+  if (!apiKey) return null;
   return new Anthropic({ apiKey, maxRetries: 0 });
 }
 
@@ -75,9 +77,11 @@ export async function POST(req: Request) {
 
     const mistral = isMistralIntakeAvailable(process.env);
     const provider = mistral ? null : client();
+    const written = input?.text;
+    if (!mistral && !provider && written === undefined) return fail(422, TEXT_ONLY);
     // Le repli pilote ne transmet que du texte issu d'un compte chauffeur vérifié.
     if (mistral) {
-      if (input?.image) return fail(502, UNAVAILABLE);
+      if (input?.image) return fail(422, TEXT_ONLY);
       const user = await getCurrentUser();
       if (!user || user.id !== driverId || (!user.emailVerified && !user.verifiedPhone)) {
         return fail(403, "Vérifie ton adresse e-mail ou ton numéro de téléphone pour utiliser la lecture automatique.");
@@ -86,11 +90,19 @@ export async function POST(req: Request) {
     if (!allowIntake(driverId)) return fail(429, TOO_MANY);
     if (vocal) input = { text: await transcribeAudio(vocal) };
     if (!input) return fail(400, BAD_INPUT);
-    const draft = provider
-      ? await extractDraft(input, new Date(), provider)
-      : await extractMistralDraft(input.text ?? "", new Date());
+    const now = new Date();
+    let draft: RideDraft, simple = false;
+    try {
+      if (!provider && !mistral) throw new IntakeUnavailableError();
+      draft = provider ? await extractDraft(input, now, provider) : await extractMistralDraft(input.text ?? "", now);
+    } catch (e) {
+      if (!(e instanceof IntakeUnavailableError || e instanceof IntakeFormatError) || input.text === undefined) throw e;
+      if (provider || mistral) console.error("[demandes] service d'IA sans réponse, lecteur intégré utilisé :", e.name);
+      draft = readRideText(input.text, now);
+      simple = true;
+    }
     const matched = draft.clientPhone ? await findClientByPhone(driverId, draft.clientPhone) : null;
-    return NextResponse.json({ draft, client: matched });
+    return NextResponse.json({ draft, client: matched, ...(simple && { simple }) });
   } catch (e) {
     if (e instanceof IntakeUnavailableError || e instanceof IntakeFormatError) {
       console.error("[demandes] lecture automatique indisponible :", (e as Error).name);

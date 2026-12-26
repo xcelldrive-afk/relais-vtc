@@ -46,7 +46,7 @@ async function Content({ searchParams }: { searchParams: Promise<Search> }) {
           {template.kind === "return" ? "Course retour : départ et arrivée inversés." : "Même course, une autre fois."} Vérifie la date et l&apos;heure. Le prix est recalculé avec tes tarifs du jour.
         </p>
       )}
-      <NewRideForm reader={isMistralIntakeAvailable(process.env) ? "mistral" : "anthropic"} transportPilot={hasFullApp(process.env)} offered={options} initialClient={initialClient} partners={partners} template={template} />
+      <NewRideForm reader={isMistralIntakeAvailable(process.env) ? "mistral" : process.env.ANTHROPIC_API_KEY?.trim() ? "anthropic" : "local"} transportPilot={hasFullApp(process.env)} offered={options} initialClient={initialClient} partners={partners} template={template} />
     </>
   );
 }
