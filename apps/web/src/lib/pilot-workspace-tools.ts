@@ -33,6 +33,7 @@ export const DRIVER_TOOL_GROUPS: readonly ToolGroup[] = [
     { href: "/espace/tarifs", label: "Mes tarifs" },
     { href: "/espace/facturation", label: "Ma facturation" },
     { href: "/espace/documents", label: "Mes devis et factures" },
+    { href: "/espace/documents/reglements", label: "Règlements de mes courses" },
     { href: "/espace/pieces", label: "Mes pièces" },
   ] },
   { label: "Véhicules et équipes", links: [

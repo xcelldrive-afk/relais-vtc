@@ -86,9 +86,15 @@ describe("documentsCsv", () => {
     const csv = documentsCsv(await listMonthDocuments(D, "2026-12"));
     const lines = csv.split("\r\n");
     expect(csv.startsWith("\uFEFF")).toBe(true);
-    expect(lines[0]).toBe("\uFEFFType;Numéro;Date;Client ou fournisseur;Course;Montant HT;TVA;Taux de TVA;Montant TTC;Mode test");
-    expect(lines[1]).toBe("Facture émise;F-2026-00001;05/12/2026;Jeanne Martin;RV-2612-000001;63,64;6,36;10 %;70,00;oui");
-    expect(lines[2]).toBe("Facture reçue;F-2026-00001;05/12/2026;WMN VTC;RV-2612-000001;49,95;5,00;10 %;54,95;oui");
+    expect(lines[0]).toBe("\uFEFFType;Numéro;Date;Client ou fournisseur;Course;Montant HT;TVA;Taux de TVA;Montant TTC;Mode test;Réglé le;Moyen de règlement");
+    expect(lines[1]).toBe("Facture émise;F-2026-00001;05/12/2026;Jeanne Martin;RV-2612-000001;63,64;6,36;10 %;70,00;oui;;");
+    expect(lines[2]).toBe("Facture reçue;F-2026-00001;05/12/2026;WMN VTC;RV-2612-000001;49,95;5,00;10 %;54,95;oui;;");
+  });
+
+  it("date et moyen de règlement notés par le chauffeur", async () => {
+    db.replies.push([[row({ paid_on: "2026-12-07", paid_by: "virement" })]]);
+    const lines = documentsCsv(await listMonthDocuments(D, "2026-12")).split("\r\n");
+    expect(lines[1]).toMatch(/;oui;07\/12\/2026;Virement$/);
   });
 
   it("guillemets autour de ; et \" ; apostrophe devant une formule", async () => {
