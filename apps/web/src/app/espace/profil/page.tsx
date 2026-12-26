@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getProfile } from "@/lib/drivers/profile";
+import { whatsAppPreferenceEnabled } from "@/lib/drivers/whatsapp-preference";
 import { hasFullApp } from "@/lib/pilot-config";
 import { group, PageHead, Row } from "@/components/ui";
 import { ProfileForm } from "./profile-form";
@@ -37,6 +38,7 @@ async function Content() {
       </nav>
       {pilot && (
         <nav className={group} aria-label="Réglages d&apos;activité">
+          {whatsAppPreferenceEnabled(process.env) && <Row href="/espace/profil/assistant" detail="WhatsApp facultatif">Assistant de réservation</Row>}
           <Row href="/espace/profil/zones">Mes zones de prise en charge</Row>
           <Row href="/espace/profil/vehicules" detail="Fiche, places, bagages et échéances">Mes véhicules</Row>
           <Row href="/espace/profil/flotte">Mon équipe et ma flotte</Row>
