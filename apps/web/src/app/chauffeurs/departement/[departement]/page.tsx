@@ -8,6 +8,7 @@ import { hubsOfCity } from "@relais/shared";
 import { getDepartment } from "@/lib/directory";
 import { departmentFaq, isApproved } from "@/lib/local-content";
 import { breadcrumbs, departmentPath, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { publicFacts } from "@/lib/drivers/showcase";
 import { photoUrl } from "@/lib/vehicles/photos";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
@@ -34,7 +35,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
   if (!d) notFound();
   const { department, drivers, cities } = d;
   const origin = publicOrigin(), path = departmentPath(department.slug), faq = departmentFaq(department.inName, cities.map((c) => c.name), drivers.length);
-  const photos = await Promise.all(drivers.map((x) => photoUrl(x.photoKey).catch(() => null)));
+  const [facts, photos] = await Promise.all([publicFacts(), Promise.all(drivers.map((x) => photoUrl(x.photoKey).catch(() => null)))]);
   const hubs = cities.flatMap((c) => hubsOfCity(c.slug));
   const jsonLd = graph(
     breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Annuaire des chauffeurs VTC", path: "/chauffeurs" }, { name: `VTC ${department.name}`, path }]),
@@ -78,7 +79,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
           <h2 id="titre-chauffeurs" className="text-2xl">{drivers.length > 1 ? `${drivers.length} chauffeurs réservables` : "Votre chauffeur"}</h2>
           <p className="mt-1 text-muted">Chauffeurs indépendants, vérifiés par Relais VTC.</p>
         </div>
-        <DriverList drivers={drivers} photos={photos} showCity />
+        <DriverList drivers={drivers} photos={photos} facts={facts} showCity />
       </section>
       <FaqList faq={faq} />
       <RelatedLinks links={[{ href: "/chauffeurs", label: "Annuaire des chauffeurs VTC en France" }]} />

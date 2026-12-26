@@ -6,6 +6,7 @@ import { getCity } from "@/lib/directory";
 import { cityFaq, isApproved, townsAround } from "@/lib/local-content";
 import { getLocalPrices } from "@/lib/local-prices";
 import { breadcrumbs, departmentPath, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { publicFacts } from "@/lib/drivers/showcase";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { NantesEmpty } from "../nantes-empty";
 
@@ -29,9 +30,10 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     if ((await params).ville === "nantes") return <NantesEmpty />;
     notFound();
   }
-  const [photos, prices] = await Promise.all([
+  const [photos, prices, facts] = await Promise.all([
     Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null))),
     getLocalPrices(city.slug, city.drivers).catch(() => null),
+    publicFacts(),
   ]);
   const origin = publicOrigin(), path = `/chauffeurs/${city.slug}`, hubs = hubsOfCity(city.slug), towns = townsAround(city.slug), faq = cityFaq(city.name);
   const department = departmentByCode(cityBySlug(city.slug)?.department ?? city.drivers.find((d) => d.department)?.department);
@@ -63,7 +65,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
           <h2 id="titre-chauffeurs" className="text-2xl">{city.drivers.length > 1 ? `${city.drivers.length} chauffeurs à ${city.name}` : `Votre chauffeur à ${city.name}`}</h2>
           <p className="mt-1 text-muted">Chauffeurs indépendants, vérifiés par Relais VTC.</p>
         </div>
-        <DriverList drivers={city.drivers} photos={photos} />
+        <DriverList drivers={city.drivers} photos={photos} facts={facts} />
       </section>
       {prices && <PriceTable data={prices} />}
       <FaqList faq={faq} />

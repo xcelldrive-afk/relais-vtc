@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatEuros } from "@relais/shared";
 import { Chevron, Icon, type IconName } from "@/components/icons";
 import { group } from "@/components/ui";
+import { spokenLine } from "@/lib/drivers/showcase-kinds";
 import type { DirectoryEntry } from "@/lib/directory";
 import type { Fact, Faq } from "@/lib/local-content";
 import type { LocalPrices } from "@/lib/local-prices";
@@ -95,7 +96,7 @@ export function RelatedLinks({ links }: { links: { href: string; label: string }
 const CATEGORY: Record<string, string> = { berline: "Berline", van: "Van", premium: "Premium", electrique: "Électrique" };
 
 /** Les chauffeurs réservables, chacun vers sa page. `photos` : adresses signées, dans le même ordre. */
-export function DriverList({ drivers, photos, showCity = false }: { drivers: DirectoryEntry[]; photos: (string | null)[]; showCity?: boolean }) {
+export function DriverList({ drivers, photos, facts, showCity = false }: { drivers: DirectoryEntry[]; photos: (string | null)[]; facts?: Map<string, string[]>; showCity?: boolean }) {
   return (
     <div className="grid gap-3">
       <ul className={group}>
@@ -109,6 +110,7 @@ export function DriverList({ drivers, photos, showCity = false }: { drivers: Dir
               <span className="min-w-0 flex-1">
                 <span className="block break-words font-medium">{d.company}</span>
                 <span className="block text-sm text-muted">{[showCity ? d.city : null, d.vehicle, d.category ? CATEGORY[d.category] ?? d.category : null, d.seats ? `${d.seats} places` : null].filter(Boolean).join(", ") || "Véhicule à préciser"}</span>
+                {facts?.has(d.slug) && spokenLine(facts.get(d.slug)!) && <span className="block text-sm text-muted">{spokenLine(facts.get(d.slug)!)}</span>}
               </span>
               <span className="shrink-0 text-right"><span className="block text-xs text-muted">à partir de</span><span className="font-medium tabular-nums">{formatEuros(d.minimumCents)}</span></span>
               <Chevron />

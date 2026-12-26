@@ -16,6 +16,12 @@ Relais VTC est un site distinct des autres sites de XCELL. Il sert d'annuaire : 
 - Paris est une ville et un département : une seule page.
 - Le chauffeur choisit son département et six villes au plus dans **Mon profil → Mes villes dans l'annuaire** (migration 0091). Il apparaît après les chauffeurs installés dans la ville.
 
+## Fiche du chauffeur (0106)
+- **Mon profil → Ma fiche publique** : langues, services, moyens de paiement, confort à bord. Liste fermée, sans texte libre : rien à relire, ni téléphone ni promesse.
+- Affiché sur sa page (« Bon à savoir », « Informations données par… ») et dans les listes (« Parle anglais »). Rien n'est affiché tant que le chauffeur n'a rien coché.
+- L'annuaire se filtre par langue, parmi celles réellement parlées par un chauffeur listé.
+- Données structurées : `knowsLanguage`, `paymentAccepted`, fil d'Ariane vers la ville.
+
 ## Ce que Google verra
 Seules les pages relues par Mehdi peuvent être indexées (`APPROVED` dans `lib/local-content.ts`) : Nantes et la Loire-Atlantique pour commencer. Les autres fonctionnent, sans être proposées aux moteurs. Des centaines de pages presque identiques feraient baisser tout le site.
 
