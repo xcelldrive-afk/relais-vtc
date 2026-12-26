@@ -22,6 +22,7 @@ const labels = {
   libre: "Aucun conflit détecté",
   absence: "Absence sur le créneau",
   course: "Course déjà prévue sur le créneau",
+  occupe: "Occupé à cette heure",
 } as const;
 
 const luggageLabels = {
@@ -54,7 +55,7 @@ const resultSchema = z.object({
   requirements: z.object({ category: z.enum(["berline", "van", "premium", "electrique"]), passengers: z.number().int().min(1).max(8), luggage: z.number().int().min(0).max(12) }),
   items: z.array(z.object({
     company: z.string(),
-    agenda: z.enum(["libre", "absence", "course"]),
+    agenda: z.enum(["libre", "absence", "course", "occupe"]),
     vehicle: z.boolean(),
     documents: z.boolean(),
     pickup_zone: z.enum(["couverte", "hors-zone", "inconnue"]),

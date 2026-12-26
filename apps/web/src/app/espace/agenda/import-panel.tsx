@@ -38,7 +38,7 @@ export function ImportPanel({ state }: { state: State }) {
     <section aria-labelledby="perso" className="flex flex-col gap-4 rounded-2xl border border-line bg-raised p-4">
       <div>
         <h2 id="perso" className="font-display text-lg font-bold">Mes rendez-vous privés</h2>
-        <p className="text-sm text-muted">Relie ton agenda personnel : tu vois ici tes heures déjà prises et tu es averti avant d&apos;accepter une course au même moment. Relais VTC garde seulement les heures, jamais le titre, le lieu ou les invités.</p>
+        <p className="text-sm text-muted">Relie ton agenda personnel : tu vois ici tes heures déjà prises et tu es averti avant d&apos;accepter une course au même moment. Relais VTC garde seulement les heures, jamais le titre, le lieu ou les invités. Personne d&apos;autre que toi ne voit ces heures.</p>
       </div>
       {state ? <>
         <p className="text-sm">{CALENDAR_SOURCES[state.source]} relié. {state.readAt && `Dernière lecture : ${when(state.readAt)}.`}</p>
@@ -46,7 +46,7 @@ export function ImportPanel({ state }: { state: State }) {
         {result?.info && <FormMessage state={result} />}
         <form action={setCalendarBlockAction} className="grid gap-3 rounded-xl bg-sunken p-3">
           <input type="hidden" name="on" value={state.blockOnline ? "non" : "oui"} />
-          <p className="text-sm">{state.blockOnline ? "Ta page de réservation refuse les demandes à ces heures-là." : "Ta page de réservation accepte encore les demandes à ces heures-là. Tu es seulement averti."}</p>
+          <p className="text-sm">{state.blockOnline ? "À ces heures-là, ta page de réservation refuse les demandes et Relais VTC ne t’envoie pas de course." : "À ces heures-là, tu peux encore recevoir des demandes et des courses. Tu es seulement averti."}</p>
           <button type="submit" className={btn.secondary}>{state.blockOnline ? "Accepter ces demandes" : "Refuser ces demandes"}</button>
         </form>
         <details className="rounded-xl border border-line p-3">
