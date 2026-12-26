@@ -4,7 +4,7 @@ import {notFound} from "next/navigation";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
 import {hasFullApp} from "@/lib/pilot-config";
 import {field,type FormState} from "@/lib/form-state";
-import {addVehicle,parseVehicle,saveVehicleDates,saveVehicleSize,setRideVehicle,vehicleByPlate,type RideVehicle} from "@/lib/drivers/vehicle-inventory";
+import {addVehicle,parseVehicle,saveVehicleDates,saveVehicleCard,setRideVehicle,vehicleByPlate,type RideVehicle} from "@/lib/drivers/vehicle-inventory";
 const path="/espace/profil/vehicules";
 function chosen(r:RideVehicle):FormState{
  if(r.result==="busy")return {error:"Tu as une course en cours. Termine-la, puis change de véhicule."};
@@ -16,12 +16,16 @@ export async function setRideVehicleAction(vehicle:string,_previous:FormState,_f
  if(!hasFullApp(process.env))notFound();const driver=await driverIdOrRedirect();
  try{const r=chosen(await setRideVehicle(driver,vehicle));revalidatePath(path);return r;}catch{return {error:"Impossible de changer de véhicule. Réessaie dans un instant."};}
 }
-export async function saveVehicleSizeAction(vehicle:string,_previous:FormState,form:FormData):Promise<FormState>{
+export async function saveVehicleCardAction(vehicle:string,_previous:FormState,form:FormData):Promise<FormState>{
  if(!hasFullApp(process.env))notFound();const driver=await driverIdOrRedirect();
  try{
-  if(!await saveVehicleSize(driver,vehicle,{category:field(form,"category"),seats:field(form,"seats"),luggage:field(form,"luggage")}))return {error:"Ce véhicule n’est pas accessible dans ton inventaire."};
-  revalidatePath(path);return {info:"Catégorie et places enregistrées."};
- }catch{return {error:"Vérifie la catégorie, les places (1 à 8) et les valises (0 à 12)."};}
+  const r=await saveVehicleCard(driver,vehicle,{make:field(form,"make"),model:field(form,"model"),plate:field(form,"plate"),category:field(form,"category"),seats:field(form,"seats"),luggage:field(form,"luggage")});
+  if(r==="duplicate")return {error:"Cette immatriculation est déjà sur une autre de tes fiches."};
+  if(r==="busy")return {error:"Tu as une course en cours : la marque, le modèle et l’immatriculation se changent après."};
+  if(r==="unavailable")return {error:"Ce véhicule n’est pas accessible dans ton inventaire."};
+  revalidatePath(path);
+  return {info:r==="renamed"?"Fiche enregistrée. XCELL contrôle les pièces de ce véhicule : renvoie-les si elles ont changé.":"Fiche enregistrée."};
+ }catch{return {error:"Vérifie la marque, le modèle, l’immatriculation, les places (1 à 8) et les valises (0 à 12)."};}
 }
 export async function addVehicleAction(_previous:FormState,form:FormData):Promise<FormState>{
  if(!hasFullApp(process.env))notFound();const driver=await driverIdOrRedirect();

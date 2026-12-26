@@ -26,6 +26,13 @@ describe("saveBillingAction", () => {
     expect(saveBilling).toHaveBeenCalledWith("d1", expect.objectContaining({ address: "1 rue de Test", vatRegime: "franchise" }));
   });
 
+  it("application complète : le véhicule n'est jamais envoyé, même ajouté au formulaire", async () => {
+    vi.stubEnv("RELAIS_PILOT", "1");
+    await saveBillingAction(null, form({ address: "1 rue de Test", vatRegime: "franchise", plate: "ZZ-999-ZZ" }));
+    vi.unstubAllEnvs();
+    expect(saveBilling.mock.calls[0]![1]).not.toHaveProperty("plate");
+  });
+
   it("SIRET invalide : message clair", async () => {
     saveBilling.mockRejectedValue(new BillingInputError("siret"));
     await expect(saveBillingAction(null, form({}))).resolves.toEqual({ error: "SIRET : 14 chiffres, sans lettres." });

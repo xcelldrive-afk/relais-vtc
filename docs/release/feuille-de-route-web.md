@@ -44,7 +44,7 @@ Dans **Mon profil → Mes zones de prise en charge**, cocher Nantes, Brest et/ou
 
 
 ### Capacité bagages par véhicule
-Dans **Mon profil → Capacité bagages**, déclarer entre 0 et 12 valises standard pour chaque véhicule actif avec toutes ses places utilisées. Un champ vide signifie non renseigné. La présélection vérifie la catégorie, les places et les bagages sur **un seul véhicule**, et ne présume rien pour les bagages hors gabarit. Un trajet sans bagage n’exclut pas un véhicule qui n’a pas renseigné sa capacité.
+Dans **Mon profil → Mes véhicules → Modifier la fiche**, déclarer entre 0 et 12 valises standard pour chaque véhicule actif avec toutes ses places utilisées. Un champ vide signifie non renseigné. La présélection vérifie la catégorie, les places et les bagages sur **un seul véhicule**, et ne présume rien pour les bagages hors gabarit. Un trajet sans bagage n’exclut pas un véhicule qui n’a pas renseigné sa capacité.
 
 
 ### Créneaux déclarés

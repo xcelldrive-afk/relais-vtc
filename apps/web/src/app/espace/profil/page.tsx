@@ -38,8 +38,7 @@ async function Content() {
       {pilot && (
         <nav className={group} aria-label="Réglages d&apos;activité">
           <Row href="/espace/profil/zones">Mes zones de prise en charge</Row>
-          <Row href="/espace/profil/vehicules">Mes véhicules et échéances</Row>
-          <Row href="/espace/profil/bagages">Capacité bagages</Row>
+          <Row href="/espace/profil/vehicules" detail="Fiche, places, bagages et échéances">Mes véhicules</Row>
           <Row href="/espace/profil/flotte">Mon équipe et ma flotte</Row>
           <Row href="/entreprises">Espace entreprise</Row>
         </nav>

@@ -61,5 +61,6 @@ Une seule appli : au premier lancement, « Réserver une course » ou « Je suis
 - **Mon profil → Mes véhicules** : un seul véhicule des courses à la fois, celui que voient les clients et le dispatch. Les autres sont en réserve, visibles par le chauffeur seul.
 - Le premier véhicule ajouté est proposé d'office comme véhicule des courses. Pour les suivants, bouton « Utiliser pour mes courses ».
 - Refusé pendant une course en cours. Si des courses à venir ont plus de passagers que de places, le changement passe et le nombre de courses concernées est annoncé.
-- Catégorie, places et valises se corrigent sans toucher à la marque, au modèle ni à la plaque : les pièces déjà contrôlées et les partages de flotte restent valables.
-- Aucune pièce n'est exigée pour choisir (comme avec le formulaire de facturation). Chaque choix prévient l'administrateur, « Véhicule à contrôler », et s'écrit au journal.
+- **Modifier la fiche** (0110) : marque, modèle, immatriculation, catégorie, places et valises au même endroit. Changer la marque, le modèle ou la plaque demande un nouveau contrôle des pièces et retire le véhicule de la flotte ; refusé pendant une course.
+- Aucune pièce n'est exigée pour choisir (comme avec le formulaire de facturation). L'administrateur est prévenu, « Véhicule à contrôler », dès que le véhicule vu par les clients change, quel que soit l'écran (déclencheur 0110). Choix et changements s'écrivent au journal.
+- « Ma facturation » ne demande plus le véhicule et « Capacité bagages » renvoie vers « Mes véhicules », où se trouvent aussi les photos quand leur envoi est ouvert.

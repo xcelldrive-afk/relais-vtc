@@ -1,16 +1,16 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Field, FormMessage, SubmitButton } from "@/components/form";
+import { Field, FormMessage, keepInput, SubmitButton } from "@/components/form";
 import type { Billing } from "@/lib/drivers/billing";
 import { saveBillingAction } from "./actions";
 
-/** Formulaire des informations de facturation (tutoiement, champs larges). */
-export function BillingForm({ values }: { values: Billing }) {
+/** Formulaire des informations de facturation (tutoiement, champs larges). `vehicle` : faux quand le véhicule se règle dans « Mes véhicules ». */
+export function BillingForm({ values, vehicle }: { values: Billing; vehicle: boolean }) {
   const [state, action] = useActionState(saveBillingAction, null);
   const [regime, setRegime] = useState(values.vatRegime ?? "");
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form {...keepInput} action={action} className="flex flex-col gap-5">
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-display text-lg font-bold">Entreprise</h2>
         <Field label="Adresse de l'entreprise" name="address" defaultValue={values.address ?? ""} autoComplete="street-address" required hint="Rue, code postal et ville, comme sur ton Kbis ou ton avis de situation." />
@@ -36,14 +36,14 @@ export function BillingForm({ values }: { values: Billing }) {
         <p className="text-xs text-muted">Ton comptable confirme ton régime. Une facture déjà émise garde son taux.</p>
       </fieldset>
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
+      {vehicle && <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-display text-lg font-bold">Véhicule</h2>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Marque" name="make" defaultValue={values.make ?? ""} />
           <Field label="Modèle" name="model" defaultValue={values.model ?? ""} />
         </div>
         <Field label="Immatriculation" name="plate" defaultValue={values.plate ?? ""} hint="Elle figure sur tes bons de réservation (contrôle routier)." />
-      </section>
+      </section>}
 
       <FormMessage state={state} />
       <SubmitButton pending="Enregistrement…">Enregistrer</SubmitButton>
