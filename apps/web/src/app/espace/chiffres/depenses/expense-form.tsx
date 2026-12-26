@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { FormMessage, SubmitButton } from "@/components/form";
+import { FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { btn } from "@/components/ui";
 import type { FormState } from "@/lib/form-state";
 import { EXPENSE_LABELS } from "@/lib/drivers/expense-kinds";
@@ -25,7 +25,7 @@ export function ExpenseForm({ today, day }: { today: string; day: string }) {
     setAmount(""); setNote(""); setMonthly(false); keep(null); setId(crypto.randomUUID());
   }, [state]);
   return (
-    <form action={(form) => { if (photo) form.set("ticket", photo.blob, "ticket.jpg"); action(form); }} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
+    <form {...keepInput} action={(form) => { if (photo) form.set("ticket", photo.blob, "ticket.jpg"); action(form); }} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
       <input type="hidden" name="id" value={id} />
       <div className="grid grid-cols-2 gap-3">
         <label className="grid gap-1.5"><span className="text-sm font-semibold text-muted">Montant TTC (€)</span>

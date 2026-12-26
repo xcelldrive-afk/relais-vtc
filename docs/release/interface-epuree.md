@@ -43,3 +43,7 @@ Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B9
 - Bandeau de test et barre du haut placés dans des repères ; barres du graphique mensuel lisibles par un lecteur d'écran.
 - Une seule taille de titre de page. Profil, tarifs et messages sur deux colonnes à partir de 1024 px.
 - Envoi web-push vérifié en local (chiffrement, signature VAPID, code 410) ; reste à essayer sur un vrai téléphone.
+
+## Saisie gardée après un refus
+
+React vide un formulaire après chaque envoi, même refusé. `FormGuard`, posé dans la mise en page, annule cette remise à zéro quand une erreur est affichée dans le formulaire ; après un succès, il repart à zéro comme avant. Un formulaire dont une liste est pilotée par React (`<select value>`) porte en plus `{...keepInput}` : un test le vérifie pour tous les écrans.
