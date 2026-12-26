@@ -88,10 +88,16 @@ export async function getAdminOverview(adminId: string, month: string): Promise<
   };
 }
 
-/** Demandes entreprises qui attendent XCELL : à chiffrer, ou devis accepté sans course. */
-export async function getBusinessPending(adminId: string): Promise<number> {
-  const [rows] = await withUser(adminId, (sql) => [sql`SELECT app.admin_business_pending() AS n`]);
-  return Number((rows as { n: number | string }[])[0]?.n ?? 0);
+/** Ce que les entreprises attendent d'XCELL : trajets (à chiffrer, ou devis accepté sans course) et comptes à vérifier. null si la lecture échoue : l'accueil reste utilisable, l'erreur part au journal. */
+export async function getBusinessPending(adminId: string): Promise<{ rides: number; accounts: number } | null> {
+  try {
+    const [rows] = await withUser(adminId, (sql) => [sql`SELECT app.admin_business_pending() AS rides, app.admin_business_access_pending() AS accounts`]);
+    const r = (rows as { rides: number | string; accounts: number | string }[])[0];
+    return { rides: Number(r?.rides ?? 0), accounts: Number(r?.accounts ?? 0) };
+  } catch (e) {
+    console.error("[entreprises] compteurs", (e as { code?: string }).code ?? (e as Error).name);
+    return null;
+  }
 }
 
 export type AdminMonth = { month: string; ridesCompleted: number; revenueCents: number; platformCents: number; newDrivers: number; publicRequests: number };

@@ -49,3 +49,24 @@ export async function updateBusinessMember(_prev: FormState, form: FormData): Pr
   revalidatePath(path);
   return { info: "Accès mis à jour. Aucun e-mail envoyé." };
 }
+
+/** Accepte (société créée, ou personne rattachée à une société existante) ou refuse avec un motif. */
+export async function decideRequest(user: string, version: string, _prev: FormState, form: FormData): Promise<FormState> {
+  const adminId = await admin();
+  const decision = field(form, "decision"), org = field(form, "org"), role = field(form, "role"), note = field(form, "note");
+  const approve = decision === "approve";
+  if (![user, version].every((v) => uuid.safeParse(v).success) || !["approve", "decline"].includes(decision) || (org && !uuid.safeParse(org).success)) return { error: "Demande invalide. Actualise la page." };
+  if (approve && field(form, "verify") !== "on") return { error: "Confirme que tu as vérifié la société." };
+  if (approve && org && !["manager", "booker"].includes(role)) return { error: "Choisis l’accès de cette personne." };
+  if (!approve && (note.length < 3 || note.length > 300)) return { error: "Écris le motif du refus : la personne le lira." };
+  try {
+    await withUser(adminId, (sql) => [sql`SELECT app.admin_decide_business_request(${user}::uuid, ${version}::uuid, ${approve}, ${approve && org ? org : null}::uuid, ${approve && org ? role : null}, ${approve ? null : note})`]);
+  } catch (e) {
+    if ((e as { code?: string })?.code === "40001") return { error: "La demande a changé entre-temps. Actualise la page et relis-la." };
+    return failure(e);
+  }
+  revalidatePath(path);
+  revalidatePath("/admin");
+  revalidatePath("/entreprises");
+  return { info: approve ? "Accès ouvert." : "Demande refusée." };
+}

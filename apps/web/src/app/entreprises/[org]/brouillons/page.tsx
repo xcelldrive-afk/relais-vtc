@@ -28,7 +28,7 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
   await connection();
   if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
-  if (!user) redirect("/connexion");
+  if (!user) redirect("/connexion?espace=entreprise");
   if (!user.emailVerified) redirect("/entreprises");
   const { org } = await params;
   if (!z.uuid().safeParse(org).success) notFound();

@@ -33,7 +33,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
   const adminId = await adminIdOrNotFound();
   const month = parseMonth((await searchParams).mois);
   const current = parseMonth(undefined);
-  const [o, trend, business] = await Promise.all([getAdminOverview(adminId, month), getAdminTrend(adminId), hasFullApp(process.env) ? getBusinessPending(adminId).catch(() => null) : null]);
+  const [o, trend, business] = await Promise.all([getAdminOverview(adminId, month), getAdminTrend(adminId), hasFullApp(process.env) ? getBusinessPending(adminId) : null]);
   return (
     <>
       <section aria-labelledby="priorites" className="grid gap-3">
@@ -43,7 +43,8 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
           <Row href="/admin/reservations" detail="De la demande à la course">Réservations web</Row>
           {hasFullApp(process.env) && <>
             <Row href="/admin/dispatch/suivi" detail="Offres en attente et courses à reprendre">Suivi du dispatch</Row>
-            <Row href="/admin/demandes-entreprises" detail="À chiffrer, ou devis accepté sans course" end={business === null ? undefined : <Count n={business} />}>Demandes entreprises</Row>
+            <Row href="/admin/demandes-entreprises" detail="À chiffrer, ou devis accepté sans course" end={business ? <Count n={business.rides} /> : undefined}>Demandes entreprises</Row>
+            <Row href="/admin/entreprises" detail="Sociétés à vérifier et accès" end={business ? <Count n={business.accounts} /> : undefined}>Comptes entreprises</Row>
           </>}
           <Row href="/admin/retours" detail="Problèmes, idées et questions">Retours des testeurs</Row>
           {!hasFullApp(process.env) && <>

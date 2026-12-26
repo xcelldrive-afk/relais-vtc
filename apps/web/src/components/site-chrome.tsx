@@ -27,7 +27,7 @@ export function SiteHeader({pilot=false}:{pilot?:boolean}={}) {
 }
 
 const small = "inline-flex min-h-11 items-center hover:text-ink";
-export function SiteFooter() {
+export function SiteFooter({ pilot = false }: { pilot?: boolean } = {}) {
   const path = usePathname() ?? "";
   if (isFullScreen(path)) return null;
   const compact = workspace(path);
@@ -37,6 +37,7 @@ export function SiteFooter() {
       {!compact && <p>Relais VTC est édité par XCELL Cars and Services, Nantes.</p>}
       <nav aria-label="Informations légales" className="mt-2 flex flex-wrap items-center gap-x-4">
         {!compact && <Link href="/chauffeurs" className={small}>Trouver un chauffeur VTC</Link>}
+        {!compact && pilot && <Link href="/vtc-entreprise" className={small}>Entreprises</Link>}
         <Link href="/mentions-legales" className={small}>Mentions légales</Link>
         <Link href="/confidentialite" className={small}>Confidentialité</Link>
         {!compact && <ThemeToggle />}

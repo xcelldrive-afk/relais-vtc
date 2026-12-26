@@ -4,7 +4,18 @@
  */
 export const PASSWORD_MIN = 10;
 
-export function authErrorMessage(code: string | undefined): string {
+/** Les mêmes messages, au vouvoiement, pour les passagers et les entreprises. */
+const FORMAL: [RegExp, string][] = [
+  [/Ouvre le lien Relais VTC qui t’a été transmis/, "Ouvrez le lien Relais VTC qui vous a été transmis"], [/Réessaie/, "Réessayez"], [/réessaie/, "réessayez"], [/Attends/, "Attendez"],
+  [/Connecte-toi/, "Connectez-vous"], [/Demande un/, "Demandez un"], [/Confirme d'abord ton/, "Confirmez d'abord votre"], [/^Ton /, "Votre "],
+];
+
+export function authErrorMessage(code: string | undefined, formal = false): string {
+  const text = message(code);
+  return formal ? FORMAL.reduce((t, [from, to]) => t.replace(from, to), text) : text;
+}
+
+function message(code: string | undefined): string {
   const c = (code ?? "").toUpperCase();
   if (c === "INVALID_ORIGIN" || c === "INVALID_CALLBACK_URL")
     return "La connexion n’est pas disponible depuis cette adresse. Ouvre le lien Relais VTC qui t’a été transmis.";
