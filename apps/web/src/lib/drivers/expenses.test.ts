@@ -6,7 +6,7 @@ vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) =>
 const { addExpense, buildExpenseMonth, buildExpensesCsv, countsIn, ExpenseInputError, listExpenseMonths, removeExpense, stopExpense } = await import("./expenses");
 
 const me = "11111111-1111-4111-8111-111111111111", id = "22222222-2222-4222-8222-222222222222", now = new Date("2026-12-26T10:00:00Z");
-const e = (o: Partial<import("./expenses").Expense>) => ({ id, spentOn: "2026-12-05", category: "carburant" as const, cents: 5000, note: null, monthly: false, endsOn: null, ...o });
+const e = (o: Partial<import("./expenses").Expense>) => ({ id, spentOn: "2026-12-05", category: "carburant" as const, cents: 5000, note: null, monthly: false, endsOn: null, hasReceipt: false, ...o });
 const good = { id, amount: "45,60", date: "2026-12-26", category: "carburant", note: " Plein ", monthly: false };
 beforeEach(() => db.reset());
 
@@ -35,14 +35,14 @@ it("saisies refusées avant la base", async () => {
   expect(db.calls).toHaveLength(0);
 });
 it("lecture : 12 mois en un aller-retour", async () => {
-  db.replies.push([[{ id, spent_on: "2026-12-01", category: "peage", amount_cents: 300, note: null, monthly: false, ends_on: null }], [{ month: "2026-11", cents: "8000" }]]);
+  db.replies.push([[{ id, spent_on: "2026-12-01", category: "peage", amount_cents: 300, note: null, monthly: false, ends_on: null, has_receipt: true }], [{ month: "2026-11", cents: "8000" }]]);
   expect((await listExpenseMonths(me, ["2026-11", "2026-12"])).map((m) => m.totalCents)).toEqual([8000, 300]);
   expect(db.calls).toHaveLength(1);
 });
 it("CSV : montants à virgule, et une note ne devient jamais une formule", () => {
-  const csv = buildExpensesCsv([buildExpenseMonth("2026-12", [e({ note: "=1+1" }), e({ note: 'Total "A"; péage' })], 100)]);
+  const csv = buildExpensesCsv([buildExpenseMonth("2026-12", [e({ note: "=1+1", hasReceipt: true }), e({ note: 'Total "A"; péage' })], 100)]);
   expect(csv.startsWith("\uFEFFMois;")).toBe(true);
-  expect(csv).toContain("2026-12;2026-12-05;Carburant ou recharge;50,00;non;'=1+1");
+  expect(csv).toContain("2026-12;2026-12-05;Carburant ou recharge;50,00;non;'=1+1;oui");
   expect(csv).toContain('"Total ""A""; péage"');
   expect(csv).toContain("Carnet d'entretien des véhicules;1,00");
 });

@@ -13,6 +13,7 @@ import { getPilotRevenueReport } from "@/lib/pilot-revenue";
 import { lastMonths } from "@/lib/stats";
 import { removeExpenseAction, stopExpenseAction } from "./actions";
 import { ExpenseForm } from "./expense-form";
+import { ReceiptPanel } from "./receipt-picker";
 
 export const metadata: Metadata = { title: "Mes dépenses" };
 
@@ -25,12 +26,13 @@ function Item({ e }: { e: Expense }) {
       <details>
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
           <span className="min-w-0"><span className="block break-words font-medium">{EXPENSE_LABELS[e.category]}</span>
-            <span className="block break-words text-sm text-muted">{e.monthly ? e.endsOn ? `Chaque mois, jusqu’en ${monthLabel(e.endsOn.slice(0, 7))}` : "Chaque mois" : dayLabel(e.spentOn)}{e.note && `, ${e.note}`}</span></span>
+            <span className="block break-words text-sm text-muted">{e.monthly ? e.endsOn ? `Chaque mois, jusqu’en ${monthLabel(e.endsOn.slice(0, 7))}` : "Chaque mois" : dayLabel(e.spentOn)}{e.note && `, ${e.note}`}{e.hasReceipt && ", ticket joint"}</span></span>
           <span className="shrink-0 font-medium tabular-nums">{formatEuros(e.cents)}</span>
         </summary>
         <div className="flex flex-wrap items-center gap-2 pb-3 pt-2">
+          <ReceiptPanel id={e.id} has={e.hasReceipt} />
           {e.monthly && !e.endsOn && <form action={stopExpenseAction.bind(null, e.id)}><button type="submit" className={btn.secondary}>Arrêter après ce mois</button></form>}
-          <form action={removeExpenseAction.bind(null, e.id)}><button type="submit" className={btn.secondary}>{e.monthly ? "Supprimer pour tous les mois" : "Supprimer"}</button></form>
+          <form action={removeExpenseAction.bind(null, e.id)}><button type="submit" className={btn.secondary}>{e.monthly ? "Supprimer pour tous les mois" : "Supprimer la dépense"}</button></form>
         </div>
       </details>
     </li>
@@ -75,8 +77,11 @@ async function Content({ searchParams }: { searchParams: Promise<{ mois?: string
           </section>}
         </div>
       </div>
-      <a href="/espace/chiffres/depenses/export" download className={btn.secondary}>Télécharger 12 mois (CSV)</a>
-      <p className="text-sm text-muted">Toi seul vois tes dépenses. Ce carnet ne remplace pas ta comptabilité : garde tes justificatifs. Les gains viennent de tes courses terminées, en mode test : aucun encaissement réel.</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {m.items.some((e) => e.hasReceipt && e.spentOn.startsWith(month)) && <a href={`/espace/chiffres/depenses/tickets?mois=${month}`} download className={btn.secondary}>Télécharger les tickets du mois (PDF)</a>}
+        <a href="/espace/chiffres/depenses/export" download className={btn.secondary}>Télécharger 12 mois (CSV)</a>
+      </div>
+      <p className="text-sm text-muted">Toi seul vois tes dépenses et tes tickets. Ce carnet ne remplace pas ta comptabilité : garde tes tickets papier. Les gains viennent de tes courses terminées, en mode test : aucun encaissement réel.</p>
     </>
   );
 }
