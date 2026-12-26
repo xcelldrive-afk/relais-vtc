@@ -18,7 +18,7 @@ function Task({item}:{item:FleetDeadline}){
  const href=source==="document"?`${inventory}/${v.id}/pieces`:kind==="maintenance"?`${inventory}/${v.id}/entretien`:`${inventory}#vehicule-${v.id}`;
  return <li className="grid min-w-0 gap-3 rounded-2xl border border-line bg-raised p-4 sm:grid-cols-[1fr_auto] sm:items-center sm:p-5">
   <div className="grid min-w-0 gap-2">
-   <div className="flex flex-wrap gap-2"><span className={`rounded-full px-3 py-1 text-xs font-bold ${bucket==="urgent"?"bg-accent-soft text-ink":bucket==="soon"?"bg-brand-soft text-brand":"bg-sunken text-muted"}`}>{item.status}</span><span className="rounded-full bg-sunken px-3 py-1 text-xs font-semibold">{v.active?"Référencé":"Non actif"}</span></div>
+   <div className="flex flex-wrap gap-2"><span className={`rounded-full px-3 py-1 text-xs font-bold ${bucket==="urgent"?"bg-accent-soft text-ink":bucket==="soon"?"bg-brand-soft text-brand":"bg-sunken text-muted"}`}>{item.status}</span><span className="rounded-full bg-sunken px-3 py-1 text-xs font-semibold">{v.active?"En service":"En réserve"}</span></div>
    <h3 className="break-words font-display text-xl font-bold">{item.label}</h3>
    <p className="break-words text-sm font-semibold">{v.make} {v.model}{v.plate?` · ${v.plate}`:""}</p>
    <p className="text-sm text-muted">{source==="declared"?"Date déclarée":kind==="documents"?"Contrôle des pièces non disponible": "Pièce examinée ou à examiner"}{item.date?` · ${dateText(item.date)}`:""}</p>

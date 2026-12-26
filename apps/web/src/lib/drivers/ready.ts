@@ -4,7 +4,7 @@ type Step = { code: string; needed: boolean; title: string; why: string; href: s
 const STEPS: readonly Step[] = [
   { code: "verified", needed: true, title: "Fiche validée", why: "Relais VTC contrôle ta fiche. Ta page s’ouvre ensuite.", href: "/espace/pieces", short: "la validation de ta fiche" },
   { code: "tariff", needed: true, title: "Tarifs", why: "Sans eux, ta page est fermée et ton prix ne s’affiche pas.", href: "/espace/tarifs", short: "tes tarifs" },
-  { code: "vehicle", needed: true, title: "Véhicule et immatriculation", why: "Le client veut savoir dans quoi il monte. Sans lui : « Véhicule à préciser ».", href: "/espace/facturation", short: "ton véhicule" },
+  { code: "vehicle", needed: true, title: "Véhicule et immatriculation", why: "Le client veut savoir dans quoi il monte. Sans lui : « Véhicule à préciser ».", href: "/espace/profil/vehicules", short: "ton véhicule" },
   { code: "listed", needed: true, title: "Visible dans l’annuaire", why: "Indique ta ville et coche la case, pour que de nouveaux clients te trouvent.", href: "/espace/profil", short: "ta présence dans l’annuaire" },
   { code: "alerts", needed: true, title: "Alertes sur ton téléphone", why: "Après 1 h sans réponse, le client peut choisir un autre chauffeur.", href: "/espace/notifications", short: "les alertes sur ton téléphone" },
   { code: "billing", needed: false, title: "Facturation", why: "Adresse, SIRET, registre VTC et TVA : ton client télécharge alors sa facture.", href: "/espace/facturation", short: "tes informations de facturation" },

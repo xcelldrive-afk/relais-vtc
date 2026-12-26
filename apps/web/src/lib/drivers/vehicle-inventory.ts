@@ -43,3 +43,22 @@ export async function saveVehicleDates(driver:string,vehicle:string,revision:str
  const d=parseVehicleDates(input);const [rows]=await withUser(driver,sql=>[sql`SELECT app.save_vehicle_dates(${vehicle}::uuid,${Number(revision)}::int,${d.insurance}::date,${d.inspection}::date,${d.maintenance}::date) AS result`]);
  const r=rows[0]?.result;if(r!=="saved"&&r!=="stale"&&r!=="unavailable")throw err();return r;
 }
+
+export type RideVehicle={result:"done"|"same"|"busy"|"plate"|"unavailable";tooSmall:number};
+/** Un seul véhicule des courses : celui que voient les clients. `tooSmall` : courses à venir avec plus de passagers que de places. */
+export async function setRideVehicle(driver:string,vehicle:string):Promise<RideVehicle>{
+ if(!uuid.test(vehicle))return {result:"unavailable",tooSmall:0};
+ const [rows]=await withUser(driver,sql=>[sql`SELECT result, too_small FROM app.set_ride_vehicle(${vehicle}::uuid)`]);
+ const r=rows[0];if(!r)throw err();return {result:r.result,tooSmall:Number(r.too_small)};
+}
+/** Retrouve la fiche qui vient d'être ajoutée par son immatriculation. */
+export async function vehicleByPlate(driver:string,plate:string):Promise<string|null>{
+ const [rows]=await withUser(driver,sql=>[sql`SELECT id FROM app.vehicles WHERE driver_id=${driver} AND plate=${plate} ORDER BY created_at DESC LIMIT 1`]);
+ return rows[0]?.id??null;
+}
+/** Catégorie, places et bagages : ce qui décide des courses proposées. La marque et la plaque changent l'identité, donc pas ici. */
+export async function saveVehicleSize(driver:string,vehicle:string,input:{category:string;seats:string;luggage:string}):Promise<boolean>{
+ if(!uuid.test(vehicle)||!Object.hasOwn(vehicleCategories,input.category)||!(/^[1-8]$/).test(input.seats)||!(input.luggage===""||/^(?:[0-9]|1[0-2])$/.test(input.luggage)))throw err();
+ const [rows]=await withUser(driver,sql=>[sql`UPDATE app.vehicles SET category=${input.category}::app.vehicle_cat,seats=${Number(input.seats)}::smallint,luggage_capacity=${input.luggage===""?null:Number(input.luggage)}::smallint WHERE id=${vehicle}::uuid AND driver_id=${driver} RETURNING id`]);
+ return rows.length===1;
+}

@@ -2,7 +2,7 @@ import {dateLabels,dueState,type InventoryVehicle,type VehicleDates} from "./veh
 import {vehicleComplianceLabels,vehicleDocumentKinds,type VehicleCompliance,type VehicleDocumentKind,type VehicleComplianceState} from "./vehicle-document-kinds";
 
 export const deadlineViews={all:"Tout",urgent:"Échu ou refusé",soon:"Dans les 30 jours",review:"À vérifier",unavailable:"Non vérifié"} as const;
-export const deadlineScopes={all:"Tout mon parc",active:"Référencés",inactive:"Non actifs"} as const;
+export const deadlineScopes={all:"Tout mon parc",active:"En service",inactive:"En réserve"} as const;
 type Bucket=Exclude<keyof typeof deadlineViews,"all">;
 type DeadlineQuery={view:keyof typeof deadlineViews;scope:keyof typeof deadlineScopes};
 export type FleetDeadline={vehicle:InventoryVehicle;kind:keyof VehicleDates|VehicleDocumentKind|"documents";source:"declared"|"document";label:string;status:string;date:string|null;bucket:Bucket};

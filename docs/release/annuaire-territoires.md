@@ -55,3 +55,11 @@ Une seule appli : au premier lancement, « Réserver une course » ou « Je suis
 ## Limites
 - La Corse est couverte, pas l'outre-mer (le calcul d'itinéraire se limite à la métropole).
 - La comparaison porte sur douze chauffeurs à la fois.
+
+## Véhicule des courses (0109)
+
+- **Mon profil → Mes véhicules** : un seul véhicule des courses à la fois, celui que voient les clients et le dispatch. Les autres sont en réserve, visibles par le chauffeur seul.
+- Le premier véhicule ajouté est proposé d'office comme véhicule des courses. Pour les suivants, bouton « Utiliser pour mes courses ».
+- Refusé pendant une course en cours. Si des courses à venir ont plus de passagers que de places, le changement passe et le nombre de courses concernées est annoncé.
+- Catégorie, places et valises se corrigent sans toucher à la marque, au modèle ni à la plaque : les pièces déjà contrôlées et les partages de flotte restent valables.
+- Aucune pièce n'est exigée pour choisir (comme avec le formulaire de facturation). Chaque choix prévient l'administrateur, « Véhicule à contrôler », et s'écrit au journal.
