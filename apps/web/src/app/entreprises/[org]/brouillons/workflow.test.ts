@@ -43,4 +43,9 @@ describe("entreprise : prochaines actions",()=>{
     expect(data.items).toHaveLength(4);
     expect(parseBusinessDraftView(["history","action"])).toBe("all");
   });
+  it("affiche la vraie course dès qu'elle existe, même si le devis a expiré ou si l'heure est passée",()=>{
+    const booked={...base,...quote,quote_response:"proceed",quote_expired:true,past:true} as const;
+    expect(businessDraftWorkflow({...booked,booking_status:"on_board"},"manager")).toMatchObject({group:"waiting",label:"Course à bord",respond:false,send:false});
+    expect(businessDraftWorkflow({...booked,booking_status:"completed"},"booker")).toMatchObject({group:"history",label:"Course terminée"});
+  });
 });

@@ -1,14 +1,15 @@
-import { Back } from "@/components/ui";
+import { Back, btn, Tabs } from "@/components/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { toParisLocal } from "@relais/shared";
+import { formatEuros, toParisLocal } from "@relais/shared";
 import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
 import { hasFullApp } from "@/lib/pilot-config";
 import { RequestSummary } from "./request-summary";
+import { BookForm } from "./book-form";
 import { PublishForm, QuoteForm, SeenForm } from "./form";
 import { groupBusinessQueue, parseQueueFilter, type QueueFilter, type QueueGroup } from "./queue";
 
@@ -20,7 +21,8 @@ export const metadata: Metadata = { title: "Demandes entreprises", robots: { ind
 const queueSchema = z.array(z.object({
   id: z.uuid(), org: z.uuid(), company: z.string(), center: z.string(),
   pickup: z.string(), dropoff: z.string(), date: z.string(), passengers: z.number().int().min(1).max(8),
-  past: z.boolean(), seen: z.boolean(),
+  past: z.boolean(), seen: z.boolean(), traveller: z.string().nullish(),
+  booking: z.object({ id: z.uuid(), reference: z.string(), status: z.string() }).nullish(),
   quote: z.object({ amount: z.number().int().min(1).max(10000000), expires: z.string(), version: z.uuid(), published: z.boolean().optional(), response: z.enum(["proceed","decline"]).nullish() }).nullable().optional(),
 })).max(51);
 
@@ -37,32 +39,30 @@ export default async function BusinessOpsQueue({ searchParams }: { searchParams:
   const visibleGroups: readonly QueueGroup[] = filter === "all" ? queueGroups : [filter];
   return <main className="mx-auto grid w-full max-w-5xl gap-6 px-4 py-6 sm:px-8 sm:py-10">
     <Back href="/admin">Administration</Back>
-    <header className="grid gap-2 rounded-3xl border border-brand/15 bg-brand-soft px-5 py-6 sm:px-8 sm:py-8">
-      <p className="text-xs font-bold tracking-widest text-brand">Administration</p>
-      <h1 className="font-display text-3xl font-bold sm:text-4xl">Demandes entreprises</h1>
-      <p className="max-w-prose text-sm text-ink sm:text-base">Suis les demandes transmises et les réponses aux devis. Une lecture ou une réponse ne confirme pas le trajet.</p>
+    <header className="grid gap-2">
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Demandes entreprises</h1>
+      <p className="max-w-prose text-muted">Suis les demandes transmises et les réponses aux devis. Quand une société demande de poursuivre, crée la course ici.</p>
     </header>
     {queue === null ? <p role="status">Impossible de charger la file pour le moment.</p> : queue.length === 0 ?
       <p>Aucune demande transmise.</p> : <>
         {queue.length > 50 && <p role="status" className="rounded-lg border border-line p-3 text-sm text-muted">
           Plus de 50 demandes reçues. Les filtres et compteurs portent seulement sur les 50 demandes chargées.
         </p>}
-        <nav aria-label="Filtrer les demandes entreprises" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {filters.map(view => <Link key={view} aria-current={filter === view ? "page" : undefined}
-            className={`flex min-h-14 flex-wrap items-center justify-between gap-1 rounded-2xl border px-3 py-3 text-sm font-bold motion-safe:transition-colors ${filter === view ? "border-brand bg-brand text-brand-ink" : "border-line bg-raised hover:border-brand"}`}
-            href={view === "all" ? "/admin/demandes-entreprises" : `/admin/demandes-entreprises?vue=${view}`}>
-            <span>{labels[view]}</span><span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-ink tabular-nums">{view === "all" ? Math.min(queue.length,50) : groups[view].length}</span>
-          </Link>)}
-        </nav>
+        <Tabs label="Filtrer les demandes entreprises" items={filters.map(view => ({ href: view === "all" ? "/admin/demandes-entreprises" : `/admin/demandes-entreprises?vue=${view}`,
+          name: labels[view], count: view === "all" ? Math.min(queue.length,50) : groups[view].length, active: filter === view }))} />
         {visibleGroups.every(group => !groups[group].length) && <p role="status">Aucune demande dans cette vue.</p>}
         {visibleGroups.filter(group => groups[group].length > 0).map(group => <section key={group} className="grid gap-3">
           <h2 className="text-xl font-bold">{labels[group]}</h2>
           <ul className="grid gap-3">
-          {groups[group].map(d => <li key={d.org + d.id} className="relais-queue-enter grid gap-3 rounded-3xl border border-line bg-raised p-4 shadow-sm sm:p-5">
+          {groups[group].map(d => <li key={d.org + d.id} className="grid gap-4 rounded-2xl border border-line bg-raised p-4 sm:p-6">
             <RequestSummary request={d} nowParis={nowParis} />
+            {d.booking && <Link href={`/espace/courses/${d.booking.id}`} className={btn.secondary}>Ouvrir la course {d.booking.reference}</Link>}
+            {!d.booking && !d.past && d.quote?.response === "proceed" && (d.traveller
+              ? <BookForm org={d.org} id={d.id} pickup={d.pickup} dropoff={d.dropoff} passengers={d.passengers} price={formatEuros(d.quote.amount)} />
+              : <p className="rounded-xl bg-accent-soft p-3 text-sm">Le nom du voyageur manque. La société le renseigne dans son espace, puis tu pourras créer la course.</p>)}
             {!d.past && d.quote?.published === false && <PublishForm key={d.quote.version} org={d.org} id={d.id} quote={d.quote} />}
             {!d.past && !d.quote?.published && <QuoteForm org={d.org} id={d.id} quote={d.quote ?? null} />}
-            {!d.seen && <SeenForm org={d.org} id={d.id} />}
+            {!d.seen && !d.booking && d.quote?.response !== "proceed" && <SeenForm org={d.org} id={d.id} />}
           </li>)}
           </ul>
         </section>)}

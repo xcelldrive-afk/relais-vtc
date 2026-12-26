@@ -35,4 +35,9 @@ describe("file devis du pilote", () => {
     expect(parseQueueFilter(["history","action"])).toBe("all");
     expect(parseQueueFilter("inconnu")).toBe("all");
   });
+  it("sort une course créée des actions, puis la range une fois close", () => {
+    const quote = { ...published, response: "proceed" as const };
+    const running = { ...future, past: true, quote, booking: { status: "en_route" } }, done = { ...future, quote, booking: { status: "completed" } };
+    expect(groupBusinessQueue([running,done], now)).toEqual({ action: [], waiting: [running], history: [done] });
+  });
 });

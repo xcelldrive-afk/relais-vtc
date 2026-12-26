@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
+import { BusinessBookingError, setTraveller } from "@/lib/business-booking";
 import { withUser } from "@/lib/db";
 import { field, type FormState } from "@/lib/form-state";
 import { hasFullApp } from "@/lib/pilot-config";
@@ -21,12 +22,12 @@ export async function saveDraft(org: string, id: string | null, _prev: FormState
   if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
-  if (!user.emailVerified) return { error: "Vérifie ton adresse e-mail." };
+  if (!user.emailVerified) return { error: "Vérifiez votre adresse e-mail." };
   if (!uuid.safeParse(org).success || (id !== null && !uuid.safeParse(id).success)) return { error: "Brouillon invalide." };
   const input = fields.safeParse(Object.fromEntries(
     ["center", "date", "pickup", "dropoff", "passengers"].map(k => [k, field(form, k)]),
   ));
-  if (!input.success) return { error: "Vérifie le centre, le trajet, le départ et le nombre de passagers (1 à 8)." };
+  if (!input.success) return { error: "Vérifiez le centre, le trajet, le départ et le nombre de passagers (1 à 8)." };
   const { center, date, pickup, dropoff, passengers } = input.data;
   try {
     await withUser(user.id, (sql) => [
@@ -34,11 +35,11 @@ export async function saveDraft(org: string, id: string | null, _prev: FormState
     ]);
   } catch (e) {
     const { code, detail } = (e ?? {}) as { code?: string; detail?: string };
-    if (code === "42501" || code === "P0002") return { error: "Ce brouillon n’est plus accessible avec ton compte." };
-    if (code === "23514") return { error: "Cette demande est verrouillée. Actualise la page pour voir son nouvel état." };
-    if (code === "22023" && detail === "cost_center") return { error: "Choisis un centre de coûts actif de cette société." };
-    if (code === "22023" || code === "22008") return { error: "Choisis un départ valide en heure de Paris, dans les 12 prochains mois." };
-    return { error: "Enregistrement non confirmé. Actualise avant de réessayer." };
+    if (code === "42501" || code === "P0002") return { error: "Ce brouillon n’est plus accessible avec votre compte." };
+    if (code === "23514") return { error: "Cette demande est verrouillée. Actualisez la page pour voir son nouvel état." };
+    if (code === "22023" && detail === "cost_center") return { error: "Choisissez un centre de coûts actif de cette société." };
+    if (code === "22023" || code === "22008") return { error: "Choisissez un départ valide en heure de Paris, dans les 12 prochains mois." };
+    return { error: "Enregistrement non confirmé. Actualisez avant de réessayer." };
   }
   revalidatePath(`/entreprises/${org}/brouillons`);
   return { info: "Brouillon enregistré. Aucune course n’est réservée." };
@@ -51,12 +52,12 @@ export async function reviewDraft(
   if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
   if (!user) redirect("/connexion");
-  if (!user.emailVerified) return { error: "Vérifie ton adresse e-mail." };
+  if (!user.emailVerified) return { error: "Vérifiez votre adresse e-mail." };
   if (![org,id,version].every(v => uuid.safeParse(v).success) || !["submit","return","approve","send"].includes(transition)) {
     return { error: "Demande invalide." };
   }
   const note = transition === "return" ? field(form,"note") : null;
-  if (note !== null && (note.length < 3 || note.length > 240)) return { error: "Précise les corrections attendues (3 à 240 caractères)." };
+  if (note !== null && (note.length < 3 || note.length > 240)) return { error: "Précisez les corrections attendues (3 à 240 caractères)." };
   try {
     await withUser(user.id, (sql) => [
       transition === "send"
@@ -65,11 +66,11 @@ export async function reviewDraft(
     ]);
   } catch (e) {
     const { code, detail } = (e ?? {}) as { code?: string; detail?: string };
-    if (code === "42501" || code === "P0002") return { error: "Cette action n’est pas accessible avec ton compte." };
-    if (code === "40001" || code === "23514") return { error: "La demande a changé. Actualise la page avant de décider." };
+    if (code === "42501" || code === "P0002") return { error: "Cette action n’est pas accessible avec votre compte." };
+    if (code === "40001" || code === "23514") return { error: "La demande a changé. Actualisez la page avant de décider." };
     if (detail === "pickup") return { error: "Le départ doit être futur pour poursuivre avec cette demande." };
     if (detail === "cost_center") return { error: "Le centre doit être actif pour poursuivre avec cette demande." };
-    return { error: "Action non confirmée. Actualise la page avant de réessayer." };
+    return { error: "Action non confirmée. Actualisez la page avant de réessayer." };
   }
   revalidatePath(`/entreprises/${org}/brouillons`);
   return { info: "État mis à jour. Aucune course n’est réservée." };
@@ -81,18 +82,40 @@ export async function respondQuote(org: string, id: string, _prev: FormState, da
   if (!user || !user.emailVerified) notFound();
   if (![org,id].every(v => uuid.safeParse(v).success)) return { error: "Demande invalide." };
   const response = z.enum(["proceed","decline"]).safeParse(data.get("response"));
-  if (!response.success) return { error: "Choisis une réponse avant de confirmer." };
+  if (!response.success) return { error: "Choisissez une réponse avant de confirmer." };
   try {
     await withUser(user.id, (sql) => [
       sql`SELECT app.business_respond_quote(${org}::uuid,${id}::uuid,${response.data}::text)`,
     ]);
   } catch (e) {
     const code = typeof e === "object" && e !== null && "code" in e ? e.code : null;
-    if (code === "40001") return { error: "Une réponse est déjà enregistrée. Actualise la page." };
+    if (code === "40001") return { error: "Une réponse est déjà enregistrée. Actualisez la page." };
     if (code === "22023") return { error: "Ce devis a expiré ou le centre de coûts a été archivé." };
     return { error: "Impossible d’enregistrer cette réponse." };
   }
   revalidatePath(`/entreprises/${org}/brouillons`);
   revalidatePath("/admin/demandes-entreprises");
   return { info: "Réponse enregistrée. Le trajet n’est pas réservé." };
+}
+
+const TRAVELLER_MESSAGES: Partial<Record<BusinessBookingError["reason"], string>> = {
+  traveller: "Indiquez le nom du voyageur (2 à 120 caractères).",
+  phone: "Numéro de téléphone illisible. Exemple : 06 12 34 56 78.",
+  started: "La course a commencé ou elle est terminée : le voyageur ne change plus.",
+  not_found: "Ce déplacement n’est pas accessible avec votre compte.",
+};
+
+export async function saveTraveller(org: string, id: string, _prev: FormState, data: FormData): Promise<FormState> {
+  if (!hasFullApp(process.env)) notFound();
+  const user = await getCurrentUser();
+  if (!user || !user.emailVerified) notFound();
+  if (![org,id].every(v => uuid.safeParse(v).success)) return { error: "Demande invalide." };
+  try { await setTraveller(user.id,org,id,field(data,"name"),field(data,"phone")); }
+  catch (e) {
+    if (e instanceof BusinessBookingError) return { error: TRAVELLER_MESSAGES[e.reason] ?? "Vérifiez le formulaire." };
+    return { error: "Enregistrement non confirmé. Actualisez la page avant de réessayer." };
+  }
+  revalidatePath(`/entreprises/${org}/brouillons`);
+  revalidatePath("/admin/demandes-entreprises");
+  return { info: "Voyageur enregistré." };
 }

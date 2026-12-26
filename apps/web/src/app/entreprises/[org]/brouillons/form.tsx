@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
-import { respondQuote, reviewDraft, saveDraft } from "./actions";
+import { respondQuote, reviewDraft, saveDraft, saveTraveller } from "./actions";
 
 type Center = { id: string; code: string; label: string };
 type DraftInput = { id: string; center_id: string; date: string; pickup: string; dropoff: string; passengers: number };
@@ -19,7 +19,7 @@ export function DraftForm({ org, centers, draft }: { org: string; centers: Cente
         {centers.map(c => <option key={c.id} value={c.id}>{c.code} · {c.label}</option>)}
       </select>
     </label>
-    {draft && !center && <p className="text-sm text-muted">Le centre rattaché est archivé. Choisis un centre actif pour modifier ce brouillon.</p>}
+    {draft && !center && <p className="text-sm text-muted">Le centre rattaché est archivé. Choisissez un centre actif pour modifier ce brouillon.</p>}
     <label className="grid gap-1">
       Départ prévu (heure de Paris)
       <input className={inputClass} name="date" type="datetime-local" step={60} defaultValue={draft?.date} required />
@@ -67,12 +67,23 @@ export function QuoteResponseForm({ org,id }: { org: string; id: string }) {
   const [state,action] = useActionState(respondQuote.bind(null,org,id),null);
   return <form action={action} className="mt-3 grid gap-2">
     <fieldset className="grid gap-2">
-      <legend className="mb-1 font-bold">Ta réponse au devis</legend>
-      <label className="flex min-h-11 items-center gap-2"><input name="response" type="radio" value="proceed" required /> Demander de poursuivre</label>
+      <legend className="mb-1 font-bold">Votre réponse au devis</legend>
+      <label className="flex min-h-11 items-center gap-2"><input name="response" type="radio" value="proceed" required /> Poursuivre à ce prix</label>
       <label className="flex min-h-11 items-center gap-2"><input name="response" type="radio" value="decline" required /> Décliner le devis</label>
     </fieldset>
-    <p className="text-muted">La réponse est définitive pour ce devis et ne réserve pas de trajet.</p>
+    <p className="text-muted">La réponse est définitive pour ce devis. Si vous poursuivez, Relais VTC crée la course à ce prix. En cas d’absence du voyageur, 75 % du prix reste dû. L’attente est gratuite 15 minutes (60 à l’aéroport), puis 10 € par tranche de 15 minutes si le chauffeur la facture.</p>
     <FormMessage state={state} />
     <SubmitButton pending="Enregistrement…">Confirmer ma réponse</SubmitButton>
+  </form>;
+}
+
+export function TravellerForm({ org,id,name,phone }: { org: string; id: string; name: string | null; phone: string | null }) {
+  const [state,action] = useActionState(saveTraveller.bind(null,org,id),null);
+  return <form action={action} className="grid gap-3" key={`${name}|${phone}`}>
+    <label className="grid gap-1">Nom du voyageur<input className={inputClass} name="name" minLength={2} maxLength={120} autoComplete="off" defaultValue={name ?? ""} required /></label>
+    <label className="grid gap-1">Son téléphone (facultatif)<input className={inputClass} name="phone" type="tel" inputMode="tel" maxLength={20} autoComplete="off" defaultValue={phone ?? ""} /></label>
+    <p className="text-sm text-muted">Transmis au chauffeur de cette course seulement. N’indiquez aucune information de santé.</p>
+    <FormMessage state={state} />
+    <SubmitButton pending="Enregistrement…">Enregistrer le voyageur</SubmitButton>
   </form>;
 }

@@ -1,8 +1,12 @@
+import { STATUS_LABELS } from "@/lib/booking-labels";
+
 export type WorkflowInput = {
   approval_state: "draft" | "submitted" | "needs_changes" | "approved";
   archived: boolean; past: boolean; ops_sent: boolean; ops_seen: boolean;
   quote_amount: number | null; quote_expires: string | null; quote_expired: boolean | null;
   quote_response: "proceed" | "decline" | null;
+  /** Statut de la vraie course, une fois créée par Relais VTC. */
+  booking_status?: string | null;
 };
 export type WorkflowRole = "manager" | "booker";
 export const businessDraftViews = {all:"Toutes",action:"À traiter",waiting:"En attente",history:"À reprendre / historique"} as const;
@@ -34,7 +38,11 @@ export function businessDraftWorkflow(row:WorkflowInput, role:WorkflowRole) {
   if (manager && quotePresent && !quoteIncomplete) {
     label = row.quote_response === "proceed" ? "Poursuite demandée" : row.quote_response === "decline" ? "Devis décliné" : row.quote_expired ? "Devis expiré" : "Devis à décider";
   }
-  if (quoteIncomplete) { group = "history"; label = "Devis à vérifier"; }
+  if (row.booking_status) {
+    group = ["completed","cancelled","no_show"].includes(row.booking_status) ? "history" : "waiting";
+    label = `Course ${(STATUS_LABELS[row.booking_status] ?? "créée").toLowerCase()}`;
+  }
+  else if (quoteIncomplete) { group = "history"; label = "Devis à vérifier"; }
   else if (!active || row.quote_response === "decline" || (row.quote_expired && row.quote_response === null)) group = "history";
   else if (submit || approve || send || respond) group = "action";
   return { group,label,edit,submit,approve,returnForChanges,send,respond };
