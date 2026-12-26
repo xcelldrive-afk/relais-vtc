@@ -31,6 +31,7 @@ async function Content() {
         <p className="text-xs text-muted">Le lien ne change pas, pour que les liens déjà envoyés à tes clients continuent de marcher. Écris à XCELL pour le modifier.</p>
       </section>}
       <nav className={group} aria-label="Annuaire public">
+        <Row href="/espace/profil/pret" detail="Ce qui est fait et ce qu’il reste">Recevoir des réservations</Row>
         <Row href="/espace/profil/fiche" detail="Langues, services, paiements acceptés">Ma fiche publique</Row>
         <Row href="/espace/profil/annuaire" detail="Où les clients te trouvent et réservent">Mes villes dans l&apos;annuaire</Row>
       </nav>

@@ -6,6 +6,12 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { type AdminDriver, type DriverStatus, isDriverStatus, listDriversForAdmin } from "@/lib/admin";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
+import { ContactActions } from "@/components/contact-actions";
+import { ReadyBar } from "@/components/ready";
+import { missingLine, readiness, reminder, type Ready } from "@/lib/drivers/ready";
+import { listReadySteps } from "@/lib/drivers/ready-steps";
+import { siteOrigin } from "@/lib/site-origin";
+import { storageConfigured } from "@/lib/storage";
 import { setDriverSlugAction, setDriverStatusAction } from "./actions";
 
 export const metadata: Metadata = { title: "Chauffeurs à vérifier", robots: { index: false } };
@@ -45,7 +51,7 @@ const SLUG_ERRORS: Record<string, string> = {
 
 const date = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "numeric" }).format(d);
 
-function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null }) {
+function DriverCard({ d, filtre, ready, origin }: { d: AdminDriver; filtre: DriverStatus | null; ready: Ready | null; origin: string }) {
   return (
     <li className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <div className="flex items-start justify-between gap-3">
@@ -63,6 +69,14 @@ function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null
         <dt className="text-muted">Inscrit le</dt><dd>{date(d.createdAt)}</dd>
         <dt className="text-muted">Lien public</dt><dd className="break-all">/{d.slug}</dd>
       </dl>
+      {ready && <section aria-label={`Fiche de ${d.company}`} className="grid gap-2 border-y border-hairline py-3">
+        <ReadyBar ready={ready} />
+        <p className="text-sm">{ready.done === ready.total ? "Fiche complète." : <><span className="text-muted">Il manque : </span>{missingLine(ready)}.</>}</p>
+        {ready.todo.length > 0 && d.status !== "suspended" && <details>
+          <summary className="min-h-11 w-fit cursor-pointer content-center text-sm font-semibold">Aider ce chauffeur à finir</summary>
+          <ContactActions title="Envoyer un rappel" phone={d.phone} email={d.email} subject="Ta fiche Relais VTC" message={reminder(ready, origin)} />
+        </details>}
+      </section>}
       <Link href={`/admin/chauffeurs/${d.id}/pieces`} className="flex min-h-11 items-center self-start rounded-xl border border-line px-3 text-sm font-semibold">
         Pièces justificatives
       </Link>
@@ -108,11 +122,12 @@ function DriverCard({ d, filtre }: { d: AdminDriver; filtre: DriverStatus | null
 async function List({ filtre }: { filtre: DriverStatus | null }) {
   await connection();
   const adminId = await adminIdOrNotFound();
-  const drivers = await listDriversForAdmin(adminId, filtre ?? undefined);
+  const [drivers, steps, origin] = await Promise.all([listDriversForAdmin(adminId, filtre ?? undefined), listReadySteps(adminId), siteOrigin()]);
+  const photo = storageConfigured();
   if (drivers.length === 0) return <p className="rounded-2xl border border-line bg-raised p-5 text-muted">Aucun chauffeur dans cette liste.</p>;
   return (
     <ul className="flex flex-col gap-3">
-      {drivers.map((d) => <DriverCard key={d.id} d={d} filtre={filtre} />)}
+      {drivers.map((d) => <DriverCard key={d.id} d={d} filtre={filtre} origin={origin} ready={steps.has(d.id) ? readiness(steps.get(d.id)!, { photo, calendar: false }) : null} />)}
     </ul>
   );
 }

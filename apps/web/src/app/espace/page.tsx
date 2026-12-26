@@ -18,6 +18,9 @@ import { getDashboard } from "@/lib/dashboard";
 import { countDueFollowups } from "@/lib/prospects";
 import { listMyOffers } from "@/lib/sharing/shares";
 import { signOutAction } from "./actions";
+import { ReadyCard } from "@/components/ready";
+import { readiness } from "@/lib/drivers/ready";
+import { storageConfigured } from "@/lib/storage";
 import { hasFullApp } from "@/lib/pilot-config";
 import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
 import { PilotDriverCockpit } from "@/components/pilot-driver-cockpit";
@@ -60,12 +63,7 @@ async function Space() {
     offerCount > 0 && { href: "/espace/propositions", label: `${offerCount} course${offerCount > 1 ? "s" : ""} proposée${offerCount > 1 ? "s" : ""} par des collègues` },
     followups > 0 && { href: "/espace/prospects", label: `${followups} relance${followups > 1 ? "s" : ""} de prospect à faire` },
   ].filter(Boolean) as { href: string; label: string }[];
-  const setup = [
-    !dash.setup.tariff && { href: "/espace/tarifs", label: "Renseigne tes tarifs (prix de tes courses et de ta page)" },
-    !dash.setup.billing && { href: "/espace/facturation", label: "Complète ta facturation (adresse, SIRET, registre VTC, TVA)" },
-    !dash.setup.vehicle && { href: "/espace/facturation", label: "Ajoute ton véhicule et son immatriculation" },
-    !dash.setup.feed && { href: "/espace/agenda", label: "Relie ton agenda à ton téléphone ou à Google Agenda" },
-  ].filter(Boolean) as { href: string; label: string }[];
+  const ready = readiness(dash.ready, { photo: storageConfigured() });
   const [rows] = await withUser(id, (sql) => [sql`SELECT slug, company_name, city, status FROM app.drivers WHERE id = ${id}`]);
   const driver = (rows as Driver[])[0]!;
   const bookingPage = pilot ? await getPilotBookingPage(id) : null;
@@ -123,7 +121,7 @@ async function Space() {
   const topOffer = [...(offersRead ?? [])].filter((o) => o.expiresAt > now).sort((a, b) => +a.expiresAt - +b.expiresAt)[0] ?? null;
   const nextPayment=pilot&&dash.nextRide&&["confirmed","accepted"].includes(dash.nextRide.status)
     ? (await pilotPaymentStates(id,[dash.nextRide.reference]))[dash.nextRide.reference]??"unavailable" : undefined;
-  if (pilot) return <PilotDriverCockpit leftOpen={leftOpen} issues={issues} firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead?.length ?? null} topOffer={topOffer} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
+  if (pilot) return <PilotDriverCockpit ready={ready} leftOpen={leftOpen} issues={issues} firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead?.length ?? null} topOffer={topOffer} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Bonjour {user?.name.split(" ")[0]}</h1>
@@ -207,18 +205,7 @@ async function Space() {
           <p className="font-display text-2xl font-bold tabular-nums">{formatEuros(dash.month.invoicedCents)}</p>
         </Link>
       </section>
-      {setup.length > 0 && (
-        <section aria-labelledby="demarrer" className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
-          <h2 id="demarrer" className="font-display text-lg font-bold">Pour bien démarrer</h2>
-          <ul className="flex flex-col gap-1">
-            {setup.map((t) => (
-              <li key={t.label}>
-                <Link href={t.href} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-brand underline">{t.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <ReadyCard ready={ready} />
       {footer}
     </main>
   );

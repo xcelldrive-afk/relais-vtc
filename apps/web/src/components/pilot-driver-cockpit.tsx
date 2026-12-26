@@ -6,6 +6,8 @@ import {flagTight,agendaRoleLabel} from "@/lib/bookings/agenda";
 import type {Dashboard} from "@/lib/dashboard";
 import type {PilotBookingPage} from "@/lib/drivers/pilot-booking-page";
 import {PilotBookingCard} from "./pilot-booking-card";
+import {ReadyCard} from "./ready";
+import type {Ready} from "@/lib/drivers/ready";
 import type {PilotDriverPriorities} from "@/lib/drivers/pilot-priorities";
 import {CountUp} from "./count-up";
 import {Chevron,Icon} from "./icons";
@@ -19,10 +21,10 @@ import {paymentBlocksDeparture,paymentLabel,type PaymentStatus} from "@/lib/paym
 
 type Props={
  firstName?:string;driver:{slug:string;company_name:string;city:string|null;status:"pending"|"verified"|"suspended"};
- dash:Dashboard;offerCount:number|null;followups:number|null;bookingPage:PilotBookingPage|null;now:Date;footer:ReactNode;priorities?:PilotDriverPriorities|null;nextPayment?:PaymentStatus;leftOpen?:LeftOpen[];issues?:OpenIssue[];topOffer?:{shareId:string;netCents:number;pickupAt:Date;pickupAddress:string}|null;
+ dash:Dashboard;offerCount:number|null;followups:number|null;bookingPage:PilotBookingPage|null;now:Date;footer:ReactNode;priorities?:PilotDriverPriorities|null;nextPayment?:PaymentStatus;ready?:Ready|null;leftOpen?:LeftOpen[];issues?:OpenIssue[];topOffer?:{shareId:string;netCents:number;pickupAt:Date;pickupAddress:string}|null;
 };
 const count=(n:number,singular:string,plural:string)=>`${n} ${n===1?singular:plural}`;
-export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,bookingPage,now,footer,priorities,nextPayment,topOffer,leftOpen=[],issues=[]}:Props){
+export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,bookingPage,now,footer,priorities,nextPayment,topOffer,ready,leftOpen=[],issues=[]}:Props){
  const current=dash.nextRide,active=current&&["en_route","arrived","on_board"].includes(current.status);
  const paymentBlocked=!!current&&!active&&nextPayment!==undefined&&paymentBlocksDeparture(nextPayment);
  const drivable=!!current&&!paymentBlocked&&canDrive(current.status);
@@ -37,12 +39,6 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
  ].filter(t=>t.n===null||t.n>0);
  const incomplete=offerCount===null||followups===null;
  const onboardingFirst=!current&&bookingPage!==null&&bookingPage.kind!=="ready";
- const setup=[
-  !dash.setup.tariff&&{href:"/espace/tarifs",label:"Renseigner mes tarifs"},
-  !dash.setup.billing&&{href:"/espace/facturation",label:"Compléter ma facturation"},
-  !dash.setup.vehicle&&{href:"/espace/facturation",label:"Ajouter mon véhicule actif et son immatriculation"},
-  !dash.setup.feed&&{href:"/espace/agenda",label:"Relier mon agenda"},
- ].filter(Boolean) as {href:string;label:string}[];
  const date=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long",timeZone:"Europe/Paris"}).format(now);
  const late=priorities?.items.length?priorities:null;
  return <main className="mx-auto grid w-full max-w-5xl min-w-0 grid-cols-1 gap-8 px-4 pb-10 pt-4 sm:px-6 sm:pt-6">
@@ -97,7 +93,7 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
      <dl className="grid grid-cols-[auto_minmax(0,1fr)] divide-x divide-line border-y border-line py-4"><div className="pr-6"><dt className="text-sm text-muted">Courses terminées</dt><dd className="mt-1 font-display text-3xl font-medium tabular-nums">{dash.month.rides}</dd></div><div className="min-w-0 pl-6"><dt className="text-sm text-muted">Facturé TTC</dt><dd className="mt-1 break-words font-display text-3xl font-medium tabular-nums"><CountUp cents={dash.month.invoicedCents}/></dd></div></dl>
      <p className="text-xs text-muted">Montant facturé, pas le montant encaissé.</p>
     </section>
-    {setup.length>0&&<section aria-labelledby="demarrer" className="grid gap-3"><h2 id="demarrer" className="text-xl">Pour bien démarrer</h2><ul className={group}>{setup.map(s=><li key={s.label}><Row href={s.href}>{s.label}</Row></li>)}</ul></section>}
+    {ready&&<ReadyCard ready={ready}/>}
    </div>
   </div>
   {!onboardingFirst&&bookingPage&&(bookingPage.kind==="ready"?<details className="border-t border-line"><summary className="min-h-14 cursor-pointer content-center font-medium">Ma page de réservation</summary><div className="pb-4"><PilotBookingCard state={bookingPage}/></div></details>:<PilotBookingCard state={bookingPage}/>)}
