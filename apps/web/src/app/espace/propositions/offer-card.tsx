@@ -28,7 +28,7 @@ export function OfferCard({item,now,vehicleNote=null}:{item:OfferFeedItem<Offer>
     </div>
     {vehicleNote&&<p className="rounded-xl bg-accent-soft p-3 text-sm font-medium text-ink">{vehicleNote}</p>}
     <div className={conflict===null?"text-sm":"rounded-xl bg-accent-soft p-3 text-sm text-ink"}>
-      <p className={conflict===null?"flex items-center gap-2 font-medium text-brand":"font-medium"}>{conflict===null&&<Icon name="check" className="size-4"/>}{conflict===null?"Aucun conflit détecté":conflict==="absence"?"Absence déclarée":conflict==="course"?"Chevauchement possible":"Agenda non vérifié"}</p>
+      <p className={conflict===null?"flex items-center gap-2 font-medium text-brand":"font-medium"}>{conflict===null&&<Icon name="check" className="size-4"/>}{conflict===null?"Aucun conflit détecté":conflict==="absence"?"Absence déclarée":conflict==="course"?"Chevauchement possible":conflict==="prive"?"Rendez-vous privé à cette heure":"Agenda non vérifié"}</p>
       <p className="mt-0.5 text-muted">{conflict===null?"Contrôle indicatif sur la durée estimée. Vérifie ton trajet et ton planning.":"Vérifie ton planning avant d’accepter."}</p>
     </div>
     <div className="grid gap-1"><AcceptButton shareId={o.shareId}/><Link href={`/espace/propositions/offre/${o.shareId}`} className={btn.quiet+" justify-self-center"}>Voir en plein écran</Link></div>

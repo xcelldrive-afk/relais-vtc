@@ -1,6 +1,7 @@
 import "server-only";
 import { after } from "next/server";
 import { bookingEmailsReady, flushBookingEmails } from "@/lib/email/booking-emails";
+import { refreshCalendars } from "@/lib/calendar/import";
 import { schedulePush } from "@/lib/push";
 import { remindLeftOpen } from "@/lib/rides/left-open";
 import { followUnanswered } from "@/lib/unanswered";
@@ -23,6 +24,8 @@ let followedAt = 0;
 export function scheduleFollowups(now: number = Date.now()): void {
   if (now - followedAt < FOLLOW_EVERY_MS) return;
   followedAt = now;
+  const calendars = () => refreshCalendars().then(() => undefined, (e: unknown) => console.error("[agenda personnel]", (e as Error).name));
+  try { after(calendars); } catch { void calendars(); }
   const run = () => Promise.all([followUnanswered(), remindLeftOpen()]).then(([r, open]) => { if (r.reminded + r.told + open > 0) scheduleAlerts(); }, (e: unknown) => console.error("[relances]", (e as Error).name));
   try { after(run); } catch { void run(); }
 }

@@ -3,6 +3,7 @@
  * Même clé que les rappels du soir ; sans clé configurée, fermée.
  */
 import { NextResponse } from "next/server";
+import { refreshCalendars } from "@/lib/calendar/import";
 import { cronRefusal } from "@/lib/cron-auth";
 import { flushBookingEmails } from "@/lib/email/booking-emails";
 import { flushPush } from "@/lib/push";
@@ -16,6 +17,6 @@ export async function GET(req: Request) {
   if (refusal) return refusal;
   const [r, courses] = await Promise.all([followUnanswered(), remindLeftOpen()]);
   // Les relances sont déjà notées : une panne d'envoi ne les fait pas passer pour un échec.
-  const [pushes, emails] = await Promise.all([flushPush().catch(() => 0), flushBookingEmails().catch(() => 0)]);
-  return NextResponse.json({ ok: true, chauffeurs: r.reminded, clients: r.told, courses, pushes, emails });
+  const [pushes, emails, agendas] = await Promise.all([flushPush().catch(() => 0), flushBookingEmails().catch(() => 0), refreshCalendars().catch(() => 0)]);
+  return NextResponse.json({ ok: true, chauffeurs: r.reminded, clients: r.told, courses, pushes, emails, agendas });
 }

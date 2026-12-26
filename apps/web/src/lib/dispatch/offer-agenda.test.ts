@@ -30,6 +30,13 @@ describe("contrôle de l'agenda d'un chauffeur avant de prendre une offre", () =
     expect((await checkOfferAgenda(driver, [offer])).get(offer.shareId)).toBe("course");
   });
 
+  it("prévient d'un rendez-vous privé, sans masquer une course ou une absence", async () => {
+    db.replies.push([[], [], [row]], [[], [row], [row]], [[row], [], [row]]);
+    expect((await checkOfferAgenda(driver, [offer])).get(offer.shareId)).toBe("prive");
+    expect((await checkOfferAgenda(driver, [offer])).get(offer.shareId)).toBe("course");
+    expect((await checkOfferAgenda(driver, [offer])).get(offer.shareId)).toBe("absence");
+  });
+
   it("n'annonce pas un créneau libre si l'interrogation échoue ou atteint son plafond", async () => {
     db.replies.push(new Error("base indisponible"), [[], Array.from({ length: 301 }, () => row)]);
     expect((await checkOfferAgenda(driver, [offer])).get(offer.shareId)).toBe("inconnu");
