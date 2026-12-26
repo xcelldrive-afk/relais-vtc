@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { group, PageHead, Row, MonthNav } from "@/components/ui";
 import { MonthBars } from "@/components/month-bars";
 import { getAdminOverview, getAdminTrend, getBusinessPending } from "@/lib/admin";
+import { listIntros } from "@/lib/drivers/intro";
 import { countAdminIssues } from "@/lib/rides/issues";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { hasFullApp } from "@/lib/pilot-config";
@@ -34,7 +35,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
   const adminId = await adminIdOrNotFound();
   const month = parseMonth((await searchParams).mois);
   const current = parseMonth(undefined);
-  const [o, trend, business, issues] = await Promise.all([getAdminOverview(adminId, month), getAdminTrend(adminId), hasFullApp(process.env) ? getBusinessPending(adminId) : null, countAdminIssues(adminId)]);
+  const [o, trend, business, issues, intros] = await Promise.all([getAdminOverview(adminId, month), getAdminTrend(adminId), hasFullApp(process.env) ? getBusinessPending(adminId) : null, countAdminIssues(adminId), listIntros(adminId).then((l) => l.filter((i) => i.waiting).length).catch(() => null)]);
   return (
     <>
       <section aria-labelledby="priorites" className="grid gap-3">
@@ -48,6 +49,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
             <Row href="/admin/entreprises" detail="Sociétés à vérifier et accès" end={business ? <Count n={business.accounts} /> : undefined}>Comptes entreprises</Row>
           </>}
           <Row href="/admin/problemes" detail="Clients qui demandent notre aide" end={issues === null ? undefined : <Count n={issues} />}>Problèmes de course</Row>
+          <Row href="/admin/presentations" detail="Textes des chauffeurs avant publication" end={intros === null ? undefined : <Count n={intros} />}>Présentations à relire</Row>
           <Row href="/admin/retours" detail="Problèmes, idées et questions">Retours des testeurs</Row>
           {!hasFullApp(process.env) && <>
             <Row href="/admin/assistance">Missions d’assistance</Row>

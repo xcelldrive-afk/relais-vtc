@@ -4,6 +4,7 @@ import { cache } from "react";
 import { hubPrefill } from "@/lib/hub-prefill";
 import { breadcrumbs, graph, publicOrigin, publicPage } from "@/lib/seo";
 import { RelatedLinks } from "@/components/local-page";
+import { publicIntro } from "@/lib/drivers/intro";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { languageCodes, showcaseSections, spokenLine } from "@/lib/drivers/showcase-kinds";
 import { citySlug, getCity } from "@/lib/directory";
@@ -72,13 +73,13 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   }
   const code = normalizePartnerCode(Array.isArray(raw) ? raw[0] : raw);
   const partner = code ? await getPublicPartner(d.slug, code) : null;
-  const [photo, reviews, found, city] = await Promise.all([photoUrl(d.photoKey).catch(() => null), getPublicReviews(d.slug), publicFacts(d.slug), d.city ? getCity(citySlug(d.city)).catch(() => null) : null]);
+  const [photo, reviews, found, intro, city] = await Promise.all([photoUrl(d.photoKey).catch(() => null), getPublicReviews(d.slug), publicFacts(d.slug), publicIntro(d.slug), d.city ? getCity(citySlug(d.city)).catch(() => null) : null]);
   const facts = found.get(d.slug) ?? [], sections = showcaseSections(facts), spoken = spokenLine(facts);
   const paid = sections.find((s) => s.key === "pay"), languages = languageCodes(facts), origin = publicOrigin();
   const jsonLd = graph(
     breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Annuaire des chauffeurs VTC", path: "/chauffeurs" }, ...(city ? [{ name: `VTC ${city.name}`, path: `/chauffeurs/${city.slug}` }] : []), { name: d.company, path: `/${d.slug}` }]),
     {
-    "@type": "TaxiService", url: `${origin}/${d.slug}`,
+    "@type": "TaxiService", url: `${origin}/${d.slug}`, ...(intro ? { description: intro } : {}),
     name: d.company,
     provider: { "@type": "LocalBusiness", name: d.company, ...(d.city ? { address: { "@type": "PostalAddress", addressLocality: d.city, addressCountry: "FR" } } : {}),
       ...(languages.length ? { knowsLanguage: languages } : {}), ...(paid ? { paymentAccepted: paid.labels.join(", ") } : {}) },
@@ -111,6 +112,12 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
       {historyBooking&&<p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Cette demande sera conservée dans votre historique privé, sans rattachement automatique au chauffeur.</p>}
       <RequestForm accountBooking={accountBooking} historyBooking={historyBooking} pilot={hasFullApp(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
         initialContact={initialContact} initialFrom={prefill.from} initialTo={prefill.to} />
+      {intro && (
+        <section aria-labelledby="presentation" className="grid gap-2">
+          <h2 id="presentation" className="font-display text-xl font-bold">À propos</h2>
+          <p className="break-words leading-relaxed">{intro}</p>
+        </section>
+      )}
       {sections.length > 0 && (
         <section aria-labelledby="fiche" className="grid gap-3">
           <h2 id="fiche" className="font-display text-xl font-bold">Bon à savoir</h2>
