@@ -16,7 +16,8 @@ it("l'adresse est chiffrée, différente à chaque fois, et illisible si elle a 
   expect(a).not.toBe(b);
   expect(Buffer.from(a, "base64url").toString("latin1")).not.toContain("private-secret");
   expect(unseal(a)).toBe(secret);
-  expect(unseal(`${a.slice(0, -2)}AA`)).toBeNull();
+  const altered = Buffer.from(a, "base64url"); altered[altered.length - 1]! ^= 1;
+  expect(unseal(altered.toString("base64url"))).toBeNull();
   vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "un-autre-secret-fictif-assez-long-2026");
   expect(unseal(a)).toBeNull();
 });

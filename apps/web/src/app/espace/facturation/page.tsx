@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { RelaisLoader } from "@/components/relais-mark";
+import { group, Row } from "@/components/ui";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getLetterhead } from "@/lib/documents/letterhead";
 import { getBilling } from "@/lib/drivers/billing";
+import { hasFullApp } from "@/lib/pilot-config";
 import { storageConfigured } from "@/lib/storage";
 import { listVehiclePhotos } from "@/lib/vehicles/photos";
 import { BillingForm } from "./billing-form";
@@ -16,7 +18,8 @@ export const metadata: Metadata = { title: "Ma facturation" };
 async function Content() {
   await connection();
   const id = await driverIdOrRedirect();
-  const [{ complete, ...values }, photos, head] = await Promise.all([getBilling(id), listVehiclePhotos(id), getLetterhead(id)]);
+  const pilot = hasFullApp(process.env);
+  const [{ complete, ...values }, photos, head] = await Promise.all([getBilling(id), pilot ? null : listVehiclePhotos(id), getLetterhead(id)]);
   const logo = head.logo && `data:${head.logo.type};base64,${Buffer.from(head.logo.bytes).toString("base64")}`;
   return (
     <>
@@ -25,7 +28,8 @@ async function Content() {
           Tant qu&apos;une information manque, tes factures et bons affichent « à compléter ». Remplis tout pour des documents en règle.
         </p>
       )}
-      <BillingForm values={values} />
+      <BillingForm values={values} vehicle={!pilot} />
+      {pilot && <div className={group}><Row href="/espace/profil/vehicules" detail={values.plate ? `${values.make} ${values.model}, ${values.plate}` : "À renseigner : l’immatriculation figure sur tes bons de réservation."}>Véhicule</Row></div>}
       <section id="en-tete" aria-labelledby="en-tete-titre" className="flex scroll-mt-24 flex-col gap-4 rounded-2xl border border-line bg-raised p-4">
         <div>
           <h2 id="en-tete-titre" className="font-display text-lg font-bold">En-tête de tes devis et factures</h2>
@@ -34,10 +38,10 @@ async function Content() {
         <LogoPicker logo={logo} />
         <LetterheadForm values={head.values} />
       </section>
-      <section aria-labelledby="photos" className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
+      {!pilot && <section aria-labelledby="photos" className="flex scroll-mt-24 flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 id="photos" className="font-display text-lg font-bold">Photos du véhicule</h2>
         <VehiclePhotos photos={photos?.photos ?? []} enabled={storageConfigured()} hasVehicle={!!photos} />
-      </section>
+      </section>}
     </>
   );
 }

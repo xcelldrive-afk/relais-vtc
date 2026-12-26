@@ -69,14 +69,16 @@ export async function getBilling(driverId: string): Promise<Billing & { complete
 
 export async function saveBilling(driverId: string, input: BillingInput): Promise<void> {
   const b = parseBilling(input);
+  // Sans champs véhicule dans le formulaire (il se règle dans « Mes véhicules »), la fiche véhicule ne bouge pas.
+  const withVehicle = input.make !== undefined || input.model !== undefined || input.plate !== undefined;
   const [, updated] = await withUser(driverId, (sql) => [
     sql`UPDATE app.drivers SET billing_address = ${b.address}, siret = ${b.siret}, vat_regime = ${b.vatRegime},
           vat_number = ${b.vatNumber}, vtc_registry = ${b.vtcRegistry} WHERE id = ${driverId}`,
-    sql`UPDATE app.vehicles SET make = COALESCE(${b.make}, make), model = COALESCE(${b.model}, model), plate = ${b.plate}
+    ...(withVehicle ? [sql`UPDATE app.vehicles SET make = COALESCE(${b.make}, make), model = COALESCE(${b.model}, model), plate = ${b.plate}
         WHERE id = (SELECT id FROM app.vehicles WHERE driver_id = ${driverId} AND is_active ORDER BY created_at LIMIT 1)
-        RETURNING id`,
+        RETURNING id`] : []),
   ]);
-  if ((updated as unknown[]).length === 0 && b.make && b.model) {
+  if (withVehicle && (updated as unknown[]).length === 0 && b.make && b.model) {
     await withUser(driverId, (sql) => [
       sql`INSERT INTO app.vehicles (driver_id, make, model, plate) VALUES (${driverId}, ${b.make}, ${b.model}, ${b.plate})`,
     ]);

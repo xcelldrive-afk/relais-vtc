@@ -56,9 +56,10 @@ export async function vehicleByPlate(driver:string,plate:string):Promise<string|
  const [rows]=await withUser(driver,sql=>[sql`SELECT id FROM app.vehicles WHERE driver_id=${driver} AND plate=${plate} ORDER BY created_at DESC LIMIT 1`]);
  return rows[0]?.id??null;
 }
-/** Catégorie, places et bagages : ce qui décide des courses proposées. La marque et la plaque changent l'identité, donc pas ici. */
-export async function saveVehicleSize(driver:string,vehicle:string,input:{category:string;seats:string;luggage:string}):Promise<boolean>{
- if(!uuid.test(vehicle)||!Object.hasOwn(vehicleCategories,input.category)||!(/^[1-8]$/).test(input.seats)||!(input.luggage===""||/^(?:[0-9]|1[0-2])$/.test(input.luggage)))throw err();
- const [rows]=await withUser(driver,sql=>[sql`UPDATE app.vehicles SET category=${input.category}::app.vehicle_cat,seats=${Number(input.seats)}::smallint,luggage_capacity=${input.luggage===""?null:Number(input.luggage)}::smallint WHERE id=${vehicle}::uuid AND driver_id=${driver} RETURNING id`]);
- return rows.length===1;
+export type VehicleCard="saved"|"renamed"|"same"|"duplicate"|"busy"|"unavailable";
+/** Corrige la fiche. `renamed` : marque, modèle ou plaque changés, donc pièces à renvoyer, partage de flotte retiré et administrateur prévenu. */
+export async function saveVehicleCard(driver:string,vehicle:string,input:Record<string,unknown>):Promise<VehicleCard>{
+ const v=parseVehicle(input);if(!uuid.test(vehicle))return "unavailable";
+ const [rows]=await withUser(driver,sql=>[sql`SELECT app.save_vehicle_card(${vehicle}::uuid,${v.make},${v.model},${v.plate},${v.category},${v.seats}::int,${v.luggage}::int) AS result`]);
+ const r=rows[0]?.result;if(!["saved","renamed","same","duplicate","busy","unavailable"].includes(r))throw err();return r;
 }

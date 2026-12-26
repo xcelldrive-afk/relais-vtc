@@ -1,7 +1,7 @@
 import {beforeEach,describe,expect,it,vi} from "vitest";
 import {createFakeDb} from "@/test-utils/fake-db";
 const db=createFakeDb();vi.mock("@/lib/db",()=>({withUser:(...a:Parameters<typeof db.withUser>)=>db.withUser(...a)}));
-import {parseVehicle,parseVehicleDates,dueState,listVehicles,addVehicle,saveVehicleDates,saveVehicleSize,setRideVehicle} from "./vehicle-inventory";
+import {parseVehicle,parseVehicleDates,dueState,listVehicles,addVehicle,saveVehicleDates,saveVehicleCard,setRideVehicle} from "./vehicle-inventory";
 const A="11111111-1111-4111-8111-111111111111",V="22222222-2222-4222-8222-222222222222";
 const input={make:" Tesla ",model:"Model Y",plate:"ab 123 cd",category:"electrique",seats:"4",luggage:""};
 beforeEach(()=>db.reset());
@@ -15,6 +15,6 @@ describe("inventaire véhicules",()=>{
  it("ajoute via RPC sans indicateur d'activation",async()=>{db.replies.push([[{result:"created"}]]);expect(await addVehicle(A,input)).toBe("created");expect(db.calls[0]?.queries[0]?.values).toEqual(["Tesla","Model Y","AB-123-CD","electrique",4,null]);});
  it("mise à jour avec UUID et version observée",async()=>{db.replies.push([[{result:"saved"}]]);expect(await saveVehicleDates(A,V,"0",{insurance:"2027-01-01",inspection:"",maintenance:""})).toBe("saved");expect(db.calls[0]?.queries[0]?.values).toEqual([V,0,"2027-01-01",null,null]);});
  it("véhicule des courses : le choix passe par la base, l'alerte de capacité remonte",async()=>{db.replies.push([[{result:"done",too_small:"2"}]]);expect(await setRideVehicle(A,V)).toEqual({result:"done",tooSmall:2});expect(db.calls[0]).toMatchObject({userId:A});expect(await setRideVehicle(A,"x")).toEqual({result:"unavailable",tooSmall:0});expect(db.calls).toHaveLength(1);});
- it("catégorie et places : bornées, sur ses véhicules seulement",async()=>{db.replies.push([[{id:V}]],[[]]);expect(await saveVehicleSize(A,V,{category:"van",seats:"8",luggage:""})).toBe(true);expect(db.calls[0]?.queries[0]?.values).toEqual(["van",8,null,V,A]);expect(await saveVehicleSize(A,V,{category:"van",seats:"8",luggage:"3"})).toBe(false);for(const bad of [{category:"constructor",seats:"4",luggage:""},{category:"van",seats:"9",luggage:""},{category:"van",seats:"4",luggage:"13"}])await expect(saveVehicleSize(A,V,bad)).rejects.toThrow();expect(db.calls).toHaveLength(2);});
+ it("fiche : normalisée, bornée, résultat inconnu refusé",async()=>{const card={make:" Marque ",model:"Van",plate:"ab 123 cd",category:"van",seats:"8",luggage:""};db.replies.push([[{result:"renamed"}]],[[{result:"?"}]]);expect(await saveVehicleCard(A,V,card)).toBe("renamed");expect(db.calls[0]?.queries[0]?.values).toEqual([V,"Marque","Van","AB-123-CD","van",8,null]);await expect(saveVehicleCard(A,V,card)).rejects.toThrow();expect(await saveVehicleCard(A,"x",card)).toBe("unavailable");for(const bad of [{category:"constructor"},{seats:"9"},{luggage:"13"},{plate:""}])await expect(saveVehicleCard(A,V,{...card,...bad})).rejects.toThrow();expect(db.calls).toHaveLength(2);});
  it("UUID/version invalides : pas de SQL",async()=>{await expect(saveVehicleDates(A,"invalid","0",{insurance:"",inspection:"",maintenance:""})).rejects.toThrow();expect(db.calls).toHaveLength(0);});
 });

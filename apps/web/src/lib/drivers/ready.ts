@@ -8,7 +8,7 @@ const STEPS: readonly Step[] = [
   { code: "listed", needed: true, title: "Visible dans l’annuaire", why: "Indique ta ville et coche la case, pour que de nouveaux clients te trouvent.", href: "/espace/profil", short: "ta présence dans l’annuaire" },
   { code: "alerts", needed: true, title: "Alertes sur ton téléphone", why: "Après 1 h sans réponse, le client peut choisir un autre chauffeur.", href: "/espace/notifications", short: "les alertes sur ton téléphone" },
   { code: "billing", needed: false, title: "Facturation", why: "Adresse, SIRET, registre VTC et TVA : ton client télécharge alors sa facture.", href: "/espace/facturation", short: "tes informations de facturation" },
-  { code: "photo", needed: false, title: "Photo du véhicule", why: "Elle s’affiche dans l’annuaire et sur ta page.", href: "/espace/facturation#photos", short: "une photo de ton véhicule" },
+  { code: "photo", needed: false, title: "Photo du véhicule", why: "Elle s’affiche dans l’annuaire et sur ta page.", href: "/espace/profil/vehicules#photos", short: "une photo de ton véhicule" },
   { code: "facts", needed: false, title: "Langues, services et paiements", why: "Les clients filtrent l’annuaire par langue.", href: "/espace/profil/fiche", short: "tes langues et services" },
   { code: "intro", needed: false, title: "Présentation", why: "Quelques lignes avec tes mots, relues avant publication.", href: "/espace/profil/fiche#presentation", short: "ta présentation" },
   { code: "calendar", needed: false, title: "Agenda relié", why: "Tes courses dans ton téléphone, et moins de doubles réservations.", href: "/espace/agenda", short: "ton agenda" },

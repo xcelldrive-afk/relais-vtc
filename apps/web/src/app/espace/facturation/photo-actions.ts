@@ -16,6 +16,7 @@ const MESSAGES: Record<VehiclePhotoError["reason"], string> = {
 
 function done(info: string): FormState {
   revalidatePath("/espace/facturation");
+  revalidatePath("/espace/profil/vehicules");
   return { info };
 }
 
