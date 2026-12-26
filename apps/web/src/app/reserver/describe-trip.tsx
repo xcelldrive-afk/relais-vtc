@@ -1,6 +1,7 @@
 "use client";
 
-import type { RideDraft } from "@relais/shared";
+import { finishDialogue, nextQuestion, seatRequestSummary, startDialogue, type ReservationDialogue, type RideDraft } from "@relais/shared";
+import { GuidedQuestion } from "./guided-question";
 import { useRef, useState } from "react";
 import { btn } from "@/components/ui";
 
@@ -17,43 +18,59 @@ export function tripMessage(d: RideDraft): string {
   ].filter(Boolean).join(" ");
 }
 
-/** Réserver en écrivant ou en dictant : le message est lu sur le téléphone du client. Seules les adresses reconnues partent, vers la recherche d'adresses habituelle. */
+/** Les réponses restent dans cet onglet jusqu'à la relecture. Aucun message ni réservation n'est créé ici. */
 export function DescribeTrip({ onDraft }: { onDraft: (d: RideDraft) => void }) {
   const [text, setText] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [dialogue,setDialogue] = useState<ReservationDialogue|null>(null);
   const box = useRef<HTMLDetailsElement>(null);
+  const question = dialogue ? nextQuestion(dialogue,new Date()) : null;
+  const reviewed = dialogue ? finishDialogue(dialogue,new Date()) : null;
 
-  async function read() {
-    setBusy(true);
+  async function begin() {
+    setBusy(true);setMessage("");
     try {
       const { readRideText } = await import("@/lib/intake/browser");
       const d = readRideText(text, new Date());
-      if (d.isRideRequest) {
-        onDraft(d);
-        if (box.current) box.current.open = false;
-      }
-      setMessage(tripMessage(d));
+      setDialogue(startDialogue(d));
     } catch {
-      setMessage("La lecture n’a pas fonctionné. Remplissez les champs ci-dessous.");
-    } finally {
-      setBusy(false);
-    }
+      setMessage("La lecture n’a pas fonctionné. Vous pouvez remplir les champs ci-dessous.");
+    } finally { setBusy(false); }
+  }
+  function apply() {
+    if(!dialogue)return;
+    const d=finishDialogue(dialogue,new Date());
+    if(!d){setMessage("L’heure doit être vérifiée de nouveau.");return;}
+    onDraft(d);setDialogue(null);setText("");
+    setMessage("Brouillon repris dans le formulaire. Choisissez les adresses exactes dans la liste, puis vérifiez le prix et les options. Aucune course n’a été envoyée.");
+    if(box.current)box.current.open=false;
   }
 
-  return (
-    <div className="grid gap-3">
-      <details ref={box} className="rounded-2xl border border-line bg-raised px-4">
-        <summary className="flex min-h-14 cursor-pointer items-center font-medium">Écrire ou dicter mon trajet</summary>
-        <div className="grid gap-3 pb-4">
-          <label htmlFor="describe" className="text-sm font-medium text-muted">Votre trajet en une phrase</label>
-          <textarea id="describe" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Demain à 14h30, de la gare de Nantes à La Baule, 2 personnes et 3 valises"
-            className="w-full resize-y rounded-xl border border-line bg-raised p-3 text-base outline-none focus:border-brand" />
-          <button type="button" disabled={busy || text.trim().length < 5} onClick={() => void read()} className={btn.secondary}>{busy ? "Lecture…" : "Remplir pour moi"}</button>
-          <p className="text-xs text-muted">Pour dicter, utilisez le micro de votre clavier. Ce texte est lu sur votre appareil ; seules les adresses sont ensuite recherchées.</p>
-        </div>
-      </details>
-      {message && <p role="status" className="rounded-xl bg-brand-soft px-4 py-3 text-sm">{message}</p>}
-    </div>
-  );
+  return <div className="grid gap-3">
+    <details ref={box} className="rounded-2xl border border-line bg-raised px-4">
+      <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 font-semibold"><span>Assistant de réservation</span><span className="rounded-full bg-brand-soft px-3 py-1 text-xs text-brand">Guidé</span></summary>
+      <div className="grid gap-3 pb-4">
+        {!dialogue?<><p className="text-sm text-muted">Bonjour ! Décrivez votre trajet, ou commencez directement. Je vous poserai les questions manquantes.</p>
+          <label htmlFor="describe" className="text-sm font-medium text-muted">Votre trajet en une phrase (facultatif)</label>
+          <textarea id="describe" rows={3} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Demain à 14h30, de la gare de Nantes à La Baule, 2 personnes et 3 valises" className="w-full resize-y rounded-xl border border-line bg-raised p-3 text-base outline-none focus:border-brand"/>
+          <button type="button" disabled={busy} onClick={()=>void begin()} className={btn.primary}>{busy?"Lecture…":"Commencer avec l’assistant"}</button>
+          <p className="text-xs text-muted">Vous pouvez dicter avec le micro de votre clavier. La lecture se fait sur votre appareil, sans service IA externe.</p></>:
+          <>
+            {question && <GuidedQuestion key={question} state={dialogue} field={question} onAnswer={setDialogue}/>}
+            {reviewed && <section className="grid gap-3 rounded-xl bg-brand-soft p-4" aria-label="Récapitulatif du brouillon">
+              <h3 className="text-lg font-semibold">Votre trajet, à vérifier</h3>
+              <dl className="grid gap-2 text-sm"><div><dt className="text-muted">Départ</dt><dd className="font-semibold">{reviewed.pickupAddress}</dd></div><div><dt className="text-muted">Arrivée</dt><dd className="font-semibold">{reviewed.dropoffAddress}</dd></div><div><dt className="text-muted">Date et heure de Paris</dt><dd>{reviewed.pickupAt?.replace("T"," à ")}</dd></div><div><dt className="text-muted">Passagers et bagages</dt><dd>{reviewed.passengers} passager(s) · {reviewed.luggage} bagage(s)</dd></div></dl>
+              <p className="text-sm">{seatRequestSummary(reviewed)}</p>
+              {(reviewed.flightNumber||reviewed.trainNumber)&&<p className="text-sm">Référence lue : {reviewed.flightNumber??reviewed.trainNumber} (à vérifier)</p>}
+              {reviewed.notes&&<p className="text-sm">{reviewed.notes}</p>}
+              <p className="text-xs text-muted">Ce brouillon ne confirme ni prix ni disponibilité.</p>
+              <button type="button" className={btn.primary} onClick={apply}>Reprendre dans le formulaire</button>
+            </section>}
+            <button type="button" className={btn.quiet} onClick={()=>{setDialogue(null);setMessage("");}}>Recommencer ou utiliser le formulaire</button>
+          </>}
+      </div>
+    </details>
+    {message && <p role="status" className="rounded-xl bg-brand-soft px-4 py-3 text-sm">{message}</p>}
+  </div>;
 }
