@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DirectoryEntry } from "@/lib/directory";
 
-vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+// Comme Next.js : seul un résultat rendu sans erreur est mémorisé.
+const remembered: unknown[] = [];
+vi.mock("next/cache", () => ({ unstable_cache: (fn: (...a: unknown[]) => Promise<unknown>) => async (...a: unknown[]) => { const r = await fn(...a); remembered.push(r); return r; } }));
 const computeRoute = vi.fn(), getPublicDriver = vi.fn();
 vi.mock("@/lib/route", () => ({ computeRoute: (...a: unknown[]) => computeRoute(...a) }));
 vi.mock("@/lib/public-booking", () => ({ getPublicDriver: (...a: unknown[]) => getPublicDriver(...a) }));
@@ -43,5 +45,26 @@ describe("destinations courantes", () => {
     expect(await getDestinationPrices("paris", [entry("a")])).toBeNull();
     computeRoute.mockRejectedValue(new Error("panne")); getPublicDriver.mockResolvedValue(driver("a", 300));
     expect(await getDestinationPrices("nantes", [entry("a")])).toBeNull();
+  });
+  it("fourchette de tous les chauffeurs, même au-delà de vingt", async () => {
+    computeRoute.mockResolvedValue({ distanceM: 30_000, durationS: 1800, source: "ign" });
+    getPublicDriver.mockImplementation(async (slug: string) => driver(slug, slug === "d24" ? 100 : 300));
+    const all = Array.from({ length: 25 }, (_, i) => entry(`d${i}`));
+    expect((await getDestinationPrices("nantes", all))?.rows[0]).toMatchObject({ minCents: 3500, maxCents: 9500 });
+    const r = await getLocalPrices("nantes", all);
+    expect(r?.prices).toHaveLength(20);
+    expect(r?.prices[0]).toMatchObject({ slug: "d24", cents: 3500 });
+  });
+  it("une grille illisible : pas de fourchette peut-être fausse", async () => {
+    computeRoute.mockResolvedValue({ distanceM: 30_000, durationS: 1800, source: "ign" });
+    getPublicDriver.mockReset(); getPublicDriver.mockResolvedValueOnce(driver("a", 300)).mockRejectedValueOnce(new Error("base"));
+    expect(await getDestinationPrices("nantes", [entry("a"), entry("b")])).toBeNull();
+  });
+  it("une panne du calcul d'itinéraire n'est jamais gardée en mémoire", async () => {
+    computeRoute.mockResolvedValue({ distanceM: 1, durationS: 1, source: "estimation" });
+    getPublicDriver.mockResolvedValue(driver("a", 300));
+    remembered.length = 0;
+    await getDestinationPrices("nantes", [entry("a")]);
+    expect(remembered).toEqual([]);
   });
 });
