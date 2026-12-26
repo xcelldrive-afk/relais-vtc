@@ -122,24 +122,27 @@ describe("POST /api/demandes/analyser", () => {
     expect((await res.json()).erreur).toBe("Termine ton inscription pour coller une demande.");
   });
 
-  it("IA indisponible : 502, et le texte n'apparaît dans aucun console.*", async () => {
+  it("IA indisponible : le lecteur intégré prend le relais, et le texte n'apparaît dans aucun console.*", async () => {
     const spies = (["error", "warn", "info", "log"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {}));
     extractDraft.mockRejectedValue(new IntakeUnavailableError());
-    const res = await post({ text: "Mme Secret 06 99 99 99 99" });
-    expect(res.status).toBe(502);
-    expect((await res.json()).erreur).toBe("Lecture automatique indisponible. Remplis la course à la main.");
+    const res = await post({ text: "Mme Secret 06 99 99 99 99, demain 9h de Rezé à Clisson" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ simple: true, draft: { isRideRequest: true, pickupAddress: "Rezé", dropoffAddress: "Clisson", clientPhone: "+33699999999" } });
     for (const s of spies) expect(JSON.stringify(s.mock.calls)).not.toContain("Secret");
     spies.forEach((s) => s.mockRestore());
   });
 
-  it("clé d'IA absente : 502", async () => {
+  it("clé d'IA absente : le texte est lu sur place, sans appel extérieur", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
-    expect((await post({ text: "Demain 6h" })).status).toBe(502);
+    const res = await post({ text: "Course demain 6h de Rezé à la gare" });
+    expect(await res.json()).toMatchObject({ simple: true, draft: { pickupAddress: "Rezé", dropoffAddress: "Gare" } });
+    expect(extractDraft).not.toHaveBeenCalled();
+    expect(extractMistralDraft).not.toHaveBeenCalled();
   });
 
   it("ne dépense pas de transcription si Anthropic est non configuré", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", " ");
-    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(502);
+    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(422);
     expect(transcribeAudio).not.toHaveBeenCalled();
   });
 
@@ -173,15 +176,15 @@ describe("POST /api/demandes/analyser", () => {
   it.each(["production", "development", ""])("Mistral bloqué hors Preview (%s)", async (environment) => {
     enableMistralPilot();
     vi.stubEnv("VERCEL_ENV", environment);
-    expect((await post({ text: "Fictif" })).status).toBe(502);
+    expect((await post({ text: "Fictif" })).status).toBe(200);
     expect(extractMistralDraft).not.toHaveBeenCalled();
   });
 
   it("Mistral bloqué si drapeau absent", async () => {
     enableMistralPilot();
     vi.stubEnv("RELAIS_PILOT_MISTRAL_INTAKE", "");
-    expect((await post({ text: "Fictif" })).status).toBe(502);
-    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(502);
+    expect((await post({ text: "Fictif" })).status).toBe(200);
+    expect((await post({ audio: new Blob(["x"], { type: "audio/ogg" }) })).status).toBe(422);
     expect(transcribeAudio).not.toHaveBeenCalled();
     expect(extractMistralDraft).not.toHaveBeenCalled();
   });
@@ -189,7 +192,7 @@ describe("POST /api/demandes/analyser", () => {
   it("Mistral bloqué sur une autre branche", async () => {
     enableMistralPilot();
     vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
-    expect((await post({ text: "Fictif" })).status).toBe(502);
+    expect((await post({ text: "Fictif" })).status).toBe(200);
     expect(extractMistralDraft).not.toHaveBeenCalled();
   });
 
@@ -215,17 +218,17 @@ describe("POST /api/demandes/analyser", () => {
     expect(extractMistralDraft).not.toHaveBeenCalled();
   });
 
-  it("Anthropic reste prioritaire et une erreur ne bascule pas", async () => {
+  it("Anthropic reste prioritaire et une erreur ne bascule pas vers Mistral", async () => {
     enableMistralPilot();
     vi.stubEnv("ANTHROPIC_API_KEY", "test-anthropic-key");
     extractDraft.mockRejectedValue(new IntakeUnavailableError());
-    expect((await post({ text: "Fictif" })).status).toBe(502);
+    expect(await (await post({ text: "Fictif" })).json()).toMatchObject({ simple: true });
     expect(extractMistralDraft).not.toHaveBeenCalled();
   });
 
   it("Mistral ne prend pas les captures en charge", async () => {
     enableMistralPilot();
-    expect((await post({ image: new Blob(["png"], { type: "image/png" }) })).status).toBe(502);
+    expect((await post({ image: new Blob(["png"], { type: "image/png" }) })).status).toBe(422);
     expect(extractMistralDraft).not.toHaveBeenCalled();
   });
 

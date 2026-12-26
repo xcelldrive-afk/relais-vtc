@@ -104,7 +104,8 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     setTo(null);
     setFromText(d.pickupAddress ?? "");
     setToText(d.dropoffAddress ?? "");
-    if (d.pickupAt) setPickupAt(d.pickupAt);
+    // Heure non lue : champ vide, jamais l'heure de la demande précédente.
+    setPickupAt(d.pickupAt ?? "");
     if (d.passengers) setPassengers(d.passengers);
     if (d.luggage !== null) setLuggage(d.luggage);
     setVehicle(d.vehicleCategory);

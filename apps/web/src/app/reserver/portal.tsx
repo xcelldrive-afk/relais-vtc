@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
 import Link from "next/link";
-import {formatEuros,toParisLocal} from "@relais/shared";
+import {formatEuros,toParisLocal,type RideDraft} from "@relais/shared";
 import {RouteAddressFields,swapPlaces} from "@/components/reservation-journey";
 import {btn,group,RouteLine} from "@/components/ui";
 import {SpaceSwitch} from "@/components/space-switch";
@@ -11,6 +11,7 @@ import type {Place} from "@/components/address-field";
 import {filterBookingDrivers,sortByPrice,type BookingAccountState,type BookingDriverCard} from "@/lib/booking-portal";
 import {RequestForm,type RetainedBookingJourney} from "@/app/[slug]/request-form";
 import type {Comparison} from "@/lib/public-booking";
+import {DescribeTrip} from "./describe-trip";
 import {compareDrivers,selectBookingDriver,type BookingSelection} from "./actions";
 
 const labels:Record<string,string>={berline:"Berline",van:"Van",premium:"Premium",electrique:"Électrique"};
@@ -22,6 +23,7 @@ function PriceCell({price,comparing,estimated,minimumCents}:{price?:{cents:numbe
 }
 export function ReservationPortal({account,choices,initialFrom,initialTo,initialCity="",pilot=true}:{account:BookingAccountState;choices:BookingDriverCard[]|null;initialFrom:Place|null;initialTo:Place|null;initialCity?:string;pilot?:boolean}){
  const [from,setFrom]=useState(initialFrom),[to,setTo]=useState(initialTo);
+ const [read,setRead]=useState<{from:string;to:string}|null>(null);
  const [revision,setRevision]=useState(0),[pickupAt,setPickupAt]=useState("");
  const [passengers,setPassengers]=useState(1),[luggage,setLuggage]=useState(1);
  const [city,setCity]=useState(initialCity),[category,setCategory]=useState("");
@@ -50,7 +52,14 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  const fresh=compared&&compared.key===compareKey?compared:null,prices=fresh?.result?.prices??{},comparing=!!compareKey&&!fresh;
  const ordered=useMemo(()=>sortByPrice(filtered,fresh?.result?.prices??{}),[filtered,fresh]);
  const categories=useMemo(()=>Array.from(new Set((choices??[]).flatMap(d=>d.category?[d.category]:[]))).sort(),[choices]);
- function reverse(){const s=swapPlaces(from,to);if(!s)return;setFrom(s.from);setTo(s.to);setRevision(n=>n+1);}
+ /** Message lu : les adresses restent à choisir dans la liste, rien n’est validé à la place du client. */
+ function applyDraft(d:RideDraft){
+  setFrom(null);setTo(null);setRead({from:d.pickupAddress??"",to:d.dropoffAddress??""});setPickupAt(d.pickupAt??"");
+  if(d.passengers)setPassengers(d.passengers);
+  if(d.luggage!==null)setLuggage(Math.min(d.luggage,10));
+  setRevision(n=>n+1);
+ }
+ function reverse(){const s=swapPlaces(from,to);if(!s)return;setRead(null);setFrom(s.from);setTo(s.to);setRevision(n=>n+1);}
  async function choose(d:BookingDriverCard){
   if(picking.current||!ready||selection)return;
   picking.current=true;setBusy(true);setError("");
@@ -63,12 +72,12 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  }
  function showChoices(){if(!ready)return;setStage("choices");setError("");setLimit(12);requestAnimationFrame(()=>heading.current?.focus());}
  function changeDriver(journey:RetainedBookingJourney){
-  setSelection(null);setError("");setFrom(journey.from);setTo(journey.to);setPickupAt(journey.pickupAt);setPassengers(journey.passengers);setLuggage(journey.luggage);setRevision(n=>n+1);
+  setSelection(null);setError("");setRead(null);setFrom(journey.from);setTo(journey.to);setPickupAt(journey.pickupAt);setPassengers(journey.passengers);setLuggage(journey.luggage);setRevision(n=>n+1);
   setStage(journey.from&&journey.to&&journey.pickupAt>=minDate?"choices":"route");
  }
  const singleHub=(initialFrom??initialTo);
  const selectedHubSide=singleHub&&!!from&&from.label===singleHub.label&&!to?"from":singleHub&&!!to&&to.label===singleHub.label&&!from?"to":null;
- function switchHub(){if(selectedHubSide==="from"){setFrom(null);setTo(singleHub);}else if(selectedHubSide==="to"){setTo(null);setFrom(singleHub);}else return;setRevision(n=>n+1);}
+ function switchHub(){setRead(null);if(selectedHubSide==="from"){setFrom(null);setTo(singleHub);}else if(selectedHubSide==="to"){setTo(null);setFrom(singleHub);}else return;setRevision(n=>n+1);}
  const index=selection?2:stage==="route"?0:1;
  return <main className="mx-auto grid w-full max-w-5xl min-w-0 grid-cols-1 gap-8 px-5 pb-12 pt-4 sm:pt-8">
   <header className="grid gap-6"><div><h1 className="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.05]">{selection?"Votre demande":"Où allez-vous ?"}</h1>
@@ -85,7 +94,8 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
    <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
     {stage==="route"?<section aria-label="Votre trajet" className="grid min-w-0 grid-cols-1 gap-6">
      {selectedHubSide&&<button type="button" onClick={switchHub} className={btn.secondary}>{selectedHubSide==="from"?"Je souhaite aller vers ce lieu":"Je souhaite partir de ce lieu"}</button>}
-     <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={revision} disabled={false}/>
+     <DescribeTrip onDraft={applyDraft}/>
+     <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={revision} disabled={false} initialFromText={read?.from} initialToText={read?.to} draft={read?{fromWarning:!from&&!!read.from,toWarning:!to&&!!read.to}:undefined}/>
      <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Date et heure de prise en charge</span><input type="datetime-local" value={pickupAt} min={minDate} onChange={e=>setPickupAt(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-raised px-3 text-base"/><span className="text-xs text-muted">Heure de Paris, au moins une heure à l’avance.</span></label>
      <div className="grid grid-cols-2 gap-3"><Stepper label="Passagers" value={passengers} min={1} max={8} onChange={setPassengers}/><Stepper label="Bagages" value={luggage} min={0} max={10} onChange={setLuggage}/></div>
      <button type="button" disabled={!ready} onClick={showChoices} className={btn.primary+" min-h-14 text-lg"}>Voir les chauffeurs</button>
