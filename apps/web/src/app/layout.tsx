@@ -5,6 +5,7 @@ import "@fontsource/inter/600.css";
 import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/700.css";
 import "./globals.css";
+import { FormGuard } from "@/components/form-guard";
 import { RenderNudge } from "@/components/render-nudge";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <SiteHeader pilot={hasFullApp(process.env)} />
         {children}
         <SiteFooter pilot={hasFullApp(process.env)} />
+        <FormGuard />
         <RenderNudge />
       </body>
     </html>
