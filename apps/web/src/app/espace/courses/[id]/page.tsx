@@ -31,6 +31,7 @@ import { quoteSenderStatus } from "@/lib/quotes/pilot-followup";
 import { rideNavigation } from "@/lib/rides/navigation";
 import { paymentBlocksDeparture,paymentLabel } from "@/lib/payments/required-payment";
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
+import { clientInvoiceVisible } from "@/lib/documents/ride-invoice";
 import { getRideClosing } from "@/lib/rides/progress";
 import { getRideWaiting } from "@/lib/rides/waiting";
 import { listPartnerChoices } from "@/lib/partners";
@@ -67,7 +68,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const payment=payments[b.reference];
   const awaitingPayment=!!payment&&["confirmed","accepted"].includes(b.status)&&paymentBlocksDeparture(payment);
   const navigation = awaitingPayment?null:rideNavigation(b);
-  const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
+  const [share, closing, templates, invoiceVisible] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId), clientInvoiceVisible(driverId, id).catch(() => null)]);
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
   const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
   const waiting = ["arrived", "on_board", "completed"].includes(b.status) ? await getRideWaiting(driverId, id) : null;
@@ -259,6 +260,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         shareOffered={share?.status === "offered"}
         taken={b.assignedToMe || share?.status === "accepted"}
         closing={closing}
+        invoiceVisible={invoiceVisible}
         payment={payment}
         noShow={noShow}
         noShowFrom={noShowFrom}

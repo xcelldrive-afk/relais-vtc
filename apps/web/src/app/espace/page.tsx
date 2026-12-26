@@ -10,6 +10,8 @@ import { withUser } from "@/lib/db";
 import { formatEuros } from "@relais/shared";
 import { dayLabel, timeLabel, rideTitle, STATUS_LABELS } from "@/lib/booking-labels";
 import { flagTight } from "@/lib/bookings/agenda";
+import { LeftOpenRides } from "@/components/left-open";
+import { listLeftOpen } from "@/lib/rides/left-open";
 import { getDashboard } from "@/lib/dashboard";
 import { countDueFollowups } from "@/lib/prospects";
 import { listMyOffers } from "@/lib/sharing/shares";
@@ -37,11 +39,12 @@ async function Space() {
   const user = await getCurrentUser();
   const now = new Date();
   const pilot = hasFullApp(process.env);
-  const [offersRead, dash, followupsRead, priorities] = await Promise.all([
+  const [offersRead, dash, followupsRead, priorities, leftOpen] = await Promise.all([
     listMyOffers(id).catch(() => null),
     getDashboard(id, now, pilot),
     countDueFollowups(id).catch(() => null),
     pilot ? getPilotDriverPriorities(id, now).catch(() => null) : Promise.resolve(undefined),
+    listLeftOpen(id).catch(() => []),
   ]);
   const offerCount = offersRead?.length ?? 0;
   const followups = followupsRead ?? 0;
@@ -117,7 +120,7 @@ async function Space() {
   const topOffer = [...(offersRead ?? [])].filter((o) => o.expiresAt > now).sort((a, b) => +a.expiresAt - +b.expiresAt)[0] ?? null;
   const nextPayment=pilot&&dash.nextRide&&["confirmed","accepted"].includes(dash.nextRide.status)
     ? (await pilotPaymentStates(id,[dash.nextRide.reference]))[dash.nextRide.reference]??"unavailable" : undefined;
-  if (pilot) return <PilotDriverCockpit firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead?.length ?? null} topOffer={topOffer} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
+  if (pilot) return <PilotDriverCockpit leftOpen={leftOpen} firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead?.length ?? null} topOffer={topOffer} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Bonjour {user?.name.split(" ")[0]}</h1>
@@ -127,6 +130,7 @@ async function Space() {
       {driver.status === "suspended" && (
         <p className="rounded-2xl bg-accent-soft p-4 text-ink">Ton compte est suspendu. Contacte XCELL pour en savoir plus.</p>
       )}
+      <LeftOpenRides rides={leftOpen} />
       <section aria-labelledby="prochaine" className="rounded-3xl bg-deep p-5 text-surface sm:p-7">
         <p className="text-sm font-semibold text-brand-soft">{driver.company_name}{driver.city ? ` · ${driver.city}` : ""}</p>
         <h2 id="prochaine" className="mt-1 text-2xl font-bold">

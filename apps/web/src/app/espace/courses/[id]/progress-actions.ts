@@ -23,7 +23,7 @@ async function run(form: FormData, act: (driverId: string, bookingId: string) =>
   }
   if (!UUID.test(bookingId)) redirect(base);
   if (reason) redirect(`${base}?suivi=${reason}`);
-  if (act === cancelRide) scheduleAlerts();
+  scheduleAlerts();
   redirect(done ? `${base}?suivi=${done}` : base);
 }
 
@@ -44,6 +44,7 @@ export async function advanceDrivingAction(form: FormData): Promise<void> {
     reason = e.reason;
   }
   if (reason) redirect(`/espace/conduite?suivi=${reason}`);
+  if (step === "completed") scheduleAlerts();
   redirect(step === "completed" && UUID.test(bookingId) ? `/espace/courses/${bookingId}` : "/espace/conduite");
 }
 

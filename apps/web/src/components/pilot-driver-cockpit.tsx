@@ -9,16 +9,18 @@ import {PilotBookingCard} from "./pilot-booking-card";
 import type {PilotDriverPriorities} from "@/lib/drivers/pilot-priorities";
 import {CountUp} from "./count-up";
 import {Chevron,Icon} from "./icons";
+import {LeftOpenRides} from "./left-open";
+import type {LeftOpen} from "@/lib/rides/left-open";
 import {btn,group,Notice,PageHead,RouteLine,Row,SectionHead} from "./ui";
 import {canDrive} from "@/lib/rides/driving";
 import {paymentBlocksDeparture,paymentLabel,type PaymentStatus} from "@/lib/payments/required-payment";
 
 type Props={
  firstName?:string;driver:{slug:string;company_name:string;city:string|null;status:"pending"|"verified"|"suspended"};
- dash:Dashboard;offerCount:number|null;followups:number|null;bookingPage:PilotBookingPage|null;now:Date;footer:ReactNode;priorities?:PilotDriverPriorities|null;nextPayment?:PaymentStatus;topOffer?:{shareId:string;netCents:number;pickupAt:Date;pickupAddress:string}|null;
+ dash:Dashboard;offerCount:number|null;followups:number|null;bookingPage:PilotBookingPage|null;now:Date;footer:ReactNode;priorities?:PilotDriverPriorities|null;nextPayment?:PaymentStatus;leftOpen?:LeftOpen[];topOffer?:{shareId:string;netCents:number;pickupAt:Date;pickupAddress:string}|null;
 };
 const count=(n:number,singular:string,plural:string)=>`${n} ${n===1?singular:plural}`;
-export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,bookingPage,now,footer,priorities,nextPayment,topOffer}:Props){
+export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,bookingPage,now,footer,priorities,nextPayment,topOffer,leftOpen=[]}:Props){
  const current=dash.nextRide,active=current&&["en_route","arrived","on_board"].includes(current.status);
  const paymentBlocked=!!current&&!active&&nextPayment!==undefined&&paymentBlocksDeparture(nextPayment);
  const drivable=!!current&&!paymentBlocked&&canDrive(current.status);
@@ -46,6 +48,7 @@ export function PilotDriverCockpit({firstName,driver,dash,offerCount,followups,b
    actions={<><Link href="/espace/courses/nouvelle" className={btn.primary}><Icon name="plus"/>Nouvelle course</Link><Link href="/espace/courses/nouvelle#coller-demande" className={btn.secondary}><Icon name="paste" className="size-5 max-sm:hidden"/>Coller une demande</Link></>}/>
   {driver.status==="pending"&&<Notice>Ta fiche est en cours de vérification par XCELL. Tu peux préparer tes tarifs et ton véhicule.</Notice>}
   {driver.status==="suspended"&&<Notice>Ton compte est suspendu. Contacte XCELL pour en savoir plus.</Notice>}
+  <LeftOpenRides rides={leftOpen}/>
   {topOffer&&<Link href={`/espace/propositions/offre/${topOffer.shareId}`} className="relais-action flex min-h-16 items-center gap-4 rounded-2xl bg-accent-soft px-4 py-3 sm:px-5"><span aria-hidden="true" className="size-2.5 shrink-0 rounded-full bg-accent"/><span className="min-w-0 flex-1"><span className="block font-medium">Course proposée par un collègue</span><span className="block break-words text-sm text-muted">{dayLabel(topOffer.pickupAt,now)} à {timeLabel(topOffer.pickupAt)}, {topOffer.pickupAddress}</span></span><span className="text-right"><strong className="block font-display text-xl font-medium tabular-nums">{formatEuros(topOffer.netCents)}</strong><span className="block text-xs text-muted">pour toi</span></span><Chevron/></Link>}
   {onboardingFirst&&bookingPage&&<PilotBookingCard state={bookingPage}/>}
   <div className="grid min-w-0 grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

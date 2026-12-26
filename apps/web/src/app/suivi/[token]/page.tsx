@@ -21,6 +21,7 @@ import { CancelForm } from "./cancel-form";
 import { scheduleFollowups } from "@/lib/alerts";
 import { getRequestState } from "@/lib/unanswered";
 import { Unanswered } from "./unanswered";
+import { invoicesReady } from "@/lib/documents/ride-invoice";
 import { ReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -52,6 +53,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   ]);
   const request = ["draft", "cancelled"].includes(t.status) ? await getRequestState(token).catch(() => null) : null;
   if (request?.waiting) scheduleFollowups();
+  const invoice = ["completed", "no_show"].includes(t.status) && (await invoicesReady([token])).has(token);
   const late = !!request?.waiting && request.answerBy <= new Date();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-12 pt-6 sm:gap-5 sm:pt-10">
@@ -116,6 +118,11 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         </section>
       )}
 
+      {invoice && <section aria-labelledby="facture" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
+        <h2 id="facture" className="text-lg">Votre facture</h2>
+        <a href={`/suivi/${token}/facture`} className={btn.primary}>Télécharger la facture (PDF)</a>
+        <p className="text-sm text-muted">Établie par {t.ownerCompany}.</p>
+      </section>}
       {t.payment==="paid"&&<p className="rounded-xl bg-brand-soft p-3 font-semibold text-brand">Règlement de test validé · aucun débit réel</p>}
       {waiting&&<Link href="/passager/courses" className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Accéder à mes réservations</Link>}
       {delay?.available && <DelayForm token={token} suggested={toParisLocal(new Date((delay.until ?? t.pickupAt).getTime() + (delay.until ? 0 : 3600_000)))} />}

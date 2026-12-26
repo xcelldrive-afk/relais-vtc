@@ -45,7 +45,7 @@ type Props = {
   shareOffered: boolean;
   /** La course est prise par quelqu'un (le détenteur ou un collègue). */
   taken: boolean;
-  closing: RideClosing;
+  closing: RideClosing; invoiceVisible?: boolean | null;
   networkRequested?:boolean;
   payment?:PaymentStatus;
   /** Ce qui est compté si le client est absent ; null si rien n'est dû. */
@@ -58,7 +58,7 @@ type Props = {
 };
 
 /** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
-export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null,waiting=null,pickupAt }: Props) {
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing, invoiceVisible,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null,waiting=null,pickupAt }: Props) {
   const awaitingPayment=status==="accepted"&&paymentBlocksDeparture(payment);
   const possible = assignedToMe&&!awaitingPayment ? nextSteps(status) : [];
   const steps = possible.filter((s) => s !== "no_show");
@@ -163,6 +163,10 @@ export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOf
                 </li>
               ))}
             </ul>
+          )}
+          {invoiceVisible === true && <p className="text-sm text-muted">Ton client peut télécharger sa facture depuis son lien de suivi.</p>}
+          {invoiceVisible === false && (
+            <p className="rounded-xl bg-accent-soft p-3 text-sm">Ton client ne peut pas encore télécharger sa facture : il manque des informations sur ta société. <Link href="/espace/facturation" className="inline-flex min-h-11 items-center font-semibold underline">Compléter ma facturation</Link></p>
           )}
           {closing.documents.some((d) => d.testMode) && (
             <p className="text-xs text-muted">
