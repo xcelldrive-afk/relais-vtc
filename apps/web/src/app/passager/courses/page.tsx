@@ -11,6 +11,7 @@ import { isPilotCheckoutEnabled } from "@/lib/payments/pilot-checkout";
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
 import { paymentLabel, paymentBlocksDeparture } from "@/lib/payments/required-payment";
 import { hasFullApp } from "@/lib/pilot-config";
+import { invoicesReady } from "@/lib/documents/ride-invoice";
 import { dayLabel,timeLabel,STATUS_LABELS } from "@/lib/booking-labels";
 
 export const metadata:Metadata={title:"Mes réservations",robots:{index:false,follow:false},referrer:"no-referrer"};
@@ -25,6 +26,7 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
   const view=passengerBookingView(params.vue),page=passengerBookingPage(params.page);
   const data=await passengerBookings(identity.id,view,page).catch(()=>null);
   const payments=await pilotPaymentStates(identity.id,data?.items.map(i=>i.reference)??[]);
+  const invoices=view==="past"?await invoicesReady(data?.items.map(i=>i.trackingHref?.split("/").at(-1)??null)??[]):new Set<string>();
   const maxPage=data?Math.max(1,Math.ceil(data.counts[view]/PASSENGER_PAGE_SIZE)):1;
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     <Back href="/passager">Mon espace passager</Back>
@@ -52,10 +54,11 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
                 Télécharger le récapitulatif PDF
               </a>
-              <p className="text-center text-xs text-muted">Document informatif, ni facture ni preuve de paiement.</p>
+              <p className="text-center text-xs text-muted">Le récapitulatif est informatif, ce n’est pas une facture.</p>
             </div>
           </div>}
-          {item.trackingHref&&!item.replacementReference&&<Link href={item.trackingHref} className={view==="upcoming"?btn.primary:btn.secondary}>Suivre cette course</Link>}
+          {item.trackingHref&&invoices.has(item.trackingHref.split("/").at(-1)!)&&<a href={`${item.trackingHref}/facture`} className={btn.primary}>Télécharger la facture (PDF)</a>}
+          {item.trackingHref&&!item.replacementReference&&<Link href={item.trackingHref} className={view==="upcoming"?btn.primary:btn.secondary}>{view==="past"?"Revoir cette course":"Suivre cette course"}</Link>}
           {view==="upcoming"&&!item.replacementReference&&["draft","quoted","confirmed","accepted"].includes(item.status)&&item.pickupAt.getTime()>Date.now()&&/^RV-\d{4}-\d{6}$/.test(item.reference)&&<Link prefetch={false} href={`/passager/courses/gestion?reference=${encodeURIComponent(item.reference)}`} className={btn.quiet+" justify-self-center"}>Modifier ou annuler</Link>}
         </li>)}</ul>}
       {(page>1||page<maxPage)&&<nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2">{page>1?<Link href={href(view,page-1)} className="min-h-11 content-center text-brand underline">Précédente</Link>:<span/>}<span className="text-sm text-muted">Page {page} / {maxPage}</span>{page<maxPage&&<Link href={href(view,page+1)} className="min-h-11 content-center text-brand underline">Suivante</Link>}</nav>}

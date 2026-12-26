@@ -1,5 +1,5 @@
 /**
- * E-mails d'une réservation en ligne (file de la migration 0092) : demande reçue, confirmée, déplacée ou annulée.
+ * E-mails d'une réservation en ligne (file de la migration 0092) : demande reçue, confirmée, déplacée ou annulée, puis facture disponible.
  * Tâche serveur : adresses et textes sont lus au moment de l'envoi, rien n'est journalisé.
  */
 import { timeLabel } from "@/lib/booking-labels";
@@ -7,7 +7,7 @@ import { sqlOwner } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { sendBrevoBatch } from "./brevo";
 
-export type BookingEmailKind = "driver_request" | "driver_cancelled" | "client_received" | "client_confirmed" | "client_cancelled" | "client_rescheduled" | "client_alternatives";
+export type BookingEmailKind = "driver_request" | "driver_cancelled" | "client_received" | "client_confirmed" | "client_cancelled" | "client_rescheduled" | "client_alternatives" | "client_invoice";
 export type BookingEmail = {
   id: string | number; kind: BookingEmailKind; to_email: string; to_name: string | null; company: string; reference: string; booking_id: string;
   tracking_token: string | null; pickup_at: string | Date; pickup_address: string | null; dropoff_address: string | null; total_cents: string | number | null;
@@ -36,6 +36,7 @@ const COPY: Record<BookingEmailKind, (company: string) => Copy> = {
   client_cancelled: (c) => ({ subject: "Votre course n'aura pas lieu", title: "Votre course n'aura pas lieu", intro: `${c} ne peut pas assurer ce trajet. Votre réservation est annulée.`, note: "Vous pouvez faire une nouvelle demande auprès d'un autre chauffeur.", button: "Voir ma réservation" }),
   client_rescheduled: (c) => ({ subject: "Nouvel horaire pour votre course", title: "Nouvel horaire pour votre course", intro: `${c} a modifié l'heure de votre course.`, note: "Si cet horaire ne vous convient pas, contactez votre chauffeur depuis la page de suivi.", button: "Voir ma course" }),
   client_alternatives: (c) => ({ subject: "Votre chauffeur n'a pas encore répondu", title: "Pas encore de réponse", intro: `${c} n'a pas encore répondu à votre demande. Elle reste valable.`, note: "Vous pouvez aussi choisir un autre chauffeur et voir son prix pour le même trajet. Votre première demande sera alors annulée.", button: "Voir d'autres chauffeurs" }),
+  client_invoice: (c) => ({ subject: "Votre facture est disponible", title: "Votre facture est disponible", intro: `Votre course avec ${c} est terminée. Merci pour votre confiance.`, note: "Vous pouvez télécharger la facture et donner votre avis depuis la page de votre course.", button: "Voir ma facture" }),
 };
 
 export function composeBookingEmail(r: BookingEmail, site: string): { subject: string; text: string; html: string } {

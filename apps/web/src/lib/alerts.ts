@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import { bookingEmailsReady, flushBookingEmails } from "@/lib/email/booking-emails";
 import { schedulePush } from "@/lib/push";
+import { remindLeftOpen } from "@/lib/rides/left-open";
 import { followUnanswered } from "@/lib/unanswered";
 
 /** Prévient le téléphone du chauffeur et envoie les e-mails, après la réponse, sans jamais faire échouer l'action. */
@@ -16,12 +17,12 @@ const FOLLOW_EVERY_MS = 60_000;
 let followedAt = 0;
 
 /**
- * Relances des demandes sans réponse. Vercel ne lance pas de tâche à la minute sur l'offre actuelle : les passages du client sur sa page
+ * Relances des demandes sans réponse et des courses oubliées. Vercel ne lance pas de tâche à la minute sur l'offre actuelle : les passages du client sur sa page
  * de suivi et la cloche des chauffeurs connectés les déclenchent aussi, une fois par minute au plus et par instance.
  */
 export function scheduleFollowups(now: number = Date.now()): void {
   if (now - followedAt < FOLLOW_EVERY_MS) return;
   followedAt = now;
-  const run = () => followUnanswered().then((r) => { if (r.reminded + r.told > 0) scheduleAlerts(); }, (e: unknown) => console.error("[relances]", (e as Error).name));
+  const run = () => Promise.all([followUnanswered(), remindLeftOpen()]).then(([r, open]) => { if (r.reminded + r.told + open > 0) scheduleAlerts(); }, (e: unknown) => console.error("[relances]", (e as Error).name));
   try { after(run); } catch { void run(); }
 }

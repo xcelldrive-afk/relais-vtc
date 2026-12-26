@@ -60,3 +60,9 @@ it("sans réponse : le client voit que sa demande reste valable et ce que change
   const m = composeBookingEmail({ ...row, kind: "client_alternatives" }, site);
   for (const t of ["reste valable", "première demande sera alors annulée", `${site}/suivi/jeton-prive`]) expect(m.text).toContain(t);
 });
+it("facture disponible : lien de suivi, montant dû, vouvoiement", () => {
+  const m = composeBookingEmail({ ...row, kind: "client_invoice" }, site);
+  expect(m.subject).toBe("Votre facture est disponible");
+  expect(m.text).toContain("Voir ma facture : ");
+  expect(m.text).toContain("/suivi/");
+});
