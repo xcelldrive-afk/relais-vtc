@@ -7,6 +7,9 @@
 5. La course est au nom d'XCELL (son compte doit être un chauffeur vérifié). Elle se fait ou se partage comme les autres.
 6. Le référent suit la course et récupère la facture. Le réservant voit l'état et le chauffeur, jamais le prix.
 
+## Relevé mensuel (0097)
+Onglet « Relevé », référents seulement : courses faites du mois, total par centre de coûts, détail, PDF et CSV. Une absence facturée compte pour ce qui reste dû. Recalculé à chaque ouverture à partir des réservations ; ce n'est pas une facture.
+
 ## Limites
 - Une facture par course pour l'instant. La facture mensuelle groupée attend l'avis du comptable (numérotation, TVA).
 - Aucun e-mail à la société.

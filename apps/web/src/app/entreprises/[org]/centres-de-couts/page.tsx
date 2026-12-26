@@ -6,6 +6,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 import { hasFullApp } from "@/lib/pilot-config";
+import { OrgTabs } from "../../org-tabs";
 import { ArchiveCenterForm, CostCenterForm } from "./forms";
 
 export const metadata: Metadata = { title: "Centres de coûts", robots: { index: false, follow: false } };
@@ -40,10 +41,10 @@ export default async function CostCenters({ params }: { params: Promise<{ org: s
   return <main className="mx-auto grid w-full max-w-2xl gap-5 px-5 py-8">
     {back}
     <header className="grid gap-2">
-      <p className="text-sm font-bold text-brand">{data.member.name}</p>
-      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Centres de coûts</h1>
-      <p className="text-muted">Préparez les codes internes qui serviront à rattacher les déplacements de cette entreprise. Aucune course n’est créée ici.</p>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{data.member.name}</h1>
+      <p className="text-muted">Préparez les codes internes qui serviront à rattacher les déplacements de cette entreprise. </p>
     </header>
+    <OrgTabs org={org} manager={manager} current="centres-de-couts" />
     <section className="grid gap-3 rounded-xl border border-line bg-raised p-4">
       <h2 className="text-xl font-bold">Liste des centres</h2>
       {!manager && <p className="text-sm text-muted">Vous pouvez consulter les centres. Seul un référent peut les gérer.</p>}

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { withUser } from "@/lib/db";
 import { hasFullApp } from "@/lib/pilot-config";
+import { OrgTabs } from "../../org-tabs";
 import { DraftForm, QuoteResponseForm, ReviewForm, TravellerForm } from "./form";
 import { businessDraftViews, paginateBusinessDrafts, parseBusinessDraftView, parseBusinessDraftPage, type BusinessDraftView } from "./workflow";
 
@@ -66,9 +67,10 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     {back}
     <header className="grid min-w-0 gap-2">
-      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Déplacements de l’entreprise</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{data.member.name}</h1>
       <p className="max-w-prose text-muted">Préparez vos déplacements, validez-les en interne, puis suivez les courses. Une course est réservée quand sa référence s’affiche ici.</p>
   </header>
+    <OrgTabs org={org} manager={data.member.role === "manager"} current="brouillons" />
     <details className="rounded-2xl border border-line bg-raised p-4">
       <summary className="min-h-11 cursor-pointer content-center font-display text-xl font-bold text-brand">Nouveau déplacement</summary>
       <div className="mt-3 grid gap-3">
