@@ -5,9 +5,26 @@ import { useState } from "react";
 
 export type { MatchedClient } from "./pick-client";
 import type { MatchedClient } from "./pick-client";
+import { btn } from "@/components/ui";
+
+/** Qui lit la demande. Mistral ne lit pas les captures ; le lecteur intégré ne lit que du texte et n'envoie rien à l'extérieur. */
+export type IntakeReader = "anthropic" | "mistral" | "local";
+const READERS: Record<IntakeReader, string> = {
+  anthropic: "Texte et captures lus par l’IA d’Anthropic. Vocaux transcrits par Mistral, puis lus par Anthropic. N’envoie que ce qui sert à la course.",
+  mistral: "Texte et vocaux lus par l’IA de Mistral. N’envoie que ce qui sert à la course.",
+  local: "Message lu par Relais VTC, sans IA extérieure. Pour dicter, utilise le micro de ton clavier.",
+};
+
+/** Ce qui manque est dit tout de suite : le chauffeur sait quoi demander au client. */
+export function done(d: RideDraft): string {
+  const missing = [!d.pickupAddress && "le départ", !d.dropoffAddress && "l’arrivée", !d.pickupAt && "l’heure"].filter((x): x is string => !!x);
+  if (missing.length === 0) return "Course pré-remplie. Vérifie les champs marqués « À vérifier ».";
+  const list = missing.length === 1 ? missing[0]! : `${missing.slice(0, -1).join(", ")} et ${missing.at(-1)}`;
+  return `Course pré-remplie, il manque ${list}. Vérifie aussi les champs marqués « À vérifier ».`;
+}
 
 /** « Coller une demande » : texte, capture ou vocal → brouillon pré-rempli (rien n'est créé). */
-export function PastePanel({ onDraft }: { onDraft: (draft: RideDraft, client: MatchedClient | null) => void }) {
+export function PastePanel({ onDraft, reader = "anthropic" }: { onDraft: (draft: RideDraft, client: MatchedClient | null) => void; reader?: IntakeReader }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -19,14 +36,14 @@ export function PastePanel({ onDraft }: { onDraft: (draft: RideDraft, client: Ma
       const body = new FormData();
       body.set(field, value);
       const res = await fetch("/api/demandes/analyser", { method: "POST", body });
-      const data = (await res.json()) as { draft?: RideDraft; client?: MatchedClient | null; erreur?: string };
+      const data = (await res.json()) as { draft?: RideDraft; client?: MatchedClient | null; simple?: boolean; erreur?: string };
       if (!res.ok || !data.draft) {
         setMessage(data.erreur ?? "Lecture automatique indisponible. Remplis la course à la main.");
       } else if (!data.draft.isRideRequest) {
         setMessage("Ce message ne ressemble pas à une demande de course. Remplis la course à la main.");
       } else {
         onDraft(data.draft, data.client ?? null);
-        setMessage("Course pré-remplie. Vérifie les champs marqués « À vérifier ».");
+        setMessage(done(data.draft));
       }
     } catch {
       setMessage("Lecture automatique indisponible. Remplis la course à la main.");
@@ -36,8 +53,9 @@ export function PastePanel({ onDraft }: { onDraft: (draft: RideDraft, client: Ma
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section id="coller-demande" className="flex scroll-mt-5 flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-display text-lg font-bold">Coller une demande</h2>
+      <p className="text-sm text-muted">Les champs se remplissent seuls, tu vérifies avant d’enregistrer.</p>
       <label htmlFor="paste" className="sr-only">
         Message du client
       </label>
@@ -45,35 +63,37 @@ export function PastePanel({ onDraft }: { onDraft: (draft: RideDraft, client: Ma
         id="paste"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        rows={4}
+        rows={3}
         maxLength={4000}
         placeholder="Colle ici le message du client (WhatsApp, SMS, e-mail)…"
-        className="rounded-xl border border-line bg-sunken p-3 text-base outline-none focus:border-brand"
+        className="rounded-xl border border-line bg-raised p-3 text-base outline-none focus:border-brand"
       />
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="flex flex-wrap gap-2 *:min-w-[calc(50%-0.25rem)] *:flex-1 sm:*:min-w-0">
         <button
           type="button"
           disabled={busy || !text.trim()}
           onClick={() => send("text", text)}
-          className="min-h-11 rounded-xl bg-ink px-4 font-semibold text-surface disabled:opacity-50"
+          className={btn.primary + " max-sm:basis-full"}
         >
           {busy ? "Lecture…" : "Lire le message"}
         </button>
-        <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line px-4 font-semibold hover:bg-sunken">
-          Ajouter une capture
+        {reader === "anthropic" && <label className={btn.secondary + " cursor-pointer focus-within:outline-3 focus-within:outline-brand"}>
+          Une capture
           <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" disabled={busy} onChange={(e) => e.target.files?.[0] && send("image", e.target.files[0])} />
-        </label>
-        <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line px-4 font-semibold hover:bg-sunken">
-          Ajouter un vocal
+        </label>}
+        {reader !== "local" && <label className={btn.secondary + " cursor-pointer focus-within:outline-3 focus-within:outline-brand"}>
+          Un vocal
           <input type="file" accept="audio/*" className="sr-only" disabled={busy} onChange={(e) => e.target.files?.[0] && send("audio", e.target.files[0])} />
-        </label>
+        </label>}
       </div>
       {message && (
         <p role="status" className="rounded-xl bg-brand-soft px-3 py-2 text-sm">
           {message}
         </p>
       )}
-      <p className="text-xs text-muted">Le prix vient toujours de ta grille. Rien n&apos;est enregistré sans ton accord.</p>
+      <p className="text-xs text-muted">
+        {READERS[reader]}
+      </p>
     </section>
   );
 }

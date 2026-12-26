@@ -26,3 +26,9 @@ export function clientKey(h: Headers): string {
 
 /** 30 calculs d'itinéraire par visiteur et par 10 minutes. */
 export const allowRouteEstimate = createLimiter({ max: 30, windowMs: 10 * 60 * 1000 });
+
+/** Lecture IA : 15 demandes par chauffeur et par 10 minutes, par instance. */
+export const allowIntake = createLimiter({ max: 15, windowMs: 10 * 60 * 1000 });
+
+/** Document reçu par lien privé : 30 téléchargements ou accords par visiteur et par 10 minutes. */
+export const allowPublicDocument = createLimiter({ max: 30, windowMs: 10 * 60 * 1000 });

@@ -2,10 +2,13 @@
 
 import { formatEuros, OPTION_LABELS, toParisLocal, type DraftField, type OptionKind, type RideDraft } from "@relais/shared";
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { AddressField, type Place } from "@/components/address-field";
-import { FormMessage, SubmitButton } from "@/components/form";
+import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
+import {readTransportReference} from "@/lib/transport-reference";
+import type { Place } from "@/components/address-field";
+import { RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
+import { FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { createBookingAction, estimateAction, type Estimate } from "./actions";
-import { PastePanel, type MatchedClient } from "./paste-panel";
+import { PastePanel, type IntakeReader, type MatchedClient } from "./paste-panel";
 import { pickClient, type ClientChoice } from "./pick-client";
 import type { RideTemplate } from "@/lib/bookings/template";
 
@@ -41,12 +44,13 @@ function Counter({ label, value, min, max, onChange, warn }: { label: string; va
 
 type PartnerChoice = { id: string; name: string; commissionBp: number };
 
-export function NewRideForm({ offered, initialClient, partners = [], template = null }: {
-  offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null; partners?: PartnerChoice[]; template?: RideTemplate | null;
+export function NewRideForm({ offered, initialClient, partners = [], template = null, transportPilot = false, reader }: {
+  offered: Partial<Record<OptionKind, number>>; initialClient?: MatchedClient | null; partners?: PartnerChoice[]; template?: RideTemplate | null; transportPilot?: boolean; reader?: IntakeReader;
 }) {
   const t = template;
   const [submissionId] = useState(() => crypto.randomUUID());
   const [version, setVersion] = useState(0);
+  const [addressRevision, setAddressRevision] = useState(0);
   const [from, setFrom] = useState<Place | null>(t?.pickup ?? null);
   const [to, setTo] = useState<Place | null>(t?.dropoff ?? null);
   const [fromText, setFromText] = useState(t?.pickup.label ?? "");
@@ -87,12 +91,21 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     };
   }, [from, to, options]);
 
+  function reverse() {
+    const next = swapPlaces(from, to);
+    if (!next) return;
+    setFrom(next.from);
+    setTo(next.to);
+    setAddressRevision((v) => v + 1);
+  }
+
   function applyDraft(d: RideDraft, matched: MatchedClient | null) {
     setFrom(null);
     setTo(null);
     setFromText(d.pickupAddress ?? "");
     setToText(d.dropoffAddress ?? "");
-    if (d.pickupAt) setPickupAt(d.pickupAt);
+    // Heure non lue : champ vide, jamais l'heure de la demande précédente.
+    setPickupAt(d.pickupAt ?? "");
     if (d.passengers) setPassengers(d.passengers);
     if (d.luggage !== null) setLuggage(d.luggage);
     setVehicle(d.vehicleCategory);
@@ -118,6 +131,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     // Les adresses collées sont toujours à confirmer en choisissant une suggestion.
     setUncertain(new Set<DraftField>([...d.uncertain, "pickupAddress", "dropoffAddress"]));
     setVersion((v) => v + 1);
+    setAddressRevision((v) => v + 1);
   }
 
   const payload = useMemo(
@@ -144,33 +158,15 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
 
   return (
     <div className="flex flex-col gap-4">
-      <PastePanel onDraft={applyDraft} />
+      <PastePanel onDraft={applyDraft} reader={reader} />
 
-      <form action={action} className="flex flex-col gap-4">
+      <form action={action} {...keepInput} className="flex flex-col gap-4">
         <input type="hidden" name="payload" value={payload} />
-        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
-          <AddressField
-            key={`from-${version}`}
-            label="Départ"
-            value={from}
-            initialText={fromText}
-            warning={warn("pickupAddress")}
-            onSelect={(p) => {
-              setFrom(p);
-              if (p) clear("pickupAddress");
-            }}
-          />
-          <AddressField
-            key={`to-${version}`}
-            label="Arrivée"
-            value={to}
-            initialText={toText}
-            warning={warn("dropoffAddress")}
-            onSelect={(p) => {
-              setTo(p);
-              if (p) clear("dropoffAddress");
-            }}
-          />
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
+          <RouteAddressFields from={from} to={to} revision={addressRevision} disabled={false} onSwap={reverse}
+            initialFromText={fromText} initialToText={toText} draft={{ fromWarning: warn("pickupAddress"), toWarning: warn("dropoffAddress") }}
+            onFrom={(p) => { setFrom(p); if (p) clear("pickupAddress"); }}
+            onTo={(p) => { setTo(p); if (p) clear("dropoffAddress"); }} />
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">
               Date et heure de prise en charge
@@ -205,7 +201,9 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           </div>
         </section>
 
-        <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        {transportPilot && <TransportArrivalPanel key={`transport-${version}-${pickupAt.slice(0,10)}`} date={pickupAt} reference={readTransportReference(notes)} onReference={value=>{if(notes.includes(value))return true;const next=[notes,value].filter(Boolean).join(" · ");if(next.length>500)return false;setNotes(next);return true;}}/>}
+
+        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
           <h2 className="font-semibold">
             Options
             <Warn on={warn("options")} />
@@ -250,7 +248,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           ))}
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <h2 className="font-semibold">Client</h2>
           {client.kind === "existing" ? (
             <div className="flex items-center justify-between gap-3">
@@ -285,7 +283,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           </label>
         </section>
 
-        <section aria-live="polite" className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+        <section aria-live="polite" className="flex flex-col gap-1 rounded-2xl border border-line bg-raised p-4">
           {!from || !to ? (
             <p className="text-muted">Choisis le départ et l&apos;arrivée dans les suggestions pour voir le prix.</p>
           ) : !estimate ? (
@@ -347,7 +345,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
         </fieldset>
 
         {mode === "confirm" && (
-          <label className="flex flex-col gap-1.5 rounded-2xl bg-raised p-4">
+          <label className="flex flex-col gap-1.5 rounded-2xl border border-line bg-raised p-4">
             <span className="font-semibold">Client régulier : répéter chaque semaine</span>
             <select value={repeat} onChange={(e) => setRepeat(Number(e.target.value))}
               className="min-h-11 rounded-xl border border-line bg-raised px-3 text-base outline-none focus:border-brand">

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const auth = {
   signUp: { email: vi.fn() },
@@ -33,15 +33,41 @@ const form = (o: Record<string, string>) => {
 };
 const user = { id: "11111111-1111-1111-1111-111111111111", name: "Mehdi Test", email: "a@b.fr", emailVerified: true };
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("RELAIS_PILOT", "1");
+});
+afterEach(() => vi.unstubAllEnvs());
 
 describe("inscription", () => {
-  it("réussie : redirige vers le code avec l'e-mail", async () => {
-    auth.signUp.email.mockResolvedValue({ data: {}, error: null });
-    await expect(signUpAction(null, form({ name: "Mehdi Test", email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
+  it("réussie : envoie le premier code puis ouvre l’écran de confirmation", async () => {
+    auth.signUp.email.mockResolvedValueOnce({ data: {}, error: null });
+    auth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({ data: {}, error: null });
+    await expect(signUpAction(null, form({ name: "Chauffeur Test", email: " TEST@example.com ", password: "motdepasse10" }))).rejects.toThrow(
+      "REDIRECT:/inscription/code?email=test%40example.com",
+    );
+    expect(auth.emailOtp.sendVerificationOtp).toHaveBeenCalledTimes(1);
+    expect(auth.emailOtp.sendVerificationOtp).toHaveBeenCalledWith({ email: "test@example.com", type: "email-verification" });
+    expect(auth.signUp.email.mock.invocationCallOrder[0]).toBeLessThan(auth.emailOtp.sendVerificationOtp.mock.invocationCallOrder[0]!);
+  });
+
+  it("compte ouvert, envoi indisponible : propose le renvoi sans recréer le compte", async () => {
+    auth.signUp.email.mockResolvedValueOnce({ data: {}, error: null });
+    auth.emailOtp.sendVerificationOtp.mockRejectedValueOnce(new Error("provider unavailable"));
+    await expect(signUpAction(null, form({ name: "Chauffeur Test", email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
+      "REDIRECT:/inscription/code?email=a%40b.fr&envoi=relance",
+    );
+    expect(auth.signUp.email).toHaveBeenCalledTimes(1);
+  });
+
+  it("hors pilote : ne change pas la politique d’envoi existante", async () => {
+    vi.stubEnv("RELAIS_PILOT", "0");
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
+    auth.signUp.email.mockResolvedValueOnce({ data: {}, error: null });
+    await expect(signUpAction(null, form({ name: "Chauffeur Test", email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
       "REDIRECT:/inscription/code?email=a%40b.fr",
     );
-    expect(auth.signUp.email).toHaveBeenCalledWith({ name: "Mehdi Test", email: "a@b.fr", password: "motdepasse10" });
+    expect(auth.emailOtp.sendVerificationOtp).not.toHaveBeenCalled();
   });
 
   it("mot de passe de 9 caractères refusé avant tout appel", async () => {
@@ -75,9 +101,30 @@ describe("code", () => {
     });
   });
 
-  it("code juste : redirige vers la fiche", async () => {
+  it("code juste et session vérifiée du même compte : redirige vers la fiche", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
+    getCurrentUser.mockResolvedValue(user);
+    await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/bienvenue");
+  });
+
+  it.each([null, { ...user, email: "autre@example.test" }, { ...user, emailVerified: false }])("code correct sans session correspondante %s : connexion explicite", async (session) => {
+    auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
+    getCurrentUser.mockResolvedValue(session);
+    await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/connexion?verification=ok");
+  });
+
+  it("code correct et lecture de session indisponible : connexion explicite", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
+    getCurrentUser.mockRejectedValue(new Error("session unavailable"));
+    await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/connexion?verification=ok");
+  });
+
+  it("hors pilote : conserve le parcours historique", async () => {
+    vi.stubEnv("RELAIS_PILOT", "0");
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
     auth.emailOtp.verifyEmail.mockResolvedValue({ data: {}, error: null });
     await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).rejects.toThrow("REDIRECT:/bienvenue");
+    expect(getCurrentUser).not.toHaveBeenCalled();
   });
 
   it("renvoyer le code : confirmation", async () => {
@@ -95,7 +142,7 @@ describe("connexion", () => {
   it("e-mail non confirmé : renvoie vers le code", async () => {
     auth.signIn.email.mockResolvedValue({ data: null, error: { code: "EMAIL_NOT_VERIFIED" } });
     await expect(signInAction(null, form({ email: "a@b.fr", password: "motdepasse10" }))).rejects.toThrow(
-      "REDIRECT:/inscription/code?email=a%40b.fr",
+      "REDIRECT:/inscription/code?email=a%40b.fr&envoi=reprendre",
     );
   });
 
@@ -104,6 +151,69 @@ describe("connexion", () => {
     await expect(signInAction(null, form({ email: "a@b.fr", password: "x" }))).resolves.toEqual({
       error: "E-mail ou mot de passe incorrect.",
     });
+  });
+});
+
+describe("parcours passager distinct du parcours chauffeur", () => {
+  const passenger = { email: "a@b.fr", password: "motdepasse10", espace: "passager" };
+  it("connexion vérifiée ouvre directement l'espace passager", async () => {
+    auth.signIn.email.mockResolvedValueOnce({data:{},error:null});
+    await expect(signInAction(null, form(passenger))).rejects.toThrow("REDIRECT:/passager");
+  });
+  it("inscription conserve le choix passager jusqu'au code", async () => {
+    auth.signUp.email.mockResolvedValueOnce({data:{},error:null});
+    auth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({data:{},error:null});
+    await expect(signUpAction(null, form({...passenger,name:"Passager Test"}))).rejects.toThrow("REDIRECT:/inscription/code?email=a%40b.fr&espace=passager");
+  });
+  it("connexion non vérifiée conserve le choix passager", async () => {
+    auth.signIn.email.mockResolvedValueOnce({error:{code:"EMAIL_NOT_VERIFIED"}});
+    await expect(signInAction(null,form(passenger))).rejects.toThrow("REDIRECT:/inscription/code?email=a%40b.fr&envoi=reprendre&espace=passager");
+  });
+  it("code valide avec session correspondante ouvre l'espace passager", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValueOnce({data:{},error:null});
+    getCurrentUser.mockResolvedValue(user);
+    await expect(verifyCodeAction(null,form({...passenger,code:"123456"}))).rejects.toThrow("REDIRECT:/passager");
+  });
+  it("code valide sans session revient à la connexion passager", async () => {
+    auth.emailOtp.verifyEmail.mockResolvedValueOnce({data:{},error:null});
+    getCurrentUser.mockResolvedValue(null);
+    await expect(verifyCodeAction(null,form({...passenger,code:"123456"}))).rejects.toThrow("REDIRECT:/connexion?verification=ok&espace=passager");
+  });
+  it("aucune redirection arbitraire depuis le champ espace",async()=>{
+    auth.signIn.email.mockResolvedValueOnce({data:{},error:null});
+    await expect(signInAction(null,form({...passenger,espace:"https://evil.example"}))).rejects.toThrow("REDIRECT:/espace");
+  });
+  it("mode passager ignoré hors pilote",async()=>{
+    vi.stubEnv("RELAIS_PILOT","0");
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF","main");
+    auth.signIn.email.mockResolvedValueOnce({data:{},error:null});
+    await expect(signInAction(null,form(passenger))).rejects.toThrow("REDIRECT:/espace");
+  });
+});
+describe("indisponibilité du parcours chauffeur", () => {
+  const retryMessage = { error: "Le service de connexion est momentanément indisponible. Réessaie dans un instant." };
+  const secrets = { email: "private-fixture@example.com", password: "SecretFixture42", code: "867530" };
+
+  it("explique un domaine non configuré sans exposer la réponse de Neon", async () => {
+    auth.signUp.email.mockResolvedValueOnce({ error: { code: "INVALID_ORIGIN", message: "provider details" } });
+    await expect(signUpAction(null, form({ name: "Chauffeur Test", ...secrets }))).resolves.toEqual({
+      error: "La connexion n’est pas disponible depuis cette adresse. Ouvre le lien Relais VTC qui t’a été transmis.",
+    });
+  });
+
+  it("précise quoi faire quand le service de connexion ne répond pas", async () => {
+    auth.signIn.email.mockRejectedValueOnce(new Error(secrets.password));
+    await expect(signInAction(null, form(secrets))).resolves.toEqual(retryMessage);
+  });
+
+  it("conserve l’écran de vérification si le fournisseur échoue", async () => {
+    auth.emailOtp.verifyEmail.mockRejectedValueOnce(new Error(secrets.code));
+    await expect(verifyCodeAction(null, form(secrets))).resolves.toEqual(retryMessage);
+  });
+
+  it("ne prétend pas avoir renvoyé un code si le fournisseur échoue", async () => {
+    auth.emailOtp.sendVerificationOtp.mockRejectedValueOnce(new Error(secrets.email));
+    await expect(resendCodeAction(null, form(secrets))).resolves.toEqual(retryMessage);
   });
 });
 

@@ -1,4 +1,5 @@
 import { PROSPECT_KINDS, PROSPECT_STATUSES } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -46,7 +47,7 @@ async function List({ searchParams }: { searchParams: Promise<{ supprime?: strin
         <ul className="flex flex-col gap-2">
           {list.map((p) => (
             <li key={p.id}>
-              <Link href={`/espace/prospects/${p.id}`} className="flex flex-col gap-0.5 rounded-2xl bg-raised p-4 hover:bg-sunken">
+              <Link href={`/espace/prospects/${p.id}`} className="flex flex-col gap-0.5 rounded-2xl border border-line bg-raised p-4 hover:bg-sunken">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="font-semibold">{p.name}</span>
                   <span className="text-xs text-muted">{statusLabel(p.status)}</span>
@@ -68,12 +69,12 @@ async function List({ searchParams }: { searchParams: Promise<{ supprime?: strin
 export default function ProspectsPage({ searchParams }: { searchParams: Promise<{ supprime?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Prospects</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Prospects</h1>
       <p className="text-muted">
         Les établissements que tu démarches. Après le premier contact, l&apos;appli te rappelle une relance à 5 jours puis à 14 jours, et
         s&apos;arrête dès qu&apos;un prospect dit non.
       </p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <List searchParams={searchParams} />
       </Suspense>
     </main>

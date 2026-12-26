@@ -1,6 +1,8 @@
 import { formatEuros } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MonthNav } from "@/components/ui";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { parseMonth, shiftMonth } from "@/lib/documents/list";
@@ -21,17 +23,10 @@ async function List({ searchParams }: { searchParams: Promise<{ mois?: string }>
   const total = partners.reduce((s, p) => s + p.commissionCents, 0);
   return (
     <>
-      <nav aria-label="Choisir le mois" className="flex items-center justify-between gap-2">
-        <Link href={`/espace/partenaires?mois=${shiftMonth(month, -1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">← Précédent</Link>
-        <p className="font-semibold first-letter:uppercase">{monthLabel(month)}</p>
-        {month < current ? (
-          <Link href={`/espace/partenaires?mois=${shiftMonth(month, 1)}`} className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">Suivant →</Link>
-        ) : (
-          <span className="min-w-24" />
-        )}
-      </nav>
+      <MonthNav label={monthLabel(month)} previous={`/espace/partenaires?mois=${shiftMonth(month, -1)}`}
+        next={month < current ? `/espace/partenaires?mois=${shiftMonth(month, 1)}` : undefined} />
       {partners.length === 0 ? (
-        <p className="rounded-2xl bg-raised p-5 text-muted">Pas encore de partenaire. Ajoute un hôtel, un restaurant ou une agence qui t&apos;envoie des clients.</p>
+        <p className="rounded-2xl border border-line bg-raised p-5 text-muted">Pas encore de partenaire. Ajoute un hôtel, un restaurant ou une agence qui t&apos;envoie des clients.</p>
       ) : (
         <>
           <p className="text-sm text-muted">Commissions du mois (courses terminées) : <strong className="text-ink">{formatEuros(total)}</strong></p>
@@ -60,15 +55,15 @@ async function List({ searchParams }: { searchParams: Promise<{ mois?: string }>
 export default function PartnersPage({ searchParams }: { searchParams: Promise<{ mois?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Mes partenaires</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes partenaires</h1>
       <p className="text-muted">
         Hôtels, restaurants, agences, campings… Chacun reçoit un lien et un QR code vers ta page de réservation : les courses venues par là sont
         rattachées à lui, avec sa commission.
       </p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <List searchParams={searchParams} />
       </Suspense>
-      <details className="rounded-2xl bg-raised p-4">
+      <details className="rounded-2xl border border-line bg-raised p-4">
         <summary className="min-h-11 cursor-pointer content-center font-display text-lg font-bold">Ajouter un partenaire</summary>
         <div className="pt-3">
           <NewPartnerForm />

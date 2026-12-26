@@ -4,7 +4,7 @@ const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner }));
 const computeRoute = vi.fn();
 vi.mock("@/lib/route", async (orig) => ({ ...(await orig<typeof import("@/lib/route")>()), computeRoute: (...a: unknown[]) => computeRoute(...a) }));
-const { estimatePublicRide, getPublicDriver, getPublicPartner, getSlugRedirect, PublicBookingError, submitPublicRequest } = await import("./public-booking");
+const { comparePublicRide, estimatePublicRide, getPublicDriver, getPublicPartner, getSlugRedirect, PublicBookingError, submitPublicRequest } = await import("./public-booking");
 
 const now = new Date("2026-12-17T12:00:00Z");
 const driverRow = {
@@ -19,7 +19,7 @@ const ride = {
   luggage: 1,
   options: { child_seat: 1 },
 };
-const contact = { clientName: "Mme Durand", phone: "06 00 00 00 09", email: "", message: "Vol AF 123", website: "", startedAt: String(now.getTime() - 60_000) };
+const contact = { displayedQuote: { totalCents: 3239, routeSource: "google" as const }, clientName: "Mme Durand", phone: "06 00 00 00 09", email: "", message: "Vol AF 123", website: "", startedAt: String(now.getTime() - 60_000) };
 
 beforeEach(() => {
   owner.mockReset();
@@ -66,6 +66,11 @@ describe("estimatePublicRide", () => {
     await expect(estimatePublicRide("inconnu", ride, now)).rejects.toMatchObject({ reason: "not_found" });
   });
 
+  it("demande réseau : estimation possible même si le référent est indisponible",async()=>{
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{unavailable:true}]);
+    expect(await estimatePublicRide("goloire-cab",ride,now,true)).toMatchObject({totalCents:3239});
+    expect(owner).toHaveBeenCalledTimes(1);
+  });
   it("chauffeur absent à cette date : unavailable, sans calcul d'itinéraire", async () => {
     owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: true }]);
     await expect(estimatePublicRide("goloire-cab", ride, now)).rejects.toMatchObject({ reason: "unavailable" });
@@ -75,6 +80,77 @@ describe("estimatePublicRide", () => {
 });
 
 describe("submitPublicRequest", () => {
+  const requestId = "9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3";
+  it("demande rattachée : identité dans l'empreinte et la charge SQL",async()=>{
+    const passenger="11111111-1111-4111-8111-111111111111";
+    owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{unavailable:false}]).mockResolvedValueOnce([{reference:"RV-2612-000020",tracking_token:null}]);
+    await submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now,passenger);
+    const linkedFingerprint=owner.mock.calls[0]![2];
+    expect(JSON.parse(owner.mock.calls[3]![3])).toMatchObject({linkedAccountId:passenger});
+    owner.mockReset();owner.mockResolvedValueOnce([{reference:"RV-2612-000020",tracking_token:null}]);
+    await submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now);
+    expect(owner.mock.calls[0]![2]).not.toBe(linkedFingerprint);
+  });
+  it("association révoquée au moment de la transaction : erreur dédiée",async()=>{
+    owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{unavailable:false}]).mockRejectedValueOnce(Object.assign(new Error("Rattachement non valide"),{code:"P4091"}));
+    await expect(submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now,"11111111-1111-4111-8111-111111111111")).rejects.toMatchObject({reason:"account_link"});
+  });
+  it("restitue le même reçu avant d'interroger le chauffeur, le tarif ou Google", async () => {
+    owner.mockResolvedValueOnce([{ reference: "RV-2612-000020", tracking_token: "TEST_TOKEN" }]);
+    const r = await submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId } as never, now);
+    expect(r).toEqual({ reference: "RV-2612-000020", trackingToken: "TEST_TOKEN" });
+    expect(owner).toHaveBeenCalledTimes(1);
+    expect(String(owner.mock.calls[0]![0])).toContain("app.public_booking_replay");
+    expect(owner.mock.calls[0]?.[1]).toBe(requestId);
+    expect(owner.mock.calls[0]?.[2]).toMatch(/^[a-f0-9]{64}$/);
+    expect(computeRoute).not.toHaveBeenCalled();
+  });
+
+  it("locataire réseau : choix figé dans l'empreinte et la charge SQL",async()=>{
+    const passenger="11111111-1111-4111-8111-111111111111";
+    owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{reference:"RV-2612-000020",tracking_token:null}]);
+    await submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now,passenger,true);
+    const networkFingerprint=owner.mock.calls[0]![2];
+    expect(JSON.parse(owner.mock.calls[2]![3])).toMatchObject({linkedAccountId:passenger,networkRequested:true});
+    owner.mockReset();owner.mockResolvedValueOnce([{reference:"RV-2612-000020",tracking_token:null}]);
+    await submitPublicRequest("goloire-cab",{...ride,...contact,requestId} as never,now,passenger);
+    expect(owner.mock.calls[0]![2]).not.toBe(networkFingerprint);
+  });
+  it("crée la réservation une seule fois via le wrapper transactionnel", async () => {
+    owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }])
+      .mockResolvedValueOnce([{ reference: "RV-2612-000020", tracking_token: "TEST_TOKEN" }]);
+    const r = await submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId } as never, now);
+    expect(r.reference).toBe("RV-2612-000020");
+    expect(String(owner.mock.calls[3]![0])).toContain("app.public_booking_request_once");
+    expect(owner.mock.calls[3]?.[2]).toBe(owner.mock.calls[0]?.[2]);
+    expect(owner).toHaveBeenCalledTimes(4);
+  });
+
+  it("un formulaire réutilisé avec d'autres coordonnées ne renvoie ni nouvelle course ni reçu", async () => {
+    owner.mockRejectedValueOnce(Object.assign(new Error("Conflit de tentative"), { code: "P4090" }));
+    await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId } as never, now))
+      .rejects.toMatchObject({ reason: "request_reused" });
+    expect(owner).toHaveBeenCalledTimes(1);
+    expect(computeRoute).not.toHaveBeenCalled();
+  });
+
+  it("refuse un identifiant de tentative mal formé avant accès à la base", async () => {
+    await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact, requestId: "trop-court" } as never, now))
+      .rejects.toMatchObject({ reason: "request_invalid" });
+    expect(owner).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { totalCents: 2999, routeSource: "google" },
+    { totalCents: 3239, routeSource: "estimation" },
+    undefined,
+  ])("exige un nouvel accord avant insertion si le prix affiché diffère (%j)", async (displayedQuote) => {
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]);
+    await expect(submitPublicRequest("goloire-cab", { ...ride, ...contact, displayedQuote } as never, now))
+      .rejects.toMatchObject({ quote: { totalCents: 3239, routeSource: "google" } });
+    expect(owner).toHaveBeenCalledTimes(2);
+  });
+
   it("le serveur recalcule le prix (un montant envoyé par le navigateur est ignoré)", async () => {
     owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockResolvedValueOnce([{ booking_id: "b1", reference: "RV-2612-000020" }])
       .mockResolvedValueOnce([{ tracking_token: "AbCdEfGhIjKlMnOpQrStUv_-" }]);
@@ -160,5 +236,49 @@ describe("getSlugRedirect", () => {
     expect(owner.mock.calls[0]!.slice(1)).toEqual(["test-a"]);
     owner.mockResolvedValueOnce([]);
     await expect(getSlugRedirect("inconnu")).resolves.toBeNull();
+  });
+});
+
+describe("historique autonome",()=>{
+ const id="11111111-1111-4111-8111-111111111111", requestId="9ee5df4f-2ac0-41fb-8a4c-9b444c0bbab3";
+ it("réserve et associe dans une seule fonction SQL, après replay privé",async()=>{
+ vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("VERCEL_GIT_COMMIT_REF","release/pilote-chauffeurs-v1");vi.stubEnv("RELAIS_PILOT_ACCOUNT_BOOKING","1");
+ try{owner.mockResolvedValueOnce([]).mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{unavailable:false}]).mockResolvedValueOnce([{reference:"RV-TEST",tracking_token:null}]);
+ await expect(submitPublicRequest("goloire-cab",{...ride,...contact,requestId},now,undefined,false,id)).resolves.toEqual({reference:"RV-TEST",trackingToken:null});
+ expect(owner.mock.calls[0]![0].join("")).toContain("app.public_booking_account_replay");expect(owner.mock.calls[0]!.at(-1)).toBe(id);
+ expect(owner.mock.calls[3]![0].join("")).toContain("app.public_booking_account_once");expect(owner.mock.calls[3]!.at(-1)).toBe(id);
+ const payload=JSON.parse(owner.mock.calls[3]![3]);expect(payload).not.toHaveProperty("linkedAccountId");expect(payload).not.toHaveProperty("networkRequested");
+ }finally{vi.unstubAllEnvs();}
+ });
+ it("refuse avant la base si drapeau absent",async()=>{await expect(submitPublicRequest("goloire-cab",{...ride,...contact,requestId},now,undefined,false,id)).rejects.toMatchObject({reason:"account_link"});expect(owner).not.toHaveBeenCalled();});
+});
+
+describe("comparePublicRide", () => {
+  const cheaper = { ...driverRow, slug: "b", tariff: { ...driverRow.tariff, perKmCents: 100 } };
+  // Chauffeur par chauffeur, puis la liste des absents.
+  const base = (rows: Record<string, unknown>, away: string[] = []) => owner.mockImplementation(async (strings: TemplateStringsArray, ...v: unknown[]) =>
+    strings.join("").includes("unnest") ? away.map((slug) => ({ slug })) : rows[String(v[0])] ? [rows[String(v[0])]] : []);
+
+  it("un seul itinéraire, chaque grille ; même prix que la page du chauffeur sans option", async () => {
+    base({ "goloire-cab": driverRow, b: cheaper });
+    const r = await comparePublicRide(["goloire-cab", "b", "b", "inconnu"], ride, now);
+    expect(r.prices).toEqual({ "goloire-cab": { cents: 3239 }, b: { cents: 2674 } });
+    expect(computeRoute).toHaveBeenCalledTimes(1);
+    expect(await estimatePublicRide("b", { ...ride, options: {} }, now)).toMatchObject({ totalCents: 2674 });
+  });
+  it("absent ou sans assez de places : indisponible, jamais un prix", async () => {
+    base({ "goloire-cab": driverRow, b: { ...cheaper, seats: 1 } }, ["goloire-cab"]);
+    expect((await comparePublicRide(["goloire-cab", "b"], ride, now)).prices).toEqual({ "goloire-cab": { unavailable: true }, b: { unavailable: true } });
+  });
+  it("option demandée : comptée au prix du chauffeur, et indisponible chez celui qui ne la propose pas", async () => {
+    base({ "goloire-cab": driverRow, b: { ...cheaper, options: {} } });
+    const r = await comparePublicRide(["goloire-cab", "b"], { ...ride, options: { welcome_sign: 1 } }, now);
+    expect(r.prices).toEqual({ "goloire-cab": { cents: 3739 }, b: { unavailable: true } });
+  });
+  it("trajet passé, hors de France ou incomplet : refusé avant tout calcul", async () => {
+    for (const bad of [{ ...ride, pickupAt: "2026-12-17T12:30" }, { ...ride, dropoff: { label: "Madrid", lon: -3.7, lat: 40.4 } }, { ...ride, passengers: 9 }, {}]) {
+      await expect(comparePublicRide(["goloire-cab"], bad, now)).rejects.toBeInstanceOf(PublicBookingError);
+    }
+    expect(computeRoute).not.toHaveBeenCalled();
   });
 });

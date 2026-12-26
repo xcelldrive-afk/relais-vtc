@@ -1,0 +1,28 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DirectoryEntry } from "@/lib/directory";
+
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+const computeRoute = vi.fn(), getPublicDriver = vi.fn();
+vi.mock("@/lib/route", () => ({ computeRoute: (...a: unknown[]) => computeRoute(...a) }));
+vi.mock("@/lib/public-booking", () => ({ getPublicDriver: (...a: unknown[]) => getPublicDriver(...a) }));
+const { getLocalPrices } = await import("./local-prices");
+
+const entry = (slug: string) => ({ slug, company: slug }) as DirectoryEntry;
+const driver = (slug: string, perKmCents: number) => ({ slug, company: slug, tariff: { baseCents: 500, perKmCents, perMinCents: 0, minimumCents: 1500 } });
+beforeEach(() => { vi.clearAllMocks(); });
+
+describe("prix gare ↔ aéroport", () => {
+  it("la grille de chaque chauffeur, du moins cher au plus cher ; un chauffeur illisible est ignoré", async () => {
+    computeRoute.mockResolvedValue({ distanceM: 12_000, durationS: 1200, source: "google" });
+    getPublicDriver.mockResolvedValueOnce(driver("a", 300)).mockResolvedValueOnce(driver("b", 200)).mockRejectedValueOnce(new Error("base"));
+    const r = await getLocalPrices("nantes", [entry("a"), entry("b"), entry("c")]);
+    expect(r?.prices).toEqual([{ slug: "b", company: "b", cents: 2900 }, { slug: "a", company: "a", cents: 4100 }]);
+    expect([r?.from.slug, r?.to.slug]).toEqual(["gare-de-nantes", "aeroport-nantes-atlantique"]);
+  });
+  it("distance estimée, ville sans gare ni aéroport, aucun chauffeur : aucun prix affiché", async () => {
+    computeRoute.mockResolvedValue({ distanceM: 12_000, durationS: 1200, source: "estimation" });
+    expect(await getLocalPrices("nantes", [entry("a")])).toBeNull();
+    expect(await getLocalPrices("reze", [entry("a")])).toBeNull();
+    expect(await getLocalPrices("nantes", [])).toBeNull();
+  });
+});

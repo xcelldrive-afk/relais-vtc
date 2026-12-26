@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/form";
 import { getCurrentUser, NoDriverProfileError, requireDriverId } from "@/lib/auth";
+import { hasFullApp } from "@/lib/pilot-config";
 import { ProfileForm } from "./profile-form";
 
 export const metadata: Metadata = { title: "Complète ta fiche" };
@@ -22,6 +25,9 @@ async function Gate() {
   if (hasProfile) redirect("/espace");
   return (
     <AuthCard title={`Bienvenue ${user.name.split(" ")[0]} !`} intro="Dernière étape : ta société. XCELL vérifiera ensuite ta carte VTC et ton assurance.">
+      {hasFullApp(process.env) && (
+        <div className="grid gap-2"><Link href="/passager" className="font-semibold text-brand underline">Je suis passager</Link><Link href="/entreprises" className="font-semibold text-brand underline">Je me connecte pour une entreprise, sans créer de fiche chauffeur</Link></div>
+      )}
       <ProfileForm />
     </AuthCard>
   );
@@ -29,7 +35,7 @@ async function Gate() {
 
 export default function WelcomePage() {
   return (
-    <Suspense fallback={<p className="px-5 py-8 text-muted">Chargement…</p>}>
+    <Suspense fallback={<RelaisLoader className="px-5 py-8" />}>
       <Gate />
     </Suspense>
   );

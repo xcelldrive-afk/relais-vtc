@@ -25,7 +25,7 @@ describe("tâche planifiée des rappels", () => {
     owner.mockResolvedValue([{ rides_reminders: 3, document_reminders: 1 }]);
     const r = await call("Bearer secret-de-test-123456");
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ ok: true, courses: 3, pieces: 1 });
+    expect(await r.json()).toEqual({ ok: true, courses: 3, pieces: 1, emails: 0 });
     expect(owner.mock.calls[0]![0].join("")).toContain("app.send_daily_reminders()");
   });
 });

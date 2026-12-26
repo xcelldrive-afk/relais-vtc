@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Mentions légales" };
 export default function LegalNoticePage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-10">
-      <h1 className="font-display text-3xl font-bold">Mentions légales</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mentions légales</h1>
       <p className="rounded-2xl bg-accent-soft p-4 text-sm">Version de travail, à faire valider par un juriste avant l&apos;ouverture au public.</p>
 
       <h2 className="font-display text-xl font-bold">Éditeur</h2>

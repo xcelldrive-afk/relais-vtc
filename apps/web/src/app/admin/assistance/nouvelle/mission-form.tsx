@@ -3,7 +3,7 @@
 import { toParisLocal } from "@relais/shared";
 import { useActionState, useMemo, useState } from "react";
 import { AddressField, type Place } from "@/components/address-field";
-import { FormMessage, SubmitButton } from "@/components/form";
+import { FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { eurosToCents } from "@/lib/money-input";
 import { createMissionAction } from "../actions";
 
@@ -35,9 +35,9 @@ export function MissionForm({ companies }: { companies: { id: string; name: stri
   const margin = companies.find((c) => c.id === companyId)?.marginBp;
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} {...keepInput} className="flex flex-col gap-4">
       <input type="hidden" name="payload" value={payload} />
-      <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold text-muted">Assisteur</span>
           <select value={companyId} onChange={(e) => setCompanyId(e.target.value)} className={box}>
@@ -59,7 +59,7 @@ export function MissionForm({ companies }: { companies: { id: string; name: stri
           {margin !== undefined && <span className="text-xs text-muted">Si tu la partages, mets ta commission à {margin / 100} % (marge XCELL de cet assisteur).</span>}
         </label>
       </section>
-      <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-semibold">Bénéficiaire</h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
@@ -73,7 +73,7 @@ export function MissionForm({ companies }: { companies: { id: string; name: stri
         </div>
         <p className="text-xs text-muted">Aucune donnée de santé : nom, téléphone, horaire et adresses seulement.</p>
       </section>
-      <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <AddressField label="Prise en charge" value={from} onSelect={setFrom} />
         <AddressField label="Destination" value={to} onSelect={setTo} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

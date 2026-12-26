@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "pilot:check": "node --test scripts/check-pilot-web.test.mjs scripts/prepare-pilot-0064-0077.test.mjs scripts/prepare-pilot-0078-0079.test.mjs scripts/check-production.test.mjs && node scripts/run-pilot-web.mjs",
+    "production:check": "node scripts/check-production.mjs",
+    "integrations:check": "node scripts/check-integrations.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
@@ -25,7 +28,10 @@
     "qrcode": "^1.5.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "saxes": "6.0.0",
     "server-only": "^0.0.1",
+    "stripe": "23.4.0",
+    "web-push": "^4.0.0",
     "zod": "^4"
   },
   "devDependencies": {
@@ -35,6 +41,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "tailwindcss": "^4",

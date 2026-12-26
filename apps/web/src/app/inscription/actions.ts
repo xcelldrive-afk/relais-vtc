@@ -1,11 +1,15 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { sendVerificationCode } from "@/lib/auth-email-otp";
+import { authFormErrorCode } from "@/lib/auth-form-request";
 import { authErrorMessage, PASSWORD_MIN } from "@/lib/auth-messages";
 import { field, type FormState } from "@/lib/form-state";
 import { getAuth } from "@/lib/neon-auth";
+import { hasFullApp } from "@/lib/pilot-config";
 
 export async function signUpAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const passenger = hasFullApp(process.env) && field(form, "espace") === "passager";
   const name = field(form, "name");
   const email = field(form, "email").toLowerCase();
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
@@ -13,7 +17,9 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
   if (!email.includes("@")) return { error: "Indique une adresse e-mail valide." };
   if (password.length < PASSWORD_MIN) return { error: authErrorMessage("PASSWORD_TOO_SHORT") };
 
-  const { error } = await getAuth().signUp.email({ name, email, password });
-  if (error) return { error: authErrorMessage(error.code) };
-  redirect(`/inscription/code?email=${encodeURIComponent(email)}`);
+  const code = await authFormErrorCode(() => getAuth().signUp.email({ name, email, password }),hasFullApp(process.env)?"signup":undefined);
+  if (code) return { error: authErrorMessage(code) };
+  // Le projet Neon isolé du pilote ne déclenche pas d’e-mail à la création.
+  const deliveryError = hasFullApp(process.env) ? await sendVerificationCode(email) : null;
+  redirect(`/inscription/code?email=${encodeURIComponent(email)}${deliveryError ? "&envoi=relance" : ""}${passenger ? "&espace=passager" : ""}`);
 }

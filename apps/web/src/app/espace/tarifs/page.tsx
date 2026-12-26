@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { parseRideContinuation } from "@/lib/bookings/tariff-continuation";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { EDITABLE_OPTIONS, getDriverPricing } from "@/lib/drivers/tariffs";
 import { centsToInput } from "@/lib/money-input";
@@ -8,12 +10,15 @@ import { TariffsForm } from "./tariffs-form";
 
 export const metadata: Metadata = { title: "Mes tarifs" };
 
-async function Content() {
+type Search = { suite?: string | string[]; client?: string | string[]; depuis?: string | string[]; type?: string | string[] };
+
+async function Content({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   const id = await driverIdOrRedirect();
   const { tariff, options } = await getDriverPricing(id);
   return (
     <TariffsForm
+      continuation={parseRideContinuation(await searchParams)}
       values={{
         base: centsToInput(tariff?.baseCents),
         perKm: centsToInput(tariff?.perKmCents),
@@ -25,13 +30,13 @@ async function Content() {
   );
 }
 
-export default function TariffsPage() {
+export default function TariffsPage({ searchParams }: { searchParams: Promise<Search> }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Mes tarifs et options</h1>
+    <main className="mx-auto flex w-full max-w-2xl lg:max-w-5xl flex-col gap-5 px-5 py-8">
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes tarifs et options</h1>
       <p className="text-muted">Le simulateur et tes devis utilisent cette grille. Une course déjà confirmée garde son prix.</p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
-        <Content />
+      <Suspense fallback={<RelaisLoader />}>
+        <Content searchParams={searchParams} />
       </Suspense>
     </main>
   );

@@ -1,0 +1,33 @@
+import * as React from "react";
+import {createElement,type ReactNode} from "react";
+import {renderToStaticMarkup} from "react-dom/server";
+import {beforeEach,afterEach,describe,it,expect,vi} from "vitest";
+import type {PassengerCheckout} from "@/lib/payments/passenger-payment";
+const read=vi.fn(),user=vi.fn();
+vi.mock("next/server",()=>({connection:async()=>{}}));
+vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")},redirect:()=>{throw Error("REDIRECT")}}));
+vi.mock("next/link",()=>({default:({children,href}:{children:ReactNode;href:string})=>createElement("a",{href},children)}));
+vi.mock("@/lib/auth",()=>({getCurrentUser:()=>user()}));
+vi.mock("@/lib/payments/passenger-payment",()=>({passengerCheckout:(...a:unknown[])=>read(...a)}));
+vi.mock("./actions",()=>({payPilotAction:async()=>null}));
+const {default:Page}=await import("./page");
+const reference="RV-2026-000001";
+const base:PassengerCheckout={reference,pickup:"Gare fictive",dropoff:"Aéroport fictif",pickup_at:"2027-01-01T10:00:00Z",passengers:2,luggage:1,driver:"Chauffeur test",cents:3825,snapshot:"a".repeat(64),eligible:true,payment_state:"none"};
+beforeEach(()=>{vi.stubGlobal("React",React);vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("RELAIS_PILOT_CHECKOUT","1");vi.stubEnv("RELAIS_PILOT_STRIPE_RESTRICTED_KEY","rk_test_"+"x".repeat(32));vi.stubEnv("RELAIS_PILOT_STRIPE_WEBHOOK_SECRET","whsec_"+"x".repeat(32));user.mockResolvedValue({id:"passager-fictif",emailVerified:true,email:"passager@example.test"});read.mockReset();read.mockResolvedValue(base);});
+afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();});
+describe("paiement du passager pilote",()=>{
+ it("récapitule le trajet et le prix TTC et explicite le mode test",async()=>{const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference})}));expect(html).toContain("Gare fictive");expect(html).toContain("Chauffeur test");expect(html).toContain("38,25");expect(html).toContain("Aucun débit réel");expect(html).toContain("Payer");});
+ it("le retour navigateur seul ne confirme pas",async()=>{read.mockResolvedValue({...base,payment_state:"pending"});const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference,retour:"1"})}));expect(html).toContain("En attente de la confirmation serveur");expect(html).not.toContain("Règlement de test confirmé");});
+ it("affiche confirmation uniquement lorsque le serveur a lu l'état payé",async()=>{read.mockResolvedValue({...base,payment_state:"paid"});const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference})}));expect(html).toContain("Règlement de test confirmé");expect(html).not.toContain("Payer");});
+ it.each(["expired","failed"] as const)("reprise %s uniquement quand l’ancien paiement est clos",async payment_state=>{
+  read.mockResolvedValue({...base,payment_state,retryable:true});
+  const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference})}));
+  expect(html).toContain("Nouvelle tentative");
+  expect(html).toContain("Payer");
+  read.mockResolvedValue({...base,payment_state,retryable:false,eligible:false});
+  const blocked=renderToStaticMarkup(await Page({searchParams:Promise.resolve({reference})}));
+  expect(blocked).not.toContain("Payer");
+  expect(blocked).toContain("Contactez");
+ });
+ it("ne lit pas les données si désactivé et ne révèle pas les réservations d'autrui",async()=>{vi.stubEnv("RELAIS_PILOT_CHECKOUT","0");await expect(Page({searchParams:Promise.resolve({reference})})).rejects.toThrow("NOT_FOUND");expect(read).not.toHaveBeenCalled();vi.stubEnv("RELAIS_PILOT_CHECKOUT","1");read.mockResolvedValue(null);await expect(Page({searchParams:Promise.resolve({reference})})).rejects.toThrow("NOT_FOUND");});
+});

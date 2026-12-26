@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
@@ -28,7 +29,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ page?: string
           <h2 className="font-semibold">Mes messages</h2>
           <ul className="flex flex-col gap-2">
             {mine.map((f) => (
-              <li key={f.id} className="rounded-2xl bg-raised p-4 text-sm">
+              <li key={f.id} className="rounded-2xl border border-line bg-raised p-4 text-sm">
                 <p className="text-muted">
                   {KIND_LABELS[f.kind]} · {day(f.createdAt)} · {f.status === "traite" ? "traité" : "en attente"}
                 </p>
@@ -46,9 +47,9 @@ async function Content({ searchParams }: { searchParams: Promise<{ page?: string
 export default function FeedbackPage({ searchParams }: { searchParams: Promise<{ page?: string; envoye?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Un problème ? Une idée ?</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Un problème ? Une idée ?</h1>
       <p className="text-muted">Tu testes Relais VTC : dis-nous ce qui ne marche pas ou ce qui manque. Chaque message est lu.</p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </main>

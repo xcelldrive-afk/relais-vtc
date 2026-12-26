@@ -1,5 +1,6 @@
 import { withUser } from "@/lib/db";
 import type { DocumentPdfData } from "./layout";
+import { decodeLogo, type Logo, type Seller } from "./letterhead";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,4 +31,12 @@ export async function getDocumentPdfData(driverId: string, documentId: string): 
     },
     vehicle: { label: r.vehicle_label, plate: r.vehicle_plate },
   };
+}
+
+/** En-tête de l'émetteur du document (0094). En panne ou absent : le document garde sa présentation simple. */
+export async function getDocumentHead(driverId: string, documentId: string): Promise<{ seller: Seller; logo: Logo | null } | null> {
+  if (!UUID.test(documentId)) return null;
+  const [rows] = await withUser(driverId, (sql) => [sql`SELECT * FROM app.document_letterhead(${documentId})`]);
+  const r = (rows as { seller: Seller; logo: string | null; logo_type: string | null }[])[0];
+  return r ? { seller: r.seller, logo: decodeLogo(r.logo, r.logo_type) } : null;
 }

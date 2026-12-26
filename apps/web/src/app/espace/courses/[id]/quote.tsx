@@ -10,15 +10,17 @@ type Props = {
   phone: string | null;
   name: string;
   pickupAt: string;
-  /** Lien déjà envoyé et encore valable (le lien lui-même n'est plus affichable). */
+  /** Lien créé et encore valable ; transmission non vérifiée. */
   openUntil: string | null;
+  previous?: "expired" | "revoked";
+  email?: string | null;
 };
 
 const until = (iso: string) =>
   new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 /** Envoyer le devis au client depuis son propre téléphone (WhatsApp, SMS ou e-mail), avec le lien d'acceptation. */
-export function QuoteSender({ bookingId, phone, name, pickupAt, openUntil }: Props) {
+export function QuoteSender({ bookingId, phone, name, pickupAt, openUntil, previous, email }: Props) {
   const [state, action] = useActionState(createQuoteAction, null);
   const [lang, setLang] = useState<MessageLang>("fr");
   const [copied, setCopied] = useState(false);
@@ -26,21 +28,21 @@ export function QuoteSender({ bookingId, phone, name, pickupAt, openUntil }: Pro
   const text = ready ? quoteMessage(lang, { lastName: name, company: ready.company, pickupAt: new Date(pickupAt), url: ready.url }) : "";
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-display text-lg font-bold">Devis</h2>
       {!ready && (
         <>
           <p className="text-sm text-muted">
             {openUntil
-              ? `Un lien est déjà valable jusqu'au ${until(openUntil)}. En créer un nouveau désactive l'ancien.`
-              : "Le client reçoit un lien pour voir le prix et accepter en ligne. Le lien reste valable 48 h, jamais après l'heure de la course."}
+              ? `Un lien a été créé et reste valable jusqu'au ${until(openUntil)}. L’envoi n’est pas vérifié. En créer un nouveau désactive l’ancien.`
+              : previous==="expired"?"Le précédent lien a expiré. Vérifie le dossier avant d’en créer un nouveau.":previous==="revoked"?"Le précédent lien a été révoqué. Vérifie le dossier avant d’en créer un nouveau.":"Tu peux créer un lien pour que le client voie le prix et accepte en ligne. Il reste valable 48 h, jamais après l’heure de la course. Rien n’est envoyé automatiquement."}
           </p>
           <form action={action} className="flex flex-col gap-2">
             <input type="hidden" name="bookingId" value={bookingId} />
             <SubmitButton pending="Création du lien…">{openUntil ? "Créer un nouveau lien" : "Créer le lien du devis"}</SubmitButton>
           </form>
           {state && "error" in state && (
-            <p role="alert" className="text-sm font-semibold text-accent">
+            <p role="alert" className="text-sm font-semibold text-ink">
               {state.error}
             </p>
           )}
@@ -66,15 +68,15 @@ export function QuoteSender({ bookingId, phone, name, pickupAt, openUntil }: Pro
                   Ouvrir dans WhatsApp
                 </a>
                 <a href={smsLink(phone, text)} className="flex min-h-12 items-center justify-center rounded-xl border border-line px-4 font-semibold">
-                  Envoyer par SMS
+                  Ouvrir le SMS
                 </a>
               </>
             )}
             <a
-              href={`mailto:?subject=${encodeURIComponent(lang === "fr" ? "Votre devis" : "Your quote")}&body=${encodeURIComponent(text)}`}
+              href={`mailto:${email&&/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(email)?encodeURIComponent(email):""}?subject=${encodeURIComponent(lang === "fr" ? "Votre devis" : "Your quote")}&body=${encodeURIComponent(text)}`}
               className="flex min-h-12 items-center justify-center rounded-xl border border-line px-4 font-semibold"
             >
-              Envoyer par e-mail
+              Ouvrir l’e-mail
             </a>
             <button
               type="button"
@@ -84,7 +86,7 @@ export function QuoteSender({ bookingId, phone, name, pickupAt, openUntil }: Pro
               {copied ? "Lien copié" : "Copier le lien"}
             </button>
           </div>
-          <p className="text-xs text-muted">Ce lien n&apos;est affiché qu&apos;une fois. Si tu le perds, crée-en un nouveau.</p>
+          <p className="text-xs text-muted">Rien n’est envoyé automatiquement. Ce lien n&apos;est affiché qu&apos;une fois. Si tu le perds, crée-en un nouveau.</p>
         </>
       )}
     </section>

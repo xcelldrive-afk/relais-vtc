@@ -1,0 +1,49 @@
+# Appli mobile Relais VTC
+
+Une seule appli, trois entrées au premier lancement :
+- **Réserver une course** : ouvre la réservation du site (`/reserver`), sans compte obligatoire hors pilote ;
+- **Je suis chauffeur** : ouvre l'espace chauffeur (`/espace`) ;
+- **Administration** : ouvre `/admin`. Le site vérifie le rôle administrateur sur chaque page et chaque action ; tout autre compte voit « introuvable ».
+
+Le choix est retenu sur le téléphone. « Changer d'espace » (menu chauffeur, espace passager) y revient et arrête tout partage de position. Une notification de course ouvre toujours l'espace chauffeur.
+
+L'appli affiche le site et ajoute ce que le web ne sait pas faire, **garder la position pendant la course quand Waze ou Google Maps est à l'écran**.
+
+## Fonctionnement
+- Le chauffeur active « Partager ma position au client » sur l'écran de conduite. Rien ne part sans cette action.
+- La page demande un jeton limité à cette course (12 h au plus) et le remet à l'appli, qui envoie la position toutes les 10 secondes.
+- Autorisation « pendant l'utilisation » seulement. Le système signale le partage : indicateur bleu sur iPhone, notification sur Android.
+- Arrêt automatique : course finie ou confiée à un autre, jeton expiré, déconnexion, bouton.
+
+## Notifications de course
+- Le chauffeur appuie sur « Activer les notifications » (page Notifications). Rien n'est demandé avant.
+- L'appli donne son jeton Expo à la page ; le serveur le rattache au chauffeur connecté (migration 0082). La déconnexion depuis l'espace le retire.
+- Toucher une notification ouvre l'offre. Écran verrouillé : date et montant, jamais l'adresse ni le client.
+- Les messages passent par Expo, puis Apple ou Google : prestataires à ajouter au registre des traitements.
+
+Clés à préparer, sans jamais les mettre dans le dépôt :
+1. Android : projet Firebase avec l'appli `fr.xcell.relaisvtc`. Ajouter `google-services.json` dans EAS (variable de type fichier `GOOGLE_SERVICES_JSON`) et la clé de service FCM V1 dans les identifiants du projet Expo.
+2. iPhone : clé de notifications créée par `eas credentials` avec le compte Apple Developer.
+3. Facultatif : `EXPO_ACCESS_TOKEN` côté Vercel si « Enhanced security » est activé chez Expo.
+
+## Compiler
+Il faut une version compilée : Expo Go ne permet pas la position en arrière-plan sur iPhone.
+1. Créer un projet « relais-vtc » sur expo.dev et y relier le dépôt GitHub (dossier `apps/driver`).
+2. Définir `EAS_PROJECT_ID` dans l'environnement du projet Expo et du poste.
+3. Android : `eas build --profile pilote --platform android` donne un fichier APK à installer.
+4. iPhone : compte Apple Developer payant nécessaire.
+
+`EXPO_PUBLIC_RELAIS_URL` fixe l'adresse du site ; la renseigner côté EAS preview/development seulement lorsque l’hôte mobile `https://relais-vtc-mobile-pilote-goloire-cab.vercel.app` a été assigné et testé. Le site pilote est protégé par Vercel : l’accès mobile doit être configuré et testé séparément avant distribution de l’APK. Le partage GPS natif doit être autorisé par le serveur avec le jeton limité à la course.
+Ne jamais intégrer de secret global Vercel dans `EXPO_PUBLIC_*` : la compilation refuse explicitement `EXPO_PUBLIC_VERCEL_BYPASS`.
+Le profil `pilote` utilise uniquement l’environnement EAS `preview` et `pilote-dev` l’environnement `development`. Ne pas publier sur les stores ni utiliser les secrets de production.
+
+## Pas encore là
+- Notifications : le code est prêt, les clés manquent (voir ci-dessous).
+- Écrans natifs et encaissement sans contact.
+- Essai sur de vrais téléphones.
+
+## Vérifier
+```sh
+pnpm --filter @relais/driver typecheck && pnpm --filter @relais/driver test
+cd apps/driver && EXPO_PUBLIC_RELAIS_URL=https://exemple.test npx expo export --platform all
+```

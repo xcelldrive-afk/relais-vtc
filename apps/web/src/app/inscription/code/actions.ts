@@ -1,29 +1,34 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { authErrorMessage, errorCode } from "@/lib/auth-messages";
+import { getCurrentUser } from "@/lib/auth";
+import { hasFullApp } from "@/lib/pilot-config";
+import { otpApi, sendVerificationCode } from "@/lib/auth-email-otp";
+import { authFormErrorCode } from "@/lib/auth-form-request";
+import { authErrorMessage } from "@/lib/auth-messages";
 import { field, type FormState } from "@/lib/form-state";
-import { getAuth } from "@/lib/neon-auth";
-
-// Méthodes du module « code par e-mail » : présentes à l'exécution (doc Neon Auth), mais non typées par le SDK 0.9.
-type OtpApi = {
-  verifyEmail(a: { email: string; otp: string }): Promise<{ error?: unknown }>;
-  sendVerificationOtp(a: { email: string; type: "email-verification" }): Promise<{ error?: unknown }>;
-};
-const otpApi = () => (getAuth() as unknown as { emailOtp: OtpApi }).emailOtp;
 
 export async function verifyCodeAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const passenger = hasFullApp(process.env) && field(form, "espace") === "passager";
   const email = field(form, "email").toLowerCase();
   const otp = field(form, "code").replace(/\s/g, "");
   if (!/^\d{6}$/.test(otp)) return { error: "Le code fait 6 chiffres." };
-  const { error } = await otpApi().verifyEmail({ email, otp });
-  if (error) return { error: authErrorMessage(errorCode(error)) };
-  redirect("/bienvenue");
+  const code = await authFormErrorCode(() => otpApi().verifyEmail({ email, otp }));
+  if (code) return { error: authErrorMessage(code) };
+  if (hasFullApp(process.env)) {
+    // La validation du code ne garantit pas la création d'une session par le fournisseur.
+    // Ne jamais ouvrir l'espace d'un autre utilisateur déjà connecté dans ce navigateur.
+    const user = await getCurrentUser().catch(() => null);
+    if (!user?.emailVerified || user.email.trim().toLowerCase() !== email) {
+      redirect(passenger ? "/connexion?verification=ok&espace=passager" : "/connexion?verification=ok");
+    }
+  }
+  redirect(passenger ? "/passager" : "/bienvenue");
 }
 
 export async function resendCodeAction(_prev: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").toLowerCase();
-  const { error } = await otpApi().sendVerificationOtp({ email, type: "email-verification" });
-  if (error) return { error: authErrorMessage(errorCode(error)) };
+  const code = await sendVerificationCode(email);
+  if (code) return { error: authErrorMessage(code) };
   return { info: `Nouveau code envoyé à ${email}.` };
 }

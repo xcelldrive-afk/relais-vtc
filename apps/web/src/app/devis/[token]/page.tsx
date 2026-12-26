@@ -1,7 +1,9 @@
-import { formatEuros, OPTION_LABELS, type OptionKind } from "@relais/shared";
+import { formatEuros, noShowDueCents, OPTION_LABELS, waitLabel, type OptionKind } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicQuote, type PublicQuote } from "@/lib/quotes/quotes";
+import { getPublicNoShowBp, getPublicNoShowWait } from "@/lib/rides/no-show";
+import { getPublicWaiting, waitingRule } from "@/lib/rides/waiting";
 import { acceptQuoteAction } from "./actions";
 
 // Le lien contient le jeton du devis : rien d'indexé, aucune adresse transmise aux sites suivants.
@@ -21,7 +23,7 @@ function Trip({ q }: { q: PublicQuote }) {
   const options = Object.entries(q.options) as [OptionKind, number][];
   const chip = "rounded-lg bg-sunken px-2.5 py-1.5";
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <div className="flex gap-3">
         <span className="w-16 shrink-0 text-sm text-muted">Départ</span>
         <span>
@@ -71,11 +73,12 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
   const { token } = await params;
   const q = await getPublicQuote(token);
   if (!q) notFound();
+  const [noShowBp, waitMin, wait] = q.state === "open" || q.state === "accepted" ? await Promise.all([getPublicNoShowBp(token), getPublicNoShowWait(token), getPublicWaiting(token)]) : [null, 0, null];
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pb-10">
-      <header className="flex flex-col gap-1 rounded-2xl bg-ink p-5 text-surface">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-soft">{q.company} · chauffeur privé</p>
+      <header className="flex flex-col gap-1 rounded-2xl bg-deep p-5 text-surface">
+        <p className="text-xs font-semibold text-brand-soft">{q.company} · chauffeur privé</p>
         <h1 className="font-display text-2xl font-bold">{q.state === "accepted" ? "Réservation confirmée" : "Votre devis"}</h1>
         {q.state === "open" && <p className="text-sm opacity-80">Valable jusqu&apos;au {stamp(q.expiresAt)}</p>}
       </header>
@@ -98,10 +101,11 @@ export default async function QuotePage({ params }: { params: Promise<{ token: s
       )}
 
       <Trip q={q} />
+      {noShowBp !== null && <p className="rounded-2xl border border-line bg-raised p-4 text-sm">{waitMin > 0 && <>Votre chauffeur vous attend {waitLabel(waitMin)} après l&apos;heure prévue. </>}{wait && <>Attente : {waitingRule(wait)}. </>}En cas d&apos;absence, {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(q.totalCents, noShowBp))}.</p>}
 
       {q.state === "open" && (
         <>
-          <p className="rounded-2xl bg-raised p-4 text-sm">Paiement : directement à votre chauffeur.</p>
+          <p className="rounded-2xl border border-line bg-raised p-4 text-sm">Paiement : directement à votre chauffeur.</p>
           <form action={acceptQuoteAction}>
             <input type="hidden" name="token" value={token} />
             <button type="submit" className="min-h-14 w-full rounded-2xl bg-brand px-4 text-base font-bold text-brand-ink">

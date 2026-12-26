@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Politique de confidentialité" };
 export default function PrivacyPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-5 py-10">
-      <h1 className="font-display text-3xl font-bold">Politique de confidentialité</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Politique de confidentialité</h1>
       <p className="rounded-2xl bg-accent-soft p-4 text-sm">Version de travail, à faire valider par un juriste avant l&apos;ouverture au public.</p>
 
       <h2 className="font-display text-xl font-bold">Qui traite vos données ?</h2>
@@ -24,6 +24,7 @@ export default function PrivacyPage() {
         <li>Le prix et les documents de la course (bon de réservation, facture).</li>
       </ul>
       <p>Aucune donnée de santé n&apos;est demandée. Votre position n&apos;est jamais suivie en dehors de la course.</p>
+      <p>Pendant la course, votre chauffeur peut choisir de vous montrer sa position. Seule la dernière est gardée ; elle est effacée à la fin de la course. Elle est envoyée à l&apos;IGN pour estimer l&apos;heure d&apos;arrivée, et votre appareil charge le fond de carte auprès de l&apos;IGN.</p>
 
       <h2 className="font-display text-xl font-bold">Pourquoi ?</h2>
       <ul className="list-disc pl-5">
@@ -31,6 +32,7 @@ export default function PrivacyPage() {
         <li>Établir et conserver les factures et bons de réservation (obligation légale).</li>
         <li>Protéger le service contre les abus, par exemple limiter les envois répétés (intérêt légitime).</li>
       </ul>
+      <p>La recherche par proximité est facultative. Si vous choisissez de l&apos;utiliser, la position approximative de votre appareil est envoyée au fournisseur de recherche d&apos;adresses pour classer les suggestions. Relais VTC ne conserve pas cette position de recherche ; vous pouvez désactiver la proximité à tout moment. Les adresses sélectionnées pour organiser votre course restent nécessaires à la réservation.</p>
       <p>Vos données ne servent ni à la publicité ni à la prospection, et ne sont jamais vendues.</p>
 
       <h2 className="font-display text-xl font-bold">Qui les reçoit ?</h2>
@@ -41,7 +43,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           Les prestataires techniques, qui agissent pour notre compte : Vercel (hébergement du site), Neon (base de données, Francfort),
-          Google (calcul de l&apos;itinéraire, à partir des coordonnées des adresses seulement), Sentry (suivi des erreurs, textes masqués),
+          IGN (recherche d&apos;adresses) et Google (recherche d&apos;adresses si activée, calcul de l&apos;itinéraire à partir des coordonnées des adresses), Sentry (suivi des erreurs, textes masqués),
           Brevo (envoi d&apos;e-mails, si activé).
         </li>
       </ul>

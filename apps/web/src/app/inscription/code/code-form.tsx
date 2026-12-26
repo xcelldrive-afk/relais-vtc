@@ -4,13 +4,14 @@ import { useActionState } from "react";
 import { Field, FormMessage, SubmitButton } from "@/components/form";
 import { resendCodeAction, verifyCodeAction } from "./actions";
 
-export function CodeForm({ email }: { email: string }) {
+export function CodeForm({ email, passenger=false }: { email: string; passenger?:boolean }) {
   const [state, action] = useActionState(verifyCodeAction, null);
   const [resent, resend] = useActionState(resendCodeAction, null);
   return (
     <div className="flex flex-col gap-4">
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="email" value={email} />
+        {passenger && <input type="hidden" name="espace" value="passager" />}
         <Field label="Code à 6 chiffres" name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={6} />
         <FormMessage state={state} />
         <SubmitButton pending="Vérification…">Confirmer mon e-mail</SubmitButton>

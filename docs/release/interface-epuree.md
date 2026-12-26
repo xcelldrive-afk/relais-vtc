@@ -1,0 +1,45 @@
+# Interface épurée du pilote
+
+Branche `ux/pilote-interface-epuree`, partie de `release/pilote-chauffeurs-v1` (75fc6a3). Aucune migration, aucun changement de prix, de droits ou de données.
+
+## Principes
+- Une seule chose forte par écran : le panneau vert profond (prochaine course, accueil public). Le reste est calme.
+- Une surface par liste, séparée par des filets (`components/ui.tsx` : `group`, `Row`), pas une carte par ligne.
+- Le fil du trajet (`RouteLine`) sert partout où il y a un départ et une arrivée.
+- Trois boutons seulement : `btn.primary`, `btn.secondary`, `btn.quiet`. Une action principale par écran.
+- Pas de petites majuscules, pas de flèches décoratives, pas d'apparition animée des blocs.
+- Icônes : `components/icons.tsx`, trait de 1,6.
+
+## Navigation
+`WorkspaceShell` : menu latéral à partir de 1024 px, barre du bas sur téléphone (4 onglets et Menu), rien en plein écran. Pages `/espace/menu` et `/admin/menu`.
+
+## Couleurs
+Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B948F (3:1). Vert, ambre et polices inchangés. À reporter dans le Design System et la maquette.
+
+## Corrections faites au passage
+- `web-push` 4 n'a pas d'export par défaut : les notifications du navigateur ne partaient jamais.
+- « \n » affiché en clair dans le bandeau de `/reserver`.
+- Fiche course et cartes de visite : débordement sur téléphone.
+- Lien « Agenda du réseau » du menu admin : 404 sans course précise, retiré.
+- Tutoiement dans l'espace passager.
+- Test SQL 0080 : à lancer avant 0083, qui remplace les fonctions testées (`rehearse-0080-0095.pglite.mjs`).
+
+## Finitions (`amelioration/pilote-finitions`)
+- Hôte mobile : les fichiers `/_next/static/` gardent leur cache ; pages et API restent `private, no-store`.
+- « Coller une demande » annonce le service réellement utilisé et masque les captures quand Mistral remplace Anthropic (il ne les lit pas).
+- Saisie chauffeur : `RouteAddressFields` (un seul accord de position, bouton d'inversion), comme côté client.
+- `MonthNav` pour les pages par mois ; documents en une liste ; « Mes chiffres » sans pavés ; un seul chevron pour tous les blocs à déplier.
+- Champs de formulaire : marge de défilement, pour que le bouton collant ne cache plus le champ à compléter.
+
+## Tous les écrans (`ux/pilote-parcours-client`)
+- `Back`, `Tabs`, `SearchForm`, `MonthNav` (`components/ui.tsx`) remplacent les retours, filtres, recherches et choix de mois écrits à la main.
+- Les grands bandeaux sombres deviennent de simples titres. Le vert profond reste réservé à la prochaine course, au suivi et aux pages publiques.
+- Pièces en liste à déplier, échéances des véhicules en lignes, offres et réservations avec `RouteLine`.
+- Page chauffeur : la barre de prix ne se colle en bas que lorsque le trajet est complet.
+- Vouvoiement rétabli dans « Mes réservations » et les messages de l'espace passager.
+
+## Accessibilité et grand écran (`qualite/pilote-accessibilite`)
+- Contrôle axe-core sur 46 pages, en clair et en sombre, à 390 px : aucun défaut relevé.
+- Bandeau de test et barre du haut placés dans des repères ; barres du graphique mensuel lisibles par un lecteur d'écran.
+- Une seule taille de titre de page. Profil, tarifs et messages sur deux colonnes à partir de 1024 px.
+- Envoi web-push vérifié en local (chiffrement, signature VAPID, code 410) ; reste à essayer sur un vrai téléphone.

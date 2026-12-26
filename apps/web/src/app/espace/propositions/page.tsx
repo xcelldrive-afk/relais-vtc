@@ -1,66 +1,49 @@
-import { formatEuros, formatParis, OPTION_LABELS, type OptionKind } from "@relais/shared";
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { checkOfferAgenda, offerFeed, offerFeedQuery, type OfferFeedQuery } from "@/lib/dispatch/offer-agenda";
+import { listActiveVehicles, vehicleWarning } from "@/lib/dispatch/vehicle-fit";
+import { hasFullApp } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { listMyOffers } from "@/lib/sharing/shares";
-import { AcceptButton } from "./accept-button";
+import { group, PageHead, Row, Tabs } from "@/components/ui";
+import { OfferCard } from "./offer-card";
 
 export const metadata: Metadata = { title: "Courses proposées" };
+const views = [["all","Toutes"],["targeted","Pour toi"],["clear","Sans conflit détecté"]] as const;
+const sorts = [["priority","Priorité conseillée"],["net","Revenu le plus élevé"],["pickup","Départ le plus proche"],["expiry","Expire en premier"]] as const;
+const href = (view:OfferFeedQuery["view"],sort:OfferFeedQuery["sort"]) => `/espace/propositions?vue=${view}&tri=${sort}`;
 
-const time = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(d);
-
-async function Offers() {
+async function Offers({query}:{query:OfferFeedQuery}) {
   await connection();
-  const driverId = await driverIdOrRedirect();
-  const [rows] = await withUser(driverId, (sql) => [sql`SELECT status FROM app.drivers WHERE id = ${driverId}`]);
-  if ((rows as { status: string }[])[0]?.status !== "verified") return <p className="rounded-2xl bg-accent-soft p-4">{SHARE_MESSAGES.not_verified}</p>;
-  const offers = await listMyOffers(driverId);
-  if (offers.length === 0) return <p className="rounded-2xl bg-raised p-5 text-muted">Aucune course proposée pour l&apos;instant.</p>;
-  return (
-    <ul className="flex flex-col gap-3">
-      {offers.map((o) => {
-        const options = Object.entries(o.options) as [OptionKind, number][];
-        return (
-          <li key={o.shareId} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="font-display text-xl font-bold">{formatParis(o.pickupAt)}</p>
-              <p className="text-right">
-                <span className="block text-xs text-muted">Pour toi</span>
-                <span className="font-display text-2xl font-bold text-brand tabular-nums">{formatEuros(o.netCents)}</span>
-              </p>
-            </div>
-            <p>
-              <strong>{o.pickupAddress}</strong>
-              <br />→ {o.dropoffAddress}
-            </p>
-            <p className="text-sm text-muted">
-              {o.passengers} passager{o.passengers > 1 ? "s" : ""} · {o.luggage} bagage{o.luggage > 1 ? "s" : ""} · {o.vehicleCategory === "van" ? "van" : "berline"}
-              {options.length > 0 && ` · ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
-            </p>
-            <p className="text-sm">
-              Partagée par <strong>{o.fromCompany}</strong>
-              {o.targeted && <span className="ml-2 rounded-md bg-brand-soft px-1.5 py-0.5 text-xs font-semibold">Pour toi seulement</span>}
-              <span className="text-muted"> · jusqu&apos;au {time(o.expiresAt)}</span>
-            </p>
-            <AcceptButton shareId={o.shareId} />
-          </li>
-        );
-      })}
-    </ul>
-  );
+  const driverId=await driverIdOrRedirect();
+  const [rows]=await withUser(driverId,(sql)=>[sql`SELECT status FROM app.drivers WHERE id = ${driverId}`]);
+  if ((rows as {status:string}[])[0]?.status!=="verified") return <p className="rounded-2xl bg-accent-soft p-4">{SHARE_MESSAGES.not_verified}</p>;
+  const [offers,vehicles]=await Promise.all([listMyOffers(driverId),listActiveVehicles(driverId)]);
+  const agenda=hasFullApp(process.env)?await checkOfferAgenda(driverId,offers):new Map();
+  const now=new Date();
+  const {counts,items}=offerFeed(offers,agenda,now,query);
+  return <>
+    <Tabs label="Filtrer les offres" items={views.map(([key,name])=>({href:href(key,query.sort),name,count:counts[key],active:key===query.view}))}/>
+    <form method="get" className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="vue" value={query.view}/>
+      <label className="grid min-w-0 flex-1 gap-1 text-xs font-bold text-muted">Trier les offres<select name="tri" defaultValue={query.sort} className="min-h-11 w-full rounded-xl border border-line bg-raised px-3 text-sm text-ink">{sorts.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-4 font-semibold text-brand">Appliquer</button>
+    </form>
+    {items.length===0?<div className="rounded-2xl border border-hairline bg-raised p-5"><p className="font-semibold">{counts.all?"Aucune offre pour ce filtre.":"Aucune course proposée pour l’instant."}</p>{counts.all>0&&<Link href={href("all",query.sort)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand underline">Voir toutes les offres</Link>}</div>:<ul className="grid gap-4">{items.map(item=><OfferCard key={item.offer.shareId} item={item} now={now} vehicleNote={vehicleWarning(item.offer,vehicles)}/>)}</ul>}
+    <p className="text-xs text-muted">Le montant affiché déduit les frais de plateforme et la commission de partage éventuelle. Il ne représente pas un bénéfice net ou un versement effectué. Les offres peuvent expirer ou être prises par un collègue.</p>
+  </>;
 }
 
-export default function OffersPage() {
-  return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Courses proposées</h1>
-      <p className="text-muted">Des collègues te proposent ces courses. Le client reste le leur : tu ne le démarches pas ensuite.</p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
-        <Offers />
-      </Suspense>
-    </main>
-  );
+export default async function OffersPage({searchParams}:{searchParams:Promise<{vue?:string|string[];tri?:string|string[]}>}) {
+  const query=offerFeedQuery(await searchParams);
+  return <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8 sm:px-5">
+    <PageHead title="Courses proposées" lead="Le client reste rattaché au chauffeur qui partage la course."/>
+    <Suspense fallback={<RelaisLoader label="Chargement des offres…" className="rounded-2xl border border-line bg-raised p-5" />}><Offers query={query}/></Suspense>
+    {hasFullApp(process.env)&&<nav aria-label="Autres vues du réseau" className={group}><Row href="/espace/propositions/partages">Suivre mes courses confiées</Row><Row href="/espace/propositions/comparaison">Demandes de prix réseau</Row></nav>}
+  </main>;
 }

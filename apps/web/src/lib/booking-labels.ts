@@ -2,7 +2,7 @@ import { platformLabel, toParisLocal, type RidePlatform } from "@relais/shared";
 
 export const STATUS_LABELS: Record<string, string> = {
   draft: "Demande à confirmer",
-  quoted: "Devis envoyé",
+  quoted: "Devis à suivre",
   confirmed: "Confirmée",
   accepted: "Acceptée",
   en_route: "En route",

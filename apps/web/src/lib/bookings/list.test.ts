@@ -3,7 +3,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
-const { getBooking, listBookingsView, listUpcomingBookings, parsePage, parseView } = await import("./list");
+const { getBooking, listBookingsView, listUpcomingBookings, parsePage, parseView, parseBookingQueue } = await import("./list");
 
 const D = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";
@@ -75,6 +75,11 @@ describe("courses de plateforme", () => {
 });
 
 describe("listUpcomingBookings : course roulée pour un collègue", () => {
+  it("partage à 0 % : le montant net tient toujours compte des frais", async () => {
+    db.replies.push([[{ ...row, total_cents: "7000", is_owner: false, share_commission_bp: 0, client_name: null }]]);
+    const [b] = await listUpcomingBookings(D);
+    expect(b!.totalCents).toBe(6526);
+  });
   it("montre le net du chauffeur, jamais le prix payé par le client du collègue", async () => {
     db.replies.push([[{ ...row, total_cents: "7000", is_owner: false, share_commission_bp: 1500, client_name: null }]]);
     const [b] = await listUpcomingBookings(D, new Date("2026-12-16T13:00:00Z"));
@@ -110,6 +115,15 @@ describe("getBooking", () => {
     });
   });
 
+  it("e-mail du client réservé au chauffeur détenteur même si le collègue roule", async () => {
+    const base = { ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, client_email: "client@example.test" };
+    db.replies.push([[{ ...base, owner_driver_id: D }], [], [], []]);
+    expect(await getBooking(D, B)).toMatchObject({ clientEmail: "client@example.test" });
+    expect(db.calls[0]!.queries[0]!.text).toContain("CASE WHEN b.owner_driver_id");
+    db.replies.push([[{ ...base, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
+    expect(await getBooking(D, B)).toMatchObject({ clientEmail: null });
+  });
+
   it("chauffeur qui roule : assignedToMe", async () => {
     db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
     await expect(getBooking(D, B)).resolves.toMatchObject({ isOwner: false, assignedToMe: true });
@@ -118,6 +132,14 @@ describe("getBooking", () => {
   it("message du client (demande en ligne)", async () => {
     db.replies.push([[{ ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, owner_driver_id: D, assigned_driver_id: null, client_message: "Vol AF 123" }], [], [], []]);
     await expect(getBooking(D, B)).resolves.toMatchObject({ clientMessage: "Vol AF 123" });
+  });
+
+  it("l’origine web du dossier reste réservée au détenteur dans le détail", async () => {
+    const base = { ...row, passengers: 1, luggage: 0, driver_notes: null, breakdown: {}, channel: "page" };
+    db.replies.push([[{ ...base, owner_driver_id: D }], [], [], []]);
+    expect(await getBooking(D, B)).toMatchObject({ channel: "page" });
+    db.replies.push([[{ ...base, owner_driver_id: "autre", assigned_driver_id: D }], [], [], []]);
+    expect(await getBooking(D, B)).not.toHaveProperty("channel");
   });
 
   it("partenaire apporteur : visible du détenteur seulement", async () => {
@@ -161,13 +183,14 @@ describe("parseView et parsePage", () => {
 describe("listBookingsView", () => {
   const NOW = new Date("2026-12-17T18:00:00Z");
 
-  it("à venir : depuis 6 h avant maintenant, sans annulées, ordre croissant", async () => {
+  it("à venir : seulement confirmées à venir ou trajets en cours", async () => {
     db.replies.push([[row]]);
     const r = await listBookingsView(D, { view: "a-venir" }, NOW);
     const q = db.calls[0]!.queries[0]!;
-    expect(q.text).toContain("<> 'cancelled'");
+    expect(q.text).toContain("b.status IN ('confirmed', 'accepted')");
+    expect(q.text).toContain("b.status IN ('en_route', 'arrived', 'on_board')");
     expect(q.text).toContain("ORDER BY b.pickup_at ASC");
-    expect(q.values).toContain("2026-12-17T12:00:00.000Z");
+    expect(q.values).toContain(NOW.toISOString());
     expect(r.items[0]).toMatchObject({ id: B, totalCents: 5800 });
   });
 
@@ -178,6 +201,21 @@ describe("listBookingsView", () => {
     expect(q.text).toContain("b.status IN ('draft', 'quoted')");
     expect(q.text).toContain("b.owner_driver_id =");
     expect(q.values).toContain(NOW.toISOString());
+  });
+
+  it.each(["web", "devis", "brouillons"] as const)("filtre les demandes du chauffeur (%s) avant la pagination", async (queue) => {
+    db.replies.push([[{ ...row, channel: "qr", status: "draft" }]]);
+    const r = await listBookingsView(D, { view: "a-traiter", queue }, NOW);
+    const q = db.calls[0]!.queries[0]!;
+    expect(db.calls[0]!.userId).toBe(D);
+    expect(q.text).toContain("b.channel IN ('page','qr')");
+    expect(q.text).toContain("ORDER BY CASE");
+    expect(q.values).toContain(queue);
+    expect(r.items[0]?.channel).toBe("qr");
+  });
+
+  it.each([undefined, "autre", ["web"]])("prend tous les types pour un filtre non reconnu (%j)", (filter) => {
+    expect(parseBookingQueue(filter)).toBe("tout");
   });
 
   it("passées : ordre décroissant, 30 par page, page suivante détectée", async () => {

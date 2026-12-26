@@ -1,0 +1,14 @@
+import {beforeEach,expect,it,vi} from "vitest";
+import {createFakeDb} from "@/test-utils/fake-db";
+const db=createFakeDb();vi.mock("@/lib/db",()=>({withUser:(...a:Parameters<typeof db.withUser>)=>db.withUser(...a)}));
+import {readFleetUse,proposeFleetUse,respondFleetUse,parseFleetUseWindow} from "./fleet-use";
+const A="11111111-1111-4111-8111-111111111111",F="22222222-2222-4222-8222-222222222222",B="33333333-3333-4333-8333-333333333333";
+const now=new Date("2026-12-23T12:00:00Z");
+beforeEach(()=>db.reset());
+it("créneau en heure de Paris, strictement futur et borné",()=>{expect(parseFleetUseWindow("2026-12-24T10:00","2026-12-24T14:00",now)).toEqual({startsAt:"2026-12-24T09:00:00.000Z",endsAt:"2026-12-24T13:00:00.000Z"});expect(parseFleetUseWindow("2026-12-23T11:00","2026-12-24T10:00",now)).toBeNull();expect(parseFleetUseWindow("2026-12-24T10:00","2026-12-25T11:00",now)).toBeNull();});
+it("heure ambiguë ou inexistante refusée",()=>{expect(parseFleetUseWindow("2027-03-28T02:30","2027-03-28T04:30",new Date("2027-03-27"))).toBeNull();expect(parseFleetUseWindow("2027-10-31T02:30","2027-10-31T04:30",new Date("2027-10-30"))).toBeNull();});
+it("projection privée sans coordonnées ni course",async()=>{db.replies.push([[{state:{id:F,name:"Flotte",can_propose:true,own:[],recipients:[],proposals:[{id:B,direction:"received",vehicle:"Tesla Y",peer:"Collègue",start:"2026-12-24T09:00:00Z",end:"2026-12-24T13:00:00Z",expires:"2026-12-24T08:00:00Z",status:"pending",plate:"SECRET",client:"SECRET",booking:"SECRET"}],limited:false}}]]);const r=await readFleetUse(A,F);expect(r?.proposals[0]?.vehicle).toBe("Tesla Y");expect(JSON.stringify(r)).not.toContain("SECRET");expect(db.calls[0]?.userId).toBe(A);});
+it("proposition avec référence de partage, destinataire, requête et dates",async()=>{db.replies.push([[{result:"proposed"}]]);expect(await proposeFleetUse(A,F,{share:B,target:A,request:F,start:"2026-12-24T10:00",end:"2026-12-24T14:00"},now)).toBe("proposed");expect(db.calls[0]?.queries[0]?.values).toEqual([F,B,A,F,"2026-12-24T09:00:00.000Z","2026-12-24T13:00:00.000Z"]);});
+it("créneau invalide sans accès SQL",async()=>{await expect(proposeFleetUse(A,F,{share:B,target:A,request:F,start:"2026-12-24T10:00",end:"2026-12-24T09:00"},now)).rejects.toThrow();expect(db.calls).toHaveLength(0);});
+it("contrôle agenda seulement au destinataire, résultat explicite",async()=>{db.replies.push([[{result:"agenda"}]]);expect(await respondFleetUse(A,F,B,"accept")).toBe("agenda");expect(db.calls[0]?.queries[0]?.text).toContain("app.accept_fleet_vehicle_use");});
+it("pas de mutation d'affectation réelle",async()=>{await expect(respondFleetUse(A,F,B,"dispatch")).rejects.toThrow();expect(db.calls).toHaveLength(0);});

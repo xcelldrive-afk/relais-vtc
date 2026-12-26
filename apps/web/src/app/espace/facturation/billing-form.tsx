@@ -11,14 +11,14 @@ export function BillingForm({ values }: { values: Billing }) {
   const [regime, setRegime] = useState(values.vatRegime ?? "");
   return (
     <form action={action} className="flex flex-col gap-5">
-      <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-display text-lg font-bold">Entreprise</h2>
         <Field label="Adresse de l'entreprise" name="address" defaultValue={values.address ?? ""} autoComplete="street-address" required hint="Rue, code postal et ville, comme sur ton Kbis ou ton avis de situation." />
         <Field label="SIRET" name="siret" defaultValue={values.siret ?? ""} inputMode="numeric" hint="14 chiffres." />
         <Field label="Numéro d'inscription au registre VTC" name="vtcRegistry" defaultValue={values.vtcRegistry ?? ""} hint="Il figure sur ton attestation d'inscription (ex. EVTC…)." />
       </section>
 
-      <fieldset className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+      <fieldset className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
         <legend className="float-left mb-2 font-display text-lg font-bold">TVA</legend>
         {([
           ["franchise", "Je ne facture pas la TVA", "Franchise en base : « TVA non applicable, art. 293 B du CGI » sur tes factures."],
@@ -36,7 +36,7 @@ export function BillingForm({ values }: { values: Billing }) {
         <p className="text-xs text-muted">Ton comptable confirme ton régime. Une facture déjà émise garde son taux.</p>
       </fieldset>
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+      <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-display text-lg font-bold">Véhicule</h2>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Marque" name="make" defaultValue={values.make ?? ""} />

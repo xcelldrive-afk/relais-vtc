@@ -1,6 +1,6 @@
+import { MonthNav } from "@/components/ui";
 import { formatEuros } from "@relais/shared";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { STATUS_LABELS } from "@/lib/booking-labels";
 import { parseMonth, shiftMonth } from "@/lib/documents/list";
@@ -28,12 +28,12 @@ export default async function PartnerPortalPage({ params, searchParams }: { para
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-10">
       <div>
         <p className="text-sm text-muted">Espace partenaire · {p.driver.company}</p>
-        <h1 className="font-display text-3xl font-bold">{p.partner.name}</h1>
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{p.partner.name}</h1>
         <p className="text-muted">Commission : {pct(p.partner.commissionBp)} du prix TTC des courses terminées</p>
       </div>
 
       {link && qr && (
-        <section aria-labelledby="lien" className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+        <section aria-labelledby="lien" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <h2 id="lien" className="font-display text-lg font-bold">Votre lien de réservation</h2>
           <p className="text-sm text-muted">Donnez-le à vos clients ou affichez le QR code : chaque demande envoyée par ce lien vous est rattachée.</p>
           <p className="break-all rounded-xl bg-sunken p-3 text-sm">{link}</p>
@@ -46,32 +46,25 @@ export default async function PartnerPortalPage({ params, searchParams }: { para
       )}
 
       <section aria-labelledby="mois" className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <Link href={`${base}?mois=${shiftMonth(p.month, -1)}`} aria-label="Mois précédent" className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">←</Link>
-          <h2 id="mois" className="font-display text-lg font-bold first-letter:uppercase">{monthLabel(p.month)}</h2>
-          {p.month < current ? (
-            <Link href={`${base}?mois=${shiftMonth(p.month, 1)}`} aria-label="Mois suivant" className="flex min-h-11 items-center rounded-xl border border-line bg-raised px-3 font-semibold">→</Link>
-          ) : (
-            <span className="min-w-11" />
-          )}
-        </div>
+        <MonthNav id="mois" label={monthLabel(p.month)} previous={`${base}?mois=${shiftMonth(p.month, -1)}`}
+          next={p.month < current ? `${base}?mois=${shiftMonth(p.month, 1)}` : undefined} />
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-raised p-4">
+          <div className="rounded-2xl border border-line bg-raised p-4">
             <p className="text-sm text-muted">Courses terminées</p>
             <p className="font-display text-xl font-bold tabular-nums">{p.totals.rides} · {formatEuros(p.totals.revenueCents)}</p>
             {p.totals.upcoming > 0 && <p className="text-sm text-muted">{p.totals.upcoming} à venir</p>}
           </div>
-          <div className="rounded-2xl bg-raised p-4">
+          <div className="rounded-2xl border border-line bg-raised p-4">
             <p className="text-sm text-muted">Votre commission</p>
             <p className="font-display text-xl font-bold tabular-nums">{formatEuros(p.totals.commissionCents)}</p>
           </div>
         </div>
         {p.rides.length === 0 ? (
-          <p className="rounded-2xl bg-raised p-4 text-muted">Aucune course ce mois-ci.</p>
+          <p className="rounded-2xl border border-line bg-raised p-4 text-muted">Aucune course ce mois-ci.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {p.rides.map((r) => (
-              <li key={r.reference} className="flex items-center justify-between gap-3 rounded-2xl bg-raised p-4">
+              <li key={r.reference} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-raised p-4">
                 <div>
                   <p className="font-semibold">{when(r.pickupAt)}</p>
                   <p className="text-sm text-muted">{r.reference} · {STATUS_LABELS[r.status] ?? r.status}</p>

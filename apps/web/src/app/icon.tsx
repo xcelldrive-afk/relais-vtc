@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-/** Icône de l'appli : un « R » blanc sur le vert Relais VTC (le même repère que l'en-tête du site). */
+/** Icône de l'appli : le ruban de relais sur le vert Relais VTC (le même repère que l'en-tête du site). */
 export const contentType = "image/png";
 
 export function generateImageMetadata() {
@@ -22,11 +22,14 @@ export default async function Icon({ id }: { id: Promise<string> | string }) {
         <div
           style={{
             width: maskable ? "100%" : "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center",
-            background: "#0E6B66", borderRadius: maskable ? 0 : size * 0.22, color: "#FFFFFF",
-            fontSize: size * (maskable ? 0.42 : 0.6), fontWeight: 700,
+            background: "#0E6B66", borderRadius: maskable ? 0 : size * 0.22,
           }}
         >
-          R
+          <svg width={size * (maskable ? 0.72 : 1)} height={size * (maskable ? 0.72 : 1)} viewBox="0 0 48 48" fill="none">
+          <path d="M12 14H27C39 14 39 34 27 34H36" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="12" cy="14" r="4.5" fill="#FFFFFF" />
+          <circle cx="36" cy="34" r="5.5" fill="#F0A94A" />
+        </svg>
         </div>
       </div>
     ),

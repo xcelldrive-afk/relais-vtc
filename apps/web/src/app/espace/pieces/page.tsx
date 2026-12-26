@@ -1,4 +1,6 @@
+import { btn, group } from "@/components/ui";
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
@@ -26,37 +28,45 @@ async function Content() {
   const approved = docs.filter((d) => d.state === "approved" || d.state === "expiring").length;
   return (
     <>
-      <p className="rounded-2xl bg-raised p-4 text-sm">
+      <p className="text-muted">
         {approved} pièce{approved > 1 ? "s" : ""} validée{approved > 1 ? "s" : ""} sur {Object.keys(DOC_KINDS).length}. XCELL s&apos;en sert pour vérifier ton compte.
         Tes pièces ne sont visibles que par toi et par XCELL.
       </p>
+      <ul className={group}>
       {(Object.entries(DOC_KINDS) as [DocKind, string][]).map(([kind, label]) => {
         const d = byKind.get(kind);
         const st = d ? STATE[d.state] : null;
         return (
-          <section key={kind} aria-labelledby={`p-${kind}`} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
-            <div className="flex items-start justify-between gap-2">
-              <h2 id={`p-${kind}`} className="font-semibold">{label}</h2>
-              <span className={`rounded-lg px-2 py-1 text-xs font-semibold ${st?.tone ?? "bg-sunken"}`}>{st?.label ?? "À envoyer"}</span>
-            </div>
-            {d && (
-              <div className="flex flex-col gap-1 text-sm">
-                {d.expiresOn && <p>Valable jusqu&apos;au {day(d.expiresOn)}</p>}
-                {d.state === "rejected" && d.note && <p className="rounded-xl bg-accent-soft p-2">Motif : {d.note}</p>}
-                <div className="flex flex-wrap gap-2">
-                  <a href={`/espace/pieces/${d.id}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-xl border border-line px-3 font-semibold">Voir</a>
-                  {d.status !== "approved" && (
-                    <form action={removeDocumentAction.bind(null, d.id)}>
-                      <button type="submit" className="min-h-11 rounded-xl border border-line px-3 font-semibold">Retirer</button>
-                    </form>
-                  )}
-                </div>
+          <li key={kind}>
+            <details open={d?.state === "rejected" || d?.state === "expired"}>
+              <summary className="mr-4 min-h-14 cursor-pointer py-3 pl-4">
+                <span className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className="font-medium">{label}</span>
+                  <span className={st ? `rounded-lg px-2.5 py-1 text-sm ${st.tone}` : "text-sm text-muted"}>{st?.label ?? "À envoyer"}</span>
+                </span>
+              </summary>
+              <div className="grid gap-4 px-4 pb-5">
+                {d && (
+                  <div className="grid gap-2 text-sm">
+                    {d.expiresOn && <p>Valable jusqu&apos;au {day(d.expiresOn)}</p>}
+                    {d.state === "rejected" && d.note && <p className="rounded-xl bg-accent-soft p-3">Motif : {d.note}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <a href={`/espace/pieces/${d.id}`} target="_blank" rel="noreferrer" className={btn.secondary}>Voir</a>
+                      {d.status !== "approved" && (
+                        <form action={removeDocumentAction.bind(null, d.id)}>
+                          <button type="submit" className={btn.secondary}>Retirer</button>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {(!d || d.state !== "submitted") && <DocUpload kind={kind} label={label} hasDoc={Boolean(d)} />}
               </div>
-            )}
-            {(!d || d.state !== "submitted") && <DocUpload kind={kind} label={label} hasDoc={Boolean(d)} />}
-          </section>
+            </details>
+          </li>
         );
       })}
+      </ul>
     </>
   );
 }
@@ -64,8 +74,8 @@ async function Content() {
 export default function PiecesPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Mes pièces</h1>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes pièces</h1>
+      <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>
     </main>

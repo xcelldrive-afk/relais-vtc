@@ -31,12 +31,13 @@ describe("acceptOfferAction", () => {
   });
 
   it.each([
-    ["taken", "Un collègue a déjà pris cette course."],
-    ["expired", "Cette proposition a expiré."],
-    ["option", "Il te manque une option demandée pour cette course."],
-  ] as const)("%s → message", async (reason, message) => {
+    ["taken", "Un collègue a déjà pris cette course.", true],
+    ["expired", "Cette proposition a expiré.", true],
+    ["option", "Il te manque une option demandée pour cette course.", false],
+    ["seats", "Tes véhicules n'ont pas assez de places pour cette course.", false],
+  ] as const)("%s → message, et fin du bouton si l'offre n'existe plus", async (reason, message, gone) => {
     acceptOffer.mockRejectedValue(new ShareError(reason));
-    await expect(acceptOfferAction(null, form("s1"))).resolves.toEqual({ error: message });
+    await expect(acceptOfferAction(null, form("s1"))).resolves.toEqual(gone ? { error: message, gone: true } : { error: message });
   });
 
   it("sans session : la redirection du garde passe", async () => {

@@ -16,13 +16,13 @@ export function BookingPartner({ bookingId, current, choices, closed }: {
   if (closed || (choices.length === 0 && !current)) {
     if (!current) return null;
     return (
-      <p className="rounded-2xl bg-raised p-4 text-sm">
+      <p className="rounded-2xl border border-line bg-raised p-4 text-sm">
         Apportée par <strong>{current.name}</strong> · commission {pct(current.commissionBp)}
       </p>
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
       <label htmlFor="partnerId" className="font-semibold">Apportée par</label>
       <select id="partnerId" name="partnerId" defaultValue={current?.id ?? ""}
         className="min-h-11 rounded-xl border border-line bg-raised px-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft">

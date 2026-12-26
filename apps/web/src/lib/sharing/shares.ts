@@ -4,6 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { computeSplit, PLATFORM_FEE_BP, SHARE_COMMISSION_BP, type OptionKind } from "@relais/shared";
+import { hasFullApp } from "@/lib/pilot-config";
 import { withUser } from "@/lib/db";
 
 export type Colleague = { id: string; displayName: string; companyName: string; city: string | null };
@@ -33,7 +34,7 @@ export type Offer = {
   targeted: boolean;
 };
 
-type Reason = "not_verified" | "not_shareable" | "too_late" | "commission" | "expired" | "taken" | "option" | "not_found";
+type Reason = "not_verified" | "not_shareable" | "too_late" | "commission" | "expired" | "taken" | "option" | "seats" | "colleague_seats" | "colleague_option" | "not_found";
 export class ShareError extends Error {
   constructor(public readonly reason: Reason) {
     super(`Partage impossible : ${reason}`);
@@ -99,7 +100,7 @@ export async function shareBooking(
   now: Date = new Date(),
 ): Promise<{ shareId: string }> {
   const { bookingId, toDriverId, commissionBp } = input;
-  if (!Number.isInteger(commissionBp) || commissionBp < SHARE_COMMISSION_BP.min || commissionBp > SHARE_COMMISSION_BP.max) {
+  if (!Number.isInteger(commissionBp) || (!(commissionBp === 0 && hasFullApp(process.env)) && (commissionBp < SHARE_COMMISSION_BP.min || commissionBp > SHARE_COMMISSION_BP.max))) {
     throw new ShareError("commission");
   }
   if (toDriverId === driverId) throw new ShareError("not_shareable");
@@ -125,7 +126,8 @@ export async function shareBooking(
           VALUES (${shareId}, ${bookingId}, ${driverId}, ${toDriverId}, ${commissionBp}, ${expiresAt.toISOString()})`,
     ]);
   } catch (e) {
-    const err = e as { code?: string };
+    const err = e as { code?: string; message?: string };
+    if (err.code === "P0001" && /collègue sans/i.test(err.message ?? "")) throw new ShareError(/places/i.test(err.message ?? "") ? "colleague_seats" : "colleague_option");
     if (err.code === "23505" || err.code === "P0001" || err.code === "P0002" || err.code === "23503") throw new ShareError("not_shareable");
     if (err.code === "42501") throw new ShareError("not_verified");
     throw e;
@@ -169,6 +171,7 @@ const ACCEPT_ERRORS: [RegExp, Reason][] = [
   [/expir/i, "expired"],
   [/indisponible/i, "taken"],
   [/option/i, "option"],
+  [/places/i, "seats"],
   [/vérifiés/i, "not_verified"],
   [/destinée/i, "not_found"],
 ];

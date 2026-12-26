@@ -1,5 +1,6 @@
+import { Back } from "@/components/ui";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { RelaisLoader } from "@/components/relais-mark";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -30,7 +31,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
   const byKind = new Map(docs.map((d) => [d.kind, d]));
   return (
     <>
-      <h1 className="font-display text-3xl font-bold">{driver.company}</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{driver.company}</h1>
       <p className="text-muted">{driver.name} · pièces justificatives</p>
       {fait && FEEDBACK[fait] && <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">{FEEDBACK[fait]}</p>}
       {erreur && ERRORS[erreur] && <p role="alert" className="rounded-2xl bg-accent-soft p-4 font-semibold">{ERRORS[erreur]}</p>}
@@ -38,7 +39,7 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
         {(Object.entries(DOC_KINDS) as [DocKind, string][]).map(([kind, label]) => {
           const d = byKind.get(kind);
           return (
-            <li key={kind} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+            <li key={kind} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
               <div className="flex items-start justify-between gap-2">
                 <p className="font-semibold">{label}</p>
                 <span className="rounded-lg bg-sunken px-2 py-1 text-xs font-semibold">{d ? STATE[d.state] : "Pas envoyée"}</span>
@@ -78,8 +79,8 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
 export default function DriverDocsAdminPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ fait?: string; erreur?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-6">
-      <Link href="/admin/chauffeurs" className="min-h-11 content-center text-sm font-semibold text-brand">← Chauffeurs</Link>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Back href="/admin/chauffeurs">Chauffeurs</Back>
+      <Suspense fallback={<RelaisLoader />}>
         <Content {...props} />
       </Suspense>
     </main>

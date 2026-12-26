@@ -1,20 +1,43 @@
 import { formatEuros, formatParis, OPTION_LABELS, platformLabel, toParisLocal, type OptionKind } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { STATUS_LABELS } from "@/lib/booking-labels";
+import { hasFullApp } from "@/lib/pilot-config";
+import { withUser } from "@/lib/db";
+import { getDispatchCommissionChoice } from "@/lib/dispatch/commission-choice";
+import { getOwnerPublication, getNetworkQuoteReview } from "@/lib/network-publication";
+import { NetworkQuoteReviewStatus } from "@/components/network-quote-review";
+import { NetworkQuoteReviewForm } from "@/components/network-quote-review-form";
+import { NetworkPublicationForm } from "./network-publication-form";
+import { getNetworkQuoteComparison } from "@/lib/network-quotes";
+import { NetworkQuoteComparison } from "@/components/network-quote-comparison";
+import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
+import {readTransportReference} from "@/lib/transport-reference";
+import { Icon } from "@/components/icons";
+import { btn, group, RouteLine, Row } from "@/components/ui";
+import { ContactActions } from "@/components/contact-actions";
+import { DispatchCommissionChoice } from "./commission-choice";
 import { getBooking } from "@/lib/bookings/list";
 import { getTemplates } from "@/lib/drivers/messages";
 import { getProfile } from "@/lib/drivers/profile";
 import { reviewLink } from "@/lib/reviews";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getBookingQuote } from "@/lib/quotes/quotes";
+import { quoteSenderStatus } from "@/lib/quotes/pilot-followup";
+import { rideNavigation } from "@/lib/rides/navigation";
+import { paymentBlocksDeparture,paymentLabel } from "@/lib/payments/required-payment";
+import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
+import { clientInvoiceVisible } from "@/lib/documents/ride-invoice";
 import { getRideClosing } from "@/lib/rides/progress";
+import { getRideWaiting } from "@/lib/rides/waiting";
 import { listPartnerChoices } from "@/lib/partners";
 import { getTakerReliability, reliabilityLabel } from "@/lib/sharing/reliability";
 import { getShareState } from "@/lib/sharing/shares";
+import { offeredShareTiming,shareWindowStatus } from "@/lib/sharing/pilot-owner-followup";
 import { siteOrigin } from "@/lib/site-origin";
 import { trackingUrl } from "@/lib/tracking";
 import { Notify } from "./notify";
@@ -24,7 +47,10 @@ import { QuoteSender } from "./quote";
 import { Reschedule } from "./reschedule";
 import { ClientRequest } from "./request";
 import { cancelShareAction } from "./partager/actions";
+import { getNoShowFrom, getNoShowTerms } from "@/lib/rides/no-show";
 import { Withdraw } from "./withdraw";
+import { getDeadline } from "@/lib/unanswered";
+import {DriverChangeRequestPanel} from "./change-request-panel";
 
 export const metadata: Metadata = { title: "Course" };
 
@@ -38,11 +64,26 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const seriesCount = Number(serie);
   const b = await getBooking(driverId, id);
   if (!b) notFound();
-  const [share, closing, templates] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId)]);
+  const payments=await pilotPaymentStates(driverId,[b.reference]);
+  const payment=payments[b.reference];
+  const awaitingPayment=!!payment&&["confirmed","accepted"].includes(b.status)&&paymentBlocksDeparture(payment);
+  const navigation = awaitingPayment?null:rideNavigation(b);
+  const [share, closing, templates, invoiceVisible] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId), clientInvoiceVisible(driverId, id).catch(() => null)]);
+  const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
+  const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
+  const waiting = ["arrived", "on_board", "completed"].includes(b.status) ? await getRideWaiting(driverId, id) : null;
   const [quote, partnerChoices] = b.isOwner ? await Promise.all([getBookingQuote(driverId, id), listPartnerChoices(driverId)]) : [null, []];
-  const openUntil = quote && !quote.acceptedAt && !quote.revoked && quote.expiresAt > new Date() ? quote.expiresAt.toISOString() : null;
+  const quoteState=quoteSenderStatus(b.pickupAt,quote,new Date());
+  const openUntil = quote && (quoteState==="open"||quoteState==="soon") ? quote.expiresAt.toISOString() : null;
   const when = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
-  const canShare = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share;
+  const networkRequested = hasFullApp(process.env) && b.channel ? await withUser(driverId, sql=>[sql`SELECT app.booking_network_requested(${id}::uuid) AS requested`]).then(([rows])=>rows[0]?.requested===true).catch(()=>false) : false;
+  const [networkQuote, publication] = networkRequested && b.isOwner ? await Promise.all([getNetworkQuoteComparison(driverId,b.reference).catch(()=>null), getOwnerPublication(driverId,b.reference).catch(()=>null)]) : [null,null];
+  const review = publication?.selected_id ? await getNetworkQuoteReview(driverId,b.reference,"private").catch(()=>null) : null;
+  const commissionChoice = hasFullApp(process.env) && b.isOwner && b.channel ? await getDispatchCommissionChoice(driverId,id).catch(()=>null) : null;
+  const shareWindow=shareWindowStatus(b.pickupAt,new Date());
+  const shareCandidate = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share && !(publication?.selected_id && publication.state==="open") && !review?.consented_at && !networkQuote?.has_final_consent && networkQuote?.state!=="open";
+  const canShare=shareCandidate&&shareWindow==="available";
+  const offerTiming=share?.status==="offered"?offeredShareTiming(b.pickupAt,share.expiresAt,new Date()):null;
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
   const options = Object.entries(b.options) as [OptionKind, number][];
   const taker = b.isOwner && share?.status === "accepted" ? await getTakerReliability(driverId, id) : null;
@@ -51,12 +92,25 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const fromPlatform = b.source === "platform" && b.platform !== undefined;
   // Mission d'assistance : pas de lien de suivi pour l'instant (le bénéficiaire ne doit pas pouvoir l'annuler lui-même).
   const isMission = b.source === "assistance";
+  const transportReference=readTransportReference(b.notes,b.clientMessage);
   const clientLink = b.trackingToken && !fromPlatform && !isMission ? trackingUrl(await siteOrigin(), b.trackingToken) : null;
+  // Annulée, ou client absent sur une course d'avant la règle des 75 % : rien n'est au registre, donc aucun montant à annoncer.
+  const absent = b.status === "no_show";
+  const closedUnpaid = b.status === "cancelled" || (absent && !noShow);
+  const canReschedule = b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date();
   return (
     <>
+      <header className="grid gap-1.5">
+        <Link href="/espace/courses" className={btn.quiet + " -ml-1 w-fit"}><Icon name="back" className="size-4" />Mes courses</Link>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="text-[2rem] leading-[1.1] tabular-nums sm:text-[2.5rem]">{formatParis(b.pickupAt)}</h1>
+          <span className="rounded-lg bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand">{awaitingPayment&&payment?paymentLabel(payment):STATUS_LABELS[b.status] ?? b.status}</span>
+        </div>
+        <p className="text-sm text-muted">{b.reference}</p>
+      </header>
       {suivi && FEEDBACK[suivi] && (
         <p role="status" className={`rounded-2xl p-4 font-semibold ${["annulee", "confirmee", "refusee"].includes(suivi) ? "bg-brand-soft" : "bg-accent-soft"}`}>
-          {FEEDBACK[suivi]}
+          {networkRequested && suivi==="confirmee" ? "Demande réseau validée. Choisis la commission et lance la recherche d’un collègue ; aucune attribution confirmée pour le moment." : FEEDBACK[suivi]}
         </p>
       )}
       {mission && (
@@ -103,7 +157,10 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           <input type="hidden" name="bookingId" value={id} />
           <input type="hidden" name="shareId" value={share.shareId} />
           <span>
-            {share.toCompany ? `Proposée à ${share.toCompany}` : "Proposée à tout le réseau"} jusqu&apos;au {until} · commission {share.commissionBp / 100} %
+            {offerTiming==="expired"||offerTiming==="past"||offerTiming==="review"?<>
+              <strong className="block">{offerTiming==="expired"?"Offre expirée":offerTiming==="past"?"Départ passé":"Offre à vérifier"}</strong>
+              <span className="text-sm">Échéance de l’offre : {until}. Vérifie le dossier ; retire la proposition si nécessaire avant un nouveau partage autorisé.</span>
+            </>:<>{share.toCompany ? `Proposée à ${share.toCompany}` : "Proposée à tout le réseau"} jusqu&apos;au {until} · commission {share.commissionBp / 100} %{offerTiming==="soon"&&<span className="block text-xs font-semibold">Échéance proche : attribution non confirmée.</span>}</>}
           </span>
           <button type="submit" className="min-h-11 rounded-xl border border-line bg-raised px-3 text-sm font-semibold">
             Retirer la proposition
@@ -112,34 +169,43 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
       {b.isOwner && share?.status === "accepted" && (
         <p className="rounded-2xl bg-brand-soft p-4">
-          Prise par <strong>{share.acceptedByCompany}</strong> · ta commission {share.commissionBp / 100} %
+          Prise par <strong>{share.acceptedByCompany}</strong> {!closedUnpaid && <> · ta commission {share.commissionBp / 100} %</>}
           {taker && <span className="mt-1 block text-sm">Fiabilité sur 12 mois : {reliabilityLabel(taker)}</span>}
         </p>
       )}
       {!b.isOwner && share && (
         <p className="rounded-2xl bg-brand-soft p-4">
-          Course partagée par <strong>{share.fromCompany}</strong> · tu touches <strong>{formatEuros(share.netCents)}</strong>
+          Course partagée par <strong>{share.fromCompany}</strong>{closedUnpaid ? ". Aucun montant n'est enregistré pour cette course." : <> · {absent && "client absent, "}tu touches <strong>{formatEuros(absent ? noShow?.mineCents ?? 0 : closing.myEarningsCents ?? share.netCents)}</strong></>}
         </p>
       )}
       {!b.isOwner && b.assignedToMe && b.status === "accepted" && b.pickupAt > new Date() && (
         <Withdraw bookingId={id} late={b.pickupAt.getTime() - Date.now() < 24 * 3600_000} />
       )}
-      <section className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted">{b.reference}</span>
-          <span className="rounded-lg bg-sunken px-2 py-1 text-sm font-semibold">{STATUS_LABELS[b.status] ?? b.status}</span>
-        </div>
-        <p className="font-display text-2xl font-bold">{formatParis(b.pickupAt)}</p>
-        {b.isOwner && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && b.pickupAt > new Date() && (
-          <Reschedule bookingId={id} current={toParisLocal(b.pickupAt)} offerOpen={share?.status === "offered"} />
+      {noShowFrom?.delayUntil && <p role="status" className="rounded-2xl bg-accent-soft p-4"><strong>Client en retard</strong> : arrivée annoncée le {formatParis(noShowFrom.delayUntil)}.</p>}
+      {hasFullApp(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+      <section aria-label="Trajet" className="grid min-w-0 gap-5 rounded-2xl border border-line bg-raised p-5 sm:p-6">
+        <RouteLine from={b.pickupAddress} to={b.dropoffAddress} large />
+        {(canReschedule || navigation) && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {navigation && (
+              <a href={navigation.href} target="_blank" rel="noopener noreferrer" aria-describedby="gps-information" className={btn.secondary}>
+                {navigation.label}
+              </a>
+            )}
+            {canReschedule && <Reschedule bookingId={id} current={toParisLocal(b.pickupAt)} offerOpen={share?.status === "offered"} />}
+            {navigation && (
+              <p id="gps-information" className="text-xs text-muted sm:col-span-2">
+                Ouvre Google Maps séparément avec cette adresse. À utiliser à l&apos;arrêt.
+              </p>
+            )}
+          </div>
         )}
-        <p>
-          <strong>{b.pickupAddress}</strong>
-          <br />→ {b.dropoffAddress}
-        </p>
-        <p className="text-sm text-muted">
-          {b.passengers} passager{b.passengers > 1 ? "s" : ""} · {b.luggage} bagage{b.luggage > 1 ? "s" : ""}
-          {options.length > 0 && ` · ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
+        <div className="grid gap-1.5">
+        <p className="text-muted">
+          {b.passengers} passager{b.passengers > 1 ? "s" : ""}, {b.luggage} bagage{b.luggage > 1 ? "s" : ""}
+          {options.length > 0 && `, ${options.map(([k, q]) => (q > 1 ? `${OPTION_LABELS[k]} × ${q}` : OPTION_LABELS[k])).join(", ")}`}
         </p>
         {isMission ? (
           <p className="text-sm">
@@ -155,70 +221,72 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
             {b.passengerName && ` · passager : ${b.passengerName}`}
           </p>
         ) : (
-          <p className="text-sm">
+          <p>
             Client : <strong>{b.clientName ?? (b.isOwner ? "—" : "client de ton collègue")}</strong>
             {b.passengerName && b.passengerName !== b.clientName && ` · passager : ${b.passengerName}`}
           </p>
         )}
+        </div>
         {b.notes && <p className="rounded-xl bg-sunken p-3 text-sm">{b.notes}</p>}
-        {b.isOwner && <div className="mt-2 border-t border-hairline pt-2">
+        {b.isOwner && <div className="grid gap-1.5 border-t border-hairline pt-4">
           {b.lines.map((l) => (
             <p key={l.label} className="flex justify-between text-sm">
               <span>{l.label}</span>
               <span className="tabular-nums">{formatEuros(l.cents)}</span>
             </p>
           ))}
-          <p className="flex justify-between font-bold">
+          <p className="flex items-baseline justify-between gap-4 font-medium">
             <span>{fromPlatform ? "Montant versé par la plateforme" : "Total"}</span>
-            <span className="tabular-nums">{formatEuros(b.totalCents)}</span>
+            <span className="font-display text-2xl font-medium tabular-nums">{formatEuros(b.totalCents)}</span>
           </p>
         </div>}
+        {shareCandidate&&!canShare&&<p className="rounded-xl bg-accent-soft p-3 text-sm">{shareWindow==="past"?"Départ passé : vérifie la course avant de la confier.":shareWindow==="too_late"?"La prise en charge est dans une heure ou moins. Aucun nouveau partage en ligne n’est possible.":"Horaire à vérifier avant le partage."}</p>}
         {canShare && (
-          <Link href={`/espace/courses/${id}/partager`} className="mt-2 flex min-h-12 items-center justify-center rounded-xl bg-ink px-4 font-bold text-surface">
-            Partager
+          <Link href={`/espace/courses/${id}/partager`} className={btn.primary}>
+            Partager à un collègue
           </Link>
         )}
       </section>
-      {b.isOwner && (
-        <BookingPartner bookingId={id} current={b.partner} choices={partnerChoices}
-          closed={["completed", "no_show", "cancelled"].includes(b.status)} />
+      {/* Répondre au client est l'action urgente : juste sous le trajet. */}
+      {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
+        <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} deadline={b.channel ? await getDeadline(driverId, id).catch(() => null) : null} />
       )}
-      {b.isOwner && b.status === "draft" && <ClientRequest bookingId={id} message={b.clientMessage} />}
       <RideProgress
         bookingId={id}
+        networkRequested={networkRequested}
         status={b.status}
         isOwner={b.isOwner}
         assignedToMe={b.assignedToMe}
         shareOffered={share?.status === "offered"}
         taken={b.assignedToMe || share?.status === "accepted"}
         closing={closing}
+        invoiceVisible={invoiceVisible}
+        payment={payment}
+        noShow={noShow}
+        noShowFrom={noShowFrom}
+        waiting={waiting}
+        pickupAt={b.pickupAt}
       />
-      {b.isOwner && (b.status === "quoted" || b.status === "draft") && (
+      {b.isOwner && !fromPlatform && !isMission && ["draft", "quoted", "confirmed", "accepted"].includes(b.status) && (
+        <Link href={`/espace/documents/nouveau?course=${b.id}`} className={btn.quiet + " w-fit"}>Devis PDF à l’en-tête de ma société</Link>
+      )}
+      {b.isOwner && (b.status === "quoted" || b.status === "draft") && (quoteState==="past"||quoteState==="review"?
+        <p role="status" className="rounded-xl bg-accent-soft p-4 text-sm">{quoteState==="past"?"Départ passé : vérifie l’horaire du dossier avant de préparer un devis.":"État du devis à vérifier avant de renouveler son lien."}</p>:
         <QuoteSender
           bookingId={id}
           phone={b.passengerPhone}
           name={b.clientName ?? b.passengerName ?? ""}
           pickupAt={b.pickupAt.toISOString()}
           openUntil={openUntil}
+          previous={quoteState==="expired"||quoteState==="revoked"?quoteState:undefined}
+          email={b.clientEmail}
         />
       )}
-      {(b.assignedToMe || (b.isOwner && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (
-        <Link href={`/espace/courses/${id}/pancarte`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-          Pancarte d&apos;accueil (nom du passager en grand)
-        </Link>
-      )}
-      <Notify
-        phone={b.passengerPhone}
-        name={b.passengerName ?? b.clientName ?? ""}
-        pickupAddress={b.pickupAddress}
-        pickupAt={b.pickupAt.toISOString()}
-        vehicleLabel={b.vehicleLabel}
-        welcomeSign={Boolean(b.options.welcome_sign)}
-        trackingUrl={clientLink}
-        reviewUrl={b.isOwner ? reviewLink({ gbpUrl, trackingUrl: clientLink, fromPlatform }) : null}
-        initialStep={b.status === "completed" ? "done" : "confirm"}
-        templates={templates}
-      />
+      {networkQuote && <NetworkQuoteComparison data={networkQuote}/>}
+      {publication && <NetworkPublicationForm reference={b.reference} data={publication} converted={!!review&&review.invite_id===publication.selected_id&&review.state.startsWith("offer_")}/> }
+      {review && review.invite_id===publication?.selected_id && <><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={b.reference} mode="owner"/></>}
+      {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
+      {hasFullApp(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Réessaie dans un instant.</p>}
       {isMission && !b.isOwner && b.status === "completed" && (
         <p className="text-sm text-muted">
           {b.assistancePaidOn
@@ -231,27 +299,49 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           Pas de facture au passager : la plateforme le facture. Ta facture à la plateforme dépend de ton contrat avec elle.
         </p>
       )}
-      {b.isOwner && !fromPlatform && !isMission && (
-        <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Link href={`/espace/courses/nouvelle?depuis=${id}&type=retour`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-            Créer la course retour
-          </Link>
-          <Link href={`/espace/courses/nouvelle?depuis=${id}&type=refaire`} className="flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-4 font-semibold">
-            Refaire cette course
-          </Link>
-        </section>
+        </div>
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+      {hasFullApp(process.env) && (b.isOwner || b.assignedToMe) && (b.passengerPhone || b.clientEmail) && <ContactActions title="Contacter le passager ou le client" phone={b.passengerPhone} email={b.clientEmail} emailLabel="E-mail client" subject={`Relais VTC · ${b.reference}`} message={`Bonjour, je vous contacte concernant la course ${b.reference} avec Relais VTC.`} />}
+      {hasFullApp(process.env) && (b.isOwner || b.assignedToMe) && <TransportArrivalPanel date={toParisLocal(b.pickupAt)} reference={transportReference} delayFor={noShowFrom?.delayUntil !== undefined ? id : undefined}/>}
+      {/* Une fois la course finie, le collègue n'a plus le nom ni le téléphone du passager : c'est le détenteur qui le remercie. */}
+      {(b.isOwner || b.passengerName) && <Notify
+          phone={b.passengerPhone}
+          name={b.passengerName ?? b.clientName ?? ""}
+          pickupAddress={b.pickupAddress}
+          pickupAt={b.pickupAt.toISOString()}
+          vehicleLabel={b.vehicleLabel}
+          welcomeSign={Boolean(b.options.welcome_sign)}
+          trackingUrl={clientLink}
+          reviewUrl={b.isOwner ? reviewLink({ gbpUrl, trackingUrl: clientLink, fromPlatform }) : null}
+          initialStep={b.status === "completed" ? "done" : "confirm"}
+          templates={templates}
+        />}
+      {(b.assignedToMe || (b.isOwner && !networkRequested && share?.status !== "accepted")) && ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) && (
+        <Link href={`/espace/courses/${id}/pancarte`} className={btn.secondary}>
+          Afficher la pancarte d&apos;accueil
+        </Link>
       )}
+      {b.isOwner && (
+        <BookingPartner bookingId={id} current={b.partner} choices={partnerChoices}
+          closed={["completed", "no_show", "cancelled"].includes(b.status)} />
+      )}
+      {b.isOwner && !fromPlatform && !isMission && (
+        <nav aria-label="Réutiliser cette course" className={group}>
+          <Row href={`/espace/courses/nouvelle?depuis=${id}&type=retour`}>Créer la course retour</Row>
+          <Row href={`/espace/courses/nouvelle?depuis=${id}&type=refaire`}>Refaire cette course</Row>
+          {hasFullApp(process.env) && <Row href="/espace/propositions/partages">Suivre mes partages</Row>}
+        </nav>
+      )}
+        </div>
+      </div>
     </>
   );
 }
 
 export default function RidePage(props: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <Link href="/espace/courses" className="text-sm font-semibold text-brand underline">
-        ← Mes courses
-      </Link>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-10 pt-4 sm:px-6">
+      <Suspense fallback={<RelaisLoader />}>
         <Detail {...props} />
       </Suspense>
     </main>

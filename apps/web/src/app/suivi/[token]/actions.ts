@@ -1,7 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { scheduleAlerts } from "@/lib/alerts";
 import { field, type FormState } from "@/lib/form-state";
+import { DelayError, reportDelayByClient, type DelayReason } from "@/lib/rides/delay";
 import { cancelByClient, ReviewInputError, submitReview, TrackingError } from "@/lib/tracking";
 
 export async function cancelRideAction(token: string, _prev: FormState, form: FormData): Promise<FormState> {
@@ -14,7 +17,27 @@ export async function cancelRideAction(token: string, _prev: FormState, form: Fo
     }
     throw e;
   }
+  scheduleAlerts();
   redirect(`/suivi/${encodeURIComponent(token)}`);
+}
+
+const DELAY_MESSAGES: Record<DelayReason, string> = {
+  time: "Indiquez une arrivée à venir, après l'heure prévue et 6 heures plus tard au maximum.",
+  limit: "Vous avez déjà annoncé trois retards. Appelez directement votre chauffeur.",
+  not_found: "Ce lien de suivi n'est pas valable.",
+  closed: "Cette course n'est plus en attente. Appelez directement votre chauffeur.",
+};
+
+export async function reportDelayAction(token: string, _prev: FormState, form: FormData): Promise<FormState> {
+  try {
+    await reportDelayByClient(token, field(form, "until"));
+  } catch (e) {
+    if (e instanceof DelayError) return { error: DELAY_MESSAGES[e.reason] };
+    throw e;
+  }
+  scheduleAlerts();
+  revalidatePath(`/suivi/${encodeURIComponent(token)}`);
+  return { info: "Votre chauffeur est prévenu." };
 }
 
 const REVIEW_MESSAGES: Record<ReviewInputError["reason"], string> = {

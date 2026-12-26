@@ -1,4 +1,5 @@
 import { socialPosts } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -23,7 +24,7 @@ async function Posts() {
   return (
     <ol className="flex flex-col gap-3">
       {posts.map((p) => (
-        <li key={p.weekOf} className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+        <li key={p.weekOf} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
           <p className="text-sm text-muted">{weekLabel(p.weekOf)}</p>
           <h2 className="font-semibold">{p.title}</h2>
           <p className="rounded-xl bg-sunken p-3 text-sm">{p.text}</p>
@@ -37,12 +38,12 @@ async function Posts() {
 export default function PublicationsPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <h1 className="font-display text-3xl font-bold">Publications</h1>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Publications</h1>
       <p className="text-muted">
         Une publication par semaine pour Facebook, Instagram, LinkedIn ou ta fiche Google, avec le lien de ta page. Copie-la, ajoute une
         photo de ta voiture si tu veux, et publie. Le calendrier avance tout seul chaque lundi.
       </p>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Suspense fallback={<RelaisLoader />}>
         <Posts />
       </Suspense>
     </main>

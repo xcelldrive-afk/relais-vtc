@@ -11,6 +11,9 @@ describe("transcribeAudio", () => {
     await expect(transcribeAudio(new Blob(["x"], { type: "audio/ogg" }), fetchFn)).resolves.toBe("Bonjour, demain 6 heures");
     const [url, init] = fetchFn.mock.calls[0]!;
     expect(url).toBe("https://api.mistral.ai/v1/audio/transcriptions");
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.cache).toBe("no-store");
+    expect(init.redirect).toBe("error");
     expect(init.headers.Authorization).toBe("Bearer cle-de-test");
     const body = init.body as FormData;
     expect([body.get("model"), body.get("language")]).toEqual(["voxtral-mini-transcribe-3", "fr"]);
