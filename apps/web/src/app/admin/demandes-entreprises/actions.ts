@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
+import { bookBusinessRide, BusinessBookingError } from "@/lib/business-booking";
 import { withUser } from "@/lib/db";
-import type { FormState } from "@/lib/form-state";
+import { field, type FormState } from "@/lib/form-state";
 import { hasFullApp } from "@/lib/pilot-config";
 
 export async function seeRequest(org: string, id: string, _prev: FormState): Promise<FormState> {
@@ -70,4 +71,34 @@ export async function publishQuote(org: string, id: string, version: string, _pr
   revalidatePath("/admin/demandes-entreprises");
   revalidatePath(`/entreprises/${org}/brouillons`);
   return { info: "Devis visible dans l’espace entreprise. Aucun trajet n’est réservé." };
+}
+
+const BOOK_MESSAGES: Record<BusinessBookingError["reason"], string> = {
+  traveller: "La société doit d’abord indiquer le nom du voyageur dans son espace.",
+  phone: "Vérifie le formulaire.",
+  address: "Choisis le départ et l’arrivée dans les suggestions, en France.",
+  past: "Le départ est passé. La société doit refaire une demande.",
+  not_accepted: "La société n’a pas demandé de poursuivre ce devis.",
+  not_driver: "Ton compte chauffeur doit être vérifié pour détenir cette course.",
+  started: "Cette course a déjà commencé.",
+  not_found: "Demande introuvable. Actualise la page.",
+  form: "Vérifie le formulaire.",
+};
+
+/** Crée la course au prix du devis accepté, puis ouvre sa fiche : l’administrateur la fait ou la partage. */
+export async function bookRide(org: string, id: string, _prev: FormState, data: FormData): Promise<FormState> {
+  if (!hasFullApp(process.env)) notFound();
+  const admin = await adminIdOrNotFound();
+  if (![org,id].every(v => z.uuid().safeParse(v).success)) return { error: "Demande invalide." };
+  let payload: unknown;
+  try { payload = JSON.parse(field(data,"payload")); } catch { return { error: "Vérifie le formulaire." }; }
+  let booking: string;
+  try { booking = await bookBusinessRide(admin,org,id,payload); }
+  catch (e) {
+    if (e instanceof BusinessBookingError) return { error: BOOK_MESSAGES[e.reason] };
+    throw e;
+  }
+  revalidatePath("/admin/demandes-entreprises");
+  revalidatePath(`/entreprises/${org}/brouillons`);
+  redirect(`/espace/courses/${booking}?nouvelle=1`);
 }

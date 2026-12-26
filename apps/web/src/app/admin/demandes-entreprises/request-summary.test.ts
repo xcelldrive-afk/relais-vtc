@@ -1,7 +1,10 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { RequestSummary } from "./request-summary";
+
+// Les composants partagés comptent sur la transformation JSX de Next.
+vi.stubGlobal("React", React);
 
 const request = {
   company:"Exemple Nantes", center:"OPS", pickup:"Gare de Nantes", dropoff:"Aéroport Nantes Atlantique",

@@ -42,11 +42,11 @@ export default async function CostCenters({ params }: { params: Promise<{ org: s
     <header className="grid gap-2">
       <p className="text-sm font-bold text-brand">{data.member.name}</p>
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Centres de coûts</h1>
-      <p className="text-muted">Prépare les codes internes qui serviront à rattacher les déplacements de cette entreprise. Aucune course n’est créée ici.</p>
+      <p className="text-muted">Préparez les codes internes qui serviront à rattacher les déplacements de cette entreprise. Aucune course n’est créée ici.</p>
     </header>
     <section className="grid gap-3 rounded-xl border border-line bg-raised p-4">
       <h2 className="text-xl font-bold">Liste des centres</h2>
-      {!manager && <p className="text-sm text-muted">Tu peux consulter les centres. Seul un référent peut les gérer.</p>}
+      {!manager && <p className="text-sm text-muted">Vous pouvez consulter les centres. Seul un référent peut les gérer.</p>}
       {!data.centers.length ? <p>Aucun centre de coûts enregistré.</p> : <ul className="grid gap-2">
         {data.centers.map((center) => <li key={center.id} className="grid gap-2 rounded-xl bg-sunken p-3">
           <div className="break-words"><strong>{center.code}</strong> · {center.label} {center.archived && <span className="text-sm text-muted">(archivé)</span>}</div>
