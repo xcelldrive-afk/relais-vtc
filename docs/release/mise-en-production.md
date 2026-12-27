@@ -26,7 +26,10 @@ Vraie version publiée sans `RELAIS_SITE_OUVERT=1` (`lib/private-access.ts`) :
 - Seules les adresses de `RELAIS_INVITES` (séparées par des virgules) peuvent créer un compte ou se connecter. Liste vide : personne.
 - Un compte créé autrement (code par e-mail, Google, adresse directe du fournisseur) n'ouvre aucun espace.
 - Les clients peuvent réserver sans compte sur la page d'un chauffeur. Le site n'est pas proposé à Google (`RELAIS_INDEXATION` absent).
-- Inviter un collègue : ajouter son adresse à la liste, puis republier.
+- Inviter des chauffeurs : **Administration → Inviter des chauffeurs** (migration 0115). Un lien a de 1 à 100 places et dure 7, 14 ou 30 jours ; il s'envoie par WhatsApp ou se copie, et se coupe à tout moment. Une adresse e-mail prend une place.
+- Le lien permet seulement de créer un compte : la fiche reste « à vérifier » (carte VTC, assurance) avant toute course.
+- Couper un lien ne ferme pas les comptes créés : suspendre le chauffeur depuis **Chauffeurs**.
+- Avant d'envoyer un lien pour de vraies courses : déclaration de centrale de réservation et assurance RC pro de cette activité, à faire confirmer par un avocat.
 
 ## Pages légales (27/12/2026)
 - Identité de l'éditeur : une seule source, `apps/web/src/lib/legal.ts`. SIREN, SIRET, TVA et adresse vérifiés (clés de contrôle et registre officiel). Le n° au registre VTC est celui donné par Mehdi, non vérifié.

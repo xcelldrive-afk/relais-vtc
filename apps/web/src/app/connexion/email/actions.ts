@@ -6,7 +6,8 @@ import {getAuth} from "@/lib/neon-auth";
 import {authFormErrorCode} from "@/lib/auth-form-request";
 import {field,type FormState} from "@/lib/form-state";
 import {hasFullApp,isPilotMagicLinkEnabled} from "@/lib/pilot-config";
-import {isInvited,PRIVATE_NOTICE} from "@/lib/private-access";
+import {mayEnter} from "@/lib/driver-invites";
+import {PRIVATE_NOTICE} from "@/lib/private-access";
 import {clientKey,createLimiter} from "@/lib/rate-limit";
 import {authSpace,spaceHome,spaceQuery} from "@/lib/auth-space";
 import {siteOrigin} from "@/lib/site-origin";
@@ -34,7 +35,7 @@ export async function requestEmailLogin(_previous:EmailState,form:FormData):Prom
  const email=emailValue(form),method=field(form,"method");
  if(!email||!(method==="code"||method==="link"))return {error:"Saisissez une adresse e-mail valide."};
  // Un code de connexion peut créer un compte : pas d'envoi hors invitation.
- if(!isInvited(email,process.env))return {error:PRIVATE_NOTICE};
+ if(!(await mayEnter(email)))return {error:PRIVATE_NOTICE};
  if(method==="link"&&!isPilotMagicLinkEnabled(process.env))return {error:"Le lien magique n’est pas encore activé. Utilisez le code par e-mail."};
  if(!visitor(clientKey(await headers()))||!sendEmail(hash(email)))return {error:"Trop de demandes. Réessayez dans quelques minutes."};
  const space=authSpace(field(form,"espace"),true);
@@ -61,7 +62,7 @@ export async function verifyEmailLogin(_previous:FormState,form:FormData):Promis
  if(!hasFullApp(process.env))return {error:"Connexion sans mot de passe indisponible."};
  const email=emailValue(form),otp=field(form,"code");
  if(!email||!/^\d{6}$/.test(otp))return {error:"Vérifiez votre adresse et saisissez le code à six chiffres."};
- if(!isInvited(email,process.env))return {error:PRIVATE_NOTICE};
+ if(!(await mayEnter(email)))return {error:PRIVATE_NOTICE};
  if(!verifyVisitor(clientKey(await headers()))||!verifyEmail(hash(email)))return {error:"Trop de tentatives. Demandez un nouveau code dans quelques minutes."};
  const error=await authFormErrorCode(()=>provider().signIn.emailOtp({email,otp}),"email-code-verify");
  if(error)return {error:"Code incorrect, expiré ou service indisponible. Demandez un nouveau code."};

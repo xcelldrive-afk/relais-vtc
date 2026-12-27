@@ -20,6 +20,9 @@ vi.mock("@/lib/drivers/create-profile", async (orig) => ({
   createDriverProfile: (...a: unknown[]) => createDriverProfile(...a),
 }));
 
+const owner = vi.fn();
+vi.mock("@/lib/db", async (orig) => ({ ...(await orig<typeof import("@/lib/db")>()), sqlOwner: () => owner }));
+
 const { signUpAction } = await import("./inscription/actions");
 const { verifyCodeAction, resendCodeAction } = await import("./inscription/code/actions");
 const { signInAction } = await import("./connexion/actions");
@@ -42,12 +45,27 @@ afterEach(() => vi.unstubAllEnvs());
 describe("essai privé", () => {
   const live = () => { vi.stubEnv("RELAIS_PILOT", ""); vi.stubEnv("VERCEL_ENV", "production"); vi.stubEnv("RELAIS_APP_COMPLETE", "1"); vi.stubEnv("RELAIS_INVITES", "a@b.fr"); };
   it("sans invitation : ni inscription ni connexion, rien n'est demandé au fournisseur", async () => {
-    live();
+    live(); owner.mockResolvedValue([{ ok: false }]);
     const f = form({ name: "Autre Test", email: "autre@b.fr", password: "motdepasse12" });
     expect((await signUpAction(null, f))?.error).toMatch(/sur invitation/);
     expect((await signInAction(null, f))?.error).toMatch(/sur invitation/);
     expect(auth.signUp.email).not.toHaveBeenCalled();
     expect(auth.signIn.email).not.toHaveBeenCalled();
+  });
+  it("lien d'invitation : prend une place, puis inscription ; lien coupé : refus clair", async () => {
+    live();
+    const f = form({ name: "Autre Test", email: "autre@b.fr", password: "motdepasse12", invitation: "A".repeat(24) });
+    owner.mockResolvedValue([{ ok: false }]);
+    expect((await signUpAction(null, f))?.error).toMatch(/expiré, coupé ou complet/);
+    expect(auth.signUp.email).not.toHaveBeenCalled();
+    owner.mockResolvedValue([{ ok: true }]); auth.signUp.email.mockResolvedValue({ data: {}, error: null }); auth.emailOtp.sendVerificationOtp.mockResolvedValue({ data: {}, error: null });
+    await expect(signUpAction(null, f)).rejects.toThrow("REDIRECT:/inscription/code");
+    expect(owner.mock.calls.at(-1)![0].join("")).toContain("app.claim_driver_invite");
+  });
+  it("mot de passe trop court : aucune place prise", async () => {
+    live();
+    expect((await signUpAction(null, form({ name: "Autre Test", email: "autre@b.fr", password: "court", invitation: "A".repeat(24) })))?.error).toMatch(/10 caractères/);
+    expect(owner).not.toHaveBeenCalled();
   });
   it("adresse invitée : inscription normale", async () => {
     live();
