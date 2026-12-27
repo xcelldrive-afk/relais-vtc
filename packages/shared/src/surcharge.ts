@@ -1,6 +1,7 @@
 /**
  * Majoration de nuit, du dimanche et des jours fériés, fixée par le chauffeur dans sa grille (en pourcentage du prix de la course).
- * L'heure qui compte est celle de la prise en charge, en heure de Paris. Deux majorations ne s'additionnent jamais : la plus élevée s'applique.
+ * L'heure qui compte est celle de la prise en charge, en heure de Paris. Le dimanche ou un jour férié, seule sa majoration compte, même la nuit
+ * et même si celle de nuit est plus élevée (décision de Mehdi, 27/12/2026). Sans majoration du dimanche, celle de nuit s'applique tous les jours.
  */
 import { toParisLocal } from "./paris-time";
 
@@ -30,14 +31,14 @@ export function surchargeAt(rule: SurchargeRule | undefined, pickupAt: Date): { 
   const night = rule.nightFrom < rule.nightTo ? hour >= rule.nightFrom && hour < rule.nightTo : hour >= rule.nightFrom || hour < rule.nightTo;
   const holiday = isPublicHoliday(day), sunday = new Date(`${day}T00:00:00Z`).getUTCDay() === 0;
   const nightPct = night ? rule.nightPct : 0, sundayPct = holiday || sunday ? rule.sundayPct : 0;
-  if (nightPct <= 0 && sundayPct <= 0) return null;
-  return nightPct >= sundayPct ? { pct: nightPct, label: `Majoration de nuit (+${nightPct} %)` } : { pct: sundayPct, label: `Majoration ${holiday ? "jour férié" : "dimanche"} (+${sundayPct} %)` };
+  if (sundayPct > 0) return { pct: sundayPct, label: `Majoration ${holiday ? "jour férié" : "dimanche"} (+${sundayPct} %)` };
+  return nightPct > 0 ? { pct: nightPct, label: `Majoration de nuit (+${nightPct} %)` } : null;
 }
 
 export const hasSurcharge = (rule: SurchargeRule | undefined) => Boolean(rule && (rule.nightPct > 0 || rule.sundayPct > 0));
 
-/** « +20 % de 20 h à 7 h, +10 % les dimanches et jours fériés » ; vide sans majoration. */
+/** « +20 % de 20 h à 7 h, +10 % les dimanches et jours fériés, de jour comme de nuit » ; vide sans majoration. */
 export function surchargeSummary(rule: SurchargeRule | undefined): string {
   if (!rule) return "";
-  return [rule.nightPct > 0 && `+${rule.nightPct} % de ${rule.nightFrom} h à ${rule.nightTo} h`, rule.sundayPct > 0 && `+${rule.sundayPct} % les dimanches et jours fériés`].filter(Boolean).join(", ");
+  return [rule.nightPct > 0 && `+${rule.nightPct} % de ${rule.nightFrom} h à ${rule.nightTo} h`, rule.sundayPct > 0 && `+${rule.sundayPct} % les dimanches et jours fériés${rule.nightPct > 0 ? ", de jour comme de nuit" : ""}`].filter(Boolean).join(", ");
 }
