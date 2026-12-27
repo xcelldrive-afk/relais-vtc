@@ -1,0 +1,24 @@
+# Site national et pages régionales (demande de Mehdi du 27/12/2026)
+
+## Ce qui change
+- `/` : accueil national. Une phrase, une recherche (région, aéroport, gare, événement), le film, la carte des 13 régions, les grands aéroports et gares, les prochains événements, le déroulé d'une course, les questions.
+- `/chauffeurs/region/<région>` : une page par région métropolitaine. Repère propre à la région, carte, aéroports à vols réguliers, gares, événements, chauffeurs réservables, questions, régions voisines.
+- `/chauffeurs/nantes` : même style épuré, lien vers les Pays de la Loire.
+- Barre client translucide, pleine si la personne demande moins de transparence ou plus de contraste.
+
+## Règles
+- Le nombre de chauffeurs vient de l'annuaire réel. À zéro, la page le dit et ne propose ni réservation ni prix.
+- Une date d'événement n'apparaît que si elle est publiée (relevé du 27/12/2026). Passée, elle laisse la place au mois habituel. À revoir chaque année dans `src/lib/region-content.ts`.
+- Les distances sont calculées à vol d'oiseau et annoncées comme telles. Aucune durée ni aucun prix inventé.
+- Google ne reçoit une page régionale (index, plan du site) qu'après relecture : ajouter son chemin à `APPROVED` dans `src/lib/local-content.ts`.
+
+## Données structurées
+`BreadcrumbList`, `CollectionPage`, `ItemList` (aéroports avec code IATA, gares, coordonnées), `FAQPage`, et `Event` seulement pour les dates publiées à venir. Aucun `LocalBusiness` pour une région sans chauffeur.
+
+## Sources
+Contours : Admin Express, IGN, licence ouverte Etalab 2.0. Gares : Trainline Stations, ODbL. Aéroports : OurAirports, domaine public. Crédits dans les mentions légales.
+
+## Limites
+- Corse et métropole seulement : pas de page outre-mer.
+- La carte écarte les repères qui se recouvrent : elle situe, elle ne mesure pas.
+- L'accueil est régénéré toutes les dix minutes : un nouveau chauffeur peut y apparaître avec ce délai.

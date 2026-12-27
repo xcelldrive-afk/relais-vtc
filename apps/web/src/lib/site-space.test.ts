@@ -18,7 +18,7 @@ describe("espace client ou chauffeur", () => {
 
 describe("en-tête posé sur le film", () => {
   it("seulement là où le film ouvre la page", () => {
-    for (const p of ["/", "/chauffeur", "/chauffeurs/nantes"]) expect(hasFilm(p)).toBe(true);
-    for (const p of ["/chauffeurs", "/chauffeurs/lyon", "/chauffeurs/nantes/gare-de-nantes", "/reserver"]) expect(hasFilm(p)).toBe(false);
+    for (const p of ["/chauffeur"]) expect(hasFilm(p)).toBe(true);
+    for (const p of ["/", "/chauffeurs", "/chauffeurs/nantes", "/chauffeurs/nantes/gare-de-nantes", "/reserver"]) expect(hasFilm(p)).toBe(false);
   });
 });

@@ -75,7 +75,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
       )}
       {directory.length === 0 ? <p className="rounded-2xl border border-line bg-raised p-5 text-muted">L&apos;annuaire ouvre bientôt.</p> : (
         <section aria-labelledby="territoires" className="grid gap-6">
-          <h2 id="territoires" className="text-2xl">Par département et par ville</h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4"><h2 id="territoires" className="text-2xl">Par département et par ville</h2><Link href="/#regions" className={btn.quiet}>Voir la carte des régions<Chevron /></Link></div>
           <div className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {[...departments.map((d) => ({ key: d.department.code, title: d.department.name, href: d.department.code === "75" ? "/chauffeurs/paris" : departmentPath(d.department.slug), cities: d.cities })),
               ...(others.length ? [{ key: "autres", title: "Autres villes", href: null, cities: others }] : [])].map((t) => (

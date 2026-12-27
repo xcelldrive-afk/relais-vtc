@@ -1,10 +1,11 @@
 /** Plan du site et robots.txt : pages publiques seulement, adresses absolues. */
-import { hubsOfCity } from "@relais/shared";
+import { hubsOfCity, REGIONS } from "@relais/shared";
 import type { Metadata, MetadataRoute } from "next";
 import { citySlug, groupByCity, groupByDepartment, type DirectoryEntry } from "@/lib/directory";
 import { BUSINESS_PATH } from "@/lib/business-content";
 import { isApproved, type Faq } from "@/lib/local-content";
 import { PUBLISHER } from "@/lib/legal";
+import { regionPath } from "@/lib/region-content";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { DRIVER_HOME } from "@/lib/site-space";
 
@@ -51,10 +52,10 @@ export const faqSchema = (faq: Faq[]) => ({
 export const organizationId = (origin: string) => `${origin}/#organisation`;
 export const organization = (origin: string) => ({
   "@type": "Organization", "@id": organizationId(origin), name: "Relais VTC", legalName: PUBLISHER.name, url: `${origin}/`, logo: `${origin}/icon/512`,
-  description: "Réservation de chauffeurs VTC indépendants, à Nantes et dans sa métropole.",
+  description: "Réservation de chauffeurs VTC indépendants, en France, région par région.",
   email: PUBLISHER.email, telephone: PUBLISHER.phones[0][1], vatID: PUBLISHER.vat, identifier: { "@type": "PropertyValue", propertyID: "SIREN", value: PUBLISHER.siren.replace(/ /g, "") },
   address: { "@type": "PostalAddress", streetAddress: "2 place Jean V, bureau 3", postalCode: "44100", addressLocality: "Nantes", addressCountry: "FR" },
-  areaServed: { "@type": "City", name: "Nantes" },
+  areaServed: { "@type": "Country", name: "France" },
 });
 export const website = (origin: string) => ({
   "@type": "WebSite", "@id": `${origin}/#site`, name: "Relais VTC", url: `${origin}/`, inLanguage: "fr-FR", publisher: { "@id": organizationId(origin) },
@@ -82,6 +83,7 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/confidentialite`, changeFrequency: "yearly", priority: 0.1 },
   ];
   if (isApproved(BUSINESS_PATH)) fixed.push({ url: `${o}${BUSINESS_PATH}`, changeFrequency: "monthly", priority: 0.7 });
+  for (const r of REGIONS) if (isApproved(regionPath(r.slug))) fixed.push({ url: `${o}${regionPath(r.slug)}`, changeFrequency: "weekly", priority: 0.8 });
   const departments = groupByDepartment(drivers)
     .filter((d) => isApproved(departmentPath(d.department.slug)))
     .map((d) => ({ url: `${o}${departmentPath(d.department.slug)}`, changeFrequency: "weekly" as const, priority: 0.8 }));

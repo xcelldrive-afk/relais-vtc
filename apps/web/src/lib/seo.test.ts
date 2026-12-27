@@ -25,6 +25,8 @@ describe("sitemapEntries", () => {
       "https://relais.example/chauffeurs/nantes/aeroport-nantes-atlantique", "https://relais.example/chauffeurs/nantes/gare-de-nantes",
     ]));
     expect(urls.some((u) => u.includes("lyon"))).toBe(false);
+    // Pages régionales : accessibles, mais proposées à Google seulement après relecture.
+    expect(urls.some((u) => u.includes("/region/"))).toBe(false);
     // Ville servie mais page pas encore relue : elle fonctionne, sans être proposée à Google.
     expect(urls).not.toContain("https://relais.example/chauffeurs/reze");
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);

@@ -6,7 +6,7 @@ export type SiteSpace = "client" | "chauffeur" | "neutre";
 export const DRIVER_HOME = "/chauffeur";
 
 /** Pages ouvertes par le film : l'en-tête se pose dessus, en clair. */
-export const hasFilm = (path: string) => path === "/" || path === DRIVER_HOME || path === "/chauffeurs/nantes";
+export const hasFilm = (path: string) => path === DRIVER_HOME;
 
 const under = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
 /** Les pages de connexion servent aux deux : c'est « ?espace= » qui décide. */

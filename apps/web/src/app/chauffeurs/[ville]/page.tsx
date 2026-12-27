@@ -1,11 +1,12 @@
 import { DestinationTable, DriverList, Facts, FaqList, LocalHero, PriceTable, RelatedLinks } from "@/components/local-page";
-import { SceneHero } from "@/components/scene-hero";
+import { HeroLinks, SceneHero } from "@/components/scene-hero";
 import { FILM_NANTES } from "@/film/plans";
-import { cityBySlug, departmentByCode, hubsOfCity } from "@relais/shared";
+import { cityBySlug, departmentByCode, hubsOfCity, regionOfDepartment } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCity } from "@/lib/directory";
 import { cityFacts, cityFaq, isApproved, townsAround } from "@/lib/local-content";
+import { regionPath } from "@/lib/region-content";
 import { getDestinationPrices, getLocalPrices, priceAnswer, priceShort } from "@/lib/local-prices";
 import { breadcrumbs, departmentPath, faqSchema, graph, organization, publicOrigin, publicPage } from "@/lib/seo";
 import { publicFacts } from "@/lib/drivers/showcase";
@@ -58,11 +59,11 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     ...hubs.map((h) => ({ icon: h.kind === "aeroport" ? "plane" as const : "train" as const, label: h.name, detail: "Aller ou retour", href: `${path}/${h.slug}` })),
     { icon: "pin" as const, label: "Une autre adresse", detail: "Comparer les prix de votre trajet", href: `/reserver?ville=${city.slug}` },
   ];
-  const nantes = city.slug === "nantes";
+  const nantes = city.slug === "nantes", region = department && regionOfDepartment(department.code);
   return (
-    <main>
+    <main className={nantes ? "epure" : undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      {nantes && <SceneHero film={FILM_NANTES} title="Réserver un VTC à Nantes" lead={prices ? priceShort(prices) : lead} card="Votre trajet" links={links} />}
+      {nantes && <SceneHero film={FILM_NANTES} title="Réserver un VTC à Nantes" lead={prices ? priceShort(prices) : lead} ><HeroLinks label="Votre trajet" links={links} /></SceneHero>}
       <div className={`mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16 ${nantes ? "pt-12 sm:pt-16" : "pt-3"}`}>
       {!nantes && <LocalHero title={`Réserver un VTC à ${city.name}`} lead={lead} links={links} />}
       <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-6 gap-4">
@@ -82,7 +83,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
           <p className="max-w-prose text-muted">Le départ ou l&apos;arrivée peut être à {towns.slice(0, -1).join(", ")} ou {towns.at(-1)}. Pour un trajet plus long, saisissez l&apos;adresse : le chauffeur confirme s&apos;il peut le faire.</p>
         </section>
       )}
-      <RelatedLinks links={[...(parent && department ? [{ href: parent.path, label: `Tous les chauffeurs VTC ${department.inName}` }] : []), { href: "/chauffeurs", label: "Annuaire des chauffeurs VTC en France" }]} />
+      <RelatedLinks links={[...(parent && department ? [{ href: parent.path, label: `Tous les chauffeurs VTC ${department.inName}` }] : []), ...(region ? [{ href: regionPath(region.slug), label: `VTC ${region.name} : aéroports, gares et événements` }] : []), { href: "/chauffeurs", label: "Annuaire des chauffeurs VTC en France" }]} />
       </div>
     </main>
   );

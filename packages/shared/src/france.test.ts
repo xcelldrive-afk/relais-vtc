@@ -21,3 +21,10 @@ describe("inMetropolitanFrance", () => {
     expect(inMetropolitanFrance({ lon: Number.NaN, lat: 47 })).toBe(false);
   });
 });
+
+describe("frontière du Nord et du Haut-Rhin", () => {
+  it("accepte Roubaix, Tourcoing, Wattrelos et l'aéroport de Bâle-Mulhouse, refuse Mouscron, Tournai et Bâle", () => {
+    for (const p of [{ lat: 50.694, lon: 3.175 }, { lat: 50.724, lon: 3.161 }, { lat: 50.701, lon: 3.215 }, { lat: 47.6007, lon: 7.5211 }]) expect(inMetropolitanFrance(p)).toBe(true);
+    for (const p of [{ lat: 50.744, lon: 3.207 }, { lat: 50.606, lon: 3.388 }, { lat: 47.5596, lon: 7.5886 }]) expect(inMetropolitanFrance(p)).toBe(false);
+  });
+});

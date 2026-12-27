@@ -16,7 +16,6 @@ const bar = "mx-auto flex max-w-6xl items-center justify-between gap-x-3 px-5 py
 
 /** Côté client : fond clair, réserver et retrouver ses trajets. Côté chauffeur : bandeau sombre, ses outils. */
 function Bar({ space, full, film = false }: { space: SiteSpace; full: boolean; /** Posé sur le film. */ film?: boolean }) {
-  const hover = film ? "hover:bg-white/15" : "hover:bg-sunken";
   if (space === "chauffeur") return (
     <header className={`text-white print:hidden ${film ? "absolute inset-x-0 z-20" : "bg-deep"}`}>
       <div className={bar}>
@@ -30,15 +29,16 @@ function Bar({ space, full, film = false }: { space: SiteSpace; full: boolean; /
       </div>
     </header>
   );
+  // Côté client : une barre translucide, le contenu passe dessous.
   return (
-    <header className={`print:hidden ${film ? "absolute inset-x-0 z-20 text-white" : ""}`}><div className={bar}>
-      <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 font-display text-lg font-medium">
-        <RelaisMark /> <span className={space === "client" ? "max-[430px]:sr-only" : ""}>Relais VTC</span>
+    <header className="epure-barre sticky top-0 z-30 print:hidden"><div className="mx-auto flex max-w-6xl items-center justify-between gap-x-3 px-5 py-1.5">
+      <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 font-medium tracking-tight">
+        <RelaisMark size={28} /> <span className={space === "client" ? "max-[430px]:sr-only" : ""}>Relais VTC</span>
       </Link>
       {space === "client" && <nav aria-label="Navigation principale" className="-mr-2 flex items-center text-sm font-medium">
-        <Link href="/reserver" className={`${link} ${hover}`}>Réserver</Link>
-        <Link href="/chauffeurs" className={`${link} ${hover}`}>Chauffeurs</Link>
-        {full && <Link href="/passager" className={`${link} ${hover}`}>Mes trajets</Link>}
+        <Link href="/#regions" className={`${link} hover:bg-ink/5`}>Régions</Link>
+        {full && <Link href="/passager" className={`${link} hover:bg-ink/5`}>Mes trajets</Link>}
+        <Link href="/reserver" className="relais-action ml-1.5 inline-flex min-h-11 items-center"><span className="rounded-full bg-brand px-4 py-1.5 text-brand-ink">Réserver</span></Link>
       </nav>}
     </div></header>
   );

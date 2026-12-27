@@ -13,5 +13,6 @@ export * from "./platforms";
 export * from "./prospecting";
 export * from "./social-posts";
 export * from "./territories";
+export * from "./regions";
 export * from "./free-documents";
 export * from "./surcharge";

@@ -6,7 +6,7 @@ import { PLANS } from "@/film/plans";
 import { PUBLISHER } from "@/lib/legal";
 
 /** La définition du service, en deux phrases qui se lisent seules. */
-export const HOME_ANSWER = `Relais VTC est un site de réservation de chauffeurs VTC indépendants, lancé à Nantes par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, puis il confirme la course.`;
+export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, puis il confirme la course.`;
 
 export const HOME_FILM: FilmStep[] = [
   { title: "Vous indiquez votre trajet", text: "Départ, arrivée, date et heure. Le prix s’affiche avant toute demande, avec les options que vous avez choisies.", state: "Prix affiché", icon: "pin", ...PLANS.ville },
@@ -26,5 +26,5 @@ export const HOME_FAQ: Faq[] = [
   { question: "Qui sont les chauffeurs de Relais VTC ?", answer: "Des chauffeurs VTC indépendants. Relais VTC vérifie leur fiche avant de les rendre réservables. Chacun fixe ses propres tarifs et confirme lui-même ses courses." },
   { question: "Comment se règle la course ?", answer: "Directement auprès du chauffeur. Aucun paiement en ligne n’est demandé pour le moment." },
   { question: "Peut-on réserver un VTC pour partir tout de suite ?", answer: "Non. Un VTC se réserve toujours à l’avance, au moins une heure avant le départ sur Relais VTC. Un taxi, lui, peut être pris dans la rue ou à une station." },
-  { question: "Où trouver un chauffeur avec Relais VTC ?", answer: "Relais VTC commence à Nantes et dans sa métropole. L’annuaire montre les villes où un chauffeur est réservable, et seulement celles-là." },
+  { question: "Où trouver un chauffeur avec Relais VTC ?", answer: "Chaque région a sa page, avec ses aéroports, ses gares et ses événements. Elle indique le nombre de chauffeurs réservables aujourd’hui, même quand il n’y en a pas encore." },
 ];

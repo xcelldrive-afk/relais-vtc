@@ -1,53 +1,59 @@
+import { hubsOfRegion, REGIONS, hubBySlug, regionOfDepartment, hubDepartment } from "@relais/shared";
 import Link from "next/link";
-import { bookingPortalHub, BOOKING_PORTAL_URL } from "@/lib/booking-portal";
-import { HOME_ANSWER, HOME_FAQ, HOME_FILM, HOME_RULES } from "@/lib/home-content";
-import { isDriverPilot } from "@/lib/pilot-config";
 import { FILM_ACCUEIL } from "@/film/plans";
-import { Facts, FaqList } from "./local-page";
+import { driversOfRegion, type DirectoryEntry } from "@/lib/directory";
+import { HOME_ANSWER, HOME_FAQ, HOME_FILM } from "@/lib/home-content";
+import { EVENTS, regionPath, searchItems, upcoming } from "@/lib/region-content";
+import { EventList } from "./event-list";
+import { FranceMap } from "./france-map";
+import { Chevron } from "./icons";
+import { PlaceSearch } from "./place-search";
 import { RideFilm } from "./ride-film";
-import { SceneHero, type HeroLink } from "./scene-hero";
-import { btn, group, Row } from "./ui";
+import { SceneHero, Section } from "./scene-hero";
+import { btn } from "./ui";
 
-const destinations: HeroLink[] = [
-  { icon: "plane", label: "Aéroport Nantes Atlantique", detail: "Aller ou retour", href: bookingPortalHub("aeroport") },
-  { icon: "train", label: "Gare de Nantes", detail: "Départ ou arrivée", href: bookingPortalHub("gare") },
-  { icon: "pin", label: "Une autre adresse", detail: "Le trajet de votre choix", href: BOOKING_PORTAL_URL },
-];
+const BIG = [
+  ["Aéroports", ["aeroport-paris-charles-de-gaulle", "aeroport-paris-orly", "aeroport-nice-cote-d-azur", "aeroport-lyon-saint-exupery", "aeroport-marseille-provence", "aeroport-toulouse-blagnac", "aeroport-bordeaux-merignac", "aeroport-nantes-atlantique"]],
+  ["Gares", ["gare-du-nord-paris", "gare-de-lyon-paris", "gare-montparnasse", "gare-lyon-part-dieu", "gare-marseille-saint-charles", "gare-de-lille-europe", "gare-bordeaux-saint-jean", "gare-de-nantes"]],
+] as const;
 
-/** Accueil du site, entièrement côté client : où aller, comment ça se passe, les règles, les réponses. */
-export function PassengerHome({ full = true }: { full?: boolean }) {
+/** Accueil national, côté client : une phrase, une recherche, la carte, les gares et aéroports, les événements, la course, les réponses. */
+export function PassengerHome({ drivers, today }: { drivers: DirectoryEntry[]; today: string }) {
+  const regions = REGIONS.map((r) => { const h = hubsOfRegion(r); return { code: r.code, name: r.name, href: regionPath(r.slug), airports: h.filter((x) => x.kind === "aeroport").length, stations: h.filter((x) => x.kind === "gare").length, drivers: driversOfRegion(drivers, r).length }; });
+  const open = regions.filter((r) => r.drivers > 0).length;
   return (
-    <main>
-      <SceneHero film={FILM_ACCUEIL} title={"Votre VTC,\nau prix affiché."} lead="Choisissez un chauffeur vérifié à Nantes. Vous connaissez le prix avant d’envoyer votre demande."
-        card="Où allez-vous ?" links={destinations}
-        note={`Votre demande doit être confirmée par le chauffeur. ${isDriverPilot(process.env) ? "Aucun paiement réel pendant le pilote." : "Aucun paiement n’est demandé à cette étape."}`} />
-      <div className="mx-auto grid max-w-6xl gap-20 px-5 pt-14 sm:gap-28 sm:pt-20">
-        <section aria-labelledby="reponse" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">
-          <h2 id="reponse" className="text-3xl leading-tight sm:text-4xl">Qu’est-ce que Relais VTC ?</h2>
-          <div className="grid justify-items-start gap-5">
-            <p className="max-w-prose text-lg leading-relaxed">{HOME_ANSWER}</p>
-            <Link href="/chauffeurs/nantes" className={btn.secondary}>Voir les VTC à Nantes</Link>
-          </div>
-        </section>
-        <section aria-labelledby="film">
-          <h2 id="film" className="mb-8 text-3xl sm:text-4xl">Votre course, du premier clic à l’arrivée</h2>
-          <RideFilm steps={HOME_FILM} />
-        </section>
-        <Facts title="Ce que vous savez avant de partir" facts={HOME_RULES} />
-        {full && <section aria-labelledby="deja-client" className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-12">
-          <div>
-            <h2 id="deja-client" className="text-2xl sm:text-3xl">Déjà client ?</h2>
-            <p className="mt-2 text-muted">Connectez-vous pour retrouver votre historique et votre chauffeur rattaché.</p>
-          </div>
-          <div className={group}>
-            <Row href="/passager" detail="Lui demander un trajet, ou passer par son réseau">Mon chauffeur habituel</Row>
-            <Row href="/passager/courses" detail="L’état de vos demandes et vos trajets passés">Mes réservations</Row>
-            <Row href="/vtc-entreprise" detail="Prix validé avant chaque course, relevé mensuel">Réserver pour votre société</Row>
-            <Row href="/chauffeurs" detail="L’annuaire des chauffeurs, ville par ville">Les autres villes</Row>
-          </div>
-        </section>}
-        <FaqList faq={HOME_FAQ} />
-      </div>
+    <main className="epure">
+      <SceneHero film={FILM_ACCUEIL} title={<>Votre VTC,<br />partout en France.</>} lead="Choisissez un lieu, puis votre chauffeur. Le prix s’affiche avant votre demande.">
+        <PlaceSearch items={searchItems()} />
+      </SceneHero>
+      <Section id="regions" title={<>Treize régions.<br />Une page pour chacune.</>}
+        lead={open > 0 ? `Les régions en vert ont un chauffeur réservable aujourd’hui. Les autres ouvrent à mesure que des chauffeurs vérifiés nous rejoignent.` : "Les réservations ouvrent région par région, à mesure que des chauffeurs vérifiés nous rejoignent."}>
+        <FranceMap regions={regions} />
+      </Section>
+      <Section id="aeroports-gares" title={<>À l’heure du vol.<br />À l’heure du train.</>} lead="Une arrivée retardée s’annonce depuis votre page de suivi : l’attente repart de la nouvelle heure." tone="gris">
+        <div className="grid gap-12 md:grid-cols-2 md:gap-14">
+          {BIG.map(([title, slugs]) => (
+            <div key={title}>
+              <h3 className="text-xl">{title}</h3>
+              <ul className="mt-3 border-t border-line">
+                {slugs.map((s) => { const h = hubBySlug(s)!, r = regionOfDepartment(hubDepartment(h))!; return (
+                  <li key={s} className="border-b border-line"><Link href={`${regionPath(r.slug)}#${s}`} className="epure-ligne flex min-h-14 items-center justify-between gap-3 px-1 py-2"><span className="font-medium">{h.name}</span><Chevron /></Link></li>
+                ); })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section id="evenements" title="Les grands rendez‑vous, et comment en revenir." lead="Festivals, salons, courses : les prochains en France, avec les dates déjà publiées.">
+        <EventList events={upcoming(EVENTS, today).slice(0, 8)} today={today} link />
+      </Section>
+      <Section id="film" title="Votre course, du premier clic à l’arrivée." tone="gris"><RideFilm steps={HOME_FILM} /></Section>
+      <Section id="questions" title="Relais VTC, en clair." lead={HOME_ANSWER}>
+        <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
+          {HOME_FAQ.map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
+        </dl>
+        <div className="mt-14 flex flex-wrap gap-3"><Link href="/reserver" className={btn.primary}>Réserver</Link><Link href="/vtc-entreprise" className={btn.secondary}>Pour votre société</Link></div>
+      </Section>
     </main>
   );
 }
