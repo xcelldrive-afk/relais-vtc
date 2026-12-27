@@ -2,16 +2,17 @@
 import { formatEuros, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin } from "@relais/shared";
 import type { FilmStep } from "@/components/ride-film";
 import type { Fact, Faq } from "@/lib/local-content";
+import { PLANS } from "@/film/plans";
 import { PUBLISHER } from "@/lib/legal";
 
 /** La définition du service, en deux phrases qui se lisent seules. */
 export const HOME_ANSWER = `Relais VTC est un site de réservation de chauffeurs VTC indépendants, lancé à Nantes par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, puis il confirme la course.`;
 
 export const HOME_FILM: FilmStep[] = [
-  { title: "Vous indiquez votre trajet", text: "Départ, arrivée, date et heure. Le prix s’affiche avant toute demande, avec les options que vous avez choisies.", state: "Prix affiché", icon: "pin" },
-  { title: "Le chauffeur confirme", text: "Votre demande arrive au chauffeur que vous avez choisi. La course est réservée dès qu’il l’accepte.", state: "Course confirmée", icon: "check" },
-  { title: "Vous suivez son arrivée", text: "Un lien personnel montre chaque étape : en route, sur place, à bord. Un vol ou un train en retard s’annonce au même endroit.", state: "Chauffeur en route", icon: "rides" },
-  { title: "Vous êtes arrivé", text: "Vous réglez directement le chauffeur, qui vous remet la facture.", state: "Course terminée", icon: "route" },
+  { title: "Vous indiquez votre trajet", text: "Départ, arrivée, date et heure. Le prix s’affiche avant toute demande, avec les options que vous avez choisies.", state: "Prix affiché", icon: "pin", ...PLANS.ville },
+  { title: "Le chauffeur confirme", text: "Votre demande arrive au chauffeur que vous avez choisi. La course est réservée dès qu’il l’accepte.", state: "Course confirmée", icon: "check", ...PLANS.phares },
+  { title: "Vous suivez son arrivée", text: "Un lien personnel montre chaque étape : en route, sur place, à bord. Un vol ou un train en retard s’annonce au même endroit.", state: "Chauffeur en route", icon: "rides", ...PLANS.route },
+  { title: "Vous êtes arrivé", text: "Vous réglez directement le chauffeur, qui vous remet la facture.", state: "Course terminée", icon: "route", ...PLANS.arrivee },
 ];
 
 export const HOME_RULES: Fact[] = [
