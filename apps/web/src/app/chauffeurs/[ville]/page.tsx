@@ -1,11 +1,12 @@
-import { DestinationTable, DriverList, FaqList, LocalHero, PriceTable, RelatedLinks } from "@/components/local-page";
+import { DestinationTable, DriverList, Facts, FaqList, LocalHero, PriceTable, RelatedLinks } from "@/components/local-page";
+import { SceneHero } from "@/components/scene-hero";
 import { cityBySlug, departmentByCode, hubsOfCity } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getCity } from "@/lib/directory";
-import { cityFaq, isApproved, townsAround } from "@/lib/local-content";
-import { getDestinationPrices, getLocalPrices } from "@/lib/local-prices";
-import { breadcrumbs, departmentPath, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { cityFacts, cityFaq, isApproved, townsAround } from "@/lib/local-content";
+import { getDestinationPrices, getLocalPrices, priceAnswer, priceShort } from "@/lib/local-prices";
+import { breadcrumbs, departmentPath, faqSchema, graph, organization, publicOrigin, publicPage } from "@/lib/seo";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { NantesEmpty } from "../nantes-empty";
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ ville: string }> }): Promise<Metadata> {
   const city = await getCity((await params).ville);
-  if (!city) return { title: "Ville introuvable", robots: { index: false } };
+  if (!city) return { title: (await params).ville === "nantes" ? "VTC Nantes : ouverture bientôt" : "Ville introuvable", robots: { index: false } };
   return publicPage({
     title: `VTC ${city.name} : réserver un chauffeur, prix affiché`,
     description: `Réservez un chauffeur VTC à ${city.name} pour l'aéroport, la gare ou une autre adresse. Prix affiché avant votre demande, course confirmée par le chauffeur.`,
@@ -36,10 +37,11 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     publicFacts(),
     getDestinationPrices(city.slug, city.drivers).catch(() => null),
   ]);
-  const origin = publicOrigin(), path = `/chauffeurs/${city.slug}`, hubs = hubsOfCity(city.slug), towns = townsAround(city.slug), faq = cityFaq(city.name);
+  const origin = publicOrigin(), path = `/chauffeurs/${city.slug}`, hubs = hubsOfCity(city.slug), towns = townsAround(city.slug), reperes = cityFacts(city.slug), faq = cityFaq(city.name, prices ? priceAnswer(prices) : "");
   const department = departmentByCode(cityBySlug(city.slug)?.department ?? city.drivers.find((d) => d.department)?.department);
   const parent = department && department.code !== "75" ? { name: `VTC ${department.name}`, path: departmentPath(department.slug) } : null;
   const jsonLd = graph(
+    organization(origin),
     breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Annuaire des chauffeurs VTC", path: "/chauffeurs" }, ...(parent ? [parent] : []), { name: `VTC ${city.name}`, path }]),
     {
       "@type": "ItemList", name: `Chauffeurs VTC à ${city.name}`, numberOfItems: city.drivers.length,
@@ -50,17 +52,18 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     },
     faqSchema(faq),
   );
+  const lead = "Choisissez un chauffeur vérifié, voyez le prix de votre trajet, puis envoyez votre demande. Il vous confirme la course.";
+  const links = [
+    ...hubs.map((h) => ({ icon: h.kind === "aeroport" ? "plane" as const : "train" as const, label: h.name, detail: "Aller ou retour", href: `${path}/${h.slug}` })),
+    { icon: "pin" as const, label: "Une autre adresse", detail: "Comparer les prix de votre trajet", href: `/reserver?ville=${city.slug}` },
+  ];
+  const nantes = city.slug === "nantes";
   return (
-    <main className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-3 sm:gap-16">
+    <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <LocalHero
-        title={`Réserver un VTC à ${city.name}`}
-        lead="Choisissez un chauffeur vérifié, voyez le prix de votre trajet, puis envoyez votre demande. Il vous confirme la course."
-        links={[
-          ...hubs.map((h) => ({ icon: h.kind === "aeroport" ? "plane" as const : "train" as const, label: h.name, detail: "Aller ou retour", href: `${path}/${h.slug}` })),
-          { icon: "pin" as const, label: "Une autre adresse", detail: "Comparer les prix de votre trajet", href: `/reserver?ville=${city.slug}` },
-        ]}
-      />
+      {nantes && <SceneHero title="Réserver un VTC à Nantes" lead={prices ? priceShort(prices) : lead} card="Votre trajet" links={links} />}
+      <div className={`mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16 ${nantes ? "pt-12 sm:pt-16" : "pt-3"}`}>
+      {!nantes && <LocalHero title={`Réserver un VTC à ${city.name}`} lead={lead} links={links} />}
       <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-6 gap-4">
         <div>
           <h2 id="titre-chauffeurs" className="text-2xl">{city.drivers.length > 1 ? `${city.drivers.length} chauffeurs à ${city.name}` : `Votre chauffeur à ${city.name}`}</h2>
@@ -70,6 +73,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
       </section>
       {prices && <PriceTable data={prices} />}
       {destinations && <DestinationTable data={destinations} />}
+      <Facts title={`Bien préparer votre trajet à ${city.name}`} facts={reperes} />
       <FaqList faq={faq} />
       {towns.length > 0 && (
         <section aria-labelledby="communes" className="grid gap-3">
@@ -78,6 +82,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
         </section>
       )}
       <RelatedLinks links={[...(parent && department ? [{ href: parent.path, label: `Tous les chauffeurs VTC ${department.inName}` }] : []), { href: "/chauffeurs", label: "Annuaire des chauffeurs VTC en France" }]} />
+      </div>
     </main>
   );
 }

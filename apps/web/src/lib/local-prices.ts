@@ -1,5 +1,5 @@
 import "server-only";
-import { destinationsOf, hasSurcharge, hubsOfCity, quote, type Hub } from "@relais/shared";
+import { destinationsOf, formatEuros, hasSurcharge, hubsOfCity, quote, type Hub } from "@relais/shared";
 import { unstable_cache } from "next/cache";
 import type { DirectoryEntry } from "@/lib/directory";
 import { getPublicDriver, type PublicDriver } from "@/lib/public-booking";
@@ -43,6 +43,13 @@ export async function getLocalPrices(citySlug: string, drivers: DirectoryEntry[]
   // Les moins chers de toute la ville, pas les premiers de la liste.
   return prices.length ? { from, to, distanceM: route.distanceM, durationS: route.durationS, prices: prices.slice(0, MAX_SHOWN), surcharged } : null;
 }
+
+/** La réponse en une phrase, lisible seule : le moins cher des chauffeurs de la ville, de jour. */
+export const priceAnswer = (p: LocalPrices): string =>
+  `De la ${p.from.name.replace(/^Gare/, "gare")} à l'${p.to.name.replace(/^Aéroport/, "aéroport")}, un VTC coûte à partir de ${formatEuros(p.prices[0]!.cents)} pour toute la voiture, en journée.`;
+
+/** Même prix, en plus court, pour l'ouverture de la page. */
+export const priceShort = (p: LocalPrices): string => `De la gare à l'aéroport, à partir de ${formatEuros(p.prices[0]!.cents)} pour toute la voiture, en journée.`;
 
 export type DestinationPrice = { slug: string; name: string; distanceM: number; durationS: number; minCents: number; maxCents: number };
 export type DestinationPrices = { from: Hub; rows: DestinationPrice[]; surcharged: boolean };

@@ -51,3 +51,14 @@ React vide un formulaire après chaque envoi, même refusé. `FormGuard`, posé 
 ## Recherche unique
 
 **Menu → Rechercher** (`/espace/recherche`) : courses de toutes dates, clients, documents et pages de l'appli, dix résultats par rubrique. Tous les mots doivent être présents, sans tenir compte des accents ; un téléphone se cherche avec ou sans indicatif. Lecture sous RLS : un collègue ne trouve ni les clients ni les prix d'un autre. L'onglet Courses y renvoie quand sa propre recherche ne trouve rien, car elle ne regarde que la vue ouverte.
+
+## Côté client, côté chauffeur
+
+Une seule adresse, deux sites (`lib/site-space.ts`). **Client** (vouvoiement, fond clair) : `/`, `/reserver`, `/chauffeurs`, `/passager`, `/vtc-entreprise`. **Chauffeur** (tutoiement, bandeau vert profond) : `/chauffeur`, `/simulateur`, `/connexion`, `/inscription`. Un seul lien discret mène de l'un à l'autre, en bas de page. Les pages de connexion suivent `?espace=`. L'appli installable suit aussi : passager depuis une page client, chauffeur ailleurs.
+
+- **Scène de Nantes** (`nantes-scene.tsx`) : dessin vectoriel, aucune photo ni position réelle. Les mouvements durent moins de cinq secondes, puis s'arrêtent.
+- **Film d'une course** (`ride-film.tsx`) : la voiture avance avec le défilement. Tout le texte est dans la page.
+- **Tableau des départs** : prix calculés avec les tarifs réels des chauffeurs ; les lignes se retournent une fois à l'arrivée à l'écran.
+- Mouvement réduit ou script absent : tout est affiché, dans son état final.
+- Référencement : une définition du service, un prix réel en une phrase, des questions visibles reprises dans les données structurées, une seule fiche éditeur identique aux mentions légales. Nantes sans chauffeur réservable reste utile, sans être proposée à Google.
+- Contrôle du 27/12/2026 : axe-core sans défaut sur 104 affichages (52 adresses, clair et sombre, 390 px), aucun décalage de mise en page, 61 images par seconde avec un processeur ralenti quatre fois.

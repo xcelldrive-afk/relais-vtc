@@ -15,11 +15,13 @@ import { publicOrigin } from "@/lib/seo";
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicOrigin()),
-  title: { default: "Relais VTC — transferts à Nantes et espace chauffeur", template: "%s · Relais VTC" },
+  title: { default: "Relais VTC : réserver un chauffeur VTC", template: "%s · Relais VTC" },
   description:
-    "Demandez un transfert VTC à Nantes, vers l’aéroport, la gare ou une autre adresse. Espace chauffeur et partage de courses entre collègues.",
+    "Demandez un transfert VTC à Nantes, vers l’aéroport, la gare ou une autre adresse, au prix affiché avant la demande.",
   // Rien n'est indexé par défaut. Les pages publiques s'ouvrent une à une avec publicPage (lib/seo).
   robots: { index: false, follow: false },
+  // Par défaut, l'appli chauffeur. Les pages clients proposent la leur (publicPage).
+  manifest: "/manifest.webmanifest",
   // Installée sur l'écran d'accueil d'un iPhone : plein écran, nom court.
   appleWebApp: { capable: true, title: "Relais VTC", statusBarStyle: "default" },
 };

@@ -11,6 +11,7 @@ const publicPages = [
   ["/connexion/email?espace=passager", "Connexion sans mot de passe", "Recevoir un code"],
   ["/connexion?verification=ok", "Connexion", "E-mail confirmé."],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail", "Le compte existe, mais l’adresse reste à confirmer."],
+  ["/chauffeur", "Chauffeur VTC"],
   ["/simulateur", "Simulateur de prix"],
   ["/recette/merci?ref=RV-2612-000042", "Suivi de votre demande", "Impossible de vérifier cette demande"],
 ];

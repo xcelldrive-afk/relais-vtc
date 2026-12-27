@@ -1,14 +1,20 @@
-import Link from "next/link";
+import { Facts, FaqList } from "@/components/local-page";
+import { SceneHero } from "@/components/scene-hero";
+import { cityFacts, cityFaq, placeFacts } from "@/lib/local-content";
 
-export function NantesEmpty({ place }: { place?: string }) {
+/** Nantes sans chauffeur réservable : on le dit, et la page reste utile. Jamais proposée à Google dans cet état. */
+export function NantesEmpty({ place, slug }: { place?: string; slug?: string }) {
   return (
-    <main className="mx-auto max-w-xl px-5 py-10">
-      <section className="grid gap-4 rounded-3xl border border-hairline bg-raised p-5 sm:p-8">
-        <p className="text-sm font-semibold text-brand">{place ?? "Nantes"} · Relais VTC</p>
-        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Aucun chauffeur affiché pour le moment.</h1>
-        <p className="text-muted">Aucune demande n’a été envoyée. Vous pouvez consulter les autres villes de l’annuaire.</p>
-        <Link href="/chauffeurs" className="inline-flex min-h-12 w-fit items-center rounded-xl bg-brand px-4 font-semibold text-brand-ink">Voir les autres villes</Link>
-      </section>
+    <main>
+      <SceneHero title={place ? `VTC ${place}` : "Réserver un VTC à Nantes"} lead="Les réservations ouvrent bientôt. Aucun chauffeur n’est affiché pour le moment."
+        card="En attendant" links={[
+          { icon: "search", label: "Voir les autres villes", detail: "L’annuaire des chauffeurs", href: "/chauffeurs" },
+          { icon: "route", label: "Comment se passe une course", detail: "De la demande à l’arrivée", href: "/#film" },
+        ]} />
+      <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-12 sm:gap-16 sm:pt-16">
+        <Facts title="Bien préparer votre trajet à Nantes" facts={slug ? placeFacts(slug) : cityFacts("nantes")} />
+        <FaqList faq={cityFaq("Nantes")} />
+      </div>
     </main>
   );
 }
