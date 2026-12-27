@@ -1,5 +1,6 @@
 import { DestinationTable, DriverList, Facts, FaqList, LocalHero, PriceTable, RelatedLinks } from "@/components/local-page";
 import { SceneHero } from "@/components/scene-hero";
+import { FILM_NANTES } from "@/film/plans";
 import { cityBySlug, departmentByCode, hubsOfCity } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -61,7 +62,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
   return (
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      {nantes && <SceneHero title="Réserver un VTC à Nantes" lead={prices ? priceShort(prices) : lead} card="Votre trajet" links={links} />}
+      {nantes && <SceneHero film={FILM_NANTES} title="Réserver un VTC à Nantes" lead={prices ? priceShort(prices) : lead} card="Votre trajet" links={links} />}
       <div className={`mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16 ${nantes ? "pt-12 sm:pt-16" : "pt-3"}`}>
       {!nantes && <LocalHero title={`Réserver un VTC à ${city.name}`} lead={lead} links={links} />}
       <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-6 gap-4">

@@ -56,9 +56,7 @@ React vide un formulaire après chaque envoi, même refusé. `FormGuard`, posé 
 
 Une seule adresse, deux sites (`lib/site-space.ts`). **Client** (vouvoiement, fond clair) : `/`, `/reserver`, `/chauffeurs`, `/passager`, `/vtc-entreprise`. **Chauffeur** (tutoiement, bandeau vert profond) : `/chauffeur`, `/simulateur`, `/connexion`, `/inscription`. Un seul lien discret mène de l'un à l'autre, en bas de page. Les pages de connexion suivent `?espace=`. L'appli installable suit aussi : passager depuis une page client, chauffeur ailleurs.
 
-- **Scène de Nantes** (`nantes-scene.tsx`) : dessin vectoriel, aucune photo ni position réelle. Les mouvements durent moins de cinq secondes, puis s'arrêtent.
-- **Film d'une course** (`ride-film.tsx`) : la voiture avance avec le défilement. Tout le texte est dans la page.
+- **Film** (`film.tsx`, `ride-film.tsx`) : voir `film.md`. Il ouvre l'accueil, Nantes et la page chauffeur ; dans « Votre course », un plan démarre à chaque étape.
 - **Tableau des départs** : prix calculés avec les tarifs réels des chauffeurs ; les lignes se retournent une fois à l'arrivée à l'écran.
-- Mouvement réduit ou script absent : tout est affiché, dans son état final.
+- Mouvement réduit ou script absent : tout le texte est affiché et les films deviennent des images fixes.
 - Référencement : une définition du service, un prix réel en une phrase, des questions visibles reprises dans les données structurées, une seule fiche éditeur identique aux mentions légales. Nantes sans chauffeur réservable reste utile, sans être proposée à Google.
-- Contrôle du 27/12/2026 : axe-core sans défaut sur 104 affichages (52 adresses, clair et sombre, 390 px), aucun décalage de mise en page, 61 images par seconde avec un processeur ralenti quatre fois.

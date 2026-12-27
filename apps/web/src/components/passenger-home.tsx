@@ -2,6 +2,7 @@ import Link from "next/link";
 import { bookingPortalHub, BOOKING_PORTAL_URL } from "@/lib/booking-portal";
 import { HOME_ANSWER, HOME_FAQ, HOME_FILM, HOME_RULES } from "@/lib/home-content";
 import { isDriverPilot } from "@/lib/pilot-config";
+import { FILM_ACCUEIL } from "@/film/plans";
 import { Facts, FaqList } from "./local-page";
 import { RideFilm } from "./ride-film";
 import { SceneHero, type HeroLink } from "./scene-hero";
@@ -17,7 +18,7 @@ const destinations: HeroLink[] = [
 export function PassengerHome({ full = true }: { full?: boolean }) {
   return (
     <main>
-      <SceneHero title={"Votre VTC,\nau prix affiché."} lead="Choisissez un chauffeur vérifié à Nantes. Vous connaissez le prix avant d’envoyer votre demande."
+      <SceneHero film={FILM_ACCUEIL} title={"Votre VTC,\nau prix affiché."} lead="Choisissez un chauffeur vérifié à Nantes. Vous connaissez le prix avant d’envoyer votre demande."
         card="Où allez-vous ?" links={destinations}
         note={`Votre demande doit être confirmée par le chauffeur. ${isDriverPilot(process.env) ? "Aucun paiement réel pendant le pilote." : "Aucun paiement n’est demandé à cette étape."}`} />
       <div className="mx-auto grid max-w-6xl gap-20 px-5 pt-14 sm:gap-28 sm:pt-20">

@@ -1,11 +1,13 @@
 import { formatEuros } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Film } from "@/components/film";
 import { Chevron } from "@/components/icons";
 import { FaqList } from "@/components/local-page";
 import { SplitBar } from "@/components/split-bar";
 import { StepLine } from "@/components/step-line";
 import { btn } from "@/components/ui";
+import { FILM_CHAUFFEUR } from "@/film/plans";
 import { DRIVER_FAQ, DRIVER_PILLARS, DRIVER_STEPS, EXAMPLE } from "@/lib/driver-home-content";
 import { hasFullApp } from "@/lib/pilot-config";
 import { isPrivateStage } from "@/lib/private-access";
@@ -34,18 +36,18 @@ export default function DriverHome() {
   return (
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Chauffeurs VTC", path: DRIVER_HOME }]), faqSchema(DRIVER_FAQ)) }} />
-      <section className="bg-deep text-surface">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 pb-12 pt-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-16 lg:pb-20 lg:pt-14">
-          <div>
-            <h1 className="max-w-[14ch] text-[clamp(2.6rem,6.4vw,4.75rem)] leading-[1]">Garde la main sur tes courses.</h1>
+      <section className="relative isolate flex min-h-[78svh] flex-col justify-end overflow-hidden bg-deep text-surface [background-color:#04080a] md:min-h-[calc(100svh-4rem)]">
+        <Film source={FILM_CHAUFFEUR} className="absolute inset-x-0 top-0 -z-10 h-[62%] md:h-full" />
+        <div aria-hidden="true" className="film-ombre film-ombre-haute absolute inset-0 -z-10" />
+        <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-32 md:pb-16">
+            <h1 className="max-w-[14ch] text-[clamp(2.75rem,6vw,5.25rem)] leading-[.98]">Garde la main sur tes courses.</h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-mist">Gère tes demandes, ton agenda et tes factures. Si tu ne peux pas rouler, propose la course à un collègue.</p>
             <div className="mt-7 flex flex-wrap gap-2">
               {full && <Link href="/inscription" className="relais-action inline-flex min-h-13 items-center rounded-xl bg-mint px-5 font-semibold text-ink hover:bg-sand">Créer mon espace</Link>}
               <Link href="/connexion" className="relais-action inline-flex min-h-13 items-center rounded-xl border border-white/35 px-5 font-semibold hover:bg-white/10">Me connecter</Link>
             </div>
             {invited && <p className="mt-4 max-w-md text-sm text-mist">Essai privé : la création de compte se fait sur invitation.</p>}
-          </div>
-          <Relay />
+            <p className="mt-4 text-sm text-mist">Film en images de synthèse.</p>
         </div>
       </section>
       <div className="mx-auto grid max-w-6xl gap-16 px-5 pt-14 sm:gap-24 sm:pt-20">
@@ -59,6 +61,7 @@ export default function DriverHome() {
         </section>
         <section aria-labelledby="comment">
           <h2 id="comment" className="text-3xl sm:text-4xl">Une course, deux chauffeurs</h2>
+          <div className="mt-8 rounded-3xl bg-deep p-6 text-surface sm:px-12"><div className="mx-auto max-w-3xl"><Relay /></div></div>
           <div className="mt-10"><StepLine steps={DRIVER_STEPS} /></div>
         </section>
         <section aria-labelledby="exemple" className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">

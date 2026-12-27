@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { PUBLISHER } from "@/lib/legal";
 import { isFullScreen } from "@/lib/full-screen";
-import { DRIVER_HOME, isAuthPath, siteSpace, type SiteSpace } from "@/lib/site-space";
+import { DRIVER_HOME, hasFilm, isAuthPath, siteSpace, type SiteSpace } from "@/lib/site-space";
 import { RelaisMark } from "./relais-mark";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -15,9 +15,10 @@ const link = "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-
 const bar = "mx-auto flex max-w-6xl items-center justify-between gap-x-3 px-5 py-3";
 
 /** Côté client : fond clair, réserver et retrouver ses trajets. Côté chauffeur : bandeau sombre, ses outils. */
-function Bar({ space, full }: { space: SiteSpace; full: boolean }) {
+function Bar({ space, full, film = false }: { space: SiteSpace; full: boolean; /** Posé sur le film. */ film?: boolean }) {
+  const hover = film ? "hover:bg-white/15" : "hover:bg-sunken";
   if (space === "chauffeur") return (
-    <header className="bg-deep text-surface print:hidden">
+    <header className={`text-white print:hidden ${film ? "absolute inset-x-0 z-20" : "bg-deep"}`}>
       <div className={bar}>
         <Link href={DRIVER_HOME} className="flex min-h-11 shrink-0 items-center gap-2.5 font-display text-lg font-medium">
           <RelaisMark /><span>Relais VTC <span className="font-normal text-mist max-[430px]:block max-[430px]:text-sm max-[430px]:leading-none">chauffeurs</span></span>
@@ -30,16 +31,16 @@ function Bar({ space, full }: { space: SiteSpace; full: boolean }) {
     </header>
   );
   return (
-    <header className={`${bar} print:hidden`}>
+    <header className={`print:hidden ${film ? "absolute inset-x-0 z-20 text-white" : ""}`}><div className={bar}>
       <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 font-display text-lg font-medium">
         <RelaisMark /> <span className={space === "client" ? "max-[430px]:sr-only" : ""}>Relais VTC</span>
       </Link>
       {space === "client" && <nav aria-label="Navigation principale" className="-mr-2 flex items-center text-sm font-medium">
-        <Link href="/reserver" className={`${link} hover:bg-sunken`}>Réserver</Link>
-        <Link href="/chauffeurs" className={`${link} hover:bg-sunken`}>Chauffeurs</Link>
-        {full && <Link href="/passager" className={`${link} hover:bg-sunken`}>Mes trajets</Link>}
+        <Link href="/reserver" className={`${link} ${hover}`}>Réserver</Link>
+        <Link href="/chauffeurs" className={`${link} ${hover}`}>Chauffeurs</Link>
+        {full && <Link href="/passager" className={`${link} ${hover}`}>Mes trajets</Link>}
       </nav>}
-    </header>
+    </div></header>
   );
 }
 
@@ -52,7 +53,7 @@ export function SiteHeader({ pilot = false }: { pilot?: boolean } = {}) {
   const path = usePathname() ?? "";
   if (workspace(path)) return null;
   if (isAuthPath(path)) return <Suspense fallback={<Bar space="neutre" full={pilot} />}><AuthBar path={path} full={pilot} /></Suspense>;
-  return <Bar space={siteSpace(path)} full={pilot} />;
+  return <Bar space={siteSpace(path)} full={pilot} film={hasFilm(path)} />;
 }
 
 const small = "inline-flex min-h-11 items-center hover:text-ink";
