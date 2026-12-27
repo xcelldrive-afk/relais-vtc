@@ -1,5 +1,5 @@
 // Base jetable locale uniquement : aucune adresse distante, aucun identifiant, aucune donnée réelle.
-// Usage : node apps/web/scripts/rehearse-0080-0110.pglite.mjs <dossier de @electric-sql/pglite>
+// Usage : node apps/web/scripts/rehearse-0080-0112.pglite.mjs <dossier de @electric-sql/pglite>
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,7 +24,7 @@ for (const file of (await readdir(migrations)).filter((f) => f.endsWith(".sql"))
   sql = sql.replace(/ALTER TYPE[^;]+ADD VALUE[^;]+;/gi, "");
   await db.exec(sql);
   // Chaque test juste après sa migration : une migration suivante peut remplacer les fonctions testées.
-  if (!["0080", "0081", "0082", "0083", "0084", "0085", "0086", "0087", "0088", "0089", "0090", "0091", "0092", "0093", "0094", "0095", "0096", "0097", "0098", "0099", "0100", "0101", "0102", "0103", "0104", "0105", "0106", "0107", "0108", "0109", "0110"].includes(file.slice(0, 4))) continue;
+  if (!["0080", "0081", "0082", "0083", "0084", "0085", "0086", "0087", "0088", "0089", "0090", "0091", "0092", "0093", "0094", "0095", "0096", "0097", "0098", "0099", "0100", "0101", "0102", "0103", "0104", "0105", "0106", "0107", "0108", "0109", "0110", "0112"].includes(file.slice(0, 4))) continue;
   let ok = false;
   try { await db.exec(await readFile(new URL(file, tests), "utf8")); } catch (e) { if (e.message !== "TESTS_OK") throw e; ok = true; }
   if (!ok) throw Error(`${file} : TESTS_OK absent`);

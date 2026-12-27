@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { RelaisLoader } from "@/components/relais-mark";
+import { NO_SURCHARGE } from "@relais/shared";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { parseRideContinuation } from "@/lib/bookings/tariff-continuation";
@@ -16,8 +17,10 @@ async function Content({ searchParams }: { searchParams: Promise<Search> }) {
   await connection();
   const id = await driverIdOrRedirect();
   const { tariff, options } = await getDriverPricing(id);
+  const extra = tariff?.surcharge ?? NO_SURCHARGE, pct = (n: number) => (n > 0 ? String(n) : "");
   return (
     <TariffsForm
+      surcharge={{ nightPct: pct(extra.nightPct), nightFrom: extra.nightFrom, nightTo: extra.nightTo, sundayPct: pct(extra.sundayPct) }}
       continuation={parseRideContinuation(await searchParams)}
       values={{
         base: centsToInput(tariff?.baseCents),

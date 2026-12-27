@@ -34,7 +34,7 @@ beforeEach(() => {
 describe("estimateAction", () => {
   it("sans grille : message", async () => {
     priceRide.mockRejectedValue(new NoTariffError());
-    await expect(estimateAction({ from, to, options: {} })).resolves.toEqual({ error: "Renseigne d'abord tes tarifs." });
+    await expect(estimateAction({ from, to, pickupAt: "2027-01-05T22:00", options: {} })).resolves.toEqual({ error: "Renseigne d'abord tes tarifs." });
   });
 
   it("renvoie total, lignes et trajet", async () => {
@@ -42,7 +42,7 @@ describe("estimateAction", () => {
       route: { distanceM: 25000, durationS: 1800, source: "google" },
       quote: { totalCents: 5800, rideCents: 5800, optionsCents: 0, minimumApplied: false, lines: [{ label: "Prise en charge", cents: 800 }] },
     });
-    await expect(estimateAction({ from, to, options: {} })).resolves.toEqual({
+    await expect(estimateAction({ from, to, pickupAt: "2027-01-05T22:00", options: {} })).resolves.toEqual({
       totalCents: 5800,
       lines: [{ label: "Prise en charge", cents: 800 }],
       distanceM: 25000,
@@ -53,11 +53,11 @@ describe("estimateAction", () => {
 
   it("option non proposée : message avec son nom", async () => {
     priceRide.mockRejectedValue(new OptionUnavailableError("booster"));
-    await expect(estimateAction({ from, to, options: { booster: 1 } })).resolves.toEqual({ error: "Tu ne proposes pas : Rehausseur." });
+    await expect(estimateAction({ from, to, pickupAt: "2027-01-05T22:00", options: { booster: 1 } })).resolves.toEqual({ error: "Tu ne proposes pas : Rehausseur." });
   });
 
   it("adresse hors de France : message, sans calcul", async () => {
-    await expect(estimateAction({ from: { lon: 13.4, lat: 52.5 }, to, options: {} })).resolves.toEqual({ error: "Adresse hors de France." });
+    await expect(estimateAction({ from: { lon: 13.4, lat: 52.5 }, to, pickupAt: "2027-01-05T22:00", options: {} })).resolves.toEqual({ error: "Adresse hors de France." });
     expect(priceRide).not.toHaveBeenCalled();
   });
 });

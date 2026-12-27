@@ -1,3 +1,4 @@
+import { hasSurcharge, surchargeSummary } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { cache } from "react";
@@ -112,6 +113,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
       {historyBooking&&<p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Cette demande sera conservée dans votre historique privé, sans rattachement automatique au chauffeur.</p>}
       <RequestForm accountBooking={accountBooking} historyBooking={historyBooking} pilot={hasFullApp(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
         initialContact={initialContact} initialFrom={prefill.from} initialTo={prefill.to} />
+      {hasSurcharge(d.tariff.surcharge) && <p className="text-sm text-muted">Tarifs de ce chauffeur : {surchargeSummary(d.tariff.surcharge)}. La majoration est déjà comprise dans le prix affiché avant votre demande.</p>}
       {intro && (
         <section aria-labelledby="presentation" className="grid gap-2">
           <h2 id="presentation" className="font-display text-xl font-bold">À propos</h2>

@@ -11,6 +11,9 @@ const MESSAGES: Record<string, string> = {
   base: "Prise en charge : indique un montant entre 0 et 200 €.",
   perKm: "Prix au kilomètre : indique un montant entre 0 et 20 €.",
   perMin: "Prix à la minute : indique un montant entre 0 et 5 €.",
+  nightPct: "Majoration de nuit : indique un pourcentage entre 0 et 100.",
+  nightHours: "Nuit : choisis une heure de fin différente de l’heure de début.",
+  sundayPct: "Dimanches et jours fériés : indique un pourcentage entre 0 et 100.",
   minimum: "Course minimum : indique un montant entre 0 et 200 €.",
 };
 
@@ -25,6 +28,7 @@ export async function saveTariffsAction(_prev: FormState, form: FormData): Promi
       perMin: field(form, "perMin"),
       minimum: field(form, "minimum"),
       options,
+      surcharge: { nightPct: field(form, "nightPct"), nightFrom: field(form, "nightFrom"), nightTo: field(form, "nightTo"), sundayPct: field(form, "sundayPct") },
     });
   } catch (e) {
     if (e instanceof TariffsInputError) {

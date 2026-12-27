@@ -1,6 +1,6 @@
 "use server";
 
-import { OPTION_LABELS, OptionUnavailableError, type OptionKind, type QuoteLine } from "@relais/shared";
+import { OPTION_LABELS, OptionUnavailableError, parisLocalToUtc, type OptionKind, type QuoteLine } from "@relais/shared";
 import { redirect } from "next/navigation";
 import { BookingInputError } from "@/lib/bookings/create-booking";
 import { createSeries } from "@/lib/bookings/series";
@@ -15,11 +15,11 @@ export type Estimate =
 
 const NO_TARIFF = "Renseigne d'abord tes tarifs.";
 
-export async function estimateAction(input: { from: Point; to: Point; options: Partial<Record<OptionKind, number>> }): Promise<Estimate> {
+export async function estimateAction(input: { from: Point; to: Point; pickupAt: string; options: Partial<Record<OptionKind, number>> }): Promise<Estimate> {
   const driverId = await driverIdOrRedirect();
   if (!inFrance(input.from) || !inFrance(input.to)) return { error: "Adresse hors de France." };
   try {
-    const { route, quote } = await priceRide(driverId, input);
+    const { route, quote } = await priceRide(driverId, { ...input, pickupAt: parisLocalToUtc(String(input.pickupAt)) });
     return { totalCents: quote.totalCents, lines: quote.lines, distanceM: route.distanceM, durationS: route.durationS, routeSource: route.source };
   } catch (e) {
     if (e instanceof NoTariffError) return { error: NO_TARIFF };

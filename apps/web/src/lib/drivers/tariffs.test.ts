@@ -22,7 +22,7 @@ describe("getDriverPricing", () => {
       [{ kind: "child_seat", price_cents: 0 }, { kind: "welcome_sign", price_cents: 1000 }],
     ]);
     await expect(getDriverPricing(ID)).resolves.toEqual({
-      tariff: { baseCents: 800, perKmCents: 200, perMinCents: 0, minimumCents: 2500 },
+      tariff: { baseCents: 800, perKmCents: 200, perMinCents: 0, minimumCents: 2500, surcharge: { nightPct: 0, nightFrom: 20, nightTo: 7, sundayPct: 0 } },
       options: { child_seat: 0, welcome_sign: 1000 },
     });
     expect(db.calls[0]!.queries[1]!.text).toContain("available");
@@ -41,6 +41,19 @@ describe("saveDriverPricing", () => {
     expect(child.values).toEqual(expect.arrayContaining([0, true]));
     const waiting = optionQueries.find((q) => q.values.includes("waiting"))!;
     expect(waiting.values).toContain(false);
+  });
+
+  it("majorations : « 20 % » accepté, vide = aucune, absentes du formulaire = inchangées", async () => {
+    const grid = { base: "8", perKm: "2", perMin: "", minimum: "", options: noOptions };
+    await saveDriverPricing(ID, { ...grid, surcharge: { nightPct: "20 %", nightFrom: "21", nightTo: "6", sundayPct: "" } });
+    expect(db.calls[0]!.queries.find((q) => q.text.includes("night_pct"))!.values).toEqual([20, 21, 6, 0, ID]);
+    await saveDriverPricing(ID, grid);
+    expect(db.calls[1]!.queries.some((q) => q.text.includes("night_pct"))).toBe(false);
+  });
+
+  it.each([[{ nightPct: "101" }, "nightPct"], [{ nightPct: "-5" }, "nightPct"], [{ sundayPct: "12,5" }, "sundayPct"], [{ nightTo: "20" }, "nightHours"], [{ nightFrom: "24" }, "nightHours"]])("majoration refusée : %o", async (bad, champ) => {
+    await expect(saveDriverPricing(ID, { base: "8", perKm: "2", perMin: "", minimum: "", options: noOptions, surcharge: { nightPct: "20", nightFrom: "20", nightTo: "7", sundayPct: "10", ...bad } })).rejects.toMatchObject({ field: champ });
+    expect(db.calls).toHaveLength(0);
   });
 
   it("option non cochée : enregistrée non proposée", async () => {
