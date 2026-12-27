@@ -33,6 +33,10 @@ export const cityFaq = (city: string): Faq[] => [
   { question: "Que se passe-t-il si je suis en retard ?", answer: `${waitingFreeMin("")} minutes d'attente sont gratuites à une adresse ou à la gare, ${waitingFreeMin("Aéroport")} à l'aéroport. Ensuite, ${formatEuros(WAITING_SLICE_CENTS)} par tranche de ${WAITING_SLICE_MIN} minutes entamée, que le chauffeur peut choisir de ne pas facturer.` },
   { question: "Et si je ne viens pas au rendez-vous ?", answer: `${absence("")} Cette attente est de ${waitLabel(noShowWaitMin("Gare"))} à la gare et de ${waitLabel(noShowWaitMin("Aéroport"))} à l'aéroport.` },
   { question: "Puis-je annuler ma réservation ?", answer: "Oui, gratuitement et en ligne, jusqu'à 2 heures avant la prise en charge, depuis votre page de suivi." },
+  ...(city.toLowerCase() === "nantes" ? [
+    { question: "Où prendre un VTC à l’aéroport Nantes Atlantique ?", answer: "Convenez du point de rendez-vous avec votre chauffeur. Indiquez l’heure d’arrivée du vol et vérifiez les informations de votre réservation avant de sortir du terminal." },
+    { question: "Peut-on réserver un VTC depuis la gare de Nantes ?", answer: "Oui, selon la disponibilité du chauffeur. La gare dispose d’un accès Nord boulevard de Stalingrad et d’un accès Sud rue de Lourmel. Précisez l’accès choisi dans votre demande." },
+  ] : []),
   ...COMMON,
 ];
 

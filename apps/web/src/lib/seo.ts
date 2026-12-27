@@ -60,6 +60,7 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${o}/simulateur`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${o}/chauffeurs`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${o}/professionnels`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${o}/mentions-legales`, changeFrequency: "yearly", priority: 0.1 },
     { url: `${o}/cgu`, changeFrequency: "yearly", priority: 0.1 },
     { url: `${o}/confidentialite`, changeFrequency: "yearly", priority: 0.1 },
