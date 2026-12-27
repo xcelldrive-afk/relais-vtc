@@ -29,6 +29,12 @@ describe("route proxy /api/auth", () => {
       expect(response.status).toBe(403);
     }
   });
+  it("essai privé : ni inscription directe ni compte Google",async()=>{
+    vi.stubEnv("VERCEL_ENV","production");vi.stubEnv("RELAIS_APP_COMPLETE","1");
+    const {POST,GET}=await import("./route");
+    for(const path of [["sign-up","email"],["sign-in","social"],["sign-in","oauth2"],["callback","google"],["Sign-Up","email"]])
+      for(const call of [POST,GET])expect((await call(new Request("http://localhost/api/auth/"+path.join("/"),{method:call===POST?"POST":"GET"}),{params:Promise.resolve({path})})).status).toBe(403);
+  });
   it("ne transmet pas les vérifications de lien lorsque la méthode est désactivée",async()=>{
     vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_MAGIC_LINK","0");
     const {GET}=await import("./route");

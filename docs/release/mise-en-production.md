@@ -1,15 +1,15 @@
 # Préparer la vraie version
 
-État au 27/12/2026 : la vraie base (projet Neon `relais-vtc`, branche `main`, base `relais`) contient toutes les tables de l'appli (migrations 0001 à 0114, sauf 0111, réservée par la PR #159) et aucune donnée. Les comptes sont activés, inscriptions fermées. Le site `relais-vtc.vercel.app` n'y est pas encore relié : ni comptes, ni stockage, ni e-mails.
+État au 27/12/2026 : la vraie base (projet Neon `relais-vtc`, branche `main`, base `relais`) contient toutes les tables de l'appli (migrations 0001 à 0114, sauf 0111, réservée par la PR #159) et aucune donnée. Les comptes sont activés, inscriptions fermées. Le site `relais-vtc.fr` montre encore l'ancienne page : réglages posés dans Vercel le 27/12/2026 (adresse, comptes, clés de connexion et d'alertes, Brevo), rien de publié. Restent `DATABASE_URL` vers `main`, `RELAIS_INVITES`, `RELAIS_APP_COMPLETE` et le stockage.
 
 Chaque étape se fait avec l'accord de Mehdi.
 
 Le site public est construit depuis `main`, en retard sur `release/pilote-chauffeurs-v1`, la branche de travail. La fusion vers `main` se fait après l'étape 6 et avant l'étape 7.
 
-1. **Nom de domaine** : `relais-vtc.fr` acheté chez OVH et ajouté au projet Vercel le 27/12/2026 (`www` redirige). Zone DNS réglée le même jour. Reste `NEXT_PUBLIC_SITE_URL`.
+1. **Nom de domaine** : `relais-vtc.fr` acheté chez OVH et ajouté au projet Vercel le 27/12/2026 (`www` redirige). Zone DNS réglée le même jour. `NEXT_PUBLIC_SITE_URL` posé.
 2. **Base** : fait le 27/12/2026 avec `apps/web/scripts/install-database.mjs`, d'abord sur la copie `essai-installation`, puis sur `main`. 112 migrations, 88 tables, toutes avec leurs règles de sécurité, 320 fonctions identiques entre la copie et `main`. Rien n'a été copié du pilote. Toute migration suivante devra aussi être appliquée à `main`, avec l'accord de Mehdi. La 0114 l'a été le 27/12/2026, après un essai sur la copie ; fonctions identiques à celles du pilote.
    Test 0007 en échec pendant l'installation : il utilise `vat_regime`, colonne créée par la 0008. C'est l'ordre du test, pas la migration.
-3. **Comptes** : Neon Auth activé sur `main` le 27/12/2026. Aucun domaine de confiance, `localhost` refusé, inscriptions par e-mail fermées. Reste à faire : ajouter le domaine de confiance, rouvrir les inscriptions, puis `NEON_AUTH_BASE_URL` et `NEON_AUTH_COOKIE_SECRET` (32 caractères au moins, différent du pilote) dans Vercel, et faire viser `main` à `DATABASE_URL` (elle vise encore `dev`). Avant d'inviter d'autres chauffeurs : remplacer l'expéditeur et la connexion Google partagés de Neon par ceux de Relais VTC.
+3. **Comptes** : Neon Auth activé sur `main` le 27/12/2026. `https://relais-vtc.fr` autorisé, `localhost` refusé, inscriptions par mot de passe fermées, `NEON_AUTH_BASE_URL` et `NEON_AUTH_COOKIE_SECRET` posés. Reste à faire : `RELAIS_INVITES`, rouvrir les inscriptions pour l'invité, et faire viser `main` à `DATABASE_URL` (elle vise encore `dev`). Avant d'inviter d'autres chauffeurs : remplacer l'expéditeur et la connexion Google partagés de Neon par ceux de Relais VTC.
 4. **Photos et justificatifs** : espace de stockage privé, quatre réglages `NEON_STORAGE_*`.
 5. **E-mails** : compte Brevo, domaine d'envoi vérifié (SPF, DKIM), puis `BREVO_API_KEY` et `NOTIFY_FROM_EMAIL`.
 6. **Notifications du téléphone** : nouvelle paire de clés `RELAIS_VAPID_*`, créée pour la production.
@@ -19,6 +19,14 @@ Le site public est construit depuis `main`, en retard sur `release/pilote-chauff
 9. **Premier compte** : Mehdi s'inscrit, passe administrateur, remplit sa fiche (véhicule, tarifs, ville).
 10. **Essai réel** : une réservation par Mehdi, avec e-mail reçu, confirmation, puis annulation.
 11. **Ouverture** : `RELAIS_SITE_OUVERT=1` retire le bandeau « Version de test ». Puis suivre [lancement-nantes.md](lancement-nantes.md).
+
+## Essai privé (avant l'ouverture)
+Vraie version publiée sans `RELAIS_SITE_OUVERT=1` (`lib/private-access.ts`) :
+- Bandeau « Essai privé. Aucun paiement en ligne : la course se règle directement au chauffeur. »
+- Seules les adresses de `RELAIS_INVITES` (séparées par des virgules) peuvent créer un compte ou se connecter. Liste vide : personne.
+- Un compte créé autrement (code par e-mail, Google, adresse directe du fournisseur) n'ouvre aucun espace.
+- Les clients peuvent réserver sans compte sur la page d'un chauffeur. Le site n'est pas proposé à Google (`RELAIS_INDEXATION` absent).
+- Inviter un collègue : ajouter son adresse à la liste, puis republier.
 
 ## Pages légales (27/12/2026)
 - Identité de l'éditeur : une seule source, `apps/web/src/lib/legal.ts`. SIREN, SIRET, TVA et adresse vérifiés (clés de contrôle et registre officiel). Le n° au registre VTC est celui donné par Mehdi, non vérifié.
