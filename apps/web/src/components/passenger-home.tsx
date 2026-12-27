@@ -59,6 +59,7 @@ export function PassengerHome({ fullApp = true }: { fullApp?: boolean }) {
             <span className="font-display text-sm font-semibold text-brand">{number}</span><h3 className="mt-6 text-xl">{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted">{copy}</p>
           </article>)}
         </div>
+        <Link href="/chauffeurs" className="mt-5 inline-flex min-h-11 items-center gap-2 font-semibold text-brand underline-offset-4 hover:underline">Voir toutes les villes et les chauffeurs <Chevron /></Link>
       </section>
       {fullApp && <section aria-labelledby="deja-client" className="grid gap-6 rounded-[1.5rem] bg-brand-soft p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center sm:p-8 lg:p-10">
         <div><p className="text-xs font-semibold uppercase tracking-wider text-brand">Espace passager</p><h2 id="deja-client" className="mt-2 text-3xl">Votre chauffeur habituel, toujours à portée de main.</h2><p className="mt-3 max-w-xl text-muted">Retrouvez vos demandes, vos réservations et le chauffeur qui vous accompagne déjà.</p></div>
