@@ -39,6 +39,23 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
+describe("essai privé", () => {
+  const live = () => { vi.stubEnv("RELAIS_PILOT", ""); vi.stubEnv("VERCEL_ENV", "production"); vi.stubEnv("RELAIS_APP_COMPLETE", "1"); vi.stubEnv("RELAIS_INVITES", "a@b.fr"); };
+  it("sans invitation : ni inscription ni connexion, rien n'est demandé au fournisseur", async () => {
+    live();
+    const f = form({ name: "Autre Test", email: "autre@b.fr", password: "motdepasse12" });
+    expect((await signUpAction(null, f))?.error).toMatch(/sur invitation/);
+    expect((await signInAction(null, f))?.error).toMatch(/sur invitation/);
+    expect(auth.signUp.email).not.toHaveBeenCalled();
+    expect(auth.signIn.email).not.toHaveBeenCalled();
+  });
+  it("adresse invitée : inscription normale", async () => {
+    live();
+    auth.signUp.email.mockResolvedValue({ data: {}, error: null }); auth.emailOtp.sendVerificationOtp.mockResolvedValue({ data: {}, error: null });
+    await expect(signUpAction(null, form({ name: "Mehdi Test", email: "A@b.fr", password: "motdepasse12" }))).rejects.toThrow("REDIRECT:/inscription/code");
+  });
+});
+
 describe("inscription", () => {
   it("réussie : envoie le premier code puis ouvre l’écran de confirmation", async () => {
     auth.signUp.email.mockResolvedValueOnce({ data: {}, error: null });

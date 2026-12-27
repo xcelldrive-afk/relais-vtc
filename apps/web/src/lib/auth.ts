@@ -5,6 +5,7 @@ import { normalizePhone } from "@relais/shared";
 import { withUser } from "@/lib/db";
 import { getAuth } from "@/lib/neon-auth";
 import { hasFullApp } from "@/lib/pilot-config";
+import { isInvited } from "@/lib/private-access";
 import { confirmedAbsentSession, sdkAuthDiagnostic } from "@/lib/auth-diagnostics";
 
 export type CurrentUser = { id: string; name: string; email: string; emailVerified: boolean; verifiedPhone?: string };
@@ -64,6 +65,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (pilot && (typeof u.id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(u.id))) {
     sessionFailure(null, "invalid");
   }
+  // Phase privée : un compte créé sans invitation, même directement chez le fournisseur, n'ouvre rien.
+  if (!isInvited(typeof u.email === "string" ? u.email : null, process.env)) return null;
   const extra = u as {phoneNumber?: unknown; phoneNumberVerified?: unknown};
   const verifiedPhone = extra.phoneNumberVerified === true && typeof extra.phoneNumber === "string" ? normalizePhone(extra.phoneNumber) : null;
   return {

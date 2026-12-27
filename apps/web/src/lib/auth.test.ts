@@ -41,6 +41,12 @@ describe("requireDriverId", () => {
 });
 
 describe("getCurrentUser", () => {
+  it("essai privé : un compte non invité n'est pas connecté", async () => {
+    vi.stubEnv("VERCEL_ENV", "production"); vi.stubEnv("RELAIS_APP_COMPLETE", "1"); vi.stubEnv("RELAIS_INVITES", "a@b.fr");
+    getSession.mockResolvedValue({ data: { user } }); expect(await getCurrentUser()).toMatchObject({ email: "a@b.fr" });
+    getSession.mockResolvedValue({ data: { user: { ...user, email: "autre@b.fr" } } }); expect(await getCurrentUser()).toBeNull();
+    vi.unstubAllEnvs();
+  });
   it("seul un numéro explicitement vérifié par la session est accepté", async()=>{
     getSession.mockResolvedValue({data:{user:{...user,emailVerified:false,phoneNumber:"+33600000001",phoneNumberVerified:true}}});
     expect(await getCurrentUser()).toMatchObject({verifiedPhone:"+33600000001"});

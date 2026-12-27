@@ -36,3 +36,11 @@ it("refuse les codes mal formés, les e-mails invalides et le hors pilote",async
  vi.stubEnv("RELAIS_PILOT","0");expect(await requestEmailLogin(null,form({email:"outside@example.test",method:"link"}))).toMatchObject({error:expect.any(String)});
  expect(auth.signIn.magicLink).not.toHaveBeenCalled();expect(auth.signIn.emailOtp).not.toHaveBeenCalled();
 });
+it("essai privé : aucun code envoyé ni vérifié sans invitation",async()=>{
+ vi.stubEnv("RELAIS_PILOT","");vi.stubEnv("VERCEL_ENV","production");vi.stubEnv("RELAIS_APP_COMPLETE","1");vi.stubEnv("RELAIS_INVITES","invite@example.test");
+ const {requestEmailLogin,verifyEmailLogin}=await import("./actions");
+ expect(await requestEmailLogin(null,form({email:"inconnu@example.test",method:"code"}))).toMatchObject({error:expect.stringContaining("sur invitation")});
+ expect(await verifyEmailLogin(null,form({email:"inconnu@example.test",code:"123456"}))).toMatchObject({error:expect.stringContaining("sur invitation")});
+ expect(auth.emailOtp.sendVerificationOtp).not.toHaveBeenCalled();expect(auth.signIn.emailOtp).not.toHaveBeenCalled();
+ expect(await requestEmailLogin(null,form({email:"Invite@example.test",method:"code"}))).toMatchObject({email:"invite@example.test"});
+});
