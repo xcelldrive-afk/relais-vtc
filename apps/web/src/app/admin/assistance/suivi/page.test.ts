@@ -1,0 +1,16 @@
+import * as React from "react";import {createElement,type ReactNode} from "react";import {renderToStaticMarkup} from "react-dom/server";import {afterEach,beforeEach,it,expect,vi} from "vitest";
+const read=vi.fn(),guard=vi.fn();
+vi.mock("next/server",()=>({connection:async()=>{}}));vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")}}));vi.mock("next/link",()=>({default:({children,href,...rest}:{children:ReactNode;href:string})=>createElement("a",{href,...rest},children)}));
+vi.mock("@/lib/admin-guard",()=>({adminIdOrNotFound:()=>guard()}));
+vi.mock("@/lib/assistance-overview",async orig=>({...await orig<typeof import("@/lib/assistance-overview")>(),readAssistanceOverview:(...a:unknown[])=>read(...a)}));
+const {default:Page}=await import("./page");
+const {makeAssistanceOverview,parseAssistanceQuery}=await import("@/lib/assistance-overview");
+const now=new Date("2026-12-24T10:00:00Z");
+const mission={bookingId:"11111111-1111-4111-8111-111111111111",company:"Assisteur fictif",fileNumber:"TEST-42",reference:"RV-2612-000042",status:"completed",pickupAt:new Date("2026-12-10T10:00:00Z"),completedAt:new Date("2026-12-10T12:00:00Z"),totalCents:null,driver:null,dueOn:"2026-12-23",paidOn:null};
+const run=(q={})=>Page({searchParams:Promise.resolve(q)});
+beforeEach(()=>{vi.clearAllMocks();vi.stubGlobal("React",React);vi.stubEnv("RELAIS_PILOT","1");guard.mockResolvedValue("admin");read.mockResolvedValue(makeAssistanceOverview([mission],parseAssistanceQuery("all","1"),now));});
+afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
+it("protège le suivi par le rôle admin et le pilote",async()=>{guard.mockRejectedValueOnce(Error("NOAUTH"));await expect(run()).rejects.toThrow("NOAUTH");expect(read).not.toHaveBeenCalled();vi.stubEnv("RELAIS_PILOT","0");await expect(run()).rejects.toThrow("NOT_FOUND");expect(read).not.toHaveBeenCalled();});
+it("présente les données disponibles sans inventer un montant",async()=>{const html=renderToStaticMarkup(await run());expect(html).toContain("TEST-42");expect(html).toContain("Montant non renseigné");expect(html).toContain("aucun encaissement");expect(html).toContain("/admin/assistance#mission-");expect(html).not.toContain("Noter le paiement");expect(read.mock.calls[0]?.[0]).toBe("admin");});
+it("distingue la panne du zéro",async()=>{read.mockRejectedValueOnce(Error("offline"));const html=renderToStaticMarkup(await run());expect(html).toContain("Impossible de charger le suivi");expect(html).not.toContain("Aucune mission dans ce filtre");});
+it("annonce les 500 dernières missions et le périmètre partiel",async()=>{read.mockResolvedValue(makeAssistanceOverview(Array.from({length:500},(_,i)=>({...mission,bookingId:String(i)})),parseAssistanceQuery("all","1"),now));expect(renderToStaticMarkup(await run())).toContain("Limite de 500 atteinte");});

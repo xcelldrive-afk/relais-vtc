@@ -1,0 +1,41 @@
+import * as React from "react";
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+const guard = vi.fn();
+const report = vi.fn();
+vi.mock("next/server", () => ({ connection: async () => {} }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
+vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => createElement("a", { href }, children) }));
+vi.mock("@/lib/admin-guard", () => ({ adminIdOrNotFound: () => guard() }));
+vi.mock("@/lib/admin-pilot-readiness", async (orig) => ({ ...(await orig<typeof import("@/lib/admin-pilot-readiness")>()), getAdminPilotReadiness: (id: string) => report(id) }));
+const { default: Page } = await import("./page");
+const technical = { public_profile: true, availability: true, booking_request: true, replay: true, once: true, attempts: true, tracking: true };
+const counts = { pending: 0, suspended: 0, missing_tariff: 0, unavailable: 0, ready: 1 };
+const row = { id: "d", company: "Fiche fictive", slug: "recette", state: "ready", canTry: true };
+beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("RELAIS_PILOT", "1"); vi.stubGlobal("React", React); guard.mockResolvedValue("admin"); });
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+describe("écran de préparation du pilote", () => {
+  it("hors pilote : introuvable sans lire le compte ou la base", async () => {
+    vi.stubEnv("RELAIS_PILOT", "0"); vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
+    await expect(Page()).rejects.toThrow("NOT_FOUND");
+    expect(guard).not.toHaveBeenCalled(); expect(report).not.toHaveBeenCalled();
+  });
+  it("hors administration : pas de lecture du diagnostic", async () => {
+    guard.mockRejectedValue(new Error("NOT_FOUND"));
+    await expect(Page()).rejects.toThrow("NOT_FOUND");
+    expect(report).not.toHaveBeenCalled();
+  });
+  it("en cas de problème anti-doublon, affiche le blocage et ne propose pas le lien", async () => {
+    report.mockResolvedValue({ checks: { ...technical, replay: false }, technicalReady: false, items: [{ ...row, canTry: false }], counts, truncated: false });
+    const html = renderToStaticMarkup(await Page());
+    expect(html).toContain("Blocage avant le test"); expect(html).toContain("migration 0033");
+    expect(html).not.toContain('href="/recette?');
+  });
+  it("le lien de test est relatif et ne prétend pas confirmer le parcours complet", async () => {
+    report.mockResolvedValue({ checks: technical, technicalReady: true, items: [row], counts, truncated: false });
+    const html = renderToStaticMarkup(await Page());
+    expect(html).toContain('href="/recette?vers=aeroport-nantes-atlantique"');
+    expect(html).toContain("ne remplace pas un trajet d’essai complet");
+  });
+});

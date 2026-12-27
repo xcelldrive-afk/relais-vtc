@@ -1,0 +1,13 @@
+import {beforeEach,it,expect,vi} from "vitest";
+import {createFakeDb} from "@/test-utils/fake-db";
+const db=createFakeDb();vi.mock("@/lib/db",()=>({withUser:(...a:Parameters<typeof db.withUser>)=>db.withUser(...a)}));
+import {parseMaintenance,addMaintenance,cancelMaintenance,maintenanceLog,parseMaintenancePage} from "./vehicle-maintenance";
+const A="11111111-1111-4111-8111-111111111111",V="22222222-2222-4222-8222-222222222222",R="33333333-3333-4333-8333-333333333333";const now=new Date("2026-12-23T12:00Z"),form={request:R,kind:"entretien",date:"2026-12-23",km:"12000",cost:"123,45",note:" Vidange "};
+beforeEach(()=>db.reset());
+it("date civile, coût exact en centimes et nettoyage",()=>expect(parseMaintenance(form,now)).toEqual({request:R,kind:"entretien",date:"2026-12-23",km:12000,cents:12345,note:"Vidange"}));
+it("inconnu distinct de zéro",()=>{expect(parseMaintenance({...form,km:"",cost:"",note:""},now)).toMatchObject({km:null,cents:null,note:null});expect(parseMaintenance({...form,km:"0",cost:"0"},now)).toMatchObject({km:0,cents:0});});
+it.each([{date:"2026-12-24"},{date:"2026-02-29"},{km:"1.5"},{km:"-1"},{km:"3000001"},{cost:"1.005"},{cost:"1e3"},{cost:"100000.01"},{kind:"bonus"},{request:"invalid"},{note:"x".repeat(301)}])("refuse %j avant SQL",patch=>expect(()=>parseMaintenance({...form,...patch},now)).toThrow());
+it("page et idempotence",async()=>{expect(parseMaintenancePage("2")).toBe(2);expect(parseMaintenancePage("0")).toBe(1);db.replies.push([[{result:"created"}]]);expect(await addMaintenance(A,V,form,now)).toBe("created");expect(db.calls[0]?.userId).toBe(A);expect(db.calls[0]?.queries[0]?.values).toEqual([V,R,"entretien","2026-12-23",12000,12345,"Vidange"]);});
+it("correction non effaçante, motif requis",async()=>{expect(await cancelMaintenance(A,V,R," ")).toBe("invalid");expect(db.calls).toHaveLength(0);db.replies.push([[{result:"cancelled"}]]);expect(await cancelMaintenance(A,V,R,"Erreur")).toBe("cancelled");expect(db.calls[0]?.queries[0]?.values).toEqual([V,R,"Erreur"]);});
+it("résumé privé, historique d'annulation et montant nul distingués",async()=>{db.replies.push([[{data:{count:1,cost_count:1,total_cents:0,last_km:9000,last_km_date:"2026-12-21",matched:2,items:[{id:R,kind:"entretien",date:"2026-12-23",km:null,cents:0,note:null,cancel_note:"Erreur",secret:"x"}]}}]]);const r=await maintenanceLog(A,V,1);expect(r).toMatchObject({count:1,costCount:1,totalCents:0,lastKm:9000,matched:2,items:[{cents:0,cancelNote:"Erreur"}]});expect(JSON.stringify(r)).not.toContain("secret");});
+it("l'absence de dossier ne se transforme pas en zéro",async()=>{db.replies.push([[{data:null}]]);expect(await maintenanceLog(A,V,1)).toBeNull();});

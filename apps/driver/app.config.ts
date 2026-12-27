@@ -1,0 +1,59 @@
+import type { ExpoConfig } from "expo/config";
+
+/** Projet Expo : à renseigner une fois créé sur expo.dev (EAS_PROJECT_ID), jamais inventé. */
+const projectId = process.env.EAS_PROJECT_ID;
+
+// Un EXPO_PUBLIC_* est lisible dans le bundle. Ne jamais embarquer un secret
+// global capable de désactiver la protection du pilote pour tous.
+if (process.env.EXPO_PUBLIC_VERCEL_BYPASS) {
+  throw new Error("EXPO_PUBLIC_VERCEL_BYPASS interdit : utiliser un accès pilote authentifié, sans secret partagé dans l’application.");
+}
+
+// En build distant, refuser une URL absente, publique de production ou étrangère.
+if (process.env.EAS_BUILD === "true" && ["pilote", "pilote-dev"].includes(process.env.EAS_BUILD_PROFILE ?? "") && process.env.EXPO_PUBLIC_RELAIS_URL !== "https://relais-vtc-mobile-pilote-goloire-cab.vercel.app") {
+  throw new Error("Adresse mobile du pilote à configurer et vérifier avant compilation.");
+}
+
+const config: ExpoConfig = {
+  name: "Relais VTC",
+  slug: "relais-vtc",
+  owner: "xcell-carsandservices",
+  version: "0.2.0",
+  platforms: ["ios", "android"],
+  orientation: "portrait",
+  userInterfaceStyle: "automatic",
+  icon: "./assets/icon.png",
+  backgroundColor: "#0D1215",
+  ios: {
+    bundleIdentifier: "fr.xcell.relaisvtc",
+    supportsTablet: false,
+    config: { usesNonExemptEncryption: false },
+    infoPlist: { NSLocationTemporaryUsageDescriptionDictionary: { ExpoLocationFullAccuracy: "La position précise permet au client de voir la voiture arriver au bon endroit." } },
+  },
+  android: {
+    package: "fr.xcell.relaisvtc",
+    // Fichier Firebase fourni par EAS (variable de type fichier), jamais dans le dépôt. Sans lui : pas de notifications sur Android.
+    ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
+    adaptiveIcon: { foregroundImage: "./assets/adaptive.png", backgroundColor: "#0E6B66" },
+    permissions: ["android.permission.POST_NOTIFICATIONS"],
+    // Position en arrière-plan : service visible avec notification, sans l'autorisation « Toujours ».
+    blockedPermissions: ["android.permission.ACCESS_BACKGROUND_LOCATION"],
+  },
+  plugins: [
+    ["expo-location", {
+      locationWhenInUsePermission: "Relais VTC montre ta position au client pendant la course, seulement si tu l'actives.",
+      locationAlwaysAndWhenInUsePermission: false,
+      locationAlwaysPermission: false,
+      motionUsagePermission: false,
+      isIosBackgroundLocationEnabled: true,
+      isAndroidBackgroundLocationEnabled: false,
+      isAndroidForegroundServiceEnabled: true,
+      androidForegroundServiceIcon: "./assets/notification.png",
+    }],
+    ["expo-notifications", { icon: "./assets/notification.png", color: "#0E6B66", defaultChannel: "courses" }],
+    ["expo-secure-store", { faceIDPermission: false }],
+  ],
+  extra: projectId ? { eas: { projectId } } : {},
+};
+
+export default config;

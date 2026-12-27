@@ -1,0 +1,13 @@
+{
+  "name": "relais-vtc",
+  "private": true,
+  "description": "Relais VTC : appli d'entraide entre chauffeurs VTC indépendants (XCELL Cars and Services).",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

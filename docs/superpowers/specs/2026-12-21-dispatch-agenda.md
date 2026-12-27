@@ -1,0 +1,5 @@
+# Vérifier l'agenda avant de recommander ou de prendre une course
+
+Le dispatch doit écarter un chauffeur qui est absent ou dont une course chevauche l'approche, le trajet ou le battement de la nouvelle mission. Dans la simulation admin, les agendas restent fictifs. Dans « Courses proposées », le chauffeur voit un avertissement calculé sur son propre agenda, sans bloquer l'acceptation ni exposer de détails sur les autres courses.
+
+On retient un calcul simple réutilisable en lecture seule plutôt qu'une attribution prématurée ou un verrouillage. Utiliser les heures réelles (instants), les durées disponibles, 45 minutes si inconnues et 15 minutes de battement entre deux courses. Un créneau qui commence exactement à la fin du précédent ne chevauche pas. La lecture se limite aux chauffeurs connectés, aux absences et aux seuls horaires de leurs courses non closes, en une transaction sous RLS. En cas d'échec, signaler « Agenda non vérifié ». Pas de géolocalisation, aucune migration, aucune attribution ni changement métier hors pilote.
