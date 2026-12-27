@@ -1,14 +1,15 @@
 # Préparer la vraie version
 
-État lu le 25/12/2026 : la vraie base (projet Neon `relais-vtc`, branche `main`, base `relais`) est vide. Aucune table de l'appli, seulement PostGIS et pgcrypto. Le site `relais-vtc.vercel.app` n'a ni comptes, ni stockage, ni e-mails.
+État au 27/12/2026 : la vraie base (projet Neon `relais-vtc`, branche `main`, base `relais`) contient toutes les tables de l'appli (migrations 0001 à 0113, sauf 0111, réservée par la PR #159) et aucune donnée. Les comptes sont activés, inscriptions fermées. Le site `relais-vtc.vercel.app` n'y est pas encore relié : ni comptes, ni stockage, ni e-mails.
 
 Chaque étape se fait avec l'accord de Mehdi.
 
 Le site public est construit depuis `main`, en retard sur `release/pilote-chauffeurs-v1`, la branche de travail. La fusion vers `main` se fait après l'étape 6 et avant l'étape 7.
 
 1. **Nom de domaine** : l'acheter, le relier à Vercel, puis `NEXT_PUBLIC_SITE_URL`.
-2. **Base** : appliquer les migrations 0001 à la dernière, dans l'ordre, sur une branche d'essai puis sur `main`. Ne rien copier du pilote : ses courses sont fictives. Vérifier que les règles de sécurité sont actives sur toutes les tables.
-3. **Comptes** : activer Neon Auth sur `main`, ajouter le domaine de confiance, puis `NEON_AUTH_BASE_URL` et `NEON_AUTH_COOKIE_SECRET` (32 caractères au moins, différent du pilote).
+2. **Base** : fait le 27/12/2026 avec `apps/web/scripts/install-database.mjs`, d'abord sur la copie `essai-installation`, puis sur `main`. 112 migrations, 88 tables, toutes avec leurs règles de sécurité, 320 fonctions identiques entre la copie et `main`. Rien n'a été copié du pilote. Toute migration suivante devra aussi être appliquée à `main`, avec l'accord de Mehdi.
+   Test 0007 en échec pendant l'installation : il utilise `vat_regime`, colonne créée par la 0008. C'est l'ordre du test, pas la migration.
+3. **Comptes** : Neon Auth activé sur `main` le 27/12/2026. Aucun domaine de confiance, `localhost` refusé, inscriptions par e-mail fermées. Reste à faire : ajouter le domaine de confiance, rouvrir les inscriptions, puis `NEON_AUTH_BASE_URL` et `NEON_AUTH_COOKIE_SECRET` (32 caractères au moins, différent du pilote) dans Vercel, et faire viser `main` à `DATABASE_URL` (elle vise encore `dev`). Avant d'inviter d'autres chauffeurs : remplacer l'expéditeur et la connexion Google partagés de Neon par ceux de Relais VTC.
 4. **Photos et justificatifs** : espace de stockage privé, quatre réglages `NEON_STORAGE_*`.
 5. **E-mails** : compte Brevo, domaine d'envoi vérifié (SPF, DKIM), puis `BREVO_API_KEY` et `NOTIFY_FROM_EMAIL`.
 6. **Notifications du téléphone** : nouvelle paire de clés `RELAIS_VAPID_*`, créée pour la production.

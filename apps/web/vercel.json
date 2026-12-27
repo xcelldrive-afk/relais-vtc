@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "docs/vraie-base-installee": false,
       "feature/majoration-dimanche": false,
       "feature/recherche": false,
       "feature/releve-client": false,
