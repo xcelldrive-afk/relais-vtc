@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/regions-france": false,
+      "feature/film-nantes": false,
+      "feature/accueil-nantes": false,
       "feature/lien-invitation-chauffeurs": false,
       "feature/acces-prive": false,
       "docs/domaine-et-0114": false,

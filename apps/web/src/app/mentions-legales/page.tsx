@@ -39,6 +39,13 @@ export default function LegalNoticePage() {
         <Link href="/cgu" className="font-semibold text-brand underline">conditions d&apos;utilisation</Link>.
       </p>
 
+      <h2 className="font-display text-xl font-bold">Images</h2>
+      <p>
+        Cartes des régions : contours Admin Express, IGN, licence ouverte Etalab 2.0. Positions des gares et aéroports : Trainline Stations (licence ODbL) et OurAirports (domaine public). Les événements cités sont organisés par des tiers, sans lien avec Relais VTC.</p>
+        <p>Les films du site sont des images de synthèse. Ils ne montrent ni un lieu, ni un trajet, ni le véhicule d&apos;un chauffeur. Modèle de voiture : « Car Concept », par Unity Fan et Khronos Group, licence{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" className="underline">CC BY 4.0</a>, modifié.
+      </p>
+
       <h2 className="font-display text-xl font-bold">Données personnelles</h2>
       <p>
         Voir la <Link href="/confidentialite" className="font-semibold text-brand underline">politique de confidentialité</Link>.

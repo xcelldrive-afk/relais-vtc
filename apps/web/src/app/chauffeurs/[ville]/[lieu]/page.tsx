@@ -48,7 +48,7 @@ export default async function HubPage({ params }: { params: Params }) {
   if (!r) {
     const { ville, lieu } = await params;
     const hub = hubBySlug(lieu);
-    if (ville === "nantes" && hub?.citySlug === ville) return <NantesEmpty place={hub.name} />;
+    if (ville === "nantes" && hub?.citySlug === ville) return <NantesEmpty place={hub.name} slug={hub.slug} />;
     notFound();
   }
   const { hub, city } = r;

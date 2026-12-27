@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
-/** Appli installable : « Ajouter à l'écran d'accueil » ouvre directement l'espace chauffeur, sans barre de navigateur. */
-export default function manifest(): MetadataRoute.Manifest {
+/** Appli chauffeur installable : ouvre directement son espace. Servie par une route pour que les pages clients puissent proposer la leur (lib/seo). */
+export default function driverManifest(): MetadataRoute.Manifest {
   return {
     name: "Relais VTC",
     short_name: "Relais VTC",

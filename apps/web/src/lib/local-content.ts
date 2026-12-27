@@ -27,9 +27,10 @@ const COMMON: Faq[] = [
   { question: "Quand ma course est-elle confirmée ?", answer: "Votre demande part au chauffeur que vous avez choisi. La course n'est réservée qu'après sa confirmation. Vous suivez ensuite chaque étape avec un lien personnel." },
 ];
 
-export const cityFaq = (city: string): Faq[] => [
+/** `example` : une phrase avec un vrai prix calculé, ou rien. */
+export const cityFaq = (city: string, example = ""): Faq[] => [
   { question: `Comment réserver un VTC à ${city} ?`, answer: "Choisissez un chauffeur, indiquez le départ, l'arrivée et l'heure, puis vérifiez le prix affiché. Vous envoyez votre demande sans créer de compte. La réservation se fait au moins une heure à l'avance." },
-  { question: `Combien coûte un VTC à ${city} ?`, answer: "Chaque chauffeur fixe ses tarifs. Le prix dépend de la distance, du temps de trajet et des options choisies, avec un minimum de course. Certains majorent la nuit, le dimanche et les jours fériés. Il s'affiche avant l'envoi de votre demande et ne change plus après la confirmation." },
+  { question: `Combien coûte un VTC à ${city} ?`, answer: `${example ? `${example} ` : ""}Chaque chauffeur fixe ses tarifs. Le prix dépend de la distance, du temps de trajet et des options choisies, avec un minimum de course. Certains majorent la nuit, le dimanche et les jours fériés. Il s'affiche avant l'envoi de votre demande et ne change plus après la confirmation.` },
   { question: "Que se passe-t-il si je suis en retard ?", answer: `${waitingFreeMin("")} minutes d'attente sont gratuites à une adresse ou à la gare, ${waitingFreeMin("Aéroport")} à l'aéroport. Ensuite, ${formatEuros(WAITING_SLICE_CENTS)} par tranche de ${WAITING_SLICE_MIN} minutes entamée, que le chauffeur peut choisir de ne pas facturer.` },
   { question: "Et si je ne viens pas au rendez-vous ?", answer: `${absence("")} Cette attente est de ${waitLabel(noShowWaitMin("Gare"))} à la gare et de ${waitLabel(noShowWaitMin("Aéroport"))} à l'aéroport.` },
   { question: "Puis-je annuler ma réservation ?", answer: "Oui, gratuitement et en ligne, jusqu'à 2 heures avant la prise en charge, depuis votre page de suivi." },
@@ -75,6 +76,16 @@ const PLACES: Record<string, Fact[]> = {
   ],
 };
 export const placeFacts = (hubSlug: string): Fact[] => PLACES[hubSlug] ?? [];
+
+/** Repères d'une ville, en bref : les pages du lieu donnent le détail. Mêmes sources que PLACES. */
+const CITIES: Record<string, Fact[]> = {
+  nantes: [
+    { term: "Aéroport Nantes Atlantique", text: `Au sud-ouest de Nantes, sur Bouguenais et Saint-Aignan-Grandlieu. Indiquez l'heure d'arrivée de votre vol : ${waitingFreeMin("Aéroport")} minutes d'attente sont gratuites.` },
+    { term: "Gare de Nantes", text: "Deux accès : au Nord, boulevard de Stalingrad ; au Sud, rue de Lourmel. Précisez le vôtre dans votre demande." },
+    { term: "Taxi ou VTC", text: "Aux stations de l'aéroport et de la gare, ce sont des taxis. Un VTC se réserve avant, et vous convenez du point de rendez-vous avec le chauffeur." },
+  ],
+};
+export const cityFacts = (citySlug: string): Fact[] => CITIES[citySlug] ?? [];
 
 /** Les 24 communes de Nantes Métropole (metropole.nantes.fr). Un départ ailleurs reste possible : le chauffeur confirme. */
 const TOWNS: Record<string, string[]> = {

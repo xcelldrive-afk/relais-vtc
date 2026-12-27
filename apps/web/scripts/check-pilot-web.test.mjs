@@ -17,6 +17,7 @@ const titles = new Map([
   ["/connexion/email?espace=passager", "Connexion sans mot de passe"],
   ["/connexion?verification=ok", "Connexion"],
   ["/inscription/code?email=recette%40example.test&envoi=reprendre", "Confirme ton e-mail"],
+  ["/chauffeur", "Chauffeur VTC"],
   ["/simulateur", "Simulateur de prix"],
   ["/recette/merci?ref=RV-2612-000042", "Suivi de votre demande"],
 ]);
