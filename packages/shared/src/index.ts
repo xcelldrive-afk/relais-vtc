@@ -14,3 +14,4 @@ export * from "./prospecting";
 export * from "./social-posts";
 export * from "./territories";
 export * from "./free-documents";
+export * from "./surcharge";

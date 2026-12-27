@@ -3,7 +3,7 @@
  * Le serveur recalcule toujours le prix avec la grille du chauffeur ; la base fige le prix et crée une course « brouillon ».
  */
 import { createHash } from "node:crypto";
-import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine } from "@relais/shared";
+import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine, type Tariff } from "@relais/shared";
 import { z } from "zod";
 import { sqlOwner } from "@/lib/db";
 import {isAccountBookingEnabled} from "@/lib/pilot-config";
@@ -28,7 +28,7 @@ export type PublicDriver = {
   vehicleLabel: string | null;
   vehicleCategory: string | null;
   seats: number | null;
-  tariff: { baseCents: number; perKmCents: number; perMinCents: number; minimumCents: number };
+  tariff: Tariff;
   options: Partial<Record<OptionKind, number>>;
   /** Clé de la photo principale du véhicule (seau privé). */
   photoKey: string | null;
@@ -110,7 +110,7 @@ function parseRide(input: unknown, driver: PublicDriver, now: Date) {
 async function price(driver: PublicDriver, ride: ReturnType<typeof parseRide>): Promise<PublicEstimate> {
   const route = await computeRoute(ride.pickup, ride.dropoff, undefined, ride.pickupAt);
   try {
-    const q = quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: driver.tariff, options: ride.options, optionPrices: driver.options });
+    const q = quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: driver.tariff, pickupAt: ride.pickupAt, options: ride.options, optionPrices: driver.options });
     return { totalCents: q.totalCents, lines: q.lines, distanceM: route.distanceM, durationS: route.durationS, routeSource: route.source };
   } catch (e) {
     if (e instanceof OptionUnavailableError) throw new PublicBookingError("options");
@@ -164,7 +164,7 @@ export async function comparePublicRide(slugs: string[], input: unknown, now: Da
     if (!d) continue;
     const missing = Object.keys(ride.options).some((k) => !(k in d.options));
     prices[d.slug] = missing || absent.has(d.slug) || (d.seats !== null && d.seats < ride.passengers) ? { unavailable: true }
-      : { cents: quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: d.tariff, options: ride.options as Partial<Record<OptionKind, number>>, optionPrices: d.options }).totalCents };
+      : { cents: quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: d.tariff, pickupAt, options: ride.options as Partial<Record<OptionKind, number>>, optionPrices: d.options }).totalCents };
   }
   return { prices, distanceM: route.distanceM, durationS: route.durationS, routeSource: route.source };
 }

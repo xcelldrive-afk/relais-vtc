@@ -85,11 +85,13 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
       return;
     }
     let live = true;
-    estimateAction({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, options }).then((e) => live && setEstimate(e));
+    // L'heure compte : majoration de nuit, du dimanche et des jours fériés. Court délai pour ne pas recalculer à chaque chiffre tapé.
+    const wait = setTimeout(() => estimateAction({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, pickupAt, options }).then((e) => live && setEstimate(e)), 300);
     return () => {
       live = false;
+      clearTimeout(wait);
     };
-  }, [from, to, options]);
+  }, [from, to, pickupAt, options]);
 
   function reverse() {
     const next = swapPlaces(from, to);

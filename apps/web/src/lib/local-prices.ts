@@ -1,12 +1,12 @@
 import "server-only";
-import { destinationsOf, hubsOfCity, quote, type Hub } from "@relais/shared";
+import { destinationsOf, hasSurcharge, hubsOfCity, quote, type Hub } from "@relais/shared";
 import { unstable_cache } from "next/cache";
 import type { DirectoryEntry } from "@/lib/directory";
 import { getPublicDriver, type PublicDriver } from "@/lib/public-booking";
 import { computeRoute, type Point, type Route } from "@/lib/route";
 
 export type LocalPrice = { slug: string; company: string; cents: number };
-export type LocalPrices = { from: Hub; to: Hub; distanceM: number; durationS: number; prices: LocalPrice[] };
+export type LocalPrices = { from: Hub; to: Hub; distanceM: number; durationS: number; prices: LocalPrice[]; /** Un chauffeur au moins majore la nuit ou le dimanche : le prix affiché est celui de jour. */ surcharged: boolean };
 
 // Un itinéraire entre deux lieux fixes ne bouge pas : relu une fois par semaine, jamais à chaque visite.
 // Une estimation (fournisseur en panne) est une erreur, donc jamais gardée en mémoire : la visite suivante réessaie.
@@ -37,14 +37,15 @@ export async function getLocalPrices(citySlug: string, drivers: DirectoryEntry[]
   const route = await routeBetween(from, to);
   if (!route) return null;
   const list = await grids(drivers);
+  const surcharged = list.some((d) => hasSurcharge(d?.tariff.surcharge));
   const prices = list.filter((d) => d !== null).map((d) => ({ slug: d.slug, company: d.company, cents: cents(d, route) }));
   prices.sort((a, b) => a.cents - b.cents);
   // Les moins chers de toute la ville, pas les premiers de la liste.
-  return prices.length ? { from, to, distanceM: route.distanceM, durationS: route.durationS, prices: prices.slice(0, MAX_SHOWN) } : null;
+  return prices.length ? { from, to, distanceM: route.distanceM, durationS: route.durationS, prices: prices.slice(0, MAX_SHOWN), surcharged } : null;
 }
 
 export type DestinationPrice = { slug: string; name: string; distanceM: number; durationS: number; minCents: number; maxCents: number };
-export type DestinationPrices = { from: Hub; rows: DestinationPrice[] };
+export type DestinationPrices = { from: Hub; rows: DestinationPrice[]; surcharged: boolean };
 
 /**
  * Du moins cher au plus cher de tous les chauffeurs de la ville, vers chaque destination courante. Un trajet seulement estimé n'est pas montré.
@@ -61,5 +62,5 @@ export async function getDestinationPrices(citySlug: string, drivers: DirectoryE
     const all = list.map((x) => cents(x, r));
     return [{ slug: d.slug, name: d.name, distanceM: r.distanceM, durationS: r.durationS, minCents: Math.min(...all), maxCents: Math.max(...all) }];
   }).sort((a, b) => a.distanceM - b.distanceM);
-  return rows.length ? { from, rows } : null;
+  return rows.length ? { from, rows, surcharged: list.some((d) => hasSurcharge(d.tariff.surcharge)) } : null;
 }

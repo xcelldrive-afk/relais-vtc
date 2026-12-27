@@ -51,6 +51,17 @@ describe("estimatePublicRide", () => {
     expect(e.routeSource).toBe("google");
   });
 
+  it("majoration de nuit : 6 h du matin majoré, midi non ; même prix dans la comparaison", async () => {
+    const night = { ...driverRow, tariff: { ...driverRow.tariff, surcharge: { nightPct: 20, nightFrom: 20, nightTo: 7, sundayPct: 0 } } };
+    owner.mockImplementation(async (t: TemplateStringsArray) => (t.join("").includes("unnest") ? [] : [night]));
+    const e = await estimatePublicRide("goloire-cab", ride, now);
+    expect(e.totalCents).toBe(3239 + 648);
+    expect(e.lines.at(-1)?.cents ?? 0).toBeLessThan(e.totalCents);
+    expect(e.lines.map((l) => l.label)).toContain("Majoration de nuit (+20 %)");
+    expect((await comparePublicRide(["goloire-cab"], ride, now)).prices["goloire-cab"]).toEqual({ cents: 3887 });
+    expect((await estimatePublicRide("goloire-cab", { ...ride, pickupAt: "2026-12-18T12:00" }, now)).totalCents).toBe(3239);
+  });
+
   it.each([
     ["options", { options: { booster: 1 } }],
     ["passengers", { passengers: 5 }],

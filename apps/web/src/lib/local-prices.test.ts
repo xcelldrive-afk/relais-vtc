@@ -21,6 +21,14 @@ describe("prix gare ↔ aéroport", () => {
     expect(r?.prices).toEqual([{ slug: "b", company: "b", cents: 2900 }, { slug: "a", company: "a", cents: 4100 }]);
     expect([r?.from.slug, r?.to.slug]).toEqual(["gare-de-nantes", "aeroport-nantes-atlantique"]);
   });
+  it("prix de jour, et le signale dès qu'un chauffeur majore la nuit ou le dimanche", async () => {
+    computeRoute.mockResolvedValue({ distanceM: 12_000, durationS: 1200, source: "google" });
+    const b = driver("b", 200);
+    getPublicDriver.mockResolvedValueOnce({ ...b, tariff: { ...b.tariff, surcharge: { nightPct: 25, nightFrom: 20, nightTo: 7, sundayPct: 0 } } });
+    expect(await getLocalPrices("nantes", [entry("b")])).toMatchObject({ prices: [{ cents: 2900 }], surcharged: true });
+    getPublicDriver.mockResolvedValueOnce(b);
+    expect(await getLocalPrices("nantes", [entry("b")])).toMatchObject({ surcharged: false });
+  });
   it("distance estimée, ville sans gare ni aéroport, aucun chauffeur : aucun prix affiché", async () => {
     computeRoute.mockResolvedValue({ distanceM: 12_000, durationS: 1200, source: "estimation" });
     expect(await getLocalPrices("nantes", [entry("a")])).toBeNull();

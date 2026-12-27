@@ -96,7 +96,7 @@ export async function createBooking(
   const options = input.options as Partial<Record<OptionKind, number>>;
   let priced: Awaited<ReturnType<typeof priceRide>>;
   try {
-    priced = await priceRide(driverId, { from: input.pickup, to: input.dropoff, options });
+    priced = await priceRide(driverId, { from: input.pickup, to: input.dropoff, pickupAt, options });
   } catch (e) {
     if (e instanceof OptionUnavailableError) throw new BookingInputError("options");
     throw e;

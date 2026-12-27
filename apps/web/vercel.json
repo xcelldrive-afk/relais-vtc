@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/majorations": false,
       "feature/saisie-gardee": false,
       "feature/facturation-vehicule": false,
       "feature/mon-vehicule": false,

@@ -7,7 +7,7 @@ vi.mock("@/lib/route", () => ({ computeRoute: (...a: unknown[]) => computeRoute(
 const { NoTariffError, priceRide } = await import("./price");
 const { OptionUnavailableError } = await import("@relais/shared");
 
-const ride = { from: { lon: -1.54, lat: 47.21 }, to: { lon: -1.6, lat: 47.15 }, options: {} };
+const ride = { from: { lon: -1.54, lat: 47.21 }, to: { lon: -1.6, lat: 47.15 }, pickupAt: new Date("2027-01-05T11:00:00Z"), options: {} };
 const tariff = { baseCents: 800, perKmCents: 200, perMinCents: 0, minimumCents: 2500 };
 
 describe("priceRide", () => {
@@ -23,6 +23,13 @@ describe("priceRide", () => {
     const r = await priceRide("d1", ride);
     expect(r.quote.totalCents).toBe(5800);
     expect(r.route.source).toBe("google");
+  });
+
+  it("dimanche : majoré ; sans date lisible : prix de base", async () => {
+    getDriverPricing.mockResolvedValue({ tariff: { ...tariff, surcharge: { nightPct: 0, nightFrom: 20, nightTo: 7, sundayPct: 10 } }, options: {} });
+    computeRoute.mockResolvedValue({ distanceM: 25_000, durationS: 1800, source: "google" });
+    expect((await priceRide("d1", { ...ride, pickupAt: new Date("2027-01-03T11:00:00Z") })).quote.totalCents).toBe(6380);
+    expect((await priceRide("d1", { ...ride, pickupAt: null })).quote.totalCents).toBe(5800);
   });
 
   it("option non proposée : OptionUnavailableError", async () => {

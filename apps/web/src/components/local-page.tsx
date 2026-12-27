@@ -51,11 +51,12 @@ export function PriceTable({ data }: { data: LocalPrices }) {
           ))}
         </tbody>
       </table>
-      <p className="text-sm text-muted">Calculés avec les tarifs actuels de chaque chauffeur. Le prix de votre trajet peut varier selon l&apos;heure et la circulation : celui affiché avant votre demande fait foi.</p>
+      <p className="text-sm text-muted">Calculés avec les tarifs actuels de chaque chauffeur. Le prix de votre trajet peut varier selon l&apos;heure et la circulation : celui affiché avant votre demande fait foi.{data.surcharged && ` ${DAY_PRICE}`}</p>
     </section>
   );
 }
 
+const DAY_PRICE = "Prix de jour, du lundi au samedi : certains chauffeurs majorent la nuit, le dimanche ou les jours fériés. La majoration est comprise dans le prix affiché avant votre demande.";
 const drive = (s: number) => { const m = Math.round(s / 300) * 5; return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`; };
 
 /** Fourchette réelle des chauffeurs de la ville ; chaque ligne ouvre le comparateur avec le trajet rempli. */
@@ -80,7 +81,7 @@ export function DestinationTable({ data }: { data: DestinationPrices }) {
           ))}
         </tbody>
       </table>
-      <p className="text-sm text-muted">Calculés avec les tarifs actuels des chauffeurs de cette page, jusqu&apos;au centre de la commune ou à l&apos;entrée du site. Choisissez une destination pour voir le prix de chacun. Le chauffeur confirme s&apos;il peut faire le trajet.</p>
+      <p className="text-sm text-muted">Calculés avec les tarifs actuels des chauffeurs de cette page, jusqu&apos;au centre de la commune ou à l&apos;entrée du site. Choisissez une destination pour voir le prix de chacun. Le chauffeur confirme s&apos;il peut faire le trajet.{data.surcharged && ` ${DAY_PRICE}`}</p>
     </section>
   );
 }
