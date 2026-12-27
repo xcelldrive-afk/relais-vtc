@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PUBLISHER } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Politique de confidentialité" };
 
@@ -13,8 +14,8 @@ export default function PrivacyPage() {
       <h2 className="font-display text-xl font-bold">Qui traite vos données ?</h2>
       <p>
         Quand vous réservez sur la page d&apos;un chauffeur, ce chauffeur est responsable du traitement de vos données pour organiser et facturer
-        votre course. XCELL Cars and Services ([ADRESSE DU SIÈGE]) édite l&apos;outil Relais VTC et le fait fonctionner pour lui. Contact pour
-        toute question : [E-MAIL DE CONTACT RGPD].
+        votre course. {PUBLISHER.name} ({PUBLISHER.address}) édite l&apos;outil Relais VTC et le fait fonctionner pour lui. Contact pour
+        toute question : {PUBLISHER.email}.
       </p>
 
       <h2 className="font-display text-xl font-bold">Quelles données ?</h2>
@@ -62,11 +63,12 @@ export default function PrivacyPage() {
       <h2 className="font-display text-xl font-bold">Vos droits</h2>
       <p>
         Vous pouvez demander l&apos;accès à vos données, leur rectification, leur effacement, la limitation du traitement, vous y opposer ou
-        demander leur portabilité, en écrivant à [E-MAIL DE CONTACT RGPD]. Vous pouvez aussi saisir la CNIL (www.cnil.fr).
+        demander leur portabilité, en écrivant à {PUBLISHER.email}. Vous pouvez aussi saisir la CNIL (www.cnil.fr).
       </p>
 
       <p className="text-sm text-muted">
-        Voir aussi les <Link href="/mentions-legales" className="font-semibold text-brand underline">mentions légales</Link>.
+        Voir aussi les <Link href="/mentions-legales" className="font-semibold text-brand underline">mentions légales</Link> et les{" "}
+        <Link href="/cgu" className="font-semibold text-brand underline">conditions d&apos;utilisation</Link>.
       </p>
     </main>
   );

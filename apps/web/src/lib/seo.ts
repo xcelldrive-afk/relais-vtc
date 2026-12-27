@@ -61,6 +61,7 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/simulateur`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${o}/chauffeurs`, changeFrequency: "daily", priority: 0.9 },
     { url: `${o}/mentions-legales`, changeFrequency: "yearly", priority: 0.1 },
+    { url: `${o}/cgu`, changeFrequency: "yearly", priority: 0.1 },
     { url: `${o}/confidentialite`, changeFrequency: "yearly", priority: 0.1 },
   ];
   if (isApproved(BUSINESS_PATH)) fixed.push({ url: `${o}${BUSINESS_PATH}`, changeFrequency: "monthly", priority: 0.7 });
