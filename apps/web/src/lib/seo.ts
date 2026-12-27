@@ -4,7 +4,9 @@ import type { Metadata, MetadataRoute } from "next";
 import { citySlug, groupByCity, groupByDepartment, type DirectoryEntry } from "@/lib/directory";
 import { BUSINESS_PATH } from "@/lib/business-content";
 import { isApproved, type Faq } from "@/lib/local-content";
+import { PUBLISHER } from "@/lib/legal";
 import { isDriverPilot } from "@/lib/pilot-config";
+import { DRIVER_HOME } from "@/lib/site-space";
 
 /** Adresse publique du site (production : NEXT_PUBLIC_SITE_URL). */
 export function publicOrigin(): string {
@@ -23,11 +25,12 @@ export function isIndexable(env: Record<string, string | undefined>): boolean {
 
 export const departmentPath = (slug: string) => `/chauffeurs/departement/${slug}`;
 
-/** Réglages communs d'une page publique : adresse de référence, partage, indexation. */
-export function publicPage(page: { title: string; description: string; path: string; /** Page locale relue et validée par XCELL. */ approved?: boolean }): Metadata {
+/** Réglages communs d'une page publique : adresse de référence, partage, indexation. Installée depuis une page client, l'appli ouvre l'espace client. */
+export function publicPage(page: { title: string; description: string; path: string; /** Page locale relue et validée par XCELL. */ approved?: boolean; driver?: boolean }): Metadata {
   const open = isIndexable(process.env) && page.approved !== false;
   return {
     title: page.title, description: page.description, alternates: { canonical: page.path },
+    manifest: page.driver ? "/manifest.webmanifest" : "/manifest-passager.webmanifest",
     openGraph: { title: page.title, description: page.description, url: page.path, siteName: "Relais VTC", locale: "fr_FR", type: "website" },
     robots: { index: open, follow: open },
   };
@@ -44,6 +47,19 @@ export const faqSchema = (faq: Faq[]) => ({
   mainEntity: faq.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
 });
 
+/** Qui édite le site : mêmes nom, adresse et téléphone que les mentions légales. Une seule fiche, citée par les autres pages. */
+export const organizationId = (origin: string) => `${origin}/#organisation`;
+export const organization = (origin: string) => ({
+  "@type": "Organization", "@id": organizationId(origin), name: "Relais VTC", legalName: PUBLISHER.name, url: `${origin}/`, logo: `${origin}/icon/512`,
+  description: "Réservation de chauffeurs VTC indépendants, à Nantes et dans sa métropole.",
+  email: PUBLISHER.email, telephone: PUBLISHER.phones[0][1], vatID: PUBLISHER.vat, identifier: { "@type": "PropertyValue", propertyID: "SIREN", value: PUBLISHER.siren.replace(/ /g, "") },
+  address: { "@type": "PostalAddress", streetAddress: "2 place Jean V, bureau 3", postalCode: "44100", addressLocality: "Nantes", addressCountry: "FR" },
+  areaServed: { "@type": "City", name: "Nantes" },
+});
+export const website = (origin: string) => ({
+  "@type": "WebSite", "@id": `${origin}/#site`, name: "Relais VTC", url: `${origin}/`, inLanguage: "fr-FR", publisher: { "@id": organizationId(origin) },
+});
+
 /** JSON-LD prêt à insérer : « < » neutralisé. */
 export const graph = (...nodes: object[]) => JSON.stringify({ "@context": "https://schema.org", "@graph": nodes }).replace(/</g, "\\u003c");
 
@@ -58,6 +74,7 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
   const o = origin.replace(/\/+$/, "");
   const fixed: MetadataRoute.Sitemap = [
     { url: `${o}/`, changeFrequency: "weekly", priority: 1 },
+    { url: `${o}${DRIVER_HOME}`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${o}/simulateur`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${o}/chauffeurs`, changeFrequency: "daily", priority: 0.9 },
     { url: `${o}/mentions-legales`, changeFrequency: "yearly", priority: 0.1 },

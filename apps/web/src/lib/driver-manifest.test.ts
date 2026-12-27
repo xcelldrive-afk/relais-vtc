@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import manifest from "./manifest";
+import manifest from "./driver-manifest";
 
 describe("manifeste de l'appli (écran d'accueil du téléphone)", () => {
   it("s'ouvre sur l'espace chauffeur, en plein écran, aux couleurs de Relais VTC", () => {

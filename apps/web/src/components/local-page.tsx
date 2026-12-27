@@ -1,11 +1,14 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { formatEuros } from "@relais/shared";
 import { Chevron, Icon, type IconName } from "@/components/icons";
+import { OnView } from "@/components/on-view";
 import { group } from "@/components/ui";
 import { spokenLine } from "@/lib/drivers/showcase-kinds";
 import type { DirectoryEntry } from "@/lib/directory";
 import type { Fact, Faq } from "@/lib/local-content";
 import type { DestinationPrices, LocalPrices } from "@/lib/local-prices";
+
 
 const km = (m: number) => `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 
@@ -38,7 +41,7 @@ export function PriceTable({ data }: { data: LocalPrices }) {
     <section aria-labelledby="prix" className="grid gap-4">
       <div>
         <h2 id="prix" className="text-2xl">Prix de la {data.from.name.replace(/^Gare/, "gare")} à l&apos;{data.to.name.replace(/^Aéroport/, "aéroport")}</h2>
-        <p className="mt-1 text-muted">Environ {km(data.distanceM)} et {Math.round(data.durationS / 60)} minutes en voiture. Prix TTC pour toute la voiture, sans option.</p>
+        <p className="mt-1 text-muted">À partir de {formatEuros(data.prices[0]!.cents)}. Environ {km(data.distanceM)} et {Math.round(data.durationS / 60)} minutes en voiture. Prix TTC pour toute la voiture, sans option.</p>
       </div>
       <table className="w-full text-left">
         <thead className="sr-only"><tr><th scope="col">Chauffeur</th><th scope="col">Prix TTC</th></tr></thead>
@@ -57,31 +60,31 @@ export function PriceTable({ data }: { data: LocalPrices }) {
 }
 
 const DAY_PRICE = "Prix de jour, du lundi au samedi : certains chauffeurs majorent la nuit, le dimanche ou les jours fériés. La majoration est comprise dans le prix affiché avant votre demande.";
-const drive = (s: number) => { const m = Math.round(s / 300) * 5; return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}` : ""}`; };
+const drive = (s: number) => { const m = Math.round(s / 300) * 5; return m < 60 ? `${m}\u00a0min` : `${Math.floor(m / 60)}\u00a0h${m % 60 ? `\u00a0${String(m % 60).padStart(2, "0")}` : ""}`; };
 
-/** Fourchette réelle des chauffeurs de la ville ; chaque ligne ouvre le comparateur avec le trajet rempli. */
+/** Tableau des départs : fourchette réelle des chauffeurs de la ville ; chaque ligne ouvre le comparateur avec le trajet rempli. */
 export function DestinationTable({ data }: { data: DestinationPrices }) {
   return (
     <section aria-labelledby="destinations" className="grid gap-4">
-      <div>
-        <h2 id="destinations" className="text-2xl">Vers les destinations courantes</h2>
-        <p className="mt-1 text-muted">Au départ de la {data.from.name.replace(/^Gare/, "gare")}. Prix TTC pour toute la voiture, aller simple, sans option.</p>
-      </div>
-      <table className="w-full text-left">
-        <thead className="sr-only"><tr><th scope="col">Destination</th><th scope="col">Prix TTC</th></tr></thead>
-        <tbody className="divide-y divide-hairline border-y border-line">
-          {data.rows.map((r) => (
-            <tr key={r.slug}>
-              <th scope="row" className="py-2 pr-3 font-medium">
-                <Link href={`/reserver?depuis=${data.from.slug}&vers=${r.slug}`} prefetch={false} className="block min-h-11 content-center break-words hover:underline">{r.name}
-                  <span className="block text-sm font-normal text-muted">{Math.round(r.distanceM / 1000)} km, environ {drive(r.durationS)}</span></Link>
-              </th>
-              <td className="py-2 text-right font-display text-lg font-medium tabular-nums">{r.minCents === r.maxCents ? formatEuros(r.minCents) : <><span className="whitespace-nowrap">{formatEuros(r.minCents)}</span> <span className="whitespace-nowrap font-sans text-sm font-normal text-muted">à {formatEuros(r.maxCents)}</span></>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="text-sm text-muted">Calculés avec les tarifs actuels des chauffeurs de cette page, jusqu&apos;au centre de la commune ou à l&apos;entrée du site. Choisissez une destination pour voir le prix de chacun. Le chauffeur confirme s&apos;il peut faire le trajet.{data.surcharged && ` ${DAY_PRICE}`}</p>
+      <OnView className="rounded-3xl bg-deep p-5 text-surface sm:p-10">
+        <h2 id="destinations" className="text-2xl sm:text-3xl">Au départ de la {data.from.name.replace(/^Gare/, "gare")}</h2>
+        <p className="mt-2 max-w-prose text-mist">Prix TTC pour toute la voiture, aller simple, sans option. Touchez une destination pour comparer les chauffeurs.</p>
+        <table className="mt-6 w-full text-left">
+          <thead className="text-sm text-mist"><tr><th scope="col" className="pb-2 font-normal">Destination</th><th scope="col" className="pb-2 text-right font-normal">Prix</th></tr></thead>
+          <tbody className="divide-y divide-white/15 border-t border-white/15">
+            {data.rows.map((r, i) => (
+              <tr key={r.slug} className="tableau-ligne" style={{ "--i": i } as CSSProperties}>
+                <th scope="row" className="py-2 pr-3 font-medium">
+                  <Link href={`/reserver?depuis=${data.from.slug}&vers=${r.slug}`} prefetch={false} className="block min-h-11 content-center break-words font-display text-lg hover:underline sm:text-xl">{r.name}
+                    <span className="block font-sans text-sm font-normal text-mist">{Math.round(r.distanceM / 1000)}&nbsp;km, environ {drive(r.durationS)}</span></Link>
+                </th>
+                <td className="py-2 text-right font-display text-lg font-medium tabular-nums sm:text-xl">{r.minCents === r.maxCents ? formatEuros(r.minCents) : <><span className="whitespace-nowrap">{formatEuros(r.minCents)}</span> <span className="whitespace-nowrap font-sans text-sm font-normal text-mist">à {formatEuros(r.maxCents)}</span></>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </OnView>
+      <p className="text-sm text-muted">Calculés avec les tarifs actuels des chauffeurs de cette page, jusqu&apos;au centre de la commune ou à l&apos;entrée du site. Le chauffeur confirme s&apos;il peut faire le trajet.{data.surcharged && ` ${DAY_PRICE}`}</p>
     </section>
   );
 }

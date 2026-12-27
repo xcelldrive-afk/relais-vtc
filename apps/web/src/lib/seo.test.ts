@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbs, faqSchema, graph, isIndexable, robotsRules, sitemapEntries } from "./seo";
+import { PUBLISHER } from "./legal";
+import { breadcrumbs, faqSchema, graph, isIndexable, organization, publicPage, robotsRules, sitemapEntries, website } from "./seo";
 
 describe("robotsRules", () => {
   it("espaces privés interdits, plan du site déclaré", () => {
@@ -17,7 +18,7 @@ describe("sitemapEntries", () => {
     ]);
     const urls = entries.map((e) => e.url);
     expect(urls).toEqual(expect.arrayContaining([
-      "https://relais.example/", "https://relais.example/simulateur", "https://relais.example/chauffeurs",
+      "https://relais.example/", "https://relais.example/chauffeur", "https://relais.example/simulateur", "https://relais.example/chauffeurs",
       "https://relais.example/chauffeurs/nantes", "https://relais.example/chauffeurs/departement/loire-atlantique",
       "https://relais.example/xcell-cars", "https://relais.example/r-vtc",
       "https://relais.example/mentions-legales", "https://relais.example/confidentialite", "https://relais.example/cgu",
@@ -47,5 +48,19 @@ describe("données structurées", () => {
     const g = JSON.parse(json)["@graph"];
     expect(g[0].itemListElement[1]).toEqual({ "@type": "ListItem", position: 2, name: "</script>", item: "https://relais.example/x" });
     expect(g[1].mainEntity[0].acceptedAnswer.text).toBe("R");
+  });
+});
+
+describe("fiche de l'éditeur", () => {
+  const o = organization("https://relais.example");
+  it("reprend mot pour mot les mentions légales", () => {
+    expect(`${o.address.streetAddress}, ${o.address.postalCode} ${o.address.addressLocality}`).toBe(PUBLISHER.address);
+    expect(o.legalName).toBe(PUBLISHER.name);
+    expect(website("https://relais.example").publisher["@id"]).toBe(o["@id"]);
+  });
+  it("une page client installe l'appli client, la page chauffeur l'appli chauffeur", () => {
+    const page = { title: "t", description: "d", path: "/x" };
+    expect(publicPage(page).manifest).toBe("/manifest-passager.webmanifest");
+    expect(publicPage({ ...page, driver: true }).manifest).toBe("/manifest.webmanifest");
   });
 });
