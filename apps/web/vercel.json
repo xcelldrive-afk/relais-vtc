@@ -154,5 +154,5 @@
   },
   "framework": null,
   "outputDirectory": "install-out",
-  "buildCommand": "mkdir -p install-out && echo installation > install-out/index.html && node scripts/install-database.mjs essai ep-hidden-bird-bgpxbtna"
+  "buildCommand": "mkdir -p install-out && echo installation > install-out/index.html && node scripts/install-database.mjs reel ep-fancy-unit-bg4fvef9"
 }
