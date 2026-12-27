@@ -9,7 +9,7 @@ type Saver = Navigator & { connection?: { saveData?: boolean } };
  * Film plein cadre, sans son. L'image fixe arrive avec la page ; le film la remplace quand il est prêt.
  * Mouvement réduit ou économie de données : l'image seule. Le film se met en pause hors de l'écran et au bouton.
  */
-export function Film({ source, className = "" }: { source: FilmSource; className?: string }) {
+export function Film({ source, className = "", button = "right-3 top-20 sm:right-5" }: { source: FilmSource; className?: string; /** Place du bouton pause. */ button?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState<string | null>(null), [ready, setReady] = useState(false), [paused, setPaused] = useState(false);
   useEffect(() => {
@@ -36,7 +36,7 @@ export function Film({ source, className = "" }: { source: FilmSource; className
     </div>
     {/* Hors du calque du film : l'ombre et le texte passent au-dessus de lui, jamais au-dessus du bouton. */}
     {ready && <button type="button" aria-label={paused ? "Reprendre le film" : "Mettre le film en pause"} onClick={() => setPaused((p) => !p)}
-        className="absolute right-3 top-20 z-10 grid size-11 place-items-center rounded-full bg-black/35 text-white hover:bg-black/60 sm:right-5">
+        className={`absolute z-10 grid size-11 place-items-center rounded-full bg-black/35 text-white hover:bg-black/60 ${button}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">{paused ? <path d="M8 5.500v13l11-6.500z" /> : <path d="M7 5.500h3.500v13H7zm6.500 0H17v13h-3.500z" />}</svg>
       </button>}
     </>

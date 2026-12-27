@@ -4,9 +4,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Chevron } from "@/components/icons";
 import { DriverList, FaqList, LocalHero, RelatedLinks } from "@/components/local-page";
 import { group } from "@/components/ui";
-import { hubsOfCity } from "@relais/shared";
+import { hubsOfCity, regionOfDepartment } from "@relais/shared";
 import { getDepartment } from "@/lib/directory";
 import { departmentFaq, isApproved } from "@/lib/local-content";
+import { regionPath } from "@/lib/region-content";
 import { breadcrumbs, departmentPath, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { photoUrl } from "@/lib/vehicles/photos";
@@ -36,6 +37,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
   const { department, drivers, cities } = d;
   const origin = publicOrigin(), path = departmentPath(department.slug), faq = departmentFaq(department.inName, cities.map((c) => c.name), drivers.length);
   const [facts, photos] = await Promise.all([publicFacts(), Promise.all(drivers.map((x) => photoUrl(x.photoKey).catch(() => null)))]);
+  const region = regionOfDepartment(department.code);
   const hubs = cities.flatMap((c) => hubsOfCity(c.slug));
   const jsonLd = graph(
     breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Annuaire des chauffeurs VTC", path: "/chauffeurs" }, { name: `VTC ${department.name}`, path }]),
@@ -82,7 +84,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
         <DriverList drivers={drivers} photos={photos} facts={facts} showCity />
       </section>
       <FaqList faq={faq} />
-      <RelatedLinks links={[{ href: "/chauffeurs", label: "Annuaire des chauffeurs VTC en France" }]} />
+      <RelatedLinks links={[...(region ? [{ href: regionPath(region.slug), label: `VTC ${region.name} : aéroports, gares et événements` }] : []), { href: "/chauffeurs", label: "Annuaire des chauffeurs VTC en France" }]} />
     </main>
   );
 }

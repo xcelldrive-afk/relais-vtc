@@ -2,7 +2,7 @@
  * Annuaire public : chauffeurs vérifiés, listés, réservables en ligne, regroupés par ville et par département.
  * Aucune note ni avis, ni téléphone ni adresse : la page de chaque chauffeur sert à réserver.
  */
-import { cityBySlug, departmentByCode, departmentBySlug, placeSlug, type Department } from "@relais/shared";
+import { cityBySlug, departmentByCode, departmentBySlug, placeSlug, type Department, type Region } from "@relais/shared";
 import { sqlOwner } from "@/lib/db";
 
 export type DirectoryEntry = {
@@ -108,3 +108,6 @@ export function searchDirectory(entries: DirectoryEntry[], f: DirectoryFilters):
     .filter((e) => match(e) && (!f.category || e.category === f.category) && (e.seats === null || e.seats >= f.passengers))
     .sort((a, b) => Number(a.seats === null) - Number(b.seats === null) || a.company.localeCompare(b.company, "fr"));
 }
+
+/** Chauffeurs réservables d'une région : ceux d'un de ses départements. */
+export const driversOfRegion = (entries: DirectoryEntry[], r: Region): DirectoryEntry[] => entries.filter((e) => [...departmentsOf(e)].some((c) => r.departments.includes(c)));

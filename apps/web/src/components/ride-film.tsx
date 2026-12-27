@@ -45,7 +45,7 @@ export function RideFilm({ steps }: { steps: readonly FilmStep[] }) {
   const now = steps[step]!;
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:gap-14">
-      <div className="sticky top-0 z-10 self-start bg-surface pt-3 lg:top-[calc(50svh-min(17rem,50svh-2rem))] lg:pt-0">
+      <div className="sticky top-0 z-10 self-start bg-(--film-fond,var(--surface)) pt-3 max-lg:pt-16 lg:top-[calc(50svh-min(17rem,50svh-2rem))] lg:pt-0">
         <div ref={stage} aria-hidden="true" className="relative h-[40svh] min-h-64 overflow-hidden rounded-3xl bg-deep text-surface lg:h-[min(34rem,calc(100svh-4rem))]">
           {steps.map((s, i) => (
             <div key={s.title} className={`film-plan absolute inset-0 ${i === step ? "opacity-100" : "opacity-0"}`}>

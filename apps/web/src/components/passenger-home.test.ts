@@ -1,22 +1,32 @@
 import * as React from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach,beforeEach,describe,expect,it,vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { DirectoryEntry } from "@/lib/directory";
 import { PassengerHome } from "./passenger-home";
-vi.mock("next/link",()=>({default:({children,href}:{children:React.ReactNode;href:string})=>createElement("a",{href},children)}));
-beforeEach(()=>vi.stubGlobal("React",React));
-afterEach(()=>vi.unstubAllGlobals());
-describe("accueil passager",()=>{
-  it("donne accès aux trois destinations, au chauffeur habituel et aux réservations",()=>{
-    const html=renderToStaticMarkup(createElement(PassengerHome));
-    expect(html).toContain("Où allez-vous ?");
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/db", () => ({ sqlOwner: () => async () => [] }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => createElement("a", { href }, children) }));
+beforeEach(() => vi.stubGlobal("React", React));
+afterEach(() => vi.unstubAllGlobals());
+
+const render = (drivers: DirectoryEntry[]) => renderToStaticMarkup(createElement(PassengerHome, { drivers, today: "2026-12-28" }));
+const driver = (city: string): DirectoryEntry => ({ slug: "x", company: "X", city, vehicle: null, category: null, seats: null, minimumCents: 3000, since: new Date(0), photoKey: null });
+
+describe("accueil national", () => {
+  it("mène à chaque région, sans annoncer de chauffeur là où il n'y en a pas", () => {
+    const html = render([]);
+    for (const slug of ["bretagne", "corse", "ile-de-france", "pays-de-la-loire"]) expect(html).toContain(`href="/chauffeurs/region/${slug}"`);
+    expect(html).toContain("Les réservations ouvrent région par région");
+    expect(html).not.toMatch(/\d+ chauffeurs?</);
     expect(html).toContain('href="/reserver"');
-    expect(html).toContain('href="/reserver?vers=aeroport-nantes-atlantique"');
-    expect(html).toContain('href="/reserver?vers=gare-de-nantes"');
-    expect(html).toContain('href="/chauffeurs"');
-    expect(html).toContain('href="/passager"');
-    expect(html).toContain('href="/passager/courses"');
-    expect(html).toContain("Votre demande doit être confirmée");
-    expect(html).not.toContain("chauffeurs disponibles maintenant");
   });
+  it("compte les vrais chauffeurs de la région", () => {
+    const html = render([driver("Nantes"), driver("Angers")]);
+    expect(html).toContain("2 chauffeurs<");
+    expect(html).toContain("Les régions en vert ont un chauffeur réservable");
+  });
+  it("les événements portent leur date publiée", () => expect(render([])).toContain("Du 27 au 31 janvier 2027"));
 });
