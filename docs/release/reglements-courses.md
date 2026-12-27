@@ -13,3 +13,10 @@
 
 ## Vérifications
 - SQL : `packages/db/tests/0105_ride_payments.sql`. Web : `lib/rides/payments.test.ts`, `lib/documents/list.test.ts`.
+
+## Relevé mensuel d'un client (0113)
+
+- **Mes clients → un client → Relevé mensuel** : ses courses terminées du mois (heure de Paris), leur facture, leur règlement, et les factures libres à son nom. Fichier PDF à envoyer au client, ou CSV.
+- Ce n'est pas une facture : chaque course terminée a déjà la sienne. Une facture groupée ferait double emploi.
+- Une course dont le règlement n'a pas été noté n'est jamais présentée au client comme due ; le chauffeur est invité à la noter avant l'envoi.
+- Courses facturées par le chauffeur seulement : ni plateformes, ni assistance, ni course d'un collègue.

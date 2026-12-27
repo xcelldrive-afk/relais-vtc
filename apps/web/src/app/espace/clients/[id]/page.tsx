@@ -1,4 +1,4 @@
-import { Back } from "@/components/ui";
+import { Back, group, Row } from "@/components/ui";
 import { formatEuros, normalizePhone } from "@relais/shared";
 import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
@@ -48,6 +48,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       {pilot && <ContactActions title="Contacter ce client" phone={c.phone} email={c.email} />}
       <ClientForm client={c} />
       {linkStatus && <ClientLinkPanel key={id} clientId={id} status={linkStatus} hasEmail={Boolean(c.email)} hasPhone={Boolean(c.phone&&normalizePhone(c.phone))} phoneEnabled={isPilotPhoneAuthEnabled(process.env)}/>}
+      {pilot && done.length > 0 && <div className={group}><Row href={`/espace/clients/${c.id}/releve`} detail="Toutes ses courses du mois en un document">Relevé mensuel</Row></div>}
       <section className="flex flex-col gap-2">
         <h2 className="font-display text-lg font-bold">Historique</h2>
         {c.history.length>=100&&<p className="text-xs text-muted">Les 100 derniers dossiers sont affichés. Les indicateurs incluent tout l’historique.</p>}
