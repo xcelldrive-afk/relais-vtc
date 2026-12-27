@@ -47,3 +47,7 @@ Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B9
 ## Saisie gardée après un refus
 
 React vide un formulaire après chaque envoi, même refusé. `FormGuard`, posé dans la mise en page, annule cette remise à zéro quand une erreur est affichée dans le formulaire ; après un succès, il repart à zéro comme avant. Un formulaire dont une liste est pilotée par React (`<select value>`) porte en plus `{...keepInput}` : un test le vérifie pour tous les écrans.
+
+## Recherche unique
+
+**Menu → Rechercher** (`/espace/recherche`) : courses de toutes dates, clients, documents et pages de l'appli, dix résultats par rubrique. Tous les mots doivent être présents, sans tenir compte des accents ; un téléphone se cherche avec ou sans indicatif. Lecture sous RLS : un collègue ne trouve ni les clients ni les prix d'un autre. L'onglet Courses y renvoie quand sa propre recherche ne trouve rien, car elle ne regarde que la vue ouverte.

@@ -101,9 +101,9 @@ export function Tabs({ label, items }: { label: string; items: { href: string; n
 }
 
 /** Recherche : un seul champ, le bouton à l'intérieur. */
-export function SearchForm({ id, label, placeholder, defaultValue, hidden }: { id: string; label: string; placeholder: string; defaultValue: string; hidden?: Record<string, string> }) {
+export function SearchForm({ id, label, placeholder, defaultValue, hidden, action }: { id: string; label: string; placeholder: string; defaultValue: string; hidden?: Record<string, string>; action?: string }) {
   return (
-    <form role="search" className="relative">
+    <form role="search" action={action} className="relative">
       {Object.entries(hidden ?? {}).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
       <label htmlFor={id} className="sr-only">{label}</label>
       <Icon name="search" className="pointer-events-none absolute left-3.5 top-3.5 size-5 text-muted" />

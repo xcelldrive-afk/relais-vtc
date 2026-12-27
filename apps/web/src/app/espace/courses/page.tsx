@@ -123,7 +123,8 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
         <button type="submit" className="absolute right-0.5 top-0.5 min-h-11 rounded-lg px-4 text-sm font-semibold text-brand hover:bg-sunken">Rechercher</button>
       </form>
       {items.length === 0 ? (
-        <p className="py-6 text-muted">{q ? "Aucune course ne correspond à ta recherche." : view === "a-traiter" ? QUEUE_EMPTY[queue] : EMPTY[view]}</p>
+        <p className="py-6 text-muted">{q ? "Aucune course ne correspond à ta recherche." : view === "a-traiter" ? QUEUE_EMPTY[queue] : EMPTY[view]}
+          {q && pilot && <Link href={`/espace/recherche?q=${encodeURIComponent(q)}`} className="flex min-h-11 w-fit items-center font-semibold text-brand underline">Chercher dans toutes les courses, les clients et les documents</Link>}</p>
       ) : view !== "a-venir" ? (
         <ul className={group}>
           {items.map((b) => <li key={b.id}><Ride b={b} withDate now={now} /></li>)}

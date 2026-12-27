@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/recherche": false,
       "feature/releve-client": false,
       "feature/majorations": false,
       "feature/saisie-gardee": false,
