@@ -12,12 +12,13 @@ const km = (m: number) => `${(m / 1000).toFixed(1).replace(".", ",")} km`;
 /** Panneau d'ouverture : la réponse d'abord, puis les départs les plus demandés. */
 export function LocalHero({ title, lead, links }: { title: string; lead: string; links: { icon: IconName; label: string; detail: string; href: string }[] }) {
   return (
-    <section className="grid gap-8 rounded-3xl bg-deep p-6 text-surface sm:p-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
-      <div>
+    <section className="relative isolate overflow-hidden grid gap-8 rounded-[1.5rem] bg-deep p-6 text-surface sm:p-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+      <svg aria-hidden="true" viewBox="0 0 900 400" preserveAspectRatio="xMidYMax slice" className="pointer-events-none absolute inset-0 -z-10 size-full" fill="none"><path d="M-30 365H260c145 0 140-205 310-205h360" stroke="#267872" strokeWidth="44" strokeLinecap="round" opacity=".6"/><path className="relais-route-draw" pathLength="1" d="M-30 365H260c145 0 140-205 310-205h360" stroke="#c0ebd2" strokeWidth="2" strokeLinecap="round"/></svg>
+      <div className="relais-marketing-enter">
         <h1 className="max-w-[14ch] text-[clamp(2.4rem,6vw,4rem)] leading-[1.02]">{title}</h1>
         <p className="mt-4 max-w-md text-lg leading-relaxed text-mist">{lead}</p>
       </div>
-      <ul className="divide-y divide-hairline rounded-2xl bg-raised p-2 text-ink">
+      <ul className="relais-marketing-enter relais-marketing-delay divide-y divide-hairline rounded-2xl bg-raised p-2 text-ink shadow-[0_24px_48px_-32px_rgba(0,0,0,.5)]">
         {links.map((l) => (
           <li key={l.href + l.label}>
             <Link href={l.href} className="relais-action flex min-h-18 items-center gap-4 rounded-xl px-4 py-3 hover:bg-brand-soft">

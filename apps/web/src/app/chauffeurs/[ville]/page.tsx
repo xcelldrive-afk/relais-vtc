@@ -9,16 +9,17 @@ import { breadcrumbs, departmentPath, faqSchema, graph, publicOrigin, publicPage
 import { publicFacts } from "@/lib/drivers/showcase";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { NantesEmpty } from "../nantes-empty";
+import { NantesMarketing } from "@/components/nantes-marketing";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ ville: string }> }): Promise<Metadata> {
   const city = await getCity((await params).ville);
-  if (!city) return { title: "Ville introuvable", robots: { index: false } };
+  if (!city) return (await params).ville === "nantes" ? publicPage({title: "VTC Nantes : transferts aéroport et gare", description: "Préparez un transfert VTC à Nantes, vers l’aéroport ou la gare. Vérifiez la disponibilité des chauffeurs.", path: "/chauffeurs/nantes", approved: false}) : { title: "Ville introuvable", robots: { index: false } };
   return publicPage({
-    title: `VTC ${city.name} : réserver un chauffeur, prix affiché`,
-    description: `Réservez un chauffeur VTC à ${city.name} pour l'aéroport, la gare ou une autre adresse. Prix affiché avant votre demande, course confirmée par le chauffeur.`,
+    title: city.slug === "nantes" ? "VTC Nantes : chauffeur privé, aéroport et gare" : `VTC ${city.name} : réserver un chauffeur, prix affiché`,
+    description: city.slug === "nantes" ? "Réservez un chauffeur VTC à Nantes : aéroport Nantes Atlantique (NTE), gare SNCF, centre-ville et Loire-Atlantique. Prix affiché avant votre demande." : `Réservez un chauffeur VTC à ${city.name} pour l’aéroport, la gare ou une autre adresse. Prix affiché avant votre demande, course confirmée par le chauffeur.`,
     path: `/chauffeurs/${city.slug}`,
     approved: isApproved(`/chauffeurs/${city.slug}`),
   });
@@ -48,14 +49,15 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
         item: { "@type": "TaxiService", name: d.company, url: `${origin}/${d.slug}`, areaServed: { "@type": "City", name: city.name }, provider: { "@type": "LocalBusiness", name: d.company } },
       })),
     },
+    ...(city.slug === "nantes" ? [{ "@type": "WebPage", name: "VTC Nantes : chauffeur privé, aéroport et gare", url: `${origin}${path}`, inLanguage: "fr-FR", about: { "@type": "City", name: "Nantes", containedInPlace: { "@type": "AdministrativeArea", name: "Loire-Atlantique" } } }] : []),
     faqSchema(faq),
   );
   return (
-    <main className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-3 sm:gap-16">
+    <main className="mx-auto grid w-full max-w-6xl gap-12 px-5 pb-14 pt-3 sm:gap-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <LocalHero
         title={`Réserver un VTC à ${city.name}`}
-        lead="Choisissez un chauffeur vérifié, voyez le prix de votre trajet, puis envoyez votre demande. Il vous confirme la course."
+        lead={city.slug === "nantes" ? "Aéroport Nantes Atlantique, gare SNCF, centre-ville ou métropole : choisissez votre chauffeur vérifié et consultez le prix avant votre demande." : "Choisissez un chauffeur vérifié, voyez le prix de votre trajet, puis envoyez votre demande. Il vous confirme la course."}
         links={[
           ...hubs.map((h) => ({ icon: h.kind === "aeroport" ? "plane" as const : "train" as const, label: h.name, detail: "Aller ou retour", href: `${path}/${h.slug}` })),
           { icon: "pin" as const, label: "Une autre adresse", detail: "Comparer les prix de votre trajet", href: `/reserver?ville=${city.slug}` },
@@ -68,6 +70,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
         </div>
         <DriverList drivers={city.drivers} photos={photos} facts={facts} />
       </section>
+      {city.slug === "nantes" && <NantesMarketing />}
       {prices && <PriceTable data={prices} />}
       {destinations && <DestinationTable data={destinations} />}
       <FaqList faq={faq} />
