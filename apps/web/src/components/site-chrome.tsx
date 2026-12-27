@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PUBLISHER } from "@/lib/legal";
 import { isFullScreen } from "@/lib/full-screen";
 import { RelaisMark } from "./relais-mark";
 import { ThemeToggle } from "./theme-toggle";
@@ -34,11 +35,12 @@ export function SiteFooter({ pilot = false }: { pilot?: boolean } = {}) {
   const passenger = path === "/passager" || path.startsWith("/passager/");
   return (
     <footer className={`mx-auto max-w-6xl border-t border-hairline px-5 text-sm text-muted print:hidden ${compact || passenger ? "mt-6 pb-28 pt-3 sm:pb-6" : "mt-10 py-8"}`}>
-      {!compact && <p>Relais VTC est édité par XCELL Cars and Services, Nantes.</p>}
+      {!compact && <p>Relais VTC est édité par {PUBLISHER.name}, Nantes.</p>}
       <nav aria-label="Informations légales" className="mt-2 flex flex-wrap items-center gap-x-4">
         {!compact && <Link href="/chauffeurs" className={small}>Trouver un chauffeur VTC</Link>}
         {!compact && pilot && <Link href="/vtc-entreprise" className={small}>Entreprises</Link>}
         <Link href="/mentions-legales" className={small}>Mentions légales</Link>
+        <Link href="/cgu" className={small}>Conditions</Link>
         <Link href="/confidentialite" className={small}>Confidentialité</Link>
         {!compact && <ThemeToggle />}
       </nav>

@@ -6,7 +6,7 @@ Chaque étape se fait avec l'accord de Mehdi.
 
 Le site public est construit depuis `main`, en retard sur `release/pilote-chauffeurs-v1`, la branche de travail. La fusion vers `main` se fait après l'étape 6 et avant l'étape 7.
 
-1. **Nom de domaine** : l'acheter, le relier à Vercel, puis `NEXT_PUBLIC_SITE_URL`.
+1. **Nom de domaine** : `relais-vtc.fr` acheté chez OVH et ajouté au projet Vercel le 27/12/2026 (`www` redirige). Reste la zone DNS chez OVH, puis `NEXT_PUBLIC_SITE_URL`.
 2. **Base** : fait le 27/12/2026 avec `apps/web/scripts/install-database.mjs`, d'abord sur la copie `essai-installation`, puis sur `main`. 112 migrations, 88 tables, toutes avec leurs règles de sécurité, 320 fonctions identiques entre la copie et `main`. Rien n'a été copié du pilote. Toute migration suivante devra aussi être appliquée à `main`, avec l'accord de Mehdi.
    Test 0007 en échec pendant l'installation : il utilise `vat_regime`, colonne créée par la 0008. C'est l'ordre du test, pas la migration.
 3. **Comptes** : Neon Auth activé sur `main` le 27/12/2026. Aucun domaine de confiance, `localhost` refusé, inscriptions par e-mail fermées. Reste à faire : ajouter le domaine de confiance, rouvrir les inscriptions, puis `NEON_AUTH_BASE_URL` et `NEON_AUTH_COOKIE_SECRET` (32 caractères au moins, différent du pilote) dans Vercel, et faire viser `main` à `DATABASE_URL` (elle vise encore `dev`). Avant d'inviter d'autres chauffeurs : remplacer l'expéditeur et la connexion Google partagés de Neon par ceux de Relais VTC.
@@ -19,6 +19,12 @@ Le site public est construit depuis `main`, en retard sur `release/pilote-chauff
 9. **Premier compte** : Mehdi s'inscrit, passe administrateur, remplit sa fiche (véhicule, tarifs, ville).
 10. **Essai réel** : une réservation par Mehdi, avec e-mail reçu, confirmation, puis annulation.
 11. **Ouverture** : `RELAIS_SITE_OUVERT=1` retire le bandeau « Version de test ». Puis suivre [lancement-nantes.md](lancement-nantes.md).
+
+## Pages légales (27/12/2026)
+- Identité de l'éditeur : une seule source, `apps/web/src/lib/legal.ts`. SIREN, SIRET, TVA et adresse vérifiés (clés de contrôle et registre officiel). Le n° au registre VTC est celui donné par Mehdi, non vérifié.
+- `/cgu` : conditions côté client. Elles décrivent ce que l'appli fait ; les délais et montants viennent du code. Si une règle change (annulation 2 h, ordre d'affichage, avis), relire cette page.
+- À compléter avant l'ouverture : déclaration de centrale de réservation, médiateur de la consommation, durées de conservation, transferts hors UE. L'adresse contact@relais-vtc.fr doit exister et être lue. Vercel ne publie pas de téléphone : seul son e-mail est affiché.
+- À faire rédiger par un juriste : contrat avec les chauffeurs et les partenaires. Le rôle d'intermédiaire n'efface pas la responsabilité d'une centrale envers le client (article L3142-3 du Code des transports).
 
 Aucun paiement en ligne à l'ouverture : le client règle le chauffeur directement, jusqu'à la validation juridique.
 

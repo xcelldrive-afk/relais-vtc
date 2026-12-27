@@ -14,7 +14,7 @@ it("expire après 12 heures", () => {
 it("refuse un jeton modifié, d'un autre secret ou mal formé", () => {
   const t = createPositionToken(D, B, S)!, [, mac] = t.split(".");
   const forged = Buffer.from(JSON.stringify([B, D, Date.now() + 1e9])).toString("base64url");
-  for (const bad of [`${forged}.${mac}`, t.slice(0, -2) + "xx", `${t}.x`, "", ".", "a.b"]) expect(readPositionToken(bad)).toBeNull();
+  for (const bad of [`${forged}.${mac}`, `${t.split(".")[0]}.${mac![0] === "A" ? "B" : "A"}${mac!.slice(1)}`, `${t}.x`, "", ".", "a.b"]) expect(readPositionToken(bad)).toBeNull();
   vi.stubEnv("NEON_AUTH_COOKIE_SECRET", "z".repeat(40));
   expect(readPositionToken(t)).toBeNull();
 });
