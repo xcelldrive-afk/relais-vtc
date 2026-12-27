@@ -56,8 +56,8 @@ export default function PrivacyPage() {
       <h2 className="font-display text-xl font-bold">Combien de temps ?</h2>
       <ul className="list-disc pl-5">
         <li>Factures et documents comptables : 10 ans (article L123-22 du Code de commerce).</li>
-        <li>Demandes de réservation non suivies d&apos;une course : [DURÉE À FIXER].</li>
-        <li>Coordonnées d&apos;un client sans course pendant [DURÉE À FIXER] : supprimées.</li>
+        <li>Demande de réservation non suivie d&apos;une course : vos données sont effacées 1 an après la date prévue.</li>
+        <li>Client sans course depuis 3 ans : ses coordonnées et ses messages sont effacés.</li>
       </ul>
 
       <h2 className="font-display text-xl font-bold">Vos droits</h2>

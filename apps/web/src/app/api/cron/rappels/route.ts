@@ -2,8 +2,10 @@
  * Tâche planifiée du soir (Vercel Cron, voir vercel.json) : rappels « Demain : N courses » et pièces qui expirent.
  * Protégée par CRON_SECRET (Vercel envoie « Authorization: Bearer <CRON_SECRET> ») ; sans clé configurée, fermée.
  * Reprend aussi les e-mails de réservation qui n'ont pas pu partir (migration 0092).
+ * Efface aussi les données personnelles arrivées en fin de conservation (migration 0114, docs/release/conservation-donnees.md).
  * Sans doublon : la base note chaque rappel envoyé (migration 0023), on peut donc la relancer sans risque.
  */
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse } from "next/server";
 import { cronRefusal } from "@/lib/cron-auth";
 import { sqlOwner } from "@/lib/db";
@@ -17,5 +19,10 @@ export async function GET(req: Request) {
   const [r] = (await sqlOwner()`SELECT * FROM app.send_daily_reminders()`) as { rides_reminders: number; document_reminders: number }[];
   // Une panne d'e-mail ne doit pas faire passer les rappels, déjà envoyés, pour un échec.
   const emails = await flushBookingEmails().catch(() => 0);
-  return NextResponse.json({ ok: true, courses: Number(r?.rides_reminders ?? 0), pieces: Number(r?.document_reminders ?? 0), emails });
+  // Un échec est signalé (surveillance) sans annuler les rappels ; la base reprendra le lendemain.
+  const erased = await sqlOwner()`SELECT * FROM app.erase_old_data()`.then((rows) => {
+    const e = (rows as { requests: number; clients: number }[])[0];
+    return { demandes: Number(e?.requests ?? 0), clients: Number(e?.clients ?? 0) };
+  }).catch((e: unknown) => { Sentry.captureException(e); return null; });
+  return NextResponse.json({ ok: true, courses: Number(r?.rides_reminders ?? 0), pieces: Number(r?.document_reminders ?? 0), emails, effaces: erased });
 }
