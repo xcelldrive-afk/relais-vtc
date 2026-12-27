@@ -18,7 +18,7 @@ const Ride = ({ r }: { r: StatementRide }) => (
     <Link href={`/espace/courses/${r.id}`} prefetch={false} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 p-4 hover:bg-sunken">
       <span className="font-medium">{day(r.pickupAt)}</span><span className="font-medium tabular-nums">{formatEuros(r.cents)}</span>
       <span className="col-span-2 break-words text-sm text-muted">{r.from} vers {r.to}{r.absent ? ". Client absent" : ""}</span>
-      <span className="col-span-2 break-words text-sm text-muted">{[r.invoice ? `Facture ${r.invoice}` : "Sans facture", rideState(r) === "inconnu" ? "règlement à noter" : stateText(r)].join(", ")}</span>
+      <span className="col-span-2 break-words text-sm text-muted">{[r.invoice ? `Facture ${r.invoice}` : "Facture pas encore remise", rideState(r) === "inconnu" ? "règlement à noter" : stateText(r)].join(", ")}</span>
     </Link>
   </li>
 );
@@ -41,6 +41,7 @@ export default async function ClientStatementPage({ params, searchParams }: { pa
           <h2 id="total" className="flex flex-wrap items-baseline justify-between gap-3 text-lg">{s.rides.length} course{s.rides.length > 1 ? "s" : ""}<span className="font-display text-3xl font-medium tabular-nums">{formatEuros(t.cents)}</span></h2>
           {t.dueCents > 0 && <p className="flex items-baseline justify-between gap-3 border-t border-line pt-3"><span>Courses à régler</span><span className="font-medium tabular-nums">{formatEuros(t.dueCents)}</span></p>}
           {t.unknown > 0 && <p className="rounded-2xl bg-accent-soft p-4 text-sm">{t.unknown > 1 ? `Tu n’as pas dit si ${t.unknown} courses sont réglées.` : "Tu n’as pas dit si une course est réglée."} Le relevé ne dira rien à ce sujet. <Link href="/espace/documents/reglements" className="inline-flex min-h-11 items-center font-semibold underline">Noter les règlements</Link></p>}
+          {s.rides.some((r) => !r.invoice) && <p className="text-sm text-muted">Une facture n’est remise au client que si ta société est complète (adresse, SIRET, forme juridique). <Link href="/espace/facturation" className="inline-flex min-h-11 items-center font-semibold text-brand underline">Vérifier ma société</Link></p>}
           <div className="flex flex-wrap gap-3">
             <a href={`${base}/fichier?mois=${month}`} className={btn.primary}>Télécharger le PDF</a>
             <a href={`${base}/fichier?mois=${month}&format=csv`} className={btn.secondary}>Fichier Excel (CSV)</a>
