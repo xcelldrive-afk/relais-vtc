@@ -70,7 +70,7 @@ export function TariffsForm({ values, options, surcharge, continuation }: Props)
       </section>
       <section className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
         <h2 className="font-display text-lg font-bold">Majorations (facultatif)</h2>
-        <p className="text-sm text-muted">En pourcentage de la course, minimum compris, sans les options. L&apos;heure de prise en charge compte. Si les deux s&apos;appliquent, seule la plus élevée est ajoutée.</p>
+        <p className="text-sm text-muted">En pourcentage de la course, minimum compris, sans les options. L&apos;heure de prise en charge compte. Le dimanche et les jours fériés, seule cette majoration-là compte, même la nuit.</p>
         <div className="border-t border-hairline pt-2">
           <Percent name="nightPct" label="Nuit" value={surcharge.nightPct} />
           <div className="flex flex-wrap gap-x-4 gap-y-2 pb-2"><Hour name="nightFrom" label="De" value={surcharge.nightFrom} /><Hour name="nightTo" label="à" value={surcharge.nightTo} /></div>

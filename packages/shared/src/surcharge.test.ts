@@ -25,17 +25,23 @@ describe("majoration", () => {
     expect(surchargeAt(r, at("2027-01-05T23:00"))).toBeNull();
     expect(surchargeAt(r, at("2027-01-05T04:30"))?.pct).toBe(20);
   });
-  it("jamais additionnées : la plus élevée, avec le bon nom", () => {
-    expect(surchargeAt(rule, at("2027-01-03T22:00"))?.label).toBe("Majoration de nuit (+20 %)");
+  it("dimanche ou férié, la nuit : seule celle du dimanche, même plus basse", () => {
+    expect(surchargeAt(rule, at("2027-01-03T22:00"))?.label).toBe("Majoration dimanche (+10 %)");
+    expect(surchargeAt(rule, at("2027-01-01T23:00"))?.label).toBe("Majoration jour férié (+10 %)");
     expect(surchargeAt({ ...rule, sundayPct: 30 }, at("2027-01-03T22:00"))?.label).toBe("Majoration dimanche (+30 %)");
     expect(surchargeAt(rule, at("2027-01-01T12:00"))?.label).toBe("Majoration jour férié (+10 %)");
+  });
+  it("samedi soir et lundi avant l'aube : majoration de nuit ; dimanche sans majoration réglée : de nuit aussi", () => {
+    for (const d of ["2027-01-02T23:00", "2027-01-04T02:00"]) expect(surchargeAt(rule, at(d))?.pct).toBe(20);
+    expect(surchargeAt({ ...rule, sundayPct: 0 }, at("2027-01-03T22:00"))?.label).toBe("Majoration de nuit (+20 %)");
   });
   it("aucune majoration réglée : rien, nulle part", () => {
     expect(surchargeAt(NO_SURCHARGE, at("2027-01-03T23:00"))).toBeNull();
     expect(surchargeAt(undefined, at("2027-01-03T23:00"))).toBeNull();
     expect([hasSurcharge(NO_SURCHARGE), hasSurcharge(undefined), hasSurcharge(rule)]).toEqual([false, false, true]);
     expect(surchargeSummary(NO_SURCHARGE)).toBe("");
-    expect(surchargeSummary(rule)).toBe("+20 % de 20 h à 7 h, +10 % les dimanches et jours fériés");
+    expect(surchargeSummary(rule)).toBe("+20 % de 20 h à 7 h, +10 % les dimanches et jours fériés, de jour comme de nuit");
+    expect(surchargeSummary({ ...rule, nightPct: 0 })).toBe("+10 % les dimanches et jours fériés");
   });
 });
 
