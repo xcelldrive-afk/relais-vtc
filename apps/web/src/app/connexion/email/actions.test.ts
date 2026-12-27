@@ -3,6 +3,8 @@ const auth={signIn:{magicLink:vi.fn(),emailOtp:vi.fn()},emailOtp:{sendVerificati
 vi.mock("@/lib/neon-auth",()=>({getAuth:()=>auth}));
 vi.mock("next/headers",()=>({headers:async()=>new Headers({"x-forwarded-for":"192.0.2.1","host":"relais-pilot.vercel.app"})}));
 vi.mock("next/navigation",()=>({redirect:(url:string)=>{throw Error("REDIRECT:"+url)}}));
+vi.mock("server-only",()=>({}));
+vi.mock("@/lib/db",()=>({sqlOwner:()=>async()=>[{ok:false}]}));
 vi.mock("@/lib/site-origin",()=>({siteOrigin:async()=>"https://relais-pilot.vercel.app"}));
 const form=(data:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries(data))f.set(k,v);return f;};
 beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_MAGIC_LINK","1");auth.signIn.magicLink.mockResolvedValue({data:{status:true},error:null});auth.signIn.emailOtp.mockResolvedValue({data:{},error:null});auth.emailOtp.sendVerificationOtp.mockResolvedValue({data:{},error:null});});

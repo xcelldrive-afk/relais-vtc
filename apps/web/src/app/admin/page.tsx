@@ -44,6 +44,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
           <Row href="/admin/chauffeurs?statut=pending" detail="Contrôler la fiche et les pièces" end={<Count n={o.driversPending} />}>Chauffeurs à vérifier</Row>
           <Row href="/admin/reservations" detail="De la demande à la course">Réservations web</Row>
           {hasFullApp(process.env) && <>
+            <Row href="/admin/invitations" detail="Un lien à envoyer à tes collègues">Inviter des chauffeurs</Row>
             <Row href="/admin/dispatch/suivi" detail="Offres en attente et courses à reprendre">Suivi du dispatch</Row>
             <Row href="/admin/demandes-entreprises" detail="À chiffrer, ou devis accepté sans course" end={business ? <Count n={business.rides} /> : undefined}>Demandes entreprises</Row>
             <Row href="/admin/entreprises" detail="Sociétés à vérifier et accès" end={business ? <Count n={business.accounts} /> : undefined}>Comptes entreprises</Row>
