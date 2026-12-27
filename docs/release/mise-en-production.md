@@ -25,7 +25,7 @@ Vraie version publiée sans `RELAIS_SITE_OUVERT=1` (`lib/private-access.ts`) :
 - Bandeau « Essai privé. Aucun paiement en ligne : la course se règle directement au chauffeur. »
 - Seules les adresses de `RELAIS_INVITES` (séparées par des virgules) peuvent créer un compte ou se connecter. Liste vide : personne.
 - Un compte créé autrement (code par e-mail, Google, adresse directe du fournisseur) n'ouvre aucun espace.
-- Les clients peuvent réserver sans compte sur la page d'un chauffeur. Le site n'est pas proposé à Google (`RELAIS_INDEXATION` absent).
+- Les clients peuvent réserver sans compte sur la page d'un chauffeur. Depuis le 28/12/2026, le site est proposé aux moteurs (`RELAIS_INDEXATION=1`), à la demande de Mehdi. Pour revenir en arrière : retirer ce réglage et republier. Le fichier `.txt` à la racine de `public/` est la clé IndexNow (Bing, Yandex…) : publique par nature, elle prouve seulement que le site est le nôtre. Nantes et ses gares restent hors des moteurs tant qu'aucun chauffeur n'y est réservable.
 - Inviter des chauffeurs : **Administration → Inviter des chauffeurs** (migration 0115). Un lien a de 1 à 100 places et dure 7, 14 ou 30 jours ; il s'envoie par WhatsApp ou se copie, et se coupe à tout moment. Une adresse e-mail prend une place.
 - Le lien permet seulement de créer un compte : la fiche reste « à vérifier » (carte VTC, assurance) avant toute course.
 - Couper un lien ne ferme pas les comptes créés : suspendre le chauffeur depuis **Chauffeurs**.

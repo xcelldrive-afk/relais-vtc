@@ -6,10 +6,11 @@
 import { formatEuros, NO_SHOW_BP, noShowWaitMin, type Hub, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel } from "@relais/shared";
 
 /**
- * Pages locales relues par Mehdi : seules celles-ci peuvent être proposées à Google. Les autres fonctionnent, sans être indexées.
+ * Pages locales validées par Mehdi : seules celles-ci peuvent être proposées à Google. Les autres fonctionnent, sans être indexées.
+ * Les treize pages régionales sont ouvertes à sa demande du 28/12/2026 ; à zéro chauffeur, elles l'annoncent clairement.
  * Ajouter une page ici = l'avoir lue, avec un contenu qui lui est propre.
  */
-const APPROVED = new Set<string>(["/chauffeurs/nantes", "/chauffeurs/departement/loire-atlantique"]);
+const APPROVED = new Set<string>(["/chauffeurs/nantes", "/chauffeurs/departement/loire-atlantique", "/chauffeurs/region"]);
 export const isApproved = (path: string): boolean => [...APPROVED].some((p) => path === p || path.startsWith(`${p}/`));
 
 export type Faq = { question: string; answer: string };
