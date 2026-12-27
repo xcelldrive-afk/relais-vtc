@@ -1,13 +1,13 @@
 # Préparer la vraie version
 
-État au 27/12/2026 : la vraie base (projet Neon `relais-vtc`, branche `main`, base `relais`) contient toutes les tables de l'appli (migrations 0001 à 0113, sauf 0111, réservée par la PR #159) et aucune donnée. Les comptes sont activés, inscriptions fermées. Le site `relais-vtc.vercel.app` n'y est pas encore relié : ni comptes, ni stockage, ni e-mails.
+État au 27/12/2026 : la vraie base (projet Neon `relais-vtc`, branche `main`, base `relais`) contient toutes les tables de l'appli (migrations 0001 à 0114, sauf 0111, réservée par la PR #159) et aucune donnée. Les comptes sont activés, inscriptions fermées. Le site `relais-vtc.vercel.app` n'y est pas encore relié : ni comptes, ni stockage, ni e-mails.
 
 Chaque étape se fait avec l'accord de Mehdi.
 
 Le site public est construit depuis `main`, en retard sur `release/pilote-chauffeurs-v1`, la branche de travail. La fusion vers `main` se fait après l'étape 6 et avant l'étape 7.
 
-1. **Nom de domaine** : `relais-vtc.fr` acheté chez OVH et ajouté au projet Vercel le 27/12/2026 (`www` redirige). Reste la zone DNS chez OVH, puis `NEXT_PUBLIC_SITE_URL`.
-2. **Base** : fait le 27/12/2026 avec `apps/web/scripts/install-database.mjs`, d'abord sur la copie `essai-installation`, puis sur `main`. 112 migrations, 88 tables, toutes avec leurs règles de sécurité, 320 fonctions identiques entre la copie et `main`. Rien n'a été copié du pilote. Toute migration suivante devra aussi être appliquée à `main`, avec l'accord de Mehdi. **En attente : 0114** (durées de conservation, voir [conservation-donnees.md](conservation-donnees.md)).
+1. **Nom de domaine** : `relais-vtc.fr` acheté chez OVH et ajouté au projet Vercel le 27/12/2026 (`www` redirige). Zone DNS réglée le même jour. Reste `NEXT_PUBLIC_SITE_URL`.
+2. **Base** : fait le 27/12/2026 avec `apps/web/scripts/install-database.mjs`, d'abord sur la copie `essai-installation`, puis sur `main`. 112 migrations, 88 tables, toutes avec leurs règles de sécurité, 320 fonctions identiques entre la copie et `main`. Rien n'a été copié du pilote. Toute migration suivante devra aussi être appliquée à `main`, avec l'accord de Mehdi. La 0114 l'a été le 27/12/2026, après un essai sur la copie ; fonctions identiques à celles du pilote.
    Test 0007 en échec pendant l'installation : il utilise `vat_regime`, colonne créée par la 0008. C'est l'ordre du test, pas la migration.
 3. **Comptes** : Neon Auth activé sur `main` le 27/12/2026. Aucun domaine de confiance, `localhost` refusé, inscriptions par e-mail fermées. Reste à faire : ajouter le domaine de confiance, rouvrir les inscriptions, puis `NEON_AUTH_BASE_URL` et `NEON_AUTH_COOKIE_SECRET` (32 caractères au moins, différent du pilote) dans Vercel, et faire viser `main` à `DATABASE_URL` (elle vise encore `dev`). Avant d'inviter d'autres chauffeurs : remplacer l'expéditeur et la connexion Google partagés de Neon par ceux de Relais VTC.
 4. **Photos et justificatifs** : espace de stockage privé, quatre réglages `NEON_STORAGE_*`.
