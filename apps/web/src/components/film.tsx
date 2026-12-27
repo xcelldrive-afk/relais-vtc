@@ -39,6 +39,6 @@ export function Film({ source, className = "" }: { source: FilmSource; className
         className="absolute right-3 top-20 z-10 grid size-11 place-items-center rounded-full bg-black/35 text-white hover:bg-black/60 sm:right-5">
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">{paused ? <path d="M8 5.500v13l11-6.500z" /> : <path d="M7 5.500h3.500v13H7zm6.500 0H17v13h-3.500z" />}</svg>
       </button>}
-    </div>
+    </>
   );
 }
