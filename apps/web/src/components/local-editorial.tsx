@@ -24,12 +24,12 @@ export function LocalTravelAdvice({ advice, links = [] }: { advice: TravelAdvice
   const primary = paragraphs[0] ?? advice.text;
   const follow = paragraphs.slice(1).join(" ");
   return (
-    <section aria-labelledby="conseil-local" className="scroll-mt-24 overflow-hidden rounded-3xl border border-line bg-raised">
+    <section id="conseil-local" aria-labelledby="conseil-local-titre" className="scroll-mt-24 overflow-hidden rounded-3xl border border-line bg-raised">
       <div className="grid gap-6 p-6 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)] sm:gap-10 sm:p-8 lg:p-10">
         <div className="min-w-0">
           <div className="mb-4 inline-flex size-12 items-center justify-center rounded-2xl bg-brand-soft text-brand"><Icon name="route" className="size-6" /></div>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand">Conseil de trajet local</p>
-          <h2 id="conseil-local" className="max-w-[22ch] scroll-mt-24 text-balance text-2xl leading-tight sm:text-3xl">{advice.title}</h2>
+          <h2 id="conseil-local-titre" className="max-w-[22ch] text-balance text-2xl leading-tight sm:text-3xl">{advice.title}</h2>
         </div>
         <div className="min-w-0 self-center">
           <p className="max-w-prose text-lg font-medium leading-relaxed text-ink">{primary}</p>

@@ -6,7 +6,7 @@ export function RoadTimes({ rows, title = "Temps de route" }: { rows: RoadTime[]
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby="route" className="grid gap-4">
-      <h2 id="route" className="text-2xl">{title}</h2>
+      <h2 id="route" className="scroll-mt-24 text-2xl">{title}</h2>
       <ul className="divide-y divide-hairline border-y border-line">
         {rows.map((r) => (
           <li key={r.fromSlug + r.toSlug} className="flex items-baseline justify-between gap-6 py-4">

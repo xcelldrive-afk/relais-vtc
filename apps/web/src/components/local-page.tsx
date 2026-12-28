@@ -40,7 +40,7 @@ export function PriceTable({ data }: { data: LocalPrices }) {
   return (
     <section aria-labelledby="prix" className="grid gap-4">
       <div>
-        <h2 id="prix" className="text-2xl">Prix de la {data.from.name.replace(/^Gare/, "gare")} à l&apos;{data.to.name.replace(/^Aéroport/, "aéroport")}</h2>
+        <h2 id="prix" className="scroll-mt-24 text-2xl">Prix de la {data.from.name.replace(/^Gare/, "gare")} à l&apos;{data.to.name.replace(/^Aéroport/, "aéroport")}</h2>
         <p className="mt-1 text-muted">À partir de {formatEuros(data.prices[0]!.cents)}. Environ {km(data.distanceM)} et {Math.round(data.durationS / 60)} minutes en voiture. Prix TTC pour toute la voiture, sans option.</p>
       </div>
       <table className="w-full text-left">
@@ -67,7 +67,7 @@ export function DestinationTable({ data }: { data: DestinationPrices }) {
   return (
     <section aria-labelledby="destinations" className="grid gap-4">
       <OnView className="rounded-3xl bg-deep p-5 text-surface sm:p-10">
-        <h2 id="destinations" className="text-2xl sm:text-3xl">Au départ de la {data.from.name.replace(/^Gare/, "gare")}</h2>
+        <h2 id="destinations" className="scroll-mt-24 text-2xl sm:text-3xl">Au départ de la {data.from.name.replace(/^Gare/, "gare")}</h2>
         <p className="mt-2 max-w-prose text-mist">Prix TTC pour toute la voiture, aller simple, sans option. Touchez une destination pour comparer les chauffeurs.</p>
         <table className="mt-6 w-full text-left">
           <thead className="text-sm text-mist"><tr><th scope="col" className="pb-2 font-normal">Destination</th><th scope="col" className="pb-2 text-right font-normal">Prix</th></tr></thead>
@@ -93,7 +93,7 @@ export function Facts({ title, facts }: { title: string; facts: Fact[] }) {
   if (facts.length === 0) return null;
   return (
     <section aria-labelledby="reperes" className="grid gap-4">
-      <h2 id="reperes" className="text-2xl">{title}</h2>
+      <h2 id="reperes" className="scroll-mt-24 text-2xl">{title}</h2>
       <dl className="divide-y divide-hairline border-y border-line">
         {facts.map((f) => (
           <div key={f.term} className="grid gap-1 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] sm:gap-6">
@@ -109,7 +109,7 @@ export function Facts({ title, facts }: { title: string; facts: Fact[] }) {
 export function FaqList({ faq }: { faq: Faq[] }) {
   return (
     <section aria-labelledby="questions" className="grid gap-5">
-      <h2 id="questions" className="text-2xl">Questions fréquentes</h2>
+      <h2 id="questions" className="scroll-mt-24 text-2xl">Questions fréquentes</h2>
       <div className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
         {faq.map((f) => <div key={f.question}><h3 className="font-sans text-base font-semibold">{f.question}</h3><p className="mt-1.5 text-muted">{f.answer}</p></div>)}
       </div>

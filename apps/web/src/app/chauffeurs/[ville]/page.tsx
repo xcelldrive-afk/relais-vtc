@@ -96,7 +96,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
       </SceneHero>
       <LocalPageNav items={[{id:"chauffeurs",label:"Chauffeurs"},{id:"prix",label:"Prix",show:!!prices},{id:"destinations",label:"Destinations",show:!!destinations},{id:"en-bref",label:"Gares et aéroports",show:hasCityPage(city.slug)},{id:"conseil-local",label:"Conseils",show:!!advice},{id:"route",label:"Temps de route",show:roads.length > 0},{id:"questions",label:"Questions"}]} />
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
-      <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-6 gap-4">
+      <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-24 gap-4">
         <div>
           <h2 id="titre-chauffeurs" className="text-2xl">{city.drivers.length > 1 ? `${city.drivers.length} chauffeurs ${atPlace(city.name)}` : `Votre chauffeur ${atPlace(city.name)}`}</h2>
           <p className="mt-1 text-muted">Chauffeurs indépendants, vérifiés par Relais VTC.</p>

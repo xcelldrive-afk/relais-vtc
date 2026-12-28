@@ -92,7 +92,7 @@ export default async function HubPage({ params }: { params: Params }) {
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
       <section aria-labelledby="titre-chauffeurs" className="grid gap-4">
         <div>
-          <h2 id="titre-chauffeurs" className="text-2xl">Choisissez votre chauffeur</h2>
+          <h2 id="titre-chauffeurs" className="scroll-mt-24 text-2xl">Choisissez votre chauffeur</h2>
           <p className="mt-1 text-muted">Son formulaire s&apos;ouvre avec {hub.name} déjà rempli. Indiquez votre numéro de {isAirport ? "vol" : "train"} dans le message.</p>
         </div>
         <ul className={group}>

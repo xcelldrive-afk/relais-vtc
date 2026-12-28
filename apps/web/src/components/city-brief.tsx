@@ -16,7 +16,7 @@ export function CityBrief({ slug }: { slug: string }) {
   ];
   return (
     <section aria-labelledby="en-bref" className="grid gap-4">
-      <h2 id="en-bref" className="text-2xl">{city.name} en bref</h2>
+      <h2 id="en-bref" className="scroll-mt-24 text-2xl">{city.name} en bref</h2>
       <dl className="grid gap-3 sm:grid-cols-2">
         {rows.map(([k, v, icon]) => <div key={k} className="min-w-0 rounded-2xl border border-line bg-raised p-5"><dt className="flex items-center gap-2 text-sm font-medium text-muted"><Icon name={icon} className="size-5 shrink-0 text-brand" />{k}</dt><dd className="mt-3 break-words leading-relaxed text-ink">{v}</dd></div>)}
       </dl>
