@@ -1,3 +1,5 @@
+import { LocalTravelAdvice, LocalDataSources } from "@/components/local-editorial";
+import { CITY_TRAVEL_ADVICE, localCitations, localDescription } from "@/lib/local-editorial";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { BookingStart } from "@/components/booking-start";
 import { GuideLinks } from "@/components/guide-links";
@@ -11,7 +13,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CITY_ALIASES, cityGuide } from "@/lib/city-guides";
 import { cityProfile } from "@/lib/city-profiles";
-import { cityPath, hasCityPage, lifeQuestions, nearCities } from "@/lib/city-view";
+import { cityGeo, cityPath, hasCityPage, lifeQuestions, nearCities } from "@/lib/city-view";
 import { CityBrief, CityEvents } from "@/components/city-brief";
 import { getCity } from "@/lib/directory";
 import { guidesFor } from "@/lib/guides";
@@ -22,7 +24,7 @@ import { cityFacts, cityFaq, isApproved, townsAround } from "@/lib/local-content
 import { regionPath } from "@/lib/region-content";
 import { getDestinationPrices, getLocalPrices, priceAnswer, priceShort } from "@/lib/local-prices";
 import { breadcrumbs, departmentPath, driverService, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
-import { atPlace, fitDescription, fitTitle } from "@/lib/seo-paths";
+import { atPlace, fitTitle } from "@/lib/seo-paths";
 import { cityCrumbs } from "@/lib/territory";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { photoUrl } from "@/lib/vehicles/photos";
@@ -36,11 +38,11 @@ export async function generateMetadata({ params }: { params: Promise<{ ville: st
   if (!city) {
     const slug = (await params).ville, known = hasCityPage(slug) ? cityBySlug(slug) : null, profile = cityProfile(slug);
     // Sans chauffeur : la page aide à arriver, elle dit que personne n'y est encore réservable.
-    return known && profile ? publicPage({ exact: true, approved: isApproved(`/chauffeurs/${slug}`), path: `/chauffeurs/${slug}`, title: fitTitle(`Arriver ${atPlace(known.name)} : gare, aéroport, taxi ou VTC`, `${known.name} : gare, aéroport, taxi ou VTC`), description: fitDescription(`Aller ${atPlace(known.name)} : gare, aéroport, taxi ou VTC.`, profile.visit.split(/(?<=\.) /).slice(0, 1), "Saison, affaires, dates à connaître.") }) : { title: "Ville introuvable", robots: { index: false } };
+    return known && profile ? publicPage({ exact: true, approved: isApproved(`/chauffeurs/${slug}`), path: `/chauffeurs/${slug}`, title: fitTitle(`Arriver ${atPlace(known.name)} : gare, aéroport, taxi ou VTC`, `${known.name} : gare, aéroport, taxi ou VTC`), description: localDescription(`Arriver ${atPlace(known.name)}`, CITY_TRAVEL_ADVICE[slug] ?? profile.arrive, await ordersOpenIn(known.department)) }) : { title: "Ville introuvable", robots: { index: false } };
   }
   return publicPage({
     exact: true, title: fitTitle(`VTC ${city.name} : chauffeur privé, prix affiché`, `VTC ${city.name} : chauffeur privé et prix`),
-    description: `Chauffeur privé ${atPlace(city.name)}, à réserver à la place d'un taxi : aéroport, gare ou autre adresse. Prix affiché avant votre demande.`,
+    description: localDescription(`VTC ${city.name}`, CITY_TRAVEL_ADVICE[city.slug] ?? cityGuide(city.slug)?.lead ?? "Comparez le prix des chauffeurs pour votre trajet, gare, aéroport ou autre adresse.", true),
     path: `/chauffeurs/${city.slug}`,
     approved: isApproved(`/chauffeurs/${city.slug}`),
   });
@@ -67,8 +69,10 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
   const department = departmentByCode(cityBySlug(city.slug)?.department ?? city.drivers.find((d) => d.department)?.department);
   const parent = department && department.code !== "75" ? { name: `VTC ${department.name}`, path: departmentPath(department.slug) } : null;
   const crumbs = cityCrumbs(department, city);
+  const advice = CITY_TRAVEL_ADVICE[city.slug], geo = hasCityPage(city.slug) ? cityGeo(city.slug) : null;
+  const region = department && regionOfDepartment(department.code);
   const jsonLd = pageGraph(origin,
-    webPage(origin, { path, name: `Réserver un VTC ${atPlace(city.name)}`, about: { "@type": "City", name: city.name }, checked: guide?.checked, cites: guide?.sources.map((x) => x.url) }),
+    webPage(origin, { path, name: `Réserver un VTC ${atPlace(city.name)}`, about: { "@type": "City", name: city.name, ...(geo ? { geo: { "@type": "GeoCoordinates", latitude: geo.lat, longitude: geo.lon } } : {}), ...(department ? { containedInPlace: { "@type": "AdministrativeArea", name: department.name, ...(region ? { containedInPlace: { "@type": "AdministrativeArea", name: region.name } } : {}) } } : {}) }, description: advice, checked: guide?.checked, cites: [...(guide?.sources.map((x) => x.url) ?? []), ...(geo ? localCitations() : [])] }),
     breadcrumbs(origin, crumbs),
     {
       "@type": "ItemList", name: `Chauffeurs VTC ${atPlace(city.name)}`, numberOfItems: city.drivers.length,
@@ -80,7 +84,6 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     faqSchema(faq),
   );
   const lead = "Comparez les prix de votre trajet, puis réservez. Si le chauffeur est libre, la course est confirmée aussitôt.";
-  const region = department && regionOfDepartment(department.code);
   return (
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
@@ -100,6 +103,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
       {prices && <PriceTable data={prices} />}
       {destinations && <DestinationTable data={destinations} />}
       <Facts title={`Bien préparer votre trajet ${atPlace(city.name)}`} facts={reperes} />
+      {advice && <LocalTravelAdvice advice={{ title: `Votre trajet ${atPlace(city.name)}`, text: advice }} />}
       <RoadTimes rows={roads} />
       {hasCityPage(city.slug) && <><CityBrief slug={city.slug} /><CityEvents slug={city.slug} today={toParisLocal(new Date()).slice(0, 10)} /></>}
       <FaqList faq={faq} />
@@ -112,6 +116,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
       )}
       <RelatedLinks links={[...(hasCityPage(city.slug) ? nearCities(city.slug).map((c) => ({ href: cityPath(c.slug), label: c.name })) : []), ...tripsOf(city.slug).map((t) => ({ href: tripPath(t.slug), label: t.title })), ...(parent && department ? [{ href: parent.path, label: `Tous les chauffeurs VTC ${department.inName}` }] : []), ...(region ? [{ href: regionPath(region.slug), label: `VTC ${region.name} : aéroports, gares et événements` }] : []), { href: "/chauffeurs", label: "Annuaire des chauffeurs VTC en France" }]} />
       {guide && <Sources sources={guide.sources} checked={guide.checked} />}
+      {geo && <LocalDataSources />}
       </div>
     </main>
   );

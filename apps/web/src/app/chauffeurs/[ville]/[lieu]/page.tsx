@@ -1,3 +1,5 @@
+import { LocalTravelAdvice } from "@/components/local-editorial";
+import { HUB_TRAVEL_ADVICE, localDescription } from "@/lib/local-editorial";
 import { cityBySlug, departmentByCode, formatEuros, hubBySlug, hubPlace, hubsOfCity, type Hub } from "@relais/shared";
 import { ordersOpenIn } from "@/lib/orders/orders";
 import type { Metadata } from "next";
@@ -43,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const at = place(hub);
   return publicPage({
     title: `VTC ${hub.name} : réservation et prix`,
-    description: hub.kind === "aeroport"
+    description: HUB_TRAVEL_ADVICE[hub.slug] ? localDescription(`VTC ${hub.name}`, HUB_TRAVEL_ADVICE[hub.slug]!.text, true) : hub.kind === "aeroport"
       ? `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 60 minutes d'attente gratuites à l'arrivée.`
       : `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 15 minutes d'attente gratuites.`,
     path: `/chauffeurs/${city.slug}/${hub.slug}`,
@@ -66,8 +68,9 @@ export default async function HubPage({ params }: { params: Params }) {
     getLocalPrices(city.slug, city.drivers).catch(() => null),
   ]);
   const crumbs = [...cityCrumbs(departmentByCode(cityBySlug(city.slug)?.department), city), { name: hub.name, path: `${cityPath}/${hub.slug}` }];
+  const advice = HUB_TRAVEL_ADVICE[hub.slug];
   const jsonLd = pageGraph(origin,
-    webPage(origin, { path: `${cityPath}/${hub.slug}`, name: `VTC ${hub.name}`, about: { "@type": isAirport ? "Airport" : "TrainStation", name: hub.name } }),
+    webPage(origin, { path: `${cityPath}/${hub.slug}`, name: `VTC ${hub.name}`, description: advice?.text, about: { "@type": isAirport ? "Airport" : "TrainStation", name: hub.name, geo: { "@type": "GeoCoordinates", latitude: hub.lat, longitude: hub.lon } } }),
     breadcrumbs(origin, crumbs),
     {
       "@type": "ItemList", name: `VTC ${hub.name}`, numberOfItems: city.drivers.length,
@@ -111,6 +114,7 @@ export default async function HubPage({ params }: { params: Params }) {
       </section>
       {prices && <PriceTable data={prices} />}
       <Facts title={isAirport ? "À savoir pour l'aéroport" : "À savoir pour la gare"} facts={placeFacts(hub.slug)} />
+      {advice && <LocalTravelAdvice advice={advice} />}
       <FaqList faq={faq} />
       <GuideLinks guides={guidesFor(isAirport ? "avion" : "train")} />
       <RelatedLinks links={[{ href: cityPath, label: `Tous les chauffeurs VTC à ${city.name}` }, ...hubsOfCity(city.slug).filter((h) => h.slug !== hub.slug).map((h) => ({ href: `${cityPath}/${h.slug}`, label: `VTC ${h.name}` })), ...TRIPS.filter((t) => t.from === hub.slug || t.to === hub.slug).map((t) => ({ href: tripPath(t.slug), label: t.title }))]} />

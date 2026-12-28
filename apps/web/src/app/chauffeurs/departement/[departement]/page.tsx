@@ -1,3 +1,5 @@
+import { LocalTravelAdvice, LocalDataSources } from "@/components/local-editorial";
+import { DEPARTMENT_TRAVEL_ADVICE, localCitations, localDescription } from "@/lib/local-editorial";
 import { GuideLinks } from "@/components/guide-links";
 import { choiceGuides } from "@/lib/guides";
 import { TripLinks } from "@/components/trip-links";
@@ -23,7 +25,7 @@ import { publicFacts } from "@/lib/drivers/showcase";
 import { isApproved } from "@/lib/local-content";
 import { IATA, regionPath } from "@/lib/region-content";
 import { breadcrumbs, departmentPath, driverService, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
-import { fitDescription, fitTitle } from "@/lib/seo-paths";
+import { fitTitle } from "@/lib/seo-paths";
 import { ordersOpenIn } from "@/lib/orders/orders";
 import { DRIVER_HOME } from "@/lib/site-space";
 import { departmentCrumbs, departmentIndexable } from "@/lib/territory";
@@ -37,16 +39,14 @@ type Params = Promise<{ departement: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const d = departmentBySlug((await params).departement);
   if (!d) return { title: "Département introuvable", robots: { index: false } };
-  const drivers = (await getDepartment(d.slug, getStaticDirectory))?.drivers.length ?? 0, orders = drivers === 0 && await ordersOpenIn(d.code), path = departmentPath(d.slug), pref = prefectureOf(d);
-  const towns = DEPARTMENT_DATA[d.code]!.towns.map(([n]) => n).filter((n) => n !== pref), places = DEPARTMENT_CONTENT[d.code]!.sites.map((s) => s.city).filter((c) => c !== pref && !towns.includes(c));
+  const drivers = (await getDepartment(d.slug, getStaticDirectory))?.drivers.length ?? 0, orders = drivers === 0 && await ordersOpenIn(d.code), path = departmentPath(d.slug);
+  const advice = DEPARTMENT_TRAVEL_ADVICE[d.code]!;
   return publicPage({
     path, exact: true, approved: isApproved(path) && departmentIndexable(d.code, drivers > 0),
     title: drivers > 0
       ? fitTitle(`VTC ${d.name} (${d.code}) : chauffeur privé, gares, aéroports`, `VTC ${d.name} (${d.code}) : chauffeur privé, gares`, `VTC ${d.name} (${d.code}) : chauffeurs et gares`)
       : fitTitle(`Arriver ${d.inName} (${d.code}) : gares, aéroports, VTC`, `${d.name} (${d.code}) : gares, aéroports et VTC`),
-    description: drivers > 0
-      ? fitDescription(`${drivers > 1 ? `${drivers} chauffeurs VTC réservables` : "Un chauffeur VTC réservable"} ${d.inName}.`, ["Gares, aéroports et lieux à rejoindre."], "Prix affiché avant votre demande.")
-      : fitDescription(`Quelle gare ou quel aéroport choisir ${d.inName} ?`, [...places, ...towns].slice(0, 3).map((x, i, l) => (i === l.length - 1 ? `${x}.` : `${x},`)), orders ? "Réservez un VTC, prix affiché." : "Réservations VTC en cours d’ouverture."),
+    description: localDescription(drivers > 0 ? `VTC ${d.name}` : `Arriver ${d.inName}`, `${advice.title}. ${advice.text}`, drivers > 0 || orders),
   });
 }
 
@@ -57,6 +57,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
   const found = await getDepartment(slug, getStaticDirectory), drivers = found?.drivers ?? [], cities = found?.cities ?? [], open = drivers.length > 0, orders = !open && await ordersOpenIn(code), bookable = open || orders;
   const { tip } = DEPARTMENT_CONTENT[code]!, data = DEPARTMENT_DATA[code]!, pref = prefectureOf(department), access = siteAccess(code), idf = region.slug === "ile-de-france";
   const airports = airportsNear(code), stations = stationsOf(code), events = eventsIn(code, today), faq = departmentAnswers(department, drivers.length, today, orders), near = nearDepartments(code);
+  const advice = DEPARTMENT_TRAVEL_ADVICE[code]!;
   const facts = open ? await publicFacts() : new Map<string, string[]>();
   const origin = publicOrigin(), path = departmentPath(slug), crumbs = departmentCrumbs(department);
   const book = (hub: { slug: string; citySlug: string } | null) => (bookable && hub ? { to: `/reserver?vers=${hub.slug}`, from: `/reserver?depuis=${hub.slug}`, ...(cities.some((c) => c.slug === hub.citySlug) ? { page: `/chauffeurs/${hub.citySlug}/${hub.slug}` } : {}) } : {});
@@ -65,7 +66,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
   const area = { "@type": "AdministrativeArea", name, containedInPlace: { "@type": "AdministrativeArea", name: region.name } }, heading = open ? `VTC ${name}` : `Arriver ${inName}`;
   const jsonLd = pageGraph(origin,
     breadcrumbs(origin, crumbs),
-    webPage(origin, { path, name: heading, type: "WebPage", about: area }),
+    webPage(origin, { path, name: heading, type: "WebPage", about: area, description: advice.text, cites: localCitations() }),
     { "@type": "ItemList", name: inName.startsWith("à") ? `Gares et aéroports de ${name}` : `Gares et aéroports pour aller ${inName}`, numberOfItems: airports.length + stations.length,
       itemListElement: [
         ...airports.map((h) => ({ "@type": "Airport", name: h.name, iataCode: IATA[h.slug], geo: { "@type": "GeoCoordinates", latitude: h.lat, longitude: h.lon } })),
@@ -91,6 +92,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
         <DriverList drivers={drivers} photos={drivers.map(() => null)} facts={facts} showCity />
         {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}
       </Section>}
+      <div className="mx-auto max-w-6xl px-5 pb-10"><LocalTravelAdvice advice={advice} /></div>
       <Section id="lieux" title="Quelle arrivée choisir ?" lead={`Pour chaque lieu, la gare ${idf ? "de grandes lignes" : "principale"} et l’aéroport les plus proches, même hors du département. Distances à vol d’oiseau depuis le milieu de la commune.`} tone="gris">
         <table className="w-full text-left max-sm:block">
           <thead className="max-sm:sr-only"><tr className="border-y border-line text-sm text-muted"><th scope="col" className="py-2.5 font-normal">Lieu</th><th scope="col" className="py-2.5 font-normal">Gare la plus proche</th><th scope="col" className="py-2.5 font-normal">Aéroport le plus proche</th></tr></thead>
@@ -123,6 +125,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
           {!open && <Link href={DRIVER_HOME} className={btn.quiet}>Vous êtes chauffeur {inName} ?<Chevron /></Link>}
         </nav>
       </Section>
+      <div className="mx-auto max-w-6xl px-5 pb-12"><LocalDataSources /></div>
     </main>
   );
 }
