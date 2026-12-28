@@ -186,7 +186,7 @@ export const GUIDES: readonly Guide[] = [...CHOICE_GUIDES, ...TRAVEL_GUIDES];
 export const guideBySlug = (slug: string): Guide | null => GUIDES.find((g) => g.slug === slug) ?? null;
 /** Trois lectures utiles avant de partir, selon l'arrivée. */
 export const guidesFor = (kind: "avion" | "train" | "ville"): Guide[] =>
-  (kind === "ville" ? ["reserver-un-vtc", "prix-vtc-frais", "taxi-ou-vtc"] : ["retrouver-son-chauffeur-aeroport", "retard-vol-train", kind === "avion" ? "transfert-aeroport-booking" : "prix-vtc-frais"]).map((s) => guideBySlug(s)!);
+  (kind === "ville" ? ["reserver-un-vtc", "prix-vtc-frais", "taxi-ou-vtc"] : ["retrouver-son-chauffeur-aeroport", "retard-vol-train", kind === "avion" ? "taxi-aeroport" : "taxi-gare"]).map((s) => guideBySlug(s)!);
 
 /** Pour qui hésite encore entre taxi, Uber et chauffeur privé. */
-export const choiceGuides = (n = CHOICE_GUIDES.length): Guide[] => ["chauffeur-prive", "taxi-ou-vtc", "alternative-uber", "prix-taxi", "taxi-aeroport", "taxi-pres-de-moi"].slice(0, n).map((s) => guideBySlug(s)!);
+export const choiceGuides = (n = CHOICE_GUIDES.length): Guide[] => ["chauffeur-prive", "taxi-ou-vtc", "alternative-uber", "prix-taxi", "taxi-aeroport", "taxi-gare", "taxi-pres-de-moi"].slice(0, n).map((s) => guideBySlug(s)!);

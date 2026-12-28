@@ -1,3 +1,4 @@
+import { TransferLanguages } from "@/components/international-transfer";
 import { AirportInterestLinks } from "@/components/airport-interest-links";
 import { hubsOfRegion, REGIONS, TRANSPORT_HUBS, hubBySlug, regionOfDepartment, hubDepartment } from "@relais/shared";
 import Link from "next/link";
@@ -44,7 +45,7 @@ export function PassengerHome({ drivers, today, orders = false }: { /** Relais V
         </ul>
       </Section>
       <Section id="aeroports-gares" title={<>À l’heure du vol.<br />À l’heure du train.</>} lead="Une arrivée retardée s’annonce depuis votre page de suivi : l’attente repart de la nouvelle heure." tone="gris">
-        <div className="mb-12"><AirportInterestLinks /></div>
+        <div className="mb-12 grid gap-4"><TransferLanguages/><AirportInterestLinks /></div>
         <div className="grid gap-12 md:grid-cols-2 md:gap-14">
           {BIG.map(([title, slugs]) => (
             <div key={title}>
