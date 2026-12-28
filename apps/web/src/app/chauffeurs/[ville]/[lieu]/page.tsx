@@ -1,3 +1,4 @@
+import { regionalAirportPath } from "@/lib/regional-airport-content";
 import { WestRouteLinks } from "@/components/west-transfer-landing";
 import { LocalTravelAdvice, LocalPageNav } from "@/components/local-editorial";
 import { HUB_TRAVEL_ADVICE, localDescription, localSearchSummary } from "@/lib/local-editorial";
@@ -119,6 +120,7 @@ export default async function HubPage({ params }: { params: Params }) {
       {advice && <LocalTravelAdvice advice={advice} links={[{href:"#titre-chauffeurs",label:"Comparer les chauffeurs"},{href:cityPath,label:`Transferts à ${city.name}`},{href:"#questions",label:"Questions locales"}]} />}
       <FaqList faq={faq} />
       <GuideLinks guides={guidesFor(isAirport ? "avion" : "train")} />
+      {isAirport && regionalAirportPath(hub.slug) && <Link className={btn.secondary+" w-fit"} href={regionalAirportPath(hub.slug)!}>Transferts et destinations depuis cet aéroport</Link>}
       {hub.slug === "aeroport-nantes-atlantique" && <WestRouteLinks/>}
       <RelatedLinks links={[{ href: cityPath, label: `Tous les chauffeurs VTC à ${city.name}` }, ...hubsOfCity(city.slug).filter((h) => h.slug !== hub.slug).map((h) => ({ href: `${cityPath}/${h.slug}`, label: `VTC ${h.name}` })), ...TRIPS.filter((t) => t.from === hub.slug || t.to === hub.slug).map((t) => ({ href: tripPath(t.slug), label: t.title }))]} />
       </div>

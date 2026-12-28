@@ -1,3 +1,4 @@
+import { regionalAirportPath } from "@/lib/regional-airport-content";
 import { WestRouteLinks } from "@/components/west-transfer-landing";
 import { hubBySlug, hubPlace } from "@relais/shared";
 import Link from "next/link";
@@ -33,7 +34,7 @@ function AirportCard({ entry }: { entry: AirportEntry }) {
       </div>
       <p className="text-sm text-muted">{entry.drivers > 0 ? `${entry.drivers} chauffeur${entry.drivers > 1 ? "s" : ""} dans l’annuaire local` : entry.bookable ? "Demande via le réseau : vérifiez la disponibilité." : "Consultez la situation locale avant de réserver."}</p>
       {entry.bookable && <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2"><Link href={entry.from} className={btn.primary + " text-center"} prefetch={false}>Départ aéroport<span className="sr-only"> : {entry.hub.name}</span></Link><Link href={entry.to} className={btn.secondary + " text-center"} prefetch={false}>Vers l&apos;aéroport<span className="sr-only"> : {entry.hub.name}</span></Link></div>}
-      <Link href={entry.regionHref} prefetch={false} className="mt-auto flex min-h-11 items-center gap-2 text-sm font-medium text-brand hover:underline">Voir les repères locaux<Chevron /><span className="sr-only"> : {entry.hub.name}</span></Link>
+      <Link href={regionalAirportPath(entry.hub.slug) ?? entry.regionHref} prefetch={false} className="mt-auto flex min-h-11 items-center gap-2 text-sm font-medium text-brand hover:underline">Voir les transferts et destinations<Chevron /><span className="sr-only"> : {entry.hub.name}</span></Link>
     </li>
   );
 }
