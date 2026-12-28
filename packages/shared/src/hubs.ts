@@ -174,7 +174,7 @@ const PLACES: readonly { slug: string; label: string; lat: number; lon: number }
   { slug: "verdun", label: "Verdun, centre", lat: 49.1596, lon: 5.3829 },
   { slug: "mont-saint-michel-parking", label: "Mont-Saint-Michel, parkings et navettes", lat: 48.6085, lon: -1.5075 },
   { slug: "gare-d-auray", label: "Gare d'Auray", lat: 47.68, lon: -3.0 },
-  { slug: "quiberon-gare-maritime", label: "Quiberon, gare maritime de Port-Maria", lat: 47.4766, lon: -3.1245 },
+  { slug: "quiberon", label: "Quiberon, centre", lat: 47.4843, lon: -3.1195 },
   { slug: "gare-de-vernon-giverny", label: "Gare de Vernon-Giverny", lat: 49.091, lon: 1.479 },
   { slug: "giverny", label: "Giverny, maison de Claude Monet", lat: 49.0755, lon: 1.5337 },
   { slug: "porto-vecchio", label: "Porto-Vecchio, centre", lat: 41.591, lon: 9.2795 },
