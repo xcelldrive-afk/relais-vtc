@@ -3,6 +3,7 @@
 import type { QuoteLine } from "@relais/shared";
 import type {RouteSource} from "@/lib/route";
 import { scheduleAlerts } from "@/lib/alerts";
+import { noteBookingVisit } from "@/lib/acquisition";
 import { headers } from "next/headers";
 import { field, type FormState } from "@/lib/form-state";
 import { estimatePublicRide, isPublicRequestId, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
@@ -133,6 +134,8 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     throw e;
   }
   scheduleAlerts();
+  // Après l'enregistrement, et sans jamais le bloquer : famille de source et page d'arrivée, sans donnée du passager.
+  await noteBookingVisit(reference, field(form, "visitSource"), field(form, "visitPage"));
   const suivi = trackingToken ? `&suivi=${encodeURIComponent(trackingToken)}` : "";
   return { confirmationHref: `/${encodeURIComponent(slug)}/merci?ref=${encodeURIComponent(reference)}${suivi}` };
 }

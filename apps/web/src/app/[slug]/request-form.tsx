@@ -1,5 +1,7 @@
 "use client";
 
+
+import { VisitFields } from "@/components/visit-counter";
 import { formatEuros, NO_SHOW_BP, noShowWaitMin, OPTION_LABELS, toParisLocal, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel, type OptionKind } from "@relais/shared";
 import Link from "next/link";
 import { localDateLabel } from "@/lib/local-date-label";
@@ -203,6 +205,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           <input type="hidden" name="displayedTotal" value={priced.totalCents} />
           <input type="hidden" name="displayedRouteSource" value={priced.routeSource} />
           <input type="hidden" name="startedAt" value={startedAt} />
+          <VisitFields />
           {partnerCode && <input type="hidden" name="partnerCode" value={partnerCode} />}
           {fromQr && <input type="hidden" name="channel" value="qr" />}
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
