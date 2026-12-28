@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return publicPage({
     path, exact: true, approved: isApproved(path),
     title: drivers > 0 ? fitTitle(`VTC ${r.name} : chauffeur privé, aéroports, gares`, `VTC ${r.name} : chauffeur privé et gares`) : fitTitle(`Arriver ${r.inName} : aéroports, gares, VTC`, `${r.name} : aéroports, gares et VTC`),
-    description: localDescription(drivers > 0 ? `VTC ${r.name}` : `Arriver ${r.inName}`, advice.title, drivers > 0 || orders),
+    description: localDescription(drivers > 0 ? `VTC ${r.name}` : `Arriver ${r.inName}`, `${advice.title}. ${advice.text}`, drivers > 0 || orders),
   });
 }
 

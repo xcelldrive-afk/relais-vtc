@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: drivers > 0
       ? fitTitle(`VTC ${d.name} (${d.code}) : chauffeur privé, gares, aéroports`, `VTC ${d.name} (${d.code}) : chauffeur privé, gares`, `VTC ${d.name} (${d.code}) : chauffeurs et gares`)
       : fitTitle(`Arriver ${d.inName} (${d.code}) : gares, aéroports, VTC`, `${d.name} (${d.code}) : gares, aéroports et VTC`),
-    description: localDescription(drivers > 0 ? `VTC ${d.name}` : `Arriver ${d.inName}`, advice.title, drivers > 0 || orders),
+    description: localDescription(drivers > 0 ? `VTC ${d.name}` : `Arriver ${d.inName}`, `${advice.title}. ${advice.text}`, drivers > 0 || orders),
   });
 }
 

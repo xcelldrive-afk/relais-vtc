@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const at = place(hub);
   return publicPage({
     title: `VTC ${hub.name} : réservation et prix`,
-    description: HUB_TRAVEL_ADVICE[hub.slug] ? localDescription(`VTC ${hub.name}`, HUB_TRAVEL_ADVICE[hub.slug]!.title.split(": ").at(-1)!, true) : hub.kind === "aeroport"
+    description: HUB_TRAVEL_ADVICE[hub.slug] ? localDescription(`VTC ${hub.name}`, HUB_TRAVEL_ADVICE[hub.slug]!.text, true) : hub.kind === "aeroport"
       ? `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 60 minutes d'attente gratuites à l'arrivée.`
       : `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 15 minutes d'attente gratuites.`,
     path: `/chauffeurs/${city.slug}/${hub.slug}`,

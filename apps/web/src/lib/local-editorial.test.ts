@@ -22,12 +22,12 @@ describe("contenu éditorial des destinations", () => {
   });
   it("descriptions uniques, bornées et sans disponibilité fictive", () => {
     const descriptions = [
-      ...DEPARTMENTS.map((d) => localDescription(d.name, DEPARTMENT_TRAVEL_ADVICE[d.code]!.title, false)),
-      ...REGIONS.map((r) => localDescription(r.name, REGION_TRAVEL_ADVICE[r.slug]!.title, false)),
+      ...DEPARTMENTS.map((d) => localDescription(d.name, `${DEPARTMENT_TRAVEL_ADVICE[d.code]!.title}. ${DEPARTMENT_TRAVEL_ADVICE[d.code]!.text}`, false)),
+      ...REGIONS.map((r) => localDescription(r.name, `${REGION_TRAVEL_ADVICE[r.slug]!.title}. ${REGION_TRAVEL_ADVICE[r.slug]!.text}`, false)),
       ...Object.entries(CITY_TRAVEL_ADVICE).map(([slug, advice]) => localDescription(cityBySlug(slug)!.name, advice, false)),
     ];
     expect(new Set(descriptions).size).toBe(descriptions.length);
-    for (const d of descriptions) expect(d.length, d).toBeLessThanOrEqual(158);
+    for (const d of descriptions) { expect(d.length, d).toBeGreaterThanOrEqual(70); expect(d.length, d).toBeLessThanOrEqual(158); }
     expect(localDescription("Nantes", "Gare Nord ou Sud.", false)).toContain("VTC non réservable");
     expect(localDescription("Nantes", "Gare Nord ou Sud.", true)).toContain("Prix avant demande");
     expect(localDescription("Nantes", "Gare Nord ou Sud.", false)).toContain("Gare Nord ou Sud");
