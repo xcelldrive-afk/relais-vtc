@@ -52,6 +52,8 @@ import { Withdraw } from "./withdraw";
 import { getDeadline } from "@/lib/unanswered";
 import { getRelay } from "@/lib/rides/relay";
 import { RelayPanel } from "./relay";
+import { getOrderOfRide } from "@/lib/orders/driver";
+import { OrderPanel } from "./order-panel";
 import {DriverChangeRequestPanel} from "./change-request-panel";
 import { listBusy } from "@/lib/calendar/import";
 import { getRidePayment } from "@/lib/rides/payments";
@@ -79,6 +81,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   // Prévenir avant de confirmer : 45 min de trajet et 15 min de marge, comme pour les offres.
   const privateHours = ["draft", "quoted", "confirmed"].includes(b.status) && b.pickupAt > new Date() ? await listBusy(driverId, b.pickupAt, new Date(b.pickupAt.getTime() + 3600_000)) : [];
   const [issue, ridePayment] = await Promise.all([getDriverIssue(driverId, id).catch(() => null), b.isOwner && ["completed", "no_show"].includes(b.status) ? getRidePayment(driverId, id).catch(() => null) : null]);
+  const order = b.isOwner && b.source === "public" ? await getOrderOfRide(driverId, id).catch(() => null) : null;
   const relay = b.isOwner && b.channel ? await getRelay(driverId, id).catch(() => null) : null;
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
   const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
@@ -92,7 +95,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const review = publication?.selected_id ? await getNetworkQuoteReview(driverId,b.reference,"private").catch(()=>null) : null;
   const commissionChoice = hasFullApp(process.env) && b.isOwner && b.channel ? await getDispatchCommissionChoice(driverId,id).catch(()=>null) : null;
   const shareWindow=shareWindowStatus(b.pickupAt,new Date());
-  const shareCandidate = b.isOwner && b.status === "confirmed" && b.source !== "share" && !share && !(publication?.selected_id && publication.state==="open") && !review?.consented_at && !networkQuote?.has_final_consent && networkQuote?.state!=="open";
+  const shareCandidate = !order && b.isOwner && b.status === "confirmed" && b.source !== "share" && !share && !(publication?.selected_id && publication.state==="open") && !review?.consented_at && !networkQuote?.has_final_consent && networkQuote?.state!=="open";
   const canShare=shareCandidate&&shareWindow==="available";
   const offerTiming=share?.status==="offered"?offeredShareTiming(b.pickupAt,share.expiresAt,new Date()):null;
   const until = share ? new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }).format(share.expiresAt) : "";
@@ -260,6 +263,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {order && ["confirmed", "accepted"].includes(b.status) && <OrderPanel bookingId={id} canRelease={order.canRelease} />}
       {relay && (relay.relayed || relay.canRelay) && <RelayPanel bookingId={id} instant={relay.instant} relayed={relay.relayed} />}
       {/* Répondre au client est l'action urgente : juste sous le trajet. */}
       {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
@@ -267,6 +271,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
       {ridePayment && <RidePaymentPanel bookingId={id} payment={ridePayment} />}
       <RideProgress
+        fromXcell={!!order}
         bookingId={id}
         networkRequested={networkRequested}
         status={b.status}
@@ -300,7 +305,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {networkQuote && <NetworkQuoteComparison data={networkQuote}/>}
       {publication && <NetworkPublicationForm reference={b.reference} data={publication} converted={!!review&&review.invite_id===publication.selected_id&&review.state.startsWith("offer_")}/> }
       {review && review.invite_id===publication?.selected_id && <><NetworkQuoteReviewStatus review={review} privateView/><NetworkQuoteReviewForm review={review} reference={b.reference} mode="owner"/></>}
-      {commissionChoice && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
+      {commissionChoice && !order && <DispatchCommissionChoice bookingId={id} choice={commissionChoice}/>}
       {hasFullApp(process.env) && b.isOwner && b.channel && !commissionChoice && <p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Choix de commission indisponible. Réessaie dans un instant.</p>}
       {isMission && !b.isOwner && b.status === "completed" && (
         <p className="text-sm text-muted">

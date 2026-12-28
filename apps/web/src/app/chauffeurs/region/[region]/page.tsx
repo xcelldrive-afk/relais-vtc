@@ -22,6 +22,7 @@ import { eventsOf, IATA, regionFaq, regionHubs, regionPath, TIPS, type RegionHub
 import { breadcrumbs, departmentPath, driverService, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
 import { DRIVER_HOME } from "@/lib/site-space";
 import { fitDescription, fitTitle } from "@/lib/seo-paths";
+import { ordersOpen } from "@/lib/orders/orders";
 import { regionCrumbs, servedDepartments } from "@/lib/territory";
 
 // Gardée cinq minutes, et refaite aussitôt quand XCELL valide ou suspend un chauffeur. La base n'est pas interrogée à chaque visite.
@@ -32,26 +33,26 @@ type Params = Promise<{ region: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const r = regionBySlug((await params).region);
   if (!r) return { title: "Région introuvable", robots: { index: false } };
-  const drivers = driversOfRegion(await getStaticDirectory(), r).length, { airports, stations } = regionHubs(r), path = regionPath(r.slug), events = eventsOf(r.slug, toParisLocal(new Date()).slice(0, 10)).map((x) => x.name);
+  const drivers = driversOfRegion(await getStaticDirectory(), r).length, orders = drivers === 0 && await ordersOpen([`region:${r.slug}`, "france"]), { airports, stations } = regionHubs(r), path = regionPath(r.slug), events = eventsOf(r.slug, toParisLocal(new Date()).slice(0, 10)).map((x) => x.name);
   const count = `${airports.length} aéroport${airports.length > 1 ? "s" : ""}, ${stations.length} gare${stations.length > 1 ? "s" : ""}`;
   return publicPage({
     path, exact: true, approved: isApproved(path),
     title: drivers > 0 ? fitTitle(`VTC ${r.name} : chauffeurs, aéroports, gares`) : fitTitle(`Arriver ${r.inName} : aéroports, gares, VTC`, `${r.name} : aéroports, gares et VTC`),
     description: drivers > 0
       ? fitDescription(`${drivers > 1 ? `${drivers} chauffeurs VTC réservables` : "Un chauffeur VTC réservable"} ${r.inName}.`, [`${count}, les grands événements.`], "Prix affiché avant votre demande.")
-      : fitDescription(`Bien arriver ${r.inName} : ${count} et ${r.departments.length} départements.`, [`${events.slice(0, 2).join(", ")}.`], "Réservations VTC en cours d’ouverture."),
+      : fitDescription(`Bien arriver ${r.inName} : ${count} et ${r.departments.length} départements.`, [`${events.slice(0, 2).join(", ")}.`], orders ? "Réservez un VTC, prix affiché." : "Réservations VTC en cours d’ouverture."),
   });
 }
 
 export default async function RegionPage({ params }: { params: Params }) {
   const r = regionBySlug((await params).region);
   if (!r) notFound();
-  const today = toParisLocal(new Date()).slice(0, 10), drivers = driversOfRegion(await getStaticDirectory(), r), open = drivers.length > 0;
-  const { airports, stations } = regionHubs(r), events = eventsOf(r.slug, today), faq = regionFaq(r, drivers.length, today);
+  const today = toParisLocal(new Date()).slice(0, 10), drivers = driversOfRegion(await getStaticDirectory(), r), open = drivers.length > 0, orders = !open && await ordersOpen([`region:${r.slug}`, "france"]), bookable = open || orders;
+  const { airports, stations } = regionHubs(r), events = eventsOf(r.slug, today), faq = regionFaq(r, drivers.length, today, orders);
   const facts = open ? await publicFacts() : new Map<string, string[]>(), served = servedDepartments(drivers), crumbs = regionCrumbs(r), heading = open ? `VTC ${r.name}` : `Arriver ${r.inName}`;
   const cities = groupByDepartment(drivers).filter((d) => r.departments.includes(d.department.code)).flatMap((d) => d.cities), departments = departmentsOfRegion(r.departments);
   const origin = publicOrigin(), path = regionPath(r.slug);
-  const place = (h: RegionHub): MapPlace => ({ id: h.slug, name: h.name, note: h.note, lat: h.lat, lon: h.lon, kind: h.kind, ...(open ? { to: `/reserver?vers=${h.slug}`, from: `/reserver?depuis=${h.slug}` } : {}) });
+  const place = (h: RegionHub): MapPlace => ({ id: h.slug, name: h.name, note: h.note, lat: h.lat, lon: h.lon, kind: h.kind, ...(bookable ? { to: `/reserver?vers=${h.slug}`, from: `/reserver?depuis=${h.slug}` } : {}) });
   const jsonLd = pageGraph(origin,
     breadcrumbs(origin, crumbs),
     webPage(origin, { path, name: heading, type: "CollectionPage", about: { "@type": "AdministrativeArea", name: r.name } }),
@@ -67,8 +68,8 @@ export default async function RegionPage({ params }: { params: Params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Breadcrumbs items={crumbs} />
       <SceneHero compact title={heading} lead={TIPS[r.slug]!}>
-        <TerritoryStatus drivers={drivers.length} />
-        {open ? <Link href="/reserver" className={btn.primary + " min-h-13 rounded-full px-8"}>Réserver</Link> : <Link href="/#regions" className={btn.secondary + " min-h-13 rounded-full px-8"}>Voir les autres régions</Link>}
+        <TerritoryStatus drivers={drivers.length} orders={orders} />
+        {bookable ? <Link href="/reserver" className={btn.primary + " min-h-13 rounded-full px-8"}>Réserver</Link> : <Link href="/#regions" className={btn.secondary + " min-h-13 rounded-full px-8"}>Voir les autres régions</Link>}
       </SceneHero>
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-4 sm:pb-32">
         <RegionMap shape={{ box: SHAPES[r.code]!.box, d: SHAPES[r.code]!.d }} sections={[{ id: "aeroports", title: "Aéroports", places: airports.map(place) }, { id: "gares", title: "Gares", places: stations.map(place) }]}

@@ -1,4 +1,5 @@
-import { cityBySlug, departmentByCode, hubsOfCity, regionOfDepartment } from "@relais/shared";
+import { cityBySlug, departmentByCode, hubBySlug, hubPlace, hubsOfCity, regionOfDepartment } from "@relais/shared";
+import { BookingStart } from "@/components/booking-start";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { GuideLinks } from "@/components/guide-links";
 import { Facts, FaqList, RelatedLinks } from "@/components/local-page";
@@ -17,14 +18,15 @@ import { cityCrumbs } from "@/lib/territory";
 import { tripPath, tripsOf } from "@/lib/trips";
 
 /** Ville ou lieu sans chauffeur réservable : on le dit, et la page reste utile. Jamais proposée aux moteurs dans cet état. */
-export function CityWaiting({ slug, place, roads = [] }: { slug: string; place?: { name: string; slug: string }; roads?: RoadTime[] }) {
-  const city = cityBySlug(slug)!, d = departmentByCode(city.department)!, guide = cityGuide(slug), nantes = slug === "nantes", region = regionOfDepartment(d.code);
+export function CityWaiting({ slug, place, roads = [], orders = false }: { slug: string; /** Relais VTC confirme les courses au départ d'ici. */ orders?: boolean; place?: { name: string; slug: string }; roads?: RoadTime[] }) {
+  const city = cityBySlug(slug)!, d = departmentByCode(city.department)!, guide = cityGuide(slug), nantes = slug === "nantes", region = regionOfDepartment(d.code), hub = place && hubBySlug(place.slug);
   return (
     <main className="epure">
       <Breadcrumbs items={[...cityCrumbs(d, city), ...(place ? [{ name: place.name, path: `/chauffeurs/${slug}/${place.slug}` }] : [])]} />
-      <SceneHero compact film={nantes ? FILM_NANTES : undefined} title={place ? `VTC ${place.name}` : `Arriver à ${city.name}`} lead={guide?.lead ?? "Les réservations ouvrent bientôt. Aucun chauffeur n’est affiché pour le moment."}>
-        <TerritoryStatus drivers={0} />
-        <HeroLinks label="En attendant" links={[
+      <SceneHero compact film={nantes ? FILM_NANTES : undefined} title={place ? `VTC ${place.name}` : `Arriver à ${city.name}`} lead={guide?.lead ?? (orders ? "Réservez votre trajet : la course est confirmée aussitôt, au prix affiché." : "Les réservations ouvrent bientôt. Aucun chauffeur n’est affiché pour le moment.")}>
+        <TerritoryStatus drivers={0} orders={orders} />
+        {orders && <BookingStart from={hub ? hubPlace(hub) : null} />}
+        <HeroLinks label={orders ? "Pour en savoir plus" : "En attendant"} links={[
           { icon: "search", label: "Voir les villes ouvertes", detail: "L’annuaire des chauffeurs", href: "/chauffeurs" },
           { icon: "route", label: "Comment se passe une course", detail: "De la demande à l’arrivée", href: "/guides/reserver-un-vtc" },
         ]} />

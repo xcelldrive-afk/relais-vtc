@@ -1,4 +1,5 @@
 import { cityBySlug, departmentByCode, formatEuros, regionOfDepartment } from "@relais/shared";
+import { ordersOpenIn } from "@/lib/orders/orders";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingStart } from "@/components/booking-start";
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function TripPage({ params }: { params: Params }) {
   const t = tripBySlug((await params).trajet);
   if (!t) notFound();
-  const { from, to } = tripPlaces(t), known = cityBySlug(t.city)!, city = await getCity(t.city), open = !!city;
+  const { from, to } = tripPlaces(t), known = cityBySlug(t.city)!, city = await getCity(t.city), open = !!city, orders = !open && await ordersOpenIn(tripDepartment(t));
   const [price, [road]] = await Promise.all([getTripPrice(from, to, city?.drivers ?? []).catch(() => null), roadTimes([[t.from, t.to]])]);
   const origin = publicOrigin(), path = tripPath(t.slug), places = cityCrumbs(departmentByCode(known.department), known);
   // Une ville sans chauffeur n'a pas de page ouverte aux moteurs : le fil s'arrête alors au département.
@@ -53,7 +54,8 @@ export default async function TripPage({ params }: { params: Params }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Breadcrumbs items={crumbs} />
       <SceneHero compact title={t.title} lead={t.lead}>
-        {open ? <BookingStart from={from} to={to} city={t.city} account={hasFullApp(process.env)} /> : <TerritoryStatus drivers={0} />}
+        {!open && <TerritoryStatus drivers={0} orders={orders} />}
+        {(open || orders) && <BookingStart from={from} to={to} city={open ? t.city : undefined} account={hasFullApp(process.env)} />}
       </SceneHero>
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
         {(road || price) && <section aria-labelledby="chiffres" className="grid gap-4">
@@ -62,7 +64,7 @@ export default async function TripPage({ params }: { params: Params }) {
             {road && <><div><dt className="text-sm text-muted">Temps de route</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{roadDuration(road.durationS)}</dd></div><div><dt className="text-sm text-muted">Distance</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{roadKm(road.distanceM)}</dd></div></>}
             {range && <div><dt className="text-sm text-muted">Prix en journée, toute la voiture</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{range}</dd></div>}
           </dl>
-          <p className="text-sm text-muted">{road && "Durée calculée par l’IGN, hors circulation. "}{price ? `Prix TTC calculé avec les tarifs actuels de ${price.drivers > 1 ? `${price.drivers} chauffeurs` : "votre chauffeur"}, sans option.${price.surcharged ? " La nuit, le dimanche et les jours fériés peuvent être majorés." : ""} Celui affiché avant votre demande fait foi.` : "Aucun prix n’est affiché tant qu’aucun chauffeur vérifié ne fait ce trajet."}</p>
+          <p className="text-sm text-muted">{road && "Durée calculée par l’IGN, hors circulation. "}{price ? `Prix TTC calculé avec les tarifs actuels de ${price.drivers > 1 ? `${price.drivers} chauffeurs` : "votre chauffeur"}, sans option.${price.surcharged ? " La nuit, le dimanche et les jours fériés peuvent être majorés." : ""} Celui affiché avant votre demande fait foi.` : orders ? "Le prix de votre trajet s’affiche dès que vous choisissez la date et l’heure." : "Aucun prix n’est affiché tant qu’aucun chauffeur vérifié ne fait ce trajet."}</p>
         </section>}
         <Facts title="Bien préparer ce trajet" facts={t.facts} />
         <FaqList faq={t.faq} />

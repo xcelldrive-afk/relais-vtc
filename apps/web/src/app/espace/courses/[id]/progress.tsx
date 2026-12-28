@@ -30,6 +30,8 @@ export const FEEDBACK: Record<string, string> = {
   share_open: "Une offre de partage est en cours : retire-la d'abord pour faire la course toi-même.",
   annulee: "Course annulée. Le collègue qui l'avait prise est prévenu.",
   confirmee: "Course confirmée. Préviens le client avec « Prévenir le client ».",
+  order_ride: "Ton client a une confirmation de Relais VTC : utilise « Je ne peux pas la faire » au lieu d’annuler.",
+  passee: "C’est noté. La course n’est plus à toi : les autres chauffeurs et XCELL sont prévenus, et ton client garde sa confirmation.",
   too_close: "Le départ est trop proche pour la proposer en ligne. Appelle ton client et un collègue.",
   refusee: "Demande refusée. Pense à prévenir le client par téléphone ou par message.",
 };
@@ -41,6 +43,8 @@ type Props = {
   bookingId: string;
   status: string;
   isOwner: boolean;
+  /** Course confirmée par XCELL : elle se rend, elle ne s'annule pas. */
+  fromXcell?: boolean;
   assignedToMe: boolean;
   /** Une offre de partage attend un collègue. */
   shareOffered: boolean;
@@ -59,12 +63,12 @@ type Props = {
 };
 
 /** Suivi d'une course : étapes, historique, et clôture (documents, gain). */
-export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing, invoiceVisible,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null,waiting=null,pickupAt }: Props) {
+export function RideProgress({ bookingId, status, isOwner, assignedToMe, shareOffered, taken, closing, invoiceVisible,networkRequested=false,payment="not_required",noShow=null,noShowFrom=null,waiting=null,pickupAt,fromXcell=false }: Props) {
   const awaitingPayment=status==="accepted"&&paymentBlocksDeparture(payment);
   const possible = assignedToMe&&!awaitingPayment ? nextSteps(status) : [];
   const steps = possible.filter((s) => s !== "no_show");
   const canTake = !networkRequested && isOwner && status === "confirmed" && !shareOffered && !taken;
-  const canCancel = isOwner && CANCELLABLE.includes(status);
+  const canCancel = isOwner && !fromXcell && CANCELLABLE.includes(status);
   const shown = closing.events.filter((e) => e.status !== "draft");
   // Demande pas encore confirmée : rien à suivre, donc pas de carte vide.
   const empty = status === "draft" && payment === "not_required" && !waiting && !noShowFrom && !canCancel && steps.length === 0 && shown.length === 0

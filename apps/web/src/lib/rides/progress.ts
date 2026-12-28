@@ -20,7 +20,7 @@ const NEXT: Record<string, RideStep[]> = {
 /** Étapes suivantes possibles pour le chauffeur qui roule. */
 export const nextSteps = (status: string): RideStep[] => NEXT[status] ?? [];
 
-export type RideErrorReason = "not_allowed" | "not_found" | "share_open" | "payment_required" | "too_early" | "too_close";
+export type RideErrorReason = "not_allowed" | "not_found" | "share_open" | "payment_required" | "too_early" | "too_close" | "order_ride";
 
 export class RideError extends Error {
   constructor(public readonly reason: RideErrorReason) {
@@ -34,6 +34,7 @@ export function mapRideError(e: unknown): never {
   if (code === "P0065") throw new RideError("payment_required");
   if (code === "P0086") throw new RideError("too_early");
   if (code === "P0117") throw new RideError("too_close");
+  if (code === "P0118") throw new RideError("order_ride");
   if (code === "P0002") throw new RideError("not_found");
   if (code === "42501" || code === "P0001") throw new RideError("not_allowed");
   throw e;

@@ -33,6 +33,7 @@ async function Content() {
       <nav className={group} aria-label="Annuaire public">
         <Row href="/espace/profil/pret" detail="Ce qui est fait et ce qu’il reste">Recevoir des réservations</Row>
         <Row href="/espace/profil/confirmation" detail="Tes réservations en ligne, sans attendre ta réponse">Confirmation automatique</Row>
+        <Row href="/espace/profil/courses-xcell" detail="Courses déjà confirmées, près de chez toi">Courses XCELL</Row>
         <Row href="/espace/profil/fiche" detail="Langues, services, paiements acceptés">Ma fiche publique</Row>
         <Row href="/espace/profil/annuaire" detail="Où les clients te trouvent et réservent">Mes villes dans l&apos;annuaire</Row>
       </nav>

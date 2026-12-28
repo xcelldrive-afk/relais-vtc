@@ -1,4 +1,5 @@
 import { cityBySlug, departmentByCode, formatEuros, hubBySlug, hubPlace, hubsOfCity, type Hub } from "@relais/shared";
+import { ordersOpenIn } from "@/lib/orders/orders";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -55,7 +56,7 @@ export default async function HubPage({ params }: { params: Params }) {
   if (!r) {
     const { ville, lieu } = await params;
     const hub = hubBySlug(lieu);
-    if (ville === "nantes" && hub?.citySlug === ville) return <CityWaiting slug={ville} place={hub} />;
+    if (ville === "nantes" && hub?.citySlug === ville) return <CityWaiting slug={ville} place={hub} orders={await ordersOpenIn("44")} />;
     notFound();
   }
   const { hub, city } = r;

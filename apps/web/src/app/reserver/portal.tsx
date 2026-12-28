@@ -14,6 +14,9 @@ import {clearBookingDraft,peekBookingDraft} from "@/lib/booking-draft";
 import type {Comparison} from "@/lib/public-booking";
 import {DescribeTrip} from "./describe-trip";
 import {compareDrivers,selectBookingDriver,type BookingSelection} from "./actions";
+import {orderOfferAction} from "./order-actions";
+import {OrderForm} from "./order-form";
+import type {OrderOffer} from "@/lib/orders/orders";
 
 const labels:Record<string,string>={berline:"Berline",van:"Van",premium:"Premium",electrique:"Électrique"};
 /** Le prix du trajet quand il est connu ; sinon le minimum de course, nommé comme tel. */
@@ -53,6 +56,17 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
   return()=>{current=false;clearTimeout(timer);};
  // eslint-disable-next-line react-hooks/exhaustive-deps -- compareKey résume tout ce qui change le prix
  },[compareKey]);
+ // Course confirmée tout de suite par Relais VTC, au tarif de la zone : une seule demande par trajet.
+ const rideNow=useMemo(()=>from&&to?{pickup:{label:from.label,lon:from.lon,lat:from.lat},dropoff:{label:to.label,lon:to.lon,lat:to.lat},pickupAt,passengers,luggage}:null,[from,to,pickupAt,passengers,luggage]);
+ const [direct,setDirect]=useState<{key:string;offer:OrderOffer}|null>(null),[ordering,setOrdering]=useState(false);
+ const directKey=stage==="choices"&&!linked&&rideNow?JSON.stringify(rideNow):"";
+ useEffect(()=>{
+  if(!directKey)return;
+  let current=true;
+  void orderOfferAction(JSON.parse(directKey)).catch(():OrderOffer=>({ok:false,reason:"closed"})).then(offer=>{if(current)setDirect({key:directKey,offer});});
+  return()=>{current=false;};
+ },[directKey]);
+ const offer=direct&&direct.key===directKey?direct.offer:null,directQuote=offer?.ok?offer.quote:null;
  const fresh=compared&&compared.key===compareKey?compared:null,prices=fresh?.result?.prices??{},comparing=!!compareKey&&!fresh;
  const ordered=useMemo(()=>sortByPrice(filtered,fresh?.result?.prices??{}),[filtered,fresh]);
  const categories=useMemo(()=>Array.from(new Set((choices??[]).flatMap(d=>d.category?[d.category]:[]))).sort(),[choices]);
@@ -82,12 +96,12 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  const singleHub=(initialFrom??initialTo);
  const selectedHubSide=singleHub&&!!from&&from.label===singleHub.label&&!to?"from":singleHub&&!!to&&to.label===singleHub.label&&!from?"to":null;
  function switchHub(){setRead(null);if(selectedHubSide==="from"){setFrom(null);setTo(singleHub);}else if(selectedHubSide==="to"){setTo(null);setFrom(singleHub);}else return;setRevision(n=>n+1);}
- const index=selection?2:stage==="route"?0:1;
+ const index=selection||ordering?2:stage==="route"?0:1;
  return <main className="mx-auto grid w-full max-w-5xl min-w-0 grid-cols-1 gap-8 px-5 pb-12 pt-4 sm:pt-8">
-  <header className="grid gap-6"><div><h1 className="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.05]">{selection?"Votre demande":"Où allez-vous ?"}</h1>
-    <p className="mt-2 text-muted">Le prix s’affiche avant l’envoi de votre demande.</p></div>
+  <header className="grid gap-6"><div><h1 className="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.05]">{ordering?"Votre réservation":selection?"Votre demande":"Où allez-vous ?"}</h1>
+    <p className="mt-2 text-muted">Le prix s’affiche avant de réserver.</p></div>
   <ol aria-label="Étapes de la réservation" className="grid max-w-xl grid-cols-3 gap-2">
-   {["Trajet","Chauffeur","Prix et envoi"].map((label,i)=><li key={label} aria-current={i===index?"step":undefined} className="grid gap-2"><span className={`h-1 rounded-full ${i<=index?"bg-brand":"bg-line"}`} aria-hidden="true"/><span className={`text-sm ${i===index?"font-medium text-ink":"text-muted"}`}>{label}</span></li>)}
+   {["Trajet","Prix","Réservation"].map((label,i)=><li key={label} aria-current={i===index?"step":undefined} className="grid gap-2"><span className={`h-1 rounded-full ${i<=index?"bg-brand":"bg-line"}`} aria-hidden="true"/><span className={`text-sm ${i===index?"font-medium text-ink":"text-muted"}`}>{label}</span></li>)}
   </ol></header>
   {account.kind==="unavailable"||choices===null?<section role="alert" className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Réservation indisponible</h2><p className="mt-2 text-sm text-muted">Nous n’avons pas pu vérifier votre compte ou l’annuaire. Réessayez plus tard, sans transmettre une deuxième demande.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Revenir à mon espace</Link></section>:
    account.kind==="unverified"?<section className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Confirmez votre compte</h2><p className="mt-2 text-sm text-muted">Vérifiez votre adresse e-mail ou téléphone avant de réserver depuis votre compte.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Vérifier mon compte</Link></section>:
@@ -96,22 +110,29 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
      <RequestForm embedded slug={selection.slug} seats={selection.seats} vehicle={selection.vehicle} options={selection.options} pilot={pilot} accountBooking={selection.accountBooking} historyBooking={selection.historyBooking} initialContact={selection.contact} initialFrom={from} initialTo={to} initialPickupAt={pickupAt} initialPassengers={passengers} initialLuggage={luggage} onChangeDriver={selection.accountBooking?undefined:changeDriver}/>
    </section>:
    <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
-    {stage==="route"?<section aria-label="Votre trajet" className="grid min-w-0 grid-cols-1 gap-6">
+    {ordering&&directQuote&&rideNow?<OrderForm ride={rideNow} quote={directQuote} onBack={()=>setOrdering(false)}/>:stage==="route"?<section aria-label="Votre trajet" className="grid min-w-0 grid-cols-1 gap-6">
      {selectedHubSide&&<button type="button" onClick={switchHub} className={btn.secondary}>{selectedHubSide==="from"?"Je souhaite aller vers ce lieu":"Je souhaite partir de ce lieu"}</button>}
      <DescribeTrip onDraft={applyDraft}/>
      <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={revision} disabled={false} initialFromText={read?.from} initialToText={read?.to} draft={read?{fromWarning:!from&&!!read.from,toWarning:!to&&!!read.to}:undefined}/>
      <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Date et heure de prise en charge</span><input type="datetime-local" value={pickupAt} min={minDate} onChange={e=>setPickupAt(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-raised px-3 text-base"/><span className="text-xs text-muted">Heure de Paris, au moins une heure à l’avance.</span></label>
      <div className="grid grid-cols-2 gap-3"><Stepper label="Passagers" value={passengers} min={1} max={8} onChange={setPassengers}/><Stepper label="Bagages" value={luggage} min={0} max={10} onChange={setLuggage}/></div>
-     <button type="button" disabled={!ready} onClick={showChoices} className={btn.primary+" min-h-14 text-lg"}>Voir les chauffeurs</button>
+     <button type="button" disabled={!ready} onClick={showChoices} className={btn.primary+" min-h-14 text-lg"}>Voir le prix</button>
      {!ready&&<p className="-mt-3 text-sm text-muted">Renseignez les deux adresses et une date valide pour continuer.</p>}
     </section>:<section className="grid min-w-0 grid-cols-1 gap-5">
-     <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 ref={heading} tabIndex={-1} className="text-2xl">{linked?"Votre chauffeur habituel":"Choisir votre chauffeur"}</h2><p className="mt-1 text-sm text-muted">Prix de votre trajet, sans option. Il est vérifié une dernière fois avant l’envoi.</p></div><button type="button" disabled={busy} onClick={()=>setStage("route")} className={btn.quiet}>Modifier le trajet</button></div>
-     {!linked&&<div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-semibold">Ville du chauffeur<input maxLength={70} value={city} onChange={e=>{setCity(e.target.value);setLimit(12);}} placeholder="Toutes les villes" className="min-h-12 w-full rounded-xl border border-line bg-raised px-3"/></label><label className="grid gap-1 text-sm font-semibold">Catégorie<select value={category} onChange={e=>{setCategory(e.target.value);setLimit(12);}} className="min-h-12 w-full rounded-xl border border-line bg-raised px-3"><option value="">Tous les véhicules</option>{categories.map(c=><option key={c} value={c}>{labels[c]??c}</option>)}</select></label></div>}
-     <p aria-live="polite" className="text-sm font-semibold text-muted">{filtered.length} chauffeur{filtered.length!==1?"s":""} correspondant{filtered.length!==1?"s":""} aux critères{comparing?", calcul des prix…":fresh?.result?", du moins cher au plus cher":""}</p>
+     <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 ref={heading} tabIndex={-1} className="text-2xl">{linked?"Votre chauffeur habituel":directQuote?"Votre prix":"Choisir votre chauffeur"}</h2><p className="mt-1 text-sm text-muted">Prix de votre trajet, sans option. Il est vérifié une dernière fois avant l’envoi.</p></div><button type="button" disabled={busy} onClick={()=>setStage("route")} className={btn.quiet}>Modifier le trajet</button></div>
+     {directQuote&&<section aria-labelledby="confirmee" className="grid gap-5 rounded-2xl bg-deep p-5 text-sand sm:p-7">
+       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3"><h3 id="confirmee" className="text-2xl">Confirmée tout de suite</h3><p className="font-display text-4xl font-medium tabular-nums">{formatEuros(directQuote.totalCents)}</p></div>
+       <p className="text-mist">Relais VTC confirme votre course et la propose aux chauffeurs les plus proches. Vous recevez le nom, le téléphone et la voiture de votre chauffeur dès qu’il est désigné.{directQuote.van?" Prix pour un van.":""}</p>
+       <button type="button" onClick={()=>{setOrdering(true);window.scrollTo(0,0);}} className="min-h-14 rounded-xl bg-mint px-5 text-lg font-semibold text-deep">Réserver cette course</button>
+     </section>}
+     {offer&&!offer.ok&&offer.reason==="soon"&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Pour ce trajet, la confirmation immédiate est possible au moins {offer.hours} heures avant le départ.{filtered.length>0?" Pour partir plus tôt, choisissez un chauffeur ci-dessous.":" Choisissez une heure plus éloignée."}</p>}
+     {directQuote&&filtered.length>0&&<h3 className="mt-4 text-xl">Ou choisissez votre chauffeur</h3>}
+     {!linked&&(choices?.length??0)>0&&<div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-semibold">Ville du chauffeur<input maxLength={70} value={city} onChange={e=>{setCity(e.target.value);setLimit(12);}} placeholder="Toutes les villes" className="min-h-12 w-full rounded-xl border border-line bg-raised px-3"/></label><label className="grid gap-1 text-sm font-semibold">Catégorie<select value={category} onChange={e=>{setCategory(e.target.value);setLimit(12);}} className="min-h-12 w-full rounded-xl border border-line bg-raised px-3"><option value="">Tous les véhicules</option>{categories.map(c=><option key={c} value={c}>{labels[c]??c}</option>)}</select></label></div>}
+     {!(directQuote&&filtered.length===0)&&<p aria-live="polite" className="text-sm font-semibold text-muted">{filtered.length} chauffeur{filtered.length!==1?"s":""} correspondant{filtered.length!==1?"s":""} aux critères{comparing?", calcul des prix…":fresh?.result?", du moins cher au plus cher":""}</p>}
      {fresh?.error&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">{fresh.error}</p>}
      {linked&&<p className="rounded-xl bg-brand-soft p-3 text-sm text-brand">Vous pouvez demander votre chauffeur référent ou son réseau à l’étape suivante. Votre rattachement reste inchangé.</p>}
      {error&&<p role="alert" className="rounded-xl bg-accent-soft p-3 text-sm font-semibold">{error}</p>}
-     {filtered.length===0?<div className="rounded-2xl bg-surface p-4"><p className="font-bold">{linked?"Votre chauffeur n’est pas réservable pour cette capacité.":"Aucun chauffeur ne correspond à ces critères."}</p><p className="mt-1 text-sm text-muted">{linked?"Contactez votre référent ou modifiez le nombre de passagers.":"Élargissez la ville ou la catégorie, ou ajustez le nombre de passagers."}</p></div>:
+     {filtered.length===0?directQuote?null:<div className="rounded-2xl bg-surface p-4"><p className="font-bold">{linked?"Votre chauffeur n’est pas réservable pour cette capacité.":"Aucun chauffeur ne correspond à ces critères."}</p><p className="mt-1 text-sm text-muted">{linked?"Contactez votre référent ou modifiez le nombre de passagers.":"Élargissez la ville ou la catégorie, ou ajustez le nombre de passagers."}</p></div>:
      <ul className={group}>{ordered.slice(0,limit).map(d=><li key={d.slug} className="grid min-w-0 gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
        <div className="min-w-0"><strong className="block break-words font-display text-xl font-medium">{d.company}</strong><p className="mt-0.5 text-muted">{[d.vehicle, d.category?labels[d.category]??d.category:null].filter(Boolean).join(", ")||"Véhicule à confirmer"}</p><p className="text-sm text-muted">{d.city??"Ville à confirmer"}, {d.seats===null?"capacité à confirmer":`${d.seats} passagers maximum`}</p></div>
        <div className="flex items-center justify-between gap-5 sm:justify-end"><PriceCell price={prices[d.slug]} comparing={comparing} estimated={fresh?.result?.routeSource==="estimation"} minimumCents={d.minimumCents}/>
@@ -125,7 +146,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
        <p className="mt-5 border-t border-hairline pt-4 text-sm text-muted">{pickupAt?localDateLabel(pickupAt):"Date à définir"}, {passengers} passager{passengers>1?"s":""}, {luggage} bagage{luggage>1?"s":""}</p>
       </section>
       {!linked&&pilot&&<section aria-labelledby="compte"><h2 id="compte" className="text-lg">Votre compte passager</h2><p className="mt-1.5 text-sm text-muted">{account.kind==="account"?"Les demandes faites depuis votre compte restent dans votre historique privé. Vous pouvez aussi rattacher un chauffeur grâce à son invitation.":account.kind==="unlinked"?"Utilisez l’invitation de votre chauffeur pour garder l’historique de vos demandes. Sans rattachement, votre demande est envoyée en tant qu’invité.":"Vous pouvez réserver sans compte. Pour garder un historique, connectez-vous avec l’invitation de votre chauffeur."}</p><Link href="/passager" className={btn.quiet}>Accéder à mon compte</Link></section>}
-      <p className="text-sm text-muted">Si le chauffeur est libre, votre course est confirmée dès l’envoi. Sinon, il vous répond. Aucun paiement n’est demandé à cette étape.</p>
+      <p className="text-sm text-muted">{directQuote?"Vous pouvez aussi choisir vous-même votre chauffeur. S’il est libre, il est confirmé dès l’envoi ; sinon, il vous répond.":"Si le chauffeur est libre, votre course est confirmée dès l’envoi. Sinon, il vous répond."} Aucun paiement n’est demandé à cette étape.</p>
       <SpaceSwitch label="Je suis chauffeur"/>
     </aside>
    </div>}

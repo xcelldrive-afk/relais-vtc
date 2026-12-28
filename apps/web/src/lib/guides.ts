@@ -28,11 +28,11 @@ export const GUIDES: readonly Guide[] = [
   {
     slug: "reserver-un-vtc", title: "Comment réserver un VTC ?", label: "Réserver un VTC", published: day, checked: day,
     description: "Les étapes pour réserver un VTC en ligne : trajet, choix du chauffeur, prix affiché, confirmation. Ce qu'il faut préparer, et quand la course est vraiment réservée.",
-    answer: "Indiquez le départ, l'arrivée, la date et le nombre de passagers. Comparez les prix des chauffeurs, envoyez votre demande, puis attendez la confirmation : la course n'est réservée qu'à ce moment-là.",
+    answer: "Indiquez le départ, l'arrivée, la date et le nombre de passagers. Comparez les prix des chauffeurs, envoyez votre demande, puis vérifiez la confirmation : elle est immédiate si le chauffeur est libre, sinon il vous répond.",
     parts: [
       { title: "Les quatre étapes", items: ["Saisissez les deux adresses et choisissez-les dans la liste proposée.", "Donnez la date et l'heure, au moins une heure à l'avance.", "Comparez les chauffeurs : le prix du trajet s'affiche pour chacun.", "Laissez votre nom et votre téléphone, puis envoyez. Aucun paiement n'est demandé à cette étape."] },
-      { title: "Quand la course est confirmée", text: "Votre demande part au chauffeur choisi. Il l'accepte ou la décline. Vous suivez la réponse, puis la course, sur une page personnelle dont le lien vous est donné à l'envoi." },
-      { title: "Sans chauffeur dans votre ville", text: "Relais VTC ouvre territoire par territoire. Quand aucun chauffeur vérifié ne couvre une ville, le site l'écrit et ne propose ni prix ni réservation." },
+      { title: "Quand la course est confirmée", text: "Aussitôt, si le chauffeur choisi est libre, ou si Relais VTC vous en attribue un. Sinon, le chauffeur accepte ou décline votre demande. Vous suivez la réponse, puis la course, sur une page personnelle dont le lien vous est donné à l'envoi." },
+      { title: "Sans chauffeur dans votre ville", text: "Relais VTC ouvre territoire par territoire. Quand aucun chauffeur vérifié ne couvre une ville, le site l'écrit. Si Relais VTC attribue les courses au départ de votre ville, vous voyez un prix ferme et la course est confirmée dès la réservation. Sinon, ni prix ni réservation ne sont proposés." },
     ],
     faq: [
       { question: "Faut-il créer un compte ?", answer: "Non. Un nom et un téléphone suffisent. Un compte sert à retrouver ses trajets et son chauffeur habituel." },
@@ -98,7 +98,7 @@ export const GUIDES: readonly Guide[] = [
     faq: [
       { question: "Le prix est-il par personne ?", answer: "Non, il est pour toute la voiture, toutes taxes comprises." },
       { question: "Les péages sont-ils compris ?", answer: "Demandez-le quand votre trajet passe par une autoroute ou un pont à péage, et gardez la réponse. Faites-le préciser avant la confirmation." },
-      { question: "Pourquoi le site n'affiche-t-il pas de prix dans ma ville ?", answer: "Parce qu'aucun chauffeur vérifié n'y est encore réservable. Nous ne publions pas de moyenne ni de tarif indicatif." },
+      { question: "Pourquoi le site n'affiche-t-il pas de prix dans ma ville ?", answer: "Parce qu'aucune course ne peut encore y être confirmée. Nous ne publions pas de moyenne ni de tarif indicatif." },
     ],
     sources: [DGCCRF],
   },

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CITY_GUIDES } from "@/lib/city-guides";
 import { CityWaiting } from "./city-waiting";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined }) }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => createElement("a", { href }, children) }));
 beforeEach(() => vi.stubGlobal("React", React));
 afterEach(() => vi.unstubAllGlobals());
@@ -20,6 +21,13 @@ describe("ville sans chauffeur", () => {
       expect(page, slug).toContain("Questions fréquentes");
       expect(page.match(/<h1/g), slug).toHaveLength(1);
     }
+  });
+  it("quand Relais VTC attribue les courses : réservation ouverte, sans prétendre qu'un chauffeur est installé", () => {
+    const page = html({ slug: "tours", orders: true });
+    expect(page).toContain("Relais VTC vous attribue un chauffeur");
+    expect(page).toContain("Voir les prix");
+    expect(page).not.toContain("aucun chauffeur réservable");
+    expect(page).not.toMatch(/\d+ chauffeurs? réservable/);
   });
   it("reprend les repères du lieu demandé", () => {
     expect(html({ slug: "nantes", place: { name: "Gare de Nantes", slug: "gare-de-nantes" } })).toContain("27 boulevard de Stalingrad");

@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/courses-xcell": false,
       "feature/suivi-acquisition": false,
       "feature/confirmation-immediate": false,
       "feature/durees-trajets": false,

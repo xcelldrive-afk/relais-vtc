@@ -1,6 +1,6 @@
 # Réservation confirmée aussitôt (demande de Mehdi du 28/12/2026)
 
-Migration 0117. Version de test seulement : rien n'est en ligne sur relais-vtc.fr.
+Migration 0117. En ligne sur relais-vtc.fr depuis le 28/12/2026.
 
 ## Pour le client
 - Le formulaire dit avant l'envoi si la confirmation est immédiate, ou si le chauffeur doit répondre.
@@ -23,4 +23,3 @@ Toutes ces conditions sont vérifiées par la base au moment de l'envoi, avec un
 
 ## À faire valider
 - Par l'avocat : la confirmation automatique au nom d'un chauffeur indépendant, et le fait qu'il puisse la couper librement.
-- Par Mehdi : accord pour appliquer 0116 et 0117 à la vraie base, après une sauvegarde.
