@@ -30,7 +30,6 @@ export const FEEDBACK: Record<string, string> = {
   share_open: "Une offre de partage est en cours : retire-la d'abord pour faire la course toi-même.",
   annulee: "Course annulée. Le collègue qui l'avait prise est prévenu.",
   confirmee: "Course confirmée. Préviens le client avec « Prévenir le client ».",
-  relais: "C'est parti : tes collègues sont prévenus. Tu recevras une alerte dès que l'un d'eux la prend.",
   too_close: "Le départ est trop proche pour la proposer en ligne. Appelle ton client et un collègue.",
   refusee: "Demande refusée. Pense à prévenir le client par téléphone ou par message.",
 };

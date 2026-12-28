@@ -114,7 +114,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
 
       {showDriver && (
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
-          <h2 className="text-lg">Votre chauffeur</h2>
+          <h2 className="text-lg">{relay ? "Votre contact" : "Votre chauffeur"}</h2>
           <p>
             <strong className="font-medium">{t.driverCompany}</strong>
             {shared && <span className="text-sm text-muted">, partenaire de {t.ownerCompany}</span>}

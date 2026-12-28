@@ -120,7 +120,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
         <p className="text-sm text-muted">{b.reference}</p>
       </header>
       {suivi && FEEDBACK[suivi] && (
-        <p role="status" className={`rounded-2xl p-4 font-semibold ${["annulee", "confirmee", "refusee", "relais"].includes(suivi) ? "bg-brand-soft" : "bg-accent-soft"}`}>
+        <p role="status" className={`rounded-2xl p-4 font-semibold ${["annulee", "confirmee", "refusee"].includes(suivi) ? "bg-brand-soft" : "bg-accent-soft"}`}>
           {networkRequested && suivi==="confirmee" ? "Demande réseau validée. Choisis la commission et lance la recherche d’un collègue ; aucune attribution confirmée pour le moment." : FEEDBACK[suivi]}
         </p>
       )}

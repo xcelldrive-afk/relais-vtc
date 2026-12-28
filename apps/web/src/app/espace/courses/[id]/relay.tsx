@@ -5,9 +5,9 @@ import { relayRideAction } from "./request-actions";
 export function RelayPanel({ bookingId, instant, relayed }: { bookingId: string; instant: boolean; relayed: boolean }) {
   if (relayed) {
     return (
-      <section aria-labelledby="relais-titre" className="grid gap-2 rounded-2xl bg-accent-soft p-5">
+      <section role="status" aria-labelledby="relais-titre" className="grid gap-2 rounded-2xl bg-accent-soft p-5">
         <h2 id="relais-titre" className="text-lg">Tes collègues sont prévenus</h2>
-        <p className="text-sm">Tant qu&apos;aucun ne l&apos;a prise, la course reste à ton nom. Appelle ton client si le départ approche. Pour la refaire toi-même, retire la proposition en haut de la page.</p>
+        <p className="text-sm">Tu reçois une alerte dès que l&apos;un d&apos;eux la prend. En attendant, la course reste à ton nom. Appelle ton client si le départ approche. Pour la refaire toi-même, retire la proposition en haut de la page.</p>
       </section>
     );
   }

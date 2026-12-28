@@ -9,7 +9,7 @@ describe("computeRoute", () => {
 
   it("sans clé Google : même estimation qu'avant", async () => {
     vi.stubEnv("GOOGLE_MAPS_API_KEY", "");
-    await expect(computeRoute(gare, aeroport)).resolves.toEqual({ distanceM: 11288, durationS: 1083, source: "estimation" });
+    await expect(computeRoute(gare, aeroport, vi.fn().mockRejectedValue(new Error("hors ligne")))).resolves.toEqual({ distanceM: 11288, durationS: 1083, source: "estimation" });
   });
 
   it("avec clé : itinéraire Google", async () => {
@@ -74,10 +74,12 @@ describe("computeRoute", () => {
     const bad=vi.fn().mockResolvedValue(new Response("{}",{status:429}));
     expect((await computeRoute(gare,aeroport,bad)).source).toBe("estimation");expect(bad).toHaveBeenCalledTimes(2);
   });
-  it("hors Preview, le drapeau ne déclenche aucun nouveau fournisseur",async()=>{
-    vi.stubEnv("VERCEL_ENV","production");vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_IGN_ROUTES","1");vi.stubEnv("GOOGLE_ROUTES_API_KEY","");vi.stubEnv("GOOGLE_MAPS_API_KEY","");
-    const fetchFn=vi.fn();
-    expect((await computeRoute(gare,aeroport,fetchFn)).source).toBe("estimation");expect(fetchFn).not.toHaveBeenCalled();
+  it("partout, sans réglage : IGN avant toute estimation ; hors de France, jamais d’appel",async()=>{
+    vi.stubEnv("VERCEL_ENV","production");vi.stubEnv("GOOGLE_ROUTES_API_KEY","");vi.stubEnv("GOOGLE_MAPS_API_KEY","");
+    vi.spyOn(console,"error").mockImplementation(()=>{});
+    const fetchFn=vi.fn().mockRejectedValue(new Error("panne"));
+    expect((await computeRoute(gare,aeroport,fetchFn)).source).toBe("estimation");expect(fetchFn).toHaveBeenCalledTimes(1);
+    expect((await computeRoute(gare,{lon:13.4,lat:52.5},fetchFn)).source).toBe("estimation");expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 
   it("inFrance", () => {

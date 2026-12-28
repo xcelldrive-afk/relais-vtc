@@ -27,7 +27,7 @@ export default async function InstantPage() {
           <ul className="grid list-disc gap-2 pl-5 text-muted">
             <li>Rien n&apos;est confirmé pendant une course, une absence ou un rendez-vous de ton <Link href="/espace/agenda" className={inline}>agenda</Link>. Le temps de route entre deux courses est compté.</li>
             <li>Un départ loin de tes villes, ou plus de passagers ou de bagages que ta voiture, attend ta réponse.</li>
-            <li>Un empêchement ? « Je ne peux pas la faire », sur la fiche de la course, la propose à tous tes collègues.</li>
+            <li>Un empêchement ? « Je ne peux pas la faire », sur la fiche de la course, la propose à tous tes collègues.</li>
           </ul>
         </section>
       </>}
