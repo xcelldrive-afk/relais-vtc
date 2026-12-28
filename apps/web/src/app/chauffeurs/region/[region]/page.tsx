@@ -1,3 +1,5 @@
+import { GuideLinks } from "@/components/guide-links";
+import { choiceGuides } from "@/lib/guides";
 import { TripLinks } from "@/components/trip-links";
 import { tripsFrom } from "@/lib/trips";
 import { regionBySlug, REGIONS, toParisLocal } from "@relais/shared";
@@ -37,7 +39,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const count = `${airports.length} aéroport${airports.length > 1 ? "s" : ""}, ${stations.length} gare${stations.length > 1 ? "s" : ""}`;
   return publicPage({
     path, exact: true, approved: isApproved(path),
-    title: drivers > 0 ? fitTitle(`VTC ${r.name} : chauffeurs, aéroports, gares`) : fitTitle(`Arriver ${r.inName} : aéroports, gares, VTC`, `${r.name} : aéroports, gares et VTC`),
+    title: drivers > 0 ? fitTitle(`VTC ${r.name} : chauffeur privé, aéroports, gares`, `VTC ${r.name} : chauffeur privé et gares`) : fitTitle(`Arriver ${r.inName} : aéroports, gares, VTC`, `${r.name} : aéroports, gares et VTC`),
     description: drivers > 0
       ? fitDescription(`${drivers > 1 ? `${drivers} chauffeurs VTC réservables` : "Un chauffeur VTC réservable"} ${r.inName}.`, [`${count}, les grands événements.`], "Prix affiché avant votre demande.")
       : fitDescription(`Bien arriver ${r.inName} : ${count} et ${r.departments.length} départements.`, [`${events.slice(0, 2).join(", ")}.`], orders ? "Réservez un VTC, prix affiché." : "Réservations VTC en cours d’ouverture."),
@@ -90,6 +92,7 @@ export default async function RegionPage({ params }: { params: Params }) {
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
           {faq.map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
         </dl>
+        <div className="mt-16"><GuideLinks title="Taxi, Uber ou chauffeur privé ?" guides={choiceGuides(3)} /></div>
         <nav aria-label="Régions voisines" className="mt-16 flex flex-wrap items-center gap-x-7 border-t border-line pt-6">
           {others.map((o) => <Link key={o.slug} href={regionPath(o.slug)} className={btn.quiet}>{o.name}<Chevron /></Link>)}
           {!open && <Link href={DRIVER_HOME} className={btn.quiet}>Vous êtes chauffeur {r.inName} ?<Chevron /></Link>}

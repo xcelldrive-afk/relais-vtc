@@ -5,7 +5,9 @@ import { HOME_ANSWER, homeFaq, HOME_STEPS } from "@/lib/home-content";
 import { project } from "@/lib/france-map";
 import { plural } from "@/lib/plural";
 import { EVENTS, regionPath, upcoming } from "@/lib/region-content";
+import { choiceGuides } from "@/lib/guides";
 import { EventList } from "./event-list";
+import { GuideList } from "./guide-links";
 import { HomeHero } from "./home-hero";
 import { Chevron } from "./icons";
 import { RideStory } from "./ride-story";
@@ -58,7 +60,8 @@ export function PassengerHome({ drivers, today, orders = false }: { /** Relais V
         <EventList events={upcoming(EVENTS, today).slice(0, 8)} today={today} link />
       </Section>
       <RideStory title="Votre course, du premier clic à l’arrivée." steps={HOME_STEPS} end={<Link href={open > 0 || orders ? "/reserver" : "#titre-page"} className="relais-action mt-7 inline-flex min-h-13 items-center rounded-full bg-mint px-7 font-semibold text-ink hover:bg-sand">{open > 0 || orders ? "Réserver" : "Chercher un lieu"}</Link>} />
-      <Section id="questions" title="Relais VTC, en clair." lead={HOME_ANSWER}>
+      <Section id="choisir" title="Taxi, Uber ou chauffeur privé ?" lead="Chacun a son moment. Le taxi pour partir tout de suite, l’application en grande ville, le chauffeur privé pour un trajet prévu."><GuideList guides={choiceGuides()} /></Section>
+      <Section id="questions" title="Relais VTC, en clair." lead={HOME_ANSWER} tone="gris">
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
           {homeFaq(orders).map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
         </dl>

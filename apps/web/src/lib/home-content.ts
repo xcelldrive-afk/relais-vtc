@@ -8,7 +8,7 @@ import { PUBLISHER } from "@/lib/legal";
 export const homeFaq = (orders: boolean): Faq[] => orders ? [{ question: "Peut-on réserver là où aucun chauffeur n’est affiché ?", answer: ORDER_ANSWER }, ...HOME_FAQ] : HOME_FAQ;
 
 /** La définition du service, en deux phrases qui se lisent seules. */
-export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, et la course est confirmée aussitôt s'il est libre.`;
+export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs privés, des VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, et la course est confirmée aussitôt s'il est libre.`;
 
 export type RideStep = { title: string; text: string; icon: IconName };
 export const HOME_STEPS: RideStep[] = [
@@ -28,6 +28,7 @@ export const HOME_FAQ: Faq[] = [
   { question: "Faut-il créer un compte pour réserver ?", answer: "Non. Vous envoyez votre demande avec votre nom et votre téléphone, et vous la suivez avec un lien personnel. Un compte sert seulement à retrouver vos trajets et votre chauffeur habituel." },
   { question: "Qui sont les chauffeurs de Relais VTC ?", answer: "Des chauffeurs VTC indépendants. Relais VTC vérifie leur fiche avant de les rendre réservables. Chacun fixe ses propres tarifs et choisit les heures où il se rend réservable." },
   { question: "Comment se règle la course ?", answer: "Directement auprès du chauffeur. Aucun paiement en ligne n’est demandé pour le moment." },
+  { question: "Relais VTC, est-ce un taxi ou un Uber ?", answer: "Ni l’un ni l’autre. Un taxi se prend dans la rue ou à une station, et son compteur donne le prix. Uber attribue une voiture à la demande. Relais VTC sert à réserver à l’avance un chauffeur privé indépendant, au prix affiché. Le site n’a aucun lien avec Uber." },
   { question: "Peut-on réserver un VTC pour partir tout de suite ?", answer: "Non. Un VTC se réserve toujours à l’avance, au moins une heure avant le départ sur Relais VTC. Un taxi, lui, peut être pris dans la rue ou à une station." },
   { question: "Où trouver un chauffeur avec Relais VTC ?", answer: "Chaque région a sa page, avec ses aéroports, ses gares et ses événements. Elle indique le nombre de chauffeurs réservables aujourd’hui, même quand il n’y en a pas encore." },
 ];

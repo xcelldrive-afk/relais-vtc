@@ -1,3 +1,5 @@
+import { GuideLinks } from "@/components/guide-links";
+import { choiceGuides } from "@/lib/guides";
 import { TripLinks } from "@/components/trip-links";
 import { tripsFrom } from "@/lib/trips";
 import { departmentBySlug, DEPARTMENTS, regionOfDepartment, toParisLocal } from "@relais/shared";
@@ -39,7 +41,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return publicPage({
     path, exact: true, approved: isApproved(path) && departmentIndexable(d.code, drivers > 0),
     title: drivers > 0
-      ? fitTitle(`VTC ${d.name} (${d.code}) : chauffeurs, gares, aéroports`, `VTC ${d.name} (${d.code}) : chauffeurs et gares`)
+      ? fitTitle(`VTC ${d.name} (${d.code}) : chauffeur privé, gares, aéroports`, `VTC ${d.name} (${d.code}) : chauffeur privé, gares`, `VTC ${d.name} (${d.code}) : chauffeurs et gares`)
       : fitTitle(`Arriver ${d.inName} (${d.code}) : gares, aéroports, VTC`, `${d.name} (${d.code}) : gares, aéroports et VTC`),
     description: drivers > 0
       ? fitDescription(`${drivers > 1 ? `${drivers} chauffeurs VTC réservables` : "Un chauffeur VTC réservable"} ${d.inName}.`, ["Gares, aéroports et lieux à rejoindre."], "Prix affiché avant votre demande.")
@@ -107,6 +109,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
           {faq.map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
         </dl>
+        <div className="mt-16"><GuideLinks title="Taxi, Uber ou chauffeur privé ?" guides={choiceGuides(3)} /></div>
         <nav aria-label="Autour" className="mt-16 flex flex-wrap items-center gap-x-7 border-t border-line pt-6">
           <Link href={regionPath(region.slug)} className={btn.quiet}>{region.name}<Chevron /></Link>
           {code === "44" && !open && <Link href="/chauffeurs/nantes" className={btn.quiet}>Préparer un trajet à Nantes<Chevron /></Link>}

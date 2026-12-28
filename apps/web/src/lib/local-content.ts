@@ -38,6 +38,7 @@ const COMMON: Faq[] = [
 
 /** `example` : une phrase avec un vrai prix calculé, ou rien. */
 export const cityFaq = (city: string, example = ""): Faq[] => [
+  { question: `Vous cherchez un taxi à ${city} ?`, answer: "Pour partir tout de suite, allez à une station ou appelez une compagnie locale : Relais VTC ne réserve pas de taxis. Pour un trajet prévu, un chauffeur VTC réservé à l'avance vient à l'adresse et à l'heure dites, à un prix connu avant le départ." },
   { question: `Comment réserver un VTC à ${city} ?`, answer: "Choisissez un chauffeur, indiquez le départ, l'arrivée et l'heure, puis vérifiez le prix affiché. Vous envoyez votre demande sans créer de compte. La réservation se fait au moins une heure à l'avance." },
   { question: `Combien coûte un VTC à ${city} ?`, answer: `${example ? `${example} ` : ""}Chaque chauffeur fixe ses tarifs. Le prix dépend de la distance, du temps de trajet et des options choisies, avec un minimum de course. Certains majorent la nuit, le dimanche et les jours fériés. Il s'affiche avant l'envoi de votre demande et ne change plus après la confirmation.` },
   { question: "Que se passe-t-il si je suis en retard ?", answer: `${waitingFreeMin("")} minutes d'attente sont gratuites à une adresse ou à la gare, ${waitingFreeMin("Aéroport")} à l'aéroport. Ensuite, ${formatEuros(WAITING_SLICE_CENTS)} par tranche de ${WAITING_SLICE_MIN} minutes entamée, que le chauffeur peut choisir de ne pas facturer.` },

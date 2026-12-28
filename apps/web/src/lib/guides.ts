@@ -5,12 +5,13 @@
  */
 import { formatEuros, NO_SHOW_BP, noShowWaitMin, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel } from "@relais/shared";
 import type { Source } from "./city-guides";
+import { CHOICE_GUIDES } from "./guides-choix";
 import type { Faq } from "./local-content";
 
-export type GuidePart = { title: string; text?: string; items?: string[] };
+export type GuidePart = { title: string; text?: string; items?: string[]; table?: { head: [string, string]; rows: [string, string][] } };
 export type Guide = {
-  slug: string; /** Question posée, titre de la page. */ title: string; /** Nom court, pour les liens. */ label: string; description: string;
-  answer: string; parts: GuidePart[]; faq: Faq[]; sources: Source[]; published: string; checked: string;
+  slug: string; /** Question posée, titre de la page. */ title: string; /** Titre dans les résultats de recherche, s'il gagne à commencer par les mots que les gens tapent. */ seoTitle?: string; /** Nom court, pour les liens. */ label: string; description: string;
+  answer: string; parts: GuidePart[]; faq: Faq[]; sources: Source[]; published: string; checked: string; /** Cite des tarifs officiels, à relire chaque février. */ tariffs?: true;
 };
 export const GUIDES_PATH = "/guides";
 export const guidePath = (slug: string) => `${GUIDES_PATH}/${slug}`;
@@ -24,9 +25,9 @@ const slice = `${formatEuros(WAITING_SLICE_CENTS)} par tranche de ${WAITING_SLIC
 const free = waitingFreeMin(""), freeAir = waitingFreeMin("Aéroport");
 const day = "2026-12-28";
 
-export const GUIDES: readonly Guide[] = [
+const TRAVEL_GUIDES: readonly Guide[] = [
   {
-    slug: "reserver-un-vtc", title: "Comment réserver un VTC ?", label: "Réserver un VTC", published: day, checked: day,
+    slug: "reserver-un-vtc", title: "Comment réserver un VTC ?", seoTitle: "Réserver un VTC en ligne : étapes, prix, confirmation", label: "Réserver un VTC", published: day, checked: day,
     description: "Les étapes pour réserver un VTC en ligne : trajet, choix du chauffeur, prix affiché, confirmation. Ce qu'il faut préparer, et quand la course est vraiment réservée.",
     answer: "Indiquez le départ, l'arrivée, la date et le nombre de passagers. Comparez les prix des chauffeurs, envoyez votre demande, puis vérifiez la confirmation : elle est immédiate si le chauffeur est libre, sinon il vous répond.",
     parts: [
@@ -57,8 +58,8 @@ export const GUIDES: readonly Guide[] = [
     sources: [DGCCRF, DGCCRF_TRIP, NTE],
   },
   {
-    slug: "vtc-7-personnes-van", title: "Quel véhicule pour 7 personnes ?", label: "Voyager à 7 ou 8", published: day, checked: day,
-    description: "Van avec chauffeur pour 5 à 8 passagers : combien de places, quoi vérifier pour les bagages et les enfants, et que faire à neuf ou plus.",
+    slug: "vtc-7-personnes-van", title: "Quel véhicule pour 7 personnes ?", seoTitle: "Taxi van ou VTC 7 places : que réserver pour un groupe", label: "Voyager à 7 ou 8", published: day, checked: day,
+    description: "Taxi van ou VTC van pour 5 à 8 passagers : combien de places, quoi vérifier pour les bagages et les enfants, et que faire à neuf ou plus.",
     answer: "Un van. Un VTC a neuf places au maximum, chauffeur compris : il transporte donc huit passagers au plus. Une berline en prend en général quatre.",
     parts: [
       { title: "Compter juste", items: ["Comptez les enfants, même en bas âge : chacun occupe une place.", "Ajoutez les bagages : un van plein de passagers a parfois un petit coffre.", "Signalez une poussette, un fauteuil pliant, des skis ou un vélo dans votre message."] },
@@ -87,7 +88,7 @@ export const GUIDES: readonly Guide[] = [
     sources: [],
   },
   {
-    slug: "prix-vtc-frais", title: "Combien coûte un VTC, et quels frais prévoir ?", label: "Prix et frais", published: day, checked: day,
+    slug: "prix-vtc-frais", title: "Combien coûte un VTC, et quels frais prévoir ?", seoTitle: "Prix d'un VTC ou chauffeur privé : calcul et frais", label: "Prix et frais", published: day, checked: day,
     description: "Prix d'un VTC : fixé par le chauffeur et connu avant la réservation. Ce qui le compose, ce qui peut s'ajouter (attente, options, absence) et ce qui ne change pas.",
     answer: "Le prix est libre, fixé par le chauffeur, et vous le connaissez avant de réserver. Une fois la course confirmée, il ne change plus. Seule une attente au-delà du temps gratuit peut s'y ajouter.",
     parts: [
@@ -133,12 +134,13 @@ export const GUIDES: readonly Guide[] = [
     sources: [SEAT],
   },
   {
-    slug: "taxi-ou-vtc", title: "Taxi ou VTC : que choisir ?", label: "Taxi ou VTC", published: day, checked: day,
-    description: "Taxi ou VTC : réservation, prix, stations, signalement. Les différences fixées par la réglementation, et dans quel cas l'un convient mieux que l'autre.",
+    slug: "taxi-ou-vtc", title: "Taxi, VTC ou Uber : que choisir ?", seoTitle: "Taxi, VTC ou Uber : différences et comment choisir", label: "Taxi ou VTC", published: day, checked: day,
+    description: "Taxi, VTC ou Uber : réservation, prix, stations, signalement. Les différences fixées par la réglementation, et dans quel cas chacun convient mieux.",
     answer: "Un taxi si vous partez tout de suite, depuis une station ou la rue. Un VTC si vous réservez à l'avance et voulez connaître le prix avant de monter.",
     parts: [
       { title: "Le taxi", items: ["Peut être hélé ou pris en station, et aussi réservé.", "Son prix suit un compteur et des tarifs fixés par l'État.", "Se reconnaît au lumineux « taxi » sur le toit."] },
       { title: "Le VTC", items: ["Se réserve toujours avant : ni station, ni prise en charge dans la rue.", "Son prix est libre, annoncé à la réservation.", "Se reconnaît à une vignette rouge à l'avant et à l'arrière."] },
+      { title: "Et Uber ?", text: "Uber est une application, pas un troisième statut : elle propose surtout des VTC, et des taxis dans certaines villes. Son prix suit la demande du moment. Un VTC indépendant, lui, annonce le sien selon sa propre grille." },
       { title: "Cas par cas", text: "Pour un transport remboursé par l'Assurance maladie, renseignez-vous d'abord : c'est un circuit à part, avec des taxis conventionnés, que Relais VTC ne propose pas. Pour un vol à l'aube, un groupe ou un long trajet, une réservation évite l'incertitude." },
     ],
     faq: [
@@ -148,8 +150,8 @@ export const GUIDES: readonly Guide[] = [
     sources: [DGCCRF, DGCCRF_TRIP],
   },
   {
-    slug: "vtc-longue-distance", title: "Un VTC pour un long trajet, est-ce une bonne idée ?", label: "Longue distance", published: day, checked: day,
-    description: "VTC longue distance : quand la voiture avec chauffeur a du sens face au train, comment comparer les prix, et ce qu'il faut préciser avant de réserver.",
+    slug: "vtc-longue-distance", title: "Un VTC pour un long trajet, est-ce une bonne idée ?", seoTitle: "Taxi ou VTC longue distance : quand et comment réserver", label: "Longue distance", published: day, checked: day,
+    description: "Taxi ou VTC longue distance : quand une voiture avec chauffeur a du sens face au train, comment comparer les prix, et ce qu'il faut préciser avant de réserver.",
     answer: "Oui, dans trois cas : à plusieurs, de porte à porte loin des gares, ou quand il n'y a plus de train. Seul et entre deux grandes gares, le train reste en général moins cher et plus rapide.",
     parts: [
       { title: "Comparer honnêtement", items: ["Divisez le prix de la voiture par le nombre de passagers.", "Ajoutez au train le trajet jusqu'à la gare et depuis la gare.", "Regardez l'heure du dernier train, surtout le dimanche."] },
@@ -163,7 +165,12 @@ export const GUIDES: readonly Guide[] = [
     sources: [DGCCRF],
   },
 ];
+/** D'abord choisir son transport, puis préparer sa course. */
+export const GUIDES: readonly Guide[] = [...CHOICE_GUIDES, ...TRAVEL_GUIDES];
 export const guideBySlug = (slug: string): Guide | null => GUIDES.find((g) => g.slug === slug) ?? null;
 /** Trois lectures utiles avant de partir, selon l'arrivée. */
 export const guidesFor = (kind: "avion" | "train" | "ville"): Guide[] =>
   (kind === "ville" ? ["reserver-un-vtc", "prix-vtc-frais", "taxi-ou-vtc"] : ["retrouver-son-chauffeur-aeroport", "retard-vol-train", kind === "avion" ? "bagages-vtc" : "prix-vtc-frais"]).map((s) => guideBySlug(s)!);
+
+/** Pour qui hésite encore entre taxi, Uber et chauffeur privé. */
+export const choiceGuides = (n = CHOICE_GUIDES.length): Guide[] => ["chauffeur-prive", "taxi-ou-vtc", "alternative-uber", "prix-taxi", "taxi-aeroport", "taxi-pres-de-moi"].slice(0, n).map((s) => guideBySlug(s)!);

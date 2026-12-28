@@ -13,7 +13,8 @@ Tant qu'une condition manque, la page reste ouverte aux visiteurs, en `noindex, 
 - Vingt-neuf trajets (`src/lib/trips.ts` pour le Grand Ouest, `src/lib/trips-france.ts` pour le reste, `/trajets/…`), dans onze régions. Pas une page par couple de villes : 35 au plus, chacun avec une vraie difficulté à expliquer et une source officielle.
 - Trajet sans chauffeur : la page est proposée aux moteurs, écrit qu'aucun chauffeur n'y est réservable, et n'affiche ni prix ni formulaire. Dès qu'un chauffeur vérifié couvre la ville de départ, prix et réservation apparaissent seuls.
 - Trajets reliés depuis leur région et leur département.
-- Neuf guides (`src/lib/guides.ts`, `/guides/…`) : question, réponse directe, détail, sources.
+- Seize guides : neuf pour préparer sa course (`src/lib/guides.ts`), sept pour choisir entre taxi, Uber et chauffeur privé (`src/lib/guides-choix.ts`). Question, réponse directe, détail, sources. Mots-clés visés : `mots-cles.md`.
+- Ces guides sont reliés depuis l'accueil, les régions et les départements.
 - Partenaires (`/partenaires`) : hôtels, conciergeries, tour-opérateurs. Distinct de `/vtc-entreprise`. En `noindex` : le statut des apporteurs d'affaires reste à valider par l'avocat.
 - Réservation au premier écran (`components/booking-start.tsx`) sur les villes, gares, aéroports et trajets desservis. Le trajet saisi passe à `/reserver` par la mémoire de la page, jamais par l'adresse.
 - Durées : service public d'itinéraire de l'IGN, sans clé, relues chaque mois, annoncées « hors circulation ». Rien n'est affiché s'il ne répond pas.
