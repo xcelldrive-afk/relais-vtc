@@ -29,7 +29,7 @@ export function PlaceSearch() {
   const found = useMemo(() => searchPlaces(items ?? [], q), [items, q]), shown = open && clean(q).length > 0;
   const go = (i: PlaceItem) => { setOpen(false); router.push(i.href); };
   return (
-    <form ref={box} action="/chauffeurs" role="search" className="relative z-20 w-full max-w-xl"
+    <form ref={box} action="/chauffeurs" role="search" className="relative z-20 w-full max-w-xl text-ink"
       onSubmit={(e) => { const hit = shown && found[cur]; if (hit) { e.preventDefault(); go(hit); } }}
       onBlur={(e) => { if (!box.current?.contains(e.relatedTarget)) setOpen(false); }}>
       <label htmlFor={id} className="sr-only">Région, aéroport, gare ou événement</label>

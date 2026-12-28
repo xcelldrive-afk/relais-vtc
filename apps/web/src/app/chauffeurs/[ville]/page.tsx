@@ -5,7 +5,6 @@ import { RoadTimes } from "@/components/road-times";
 import { Sources } from "@/components/sources";
 import { DestinationTable, DriverList, Facts, FaqList, PriceTable, RelatedLinks } from "@/components/local-page";
 import { HeroLinks, SceneHero } from "@/components/scene-hero";
-import { FILM_NANTES } from "@/film/plans";
 import { cityBySlug, departmentByCode, hubsOfCity, regionOfDepartment } from "@relais/shared";
 import { ordersOpenIn } from "@/lib/orders/orders";
 import type { Metadata } from "next";
@@ -78,16 +77,16 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     faqSchema(faq),
   );
   const lead = "Comparez les prix de votre trajet, puis réservez. Si le chauffeur est libre, la course est confirmée aussitôt.";
-  const nantes = city.slug === "nantes", region = department && regionOfDepartment(department.code);
+  const region = department && regionOfDepartment(department.code);
   return (
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Breadcrumbs items={crumbs} />
-      <SceneHero compact film={nantes ? FILM_NANTES : undefined} title={`Réserver un VTC à ${city.name}`} lead={prices ? priceShort(prices) : lead}>
+      <SceneHero compact title={`Réserver un VTC à ${city.name}`} lead={prices ? priceShort(prices) : lead}>
         <BookingStart city={city.slug} account={hasFullApp(process.env)} />
         {hubs.length > 0 && <HeroLinks label="Départs fréquents" links={hubs.slice(0, 3).map((h) => ({ icon: h.kind === "aeroport" ? "plane" as const : "train" as const, label: h.name, detail: "Aller ou retour", href: `${path}/${h.slug}` }))} />}
       </SceneHero>
-      <div className={`mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16 ${nantes ? "pt-12 sm:pt-16" : ""}`}>
+      <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
       <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-6 gap-4">
         <div>
           <h2 id="titre-chauffeurs" className="text-2xl">{city.drivers.length > 1 ? `${city.drivers.length} chauffeurs à ${city.name}` : `Votre chauffeur à ${city.name}`}</h2>
