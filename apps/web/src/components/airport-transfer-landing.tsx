@@ -1,3 +1,4 @@
+import { WestRouteLinks } from "@/components/west-transfer-landing";
 import { hubBySlug, hubPlace } from "@relais/shared";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -69,6 +70,7 @@ export async function AirportTransferLanding({ mode }: { mode: TransferMode }) {
           <div className="flex flex-wrap gap-3">{bookable && <><Link href="/reserver?depuis=aeroport-nantes-atlantique" className={btn.primary}>Aéroport → hôtel</Link><Link href="/reserver?vers=aeroport-nantes-atlantique" className={btn.secondary}>Hôtel → aéroport</Link></>}<Link href="/chauffeurs/nantes" className={btn.quiet}>Annuaire de Nantes<Chevron /></Link></div>
           <p className="text-sm text-muted">La liste officielle des hôtels proches de l&apos;aéroport est disponible dans les sources. Aucun partenariat hôtelier n&apos;est revendiqué.</p>
         </section>}
+        {(mode === "airports" || local) && <WestRouteLinks/>}
         {c.sections.map((s,i)=><section key={s.title} aria-labelledby={`organisation-${i}`} className="grid gap-5 border-t border-line pt-7 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.3fr)] sm:gap-12">
           <h2 id={`organisation-${i}`} className="text-2xl leading-tight sm:text-3xl">{s.title}</h2><div className="grid gap-4 leading-relaxed text-muted"><p>{s.text}</p><ul className="grid gap-3">{s.points.map(p=><li key={p} className="flex items-start gap-2.5"><Icon name="check" className="mt-1 size-4 shrink-0 text-brand" /><span>{p}</span></li>)}</ul></div>
         </section>)}

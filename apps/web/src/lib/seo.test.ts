@@ -1,4 +1,5 @@
 import { TRANSFER_PATHS } from "./airport-transfers";
+import { WEST_TRANSFER_PATHS } from "./west-transfer-content";
 import { TRIPS } from "./trips";
 import { describe, expect, it } from "vitest";
 import { PUBLISHER } from "./legal";
@@ -37,8 +38,8 @@ describe("sitemapEntries", () => {
     expect(urls.filter((u) => u.includes("/chauffeurs/region/")).length).toBe(13);
     // Guides et trajets toujours proposés ; une ville si elle a un chauffeur ou un contenu qui lui est propre (28/12/2026). Ses lieux, seulement avec un chauffeur.
     expect(urls).toEqual(expect.arrayContaining(["https://relais.example/guides", "https://relais.example/guides/taxi-ou-vtc", "https://relais.example/trajets/gare-de-nantes-puy-du-fou"]));
-    expect(urls.filter((u) => u.includes("/trajets/")).length).toBe(TRIPS.length + TRANSFER_PATHS.length);
-    expect(urls).toEqual(expect.arrayContaining(TRANSFER_PATHS.map(p => `https://relais.example${p}`)));
+    expect(urls.filter((u) => u.includes("/trajets/")).length).toBe(TRIPS.length + TRANSFER_PATHS.length + WEST_TRANSFER_PATHS.length);
+    expect(urls).toEqual(expect.arrayContaining([...TRANSFER_PATHS,...WEST_TRANSFER_PATHS].map(p => `https://relais.example${p}`)));
     expect(sitemapEntries("https://relais.example", []).some((e) => /\/chauffeurs\/[a-z-]+\/(gare|aeroport)-/.test(e.url))).toBe(false);
     // Ville servie mais page pas encore relue : elle fonctionne, sans être proposée à Google.
     expect(urls).not.toContain("https://relais.example/chauffeurs/reze");

@@ -1,0 +1,2 @@
+# Transferts Grand Ouest
+Six nouveaux parcours depuis Nantes Atlantique : Puy du Fou et Mont-Saint-Michel (lieux géocodés existants), campings de Vendée, Fromentine, Saint-Nazaire/Montoir et châteaux de Loire (adresse exacte à renseigner). Enrichissement du trajet Saint-Nazaire. Sources officielles, capacités, liaisons maritimes indépendantes, restrictions d'accès portuaire et prix calculés seulement par le parcours existant. Maillage depuis Nantes Atlantique, le répertoire trajets et les transferts existants. Aucun paiement, aucune migration, aucun partenariat revendiqué.
