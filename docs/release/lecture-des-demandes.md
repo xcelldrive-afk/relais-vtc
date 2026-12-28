@@ -23,7 +23,9 @@ Le lecteur intégré (`packages/shared/src/intake-local.ts`) ne contacte aucun s
 - Appli mobile : micro et voix du téléphone à partir de la version 0.4 (`apps/driver/src/voice.ts`).
 - Micro absent ou refusé (Firefox, ancienne appli) : même conversation en écrivant, avec le micro du clavier.
 - Conversation sans écran ni micro : `apps/web/src/lib/voice/dialog.ts`, testée phrase par phrase.
-- Pas encore vérifié : vrai téléphone, bruit, accents.
+- Essai de Mehdi sur téléphone le 28/12 : des phrases n'étaient pas comprises. Corrigé : heures en lettres, « et demie », « moins le quart », « premier janvier », deux villes à la suite, « je pars de… », texte sans majuscules, « mardi de la semaine prochaine », adresse avec sa ville, jour gardé quand l'heure vient après (`packages/shared/src/spoken.ts`).
+- Phrase non comprise : elle est affichée (« J'ai entendu… ») et se corrige à la main. À la deuxième, l'appli passe aux questions une par une. Rien n'est enregistré.
+- Encore à vérifier sur téléphone : bruit, accents.
 - Chauffeur : « Dicter la course » dans « Coller une demande ».
 
 ## Règles
@@ -34,5 +36,5 @@ Le lecteur intégré (`packages/shared/src/intake-local.ts`) ne contacte aucun s
 
 ## Limites
 - Français seulement. Les tournures très libres peuvent rester en partie vides.
-- « 3 rue X à Nantes » peut être lu comme un trajet de cette rue vers Nantes : d'où la vérification obligatoire.
+- « de la rue X à Nantes », sans autre arrivée, reste lu comme un trajet vers Nantes : d'où la vérification obligatoire.
 - La clé Mistral du pilote est réservée aux données fictives : l'activer pour de vrais clients demande l'accord de Mehdi et une mise à jour de la page Confidentialité.

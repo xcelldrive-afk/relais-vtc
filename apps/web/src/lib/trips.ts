@@ -22,6 +22,37 @@ const checked = "2026-12-28";
 
 const GRAND_OUEST: readonly Trip[] = [
   {
+    slug: "aeroport-nantes-atlantique-mont-saint-michel", from: "aeroport-nantes-atlantique", to: "mont-saint-michel-parking", city: "nantes", checked,
+    name: "Aéroport de Nantes, Mont-Saint-Michel", title: "De l'aéroport de Nantes au Mont-Saint-Michel",
+    lead: "Votre transfert s'arrête sur le continent, près des navettes ou de votre hébergement. Prévoyez le retour depuis un point accessible en voiture.",
+    facts: [
+      {term:"Arrivée au Mont",text:"Le site dispose de parkings continentaux et de navettes. L'exemple du calcul s'arrête dans la zone des parkings : précisez l'accueil de votre hôtel ou le point de rencontre autorisé."},
+      {term:"Visite et bagages",text:"Distinguez le temps en voiture du temps nécessaire pour rejoindre le village et l'abbaye. Vérifiez les règles de bagages et les conditions d'accès avant de partir."},
+      {term:"Le retour",text:"Choisissez une heure de reprise sur le continent en tenant compte du retour depuis le Mont. Si vous avez plusieurs visites, demandez les conditions d'une mise à disposition."}
+    ],
+    faq:[
+      {question:"Le chauffeur peut-il me déposer devant l'abbaye du Mont-Saint-Michel ?",answer:"L'accès routier au rocher est limité. Convenez d'une dépose autorisée sur le continent ou à votre hébergement, puis suivez les navettes ou les cheminements prévus."},
+      {question:"Quel est le prix d'un transfert Nantes Atlantique–Mont-Saint-Michel ?",answer:"Le tarif affiché dépend de la destination sélectionnée, du chauffeur, de la date et des conditions du trajet. Vérifiez l'adresse, les options et le prix avant votre demande."}
+    ],
+    sources:[{label:"Établissement public du Mont Saint-Michel, accès",url:"https://montsaintmichel.gouv.fr/acceder-au-mont-saint-michel/venir-au-mont-saint-michel"},{label:"Établissement public du Mont Saint-Michel, services aux visiteurs",url:"https://montsaintmichel.gouv.fr/acceder-au-mont-saint-michel/services-aux-visiteurs"}],
+  },
+  {
+    slug:"aeroport-nantes-atlantique-puy-du-fou",from:"aeroport-nantes-atlantique",to:"puy-du-fou",city:"nantes",checked,
+    name:"Aéroport de Nantes, Puy du Fou",title:"De l'aéroport de Nantes au Puy du Fou",
+    lead:"Depuis Nantes Atlantique, préparez un transfert vers le parc aux Epesses ou votre hôtel, avec les horaires de vol et de spectacle.",
+    facts:[
+      {term:"Destination",text:"Le parc se trouve aux Epesses. Le calcul d'exemple vise le site : pour un hôtel du parc ou un hébergement extérieur, remplacez l'adresse par celle de votre réservation."},
+      {term:"Spectacles",text:"Si votre retour est prévu après un spectacle en soirée, convenez de l'heure et d'un point où la voiture peut vous retrouver après la sortie des visiteurs."},
+      {term:"Voyage en famille",text:"Indiquez les enfants, les valises et les poussettes. Comparez les capacités des véhicules et les options de siège auto ; confirmez-les avant le départ."}
+    ],
+    faq:[
+      {question:"Comment aller au Puy du Fou depuis l'aéroport Nantes Atlantique ?",answer:"Comparez les transferts proposés par le parc et un trajet privé indépendant. Saisissez l'adresse de l'entrée ou de votre hébergement, renseignez le vol et vérifiez la disponibilité."},
+      {question:"Peut-on réserver le retour après un spectacle nocturne ?",answer:"Vous pouvez préparer une course retour à une heure réaliste à condition qu'un chauffeur puisse la confirmer. Convenez du rendez-vous, notamment en période d'affluence."}
+    ],
+    sources:[{label:"Puy du Fou, guide professionnel et accès 2027 (PDF)",url:"https://w4.puydufou.com/hubfs/G%C3%A9n%C3%A9ral/Brochures%202027/Brochures%20unifi%C3%A9es%202027/Puy%20du%20Fou%20Guide%20CSE%202027.pdf"}],
+  },
+
+  {
     slug: "aeroport-nantes-atlantique-la-baule", from: "aeroport-nantes-atlantique", to: "gare-de-la-baule-escoublac", city: "nantes", checked,
     name: "Aéroport de Nantes, La Baule", title: "De l'aéroport de Nantes à La Baule",
     lead: "Un trajet direct, sans passer par la gare de Nantes. Vous donnez l'heure du vol, le chauffeur attend 60 minutes gratuitement.",
@@ -39,10 +70,10 @@ const GRAND_OUEST: readonly Trip[] = [
   {
     slug: "aeroport-nantes-atlantique-saint-nazaire", from: "aeroport-nantes-atlantique", to: "gare-de-saint-nazaire", city: "nantes", checked,
     name: "Aéroport de Nantes, Saint-Nazaire", title: "De l'aéroport de Nantes à Saint-Nazaire",
-    lead: "Pour un rendez-vous aux chantiers, un embarquement ou un week-end : de l'aérogare à la bonne entrée, sans correspondance.",
+    lead: "Pour un rendez-vous aux chantiers, au port de Saint-Nazaire ou un séjour : de l'aérogare à l'adresse de votre accueil.",
     facts: [
       { term: "Prise en charge", text: "À l'aérogare. Indiquez l'heure d'arrivée du vol et son numéro dans votre demande." },
-      { term: "Arrivée", text: "La gare est place Pierre-Sémard. Pour un site industriel, donnez l'adresse de l'entrée des visiteurs et le nom de votre contact." },
+      { term: "Arrivée", text: "La gare est place Pierre-Sémard. Pour un site industriel ou le port, donnez l'adresse de l'accueil visiteurs et le nom de votre contact ; les accès aux terminaux sont réglementés." },
       { term: "À plusieurs", text: "Une équipe avec du matériel dépasse vite une berline. Indiquez le nombre de personnes et de bagages : seuls les véhicules assez grands s'affichent." },
     ],
     faq: [

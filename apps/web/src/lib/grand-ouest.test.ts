@@ -36,7 +36,7 @@ describe("contenus du Grand Ouest et guides", () => {
     }
   });
   it("toutes les sources sont en https, sur le site d'origine", () => {
-    for (const s of [...Object.values(CITY_GUIDES), ...TRIPS, ...GUIDES].flatMap((x) => x.sources)) expect(s.url).toMatch(/^https:\/\/([a-z0-9-]+\.)*(sncf|sncf\.com|sncf-connect\.com|ouigo\.com|aeroport\.fr|aeroport\.bzh|labaule\.fr|gouv\.fr|justice\.fr|pont-iledere\.fr|parisjetaime\.com|visitparisregion\.com|aeroportparisbeauvais\.com|lyonaeroports\.com|lyon\.fr|eurostar\.com|altibus\.com|sainttropeztourisme\.com|toulouse-tourisme\.com|ot-montsaintmichel\.com|bretagne\.bzh|claudemonetgiverny\.fr|cci\.corsica|uber\.com|booking\.com|portovecchio-tourisme\.corsica)\//);
+    for (const s of [...Object.values(CITY_GUIDES), ...TRIPS, ...GUIDES].flatMap((x) => x.sources)) expect(s.url).toMatch(/^https:\/\/([a-z0-9-]+\.)*(sncf|sncf\.com|sncf-connect\.com|ouigo\.com|aeroport\.fr|aeroport\.bzh|labaule\.fr|gouv\.fr|justice\.fr|pont-iledere\.fr|parisjetaime\.com|visitparisregion\.com|aeroportparisbeauvais\.com|lyonaeroports\.com|lyon\.fr|eurostar\.com|altibus\.com|sainttropeztourisme\.com|toulouse-tourisme\.com|ot-montsaintmichel\.com|bretagne\.bzh|claudemonetgiverny\.fr|cci\.corsica|uber\.com|booking\.com|puydufou\.com|portovecchio-tourisme\.corsica)\//);
   });
   it("trajets : deux lieux différents, une ville de départ connue, une région, des textes qui tiennent", () => {
     // Liste choisie : au-delà, on ferait des pages par couple de villes.

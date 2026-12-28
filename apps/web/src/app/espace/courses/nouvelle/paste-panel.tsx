@@ -30,7 +30,7 @@ export function PastePanel({ onDraft, reader = "anthropic" }: { onDraft: (draft:
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const mic = useSpeech((said) => setText((t) => `${t.trim()} ${said}`.trim().slice(0, 4000)));
+  const mic = useSpeech(([said]) => setText((t) => `${t.trim()} ${said}`.trim().slice(0, 4000)));
 
   async function send(field: "text" | "image" | "audio", value: string | File) {
     setBusy(true);

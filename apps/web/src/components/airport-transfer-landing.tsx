@@ -1,3 +1,5 @@
+import { regionalAirportPath } from "@/lib/regional-airport-content";
+import { WestRouteLinks } from "@/components/west-transfer-landing";
 import { hubBySlug, hubPlace } from "@relais/shared";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -35,7 +37,7 @@ function AirportCard({ entry }: { entry: AirportEntry }) {
       </div>
       <p className="text-sm text-muted">{entry.drivers > 0 ? `${entry.drivers} chauffeur${entry.drivers > 1 ? "s" : ""} dans l’annuaire local` : entry.bookable ? "Demande via le réseau : vérifiez la disponibilité." : "Consultez la situation locale avant de réserver."}</p>
       {entry.bookable && <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2"><Link href={entry.from} className={btn.primary + " text-center"} prefetch={false}>Départ aéroport<span className="sr-only"> : {entry.hub.name}</span></Link><Link href={entry.to} className={btn.secondary + " text-center"} prefetch={false}>Vers l&apos;aéroport<span className="sr-only"> : {entry.hub.name}</span></Link></div>}
-      <Link href={entry.regionHref} prefetch={false} className="mt-auto flex min-h-11 items-center gap-2 text-sm font-medium text-brand hover:underline">Voir les repères locaux<Chevron /><span className="sr-only"> : {entry.hub.name}</span></Link>
+      <Link href={regionalAirportPath(entry.hub.slug) ?? entry.regionHref} prefetch={false} className="mt-auto flex min-h-11 items-center gap-2 text-sm font-medium text-brand hover:underline">Voir les transferts et destinations<Chevron /><span className="sr-only"> : {entry.hub.name}</span></Link>
     </li>
   );
 }
@@ -73,6 +75,7 @@ export async function AirportTransferLanding({ mode }: { mode: TransferMode }) {
           <div className="flex flex-wrap gap-3">{bookable && <><Link href="/reserver?depuis=aeroport-nantes-atlantique" className={btn.primary}>Aéroport → hôtel</Link><Link href="/reserver?vers=aeroport-nantes-atlantique" className={btn.secondary}>Hôtel → aéroport</Link></>}<Link href="/chauffeurs/nantes" className={btn.quiet}>Annuaire de Nantes<Chevron /></Link></div>
           <p className="text-sm text-muted">La liste officielle des hôtels proches de l&apos;aéroport est disponible dans les sources. Aucun partenariat hôtelier n&apos;est revendiqué.</p>
         </section>}
+        {(mode === "airports" || local) && <WestRouteLinks/>}
         {c.sections.map((s,i)=><section key={s.title} aria-labelledby={`organisation-${i}`} className="grid gap-5 border-t border-line pt-7 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.3fr)] sm:gap-12">
           <h2 id={`organisation-${i}`} className="text-2xl leading-tight sm:text-3xl">{s.title}</h2><div className="grid gap-4 leading-relaxed text-muted"><p>{s.text}</p><ul className="grid gap-3">{s.points.map(p=><li key={p} className="flex items-start gap-2.5"><Icon name="check" className="mt-1 size-4 shrink-0 text-brand" /><span>{p}</span></li>)}</ul></div>
         </section>)}

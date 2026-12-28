@@ -24,7 +24,7 @@ export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => v
   const [talk, setTalk] = useState<Talk | null>(null), [d, setD] = useState<Dialog | null>(null);
   const [voice, setVoice] = useState(false), [text, setText] = useState("");
   const title = useRef<HTMLHeadingElement>(null), answer = useRef<HTMLInputElement>(null);
-  const hear = (said: string) => { if (talk) { setD((now) => now && talk.hear(now, said, new Date())); setText(""); } };
+  const hear = (texts: string[]) => { if (talk) { setD((now) => now && talk.hearBest(now, texts, new Date())); setText(""); } };
   const mic = useSpeech(hear);
   const step = useMemo(() => (talk && d ? talk.stepOf(d) : null), [talk, d]), prompt = useMemo(() => (talk && d ? talk.promptOf(d) : null), [talk, d]);
   const { start, stop } = mic, refused = mic.error === "refused", spoken = voice && !refused;
@@ -79,7 +79,11 @@ export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => v
         <h2 id="dialogue" ref={title} tabIndex={-1} style={{ outline: "none" }} className="text-2xl leading-tight">{prompt.title}</h2>
         <button type="button" onClick={close} className="-mr-2 -mt-1 min-h-11 shrink-0 px-2 text-sm font-semibold text-mist underline underline-offset-4">Fermer</button>
       </div>
-      <p role="status" className={note ? "rounded-xl bg-accent-soft p-3 text-ink" : "sr-only"}>{note}</p>
+      <div role="status" className={note ? "rounded-xl bg-accent-soft p-3 text-ink" : "sr-only"}>
+        {note && <p>{note}</p>}
+        {d.error && d.missed && <p className="mt-1 break-words text-sm">J’ai entendu : « {d.missed} »</p>}
+      </div>
+      {d.error && d.missed && !recap && <button type="button" onClick={() => { stop(); hush(); setText(d.missed); answer.current?.focus(); }} className="-mt-2 min-h-11 justify-self-start text-sm font-semibold underline underline-offset-4">Corriger la phrase</button>}
 
       {step.kind === "choose" && <ul className="grid gap-2">{step.places.map((p, i) => (
         <li key={`${p.label}${i}`}><button type="button" onClick={() => { stop(); setD(talk.choose(d, step.side, p)); }} className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-raised px-4 py-2 text-left text-ink"><span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand">{i + 1}</span><span className="min-w-0 break-words">{p.label}</span></button></li>
@@ -90,7 +94,7 @@ export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => v
           <button type="button" onClick={mic.listening ? mic.finish : start} aria-label={mic.listening ? "J’ai fini de parler" : "Parler"} className={`grid size-20 place-items-center rounded-full text-deep ${mic.listening ? "bg-accent outline-4 outline-offset-4 outline-accent/40" : "bg-mint"}`}><Icon name="mic" className="size-9" /></button>
           <p className="min-h-6 break-words text-mist">{mic.interim || (mic.listening ? "Je vous écoute" : "Touchez pour parler")}</p>
         </div>}
-        <form onSubmit={(e) => { e.preventDefault(); stop(); if (text.trim()) hear(text); }} className="grid grid-cols-[1fr_auto] gap-2">
+        <form onSubmit={(e) => { e.preventDefault(); stop(); if (text.trim()) hear([text]); }} className="grid grid-cols-[1fr_auto] gap-2">
           <label htmlFor="reponse" className="sr-only">Votre réponse</label>
           <input ref={answer} id="reponse" value={text} onChange={(e) => setText(e.target.value)} onFocus={stop} maxLength={500} autoComplete="off" enterKeyHint="send" placeholder={step.kind === "start" ? "Demain 14h30, gare de Nantes à La Baule" : "Ou écrivez ici"} className="min-h-12 min-w-0 rounded-xl border border-line bg-raised px-3 text-base text-ink" />
           <button type="submit" className="min-h-12 rounded-xl border border-mist/40 px-4 font-semibold">OK</button>

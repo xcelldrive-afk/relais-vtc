@@ -3,6 +3,7 @@ export * from "./pricing";
 export * from "./intake-rules";
 export * from "./intake";
 export * from "./intake-local";
+export * from "./spoken";
 export * from "./messages";
 export * from "./slug";
 export * from "./paris-time";

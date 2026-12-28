@@ -2,7 +2,7 @@
  * Réserver en parlant : la conversation, sans micro ni écran. Une phrase libre, puis une question à la fois sur ce qui manque.
  * Rien n'est décidé à la place du client : chaque adresse est choisie par lui, et le récapitulatif se valide à l'écran.
  */
-import { readRideText, toParisLocal, type RideDraft } from "@relais/shared";
+import { placeWords, readRideText, spokenNumber, toParisLocal, writeSpoken, type RideDraft } from "@relais/shared";
 import type { Place } from "@/lib/address-search";
 import { localDateLabel } from "@/lib/local-date-label";
 
@@ -13,12 +13,13 @@ export type Dialog = {
   /** Lieux entendus, pas encore choisis. */ heard: Record<Side, string>; found: Record<Side, Place[] | null>;
   /** Jour dit sans l’heure. */ when: string;
   error: string;
+  /** Dernière phrase entendue quand elle n'a pas été comprise : montrée au client, qui peut la corriger. */ missed: string;
   /** À signaler au récapitulatif. */ options: boolean; back: boolean;
 };
 export type Step = { kind: "start" } | { kind: "search"; side: Side; query: string } | { kind: "choose"; side: Side; places: Place[] } | { kind: "ask"; slot: Slot } | { kind: "recap" };
 
 export const newDialog = (): Dialog => ({
-  started: false, from: null, to: null, pickupAt: "", passengers: null, luggage: null, heard: { from: "", to: "" }, found: { from: null, to: null }, when: "", error: "", options: false, back: false,
+  started: false, from: null, to: null, pickupAt: "", passengers: null, luggage: null, heard: { from: "", to: "" }, found: { from: null, to: null }, when: "", error: "", missed: "", options: false, back: false,
 });
 
 export function stepOf(d: Dialog): Step {
@@ -49,43 +50,71 @@ export function promptOf(d: Dialog): { title: string; say: string } {
   return q("Votre trajet est prêt", `De ${d.from!.label}, à ${d.to!.label}, ${localDateLabel(d.pickupAt).replace(/ (\d{2}):00$/, " $1 heures").replace(/ (\d{2}):(\d{2})$/, " $1 heures $2")}, ${people(d.passengers!)}. Vérifiez à l’écran, puis touchez Voir le prix.`);
 }
 
-const NUMBERS = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit"];
 const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase().replace(/[.!?,;]+$/g, "").trim();
 function numberIn(text: string): number | null {
   const t = plain(text), digits = /\b(\d{1,2})\b/.exec(t);
   if (digits) return Number(digits[1]);
   if (/\b(?:tout seul|toute seule|seul|seule|moi)\b/.test(t)) return 1;
-  const i = NUMBERS.findIndex((n) => new RegExp(`\\b${plain(n)}e?\\b`).test(t));
-  return i > 0 ? i : null;
+  for (const w of t.split(/[^a-z-]+/)) { const n = spokenNumber(w); if (n) return n; }
+  return null;
 }
 /** Rang dans la liste : la réponse entière doit être un choix, sinon « 12 rue des Deux Ponts » en serait un. */
 function rankIn(text: string, size: number): number | "none" | null {
-  const t = plain(text).replace(/^(?:(?:c'est|je prends|choix|numero|option|le|la|l'|plutot) ?)+/, "");
-  if (/^(?:non|aucun|aucune|aucune des (?:deux|trois)|pas ca|ni l'un ni l'autre|autre|une autre)$/.test(t)) return "none";
-  if (size === 1 && /^(?:oui|ouais|exact|exactement|voila|ok|d'accord|bien ca|ca|c'est ca|oui c'est (?:bien )?ca|tout a fait)$/.test(t)) return 0;
+  const t = plain(text).replace(/^(?:(?:oui|non|c'est|ce sera|je prends|je veux|choix|adresse|numero|option|le|la|l'|plutot)\b[ ,']*)+(?=.)/, "").replace(/ (?:adresse|choix|s'il vous plait|svp|merci)$/, "");
+  if (/^(?:non|aucun|aucune|non,? aucune?|aucune des (?:deux|trois)|pas ca|ni l'un ni l'autre|autre|une autre)$/.test(t)) return "none";
+  if (size === 1 && /^(?:oui|ouais|exact|exactement|voila|ok|d'accord|bien ca|ca|c'est ca|oui c'est (?:bien )?ca|tout a fait)$/.test(plain(text))) return 0;
   const i = [/^(?:premiere?|une?|1|1ere?|1er)$/, /^(?:deuxieme|seconde?|deux|2|2e|2eme)$/, /^(?:troisieme|derniere?|trois|3|3e|3eme)$/].findIndex((re) => re.test(t));
   return i >= 0 && i < size ? i : null;
 }
 /** Réponse à « D'où partez-vous ? » : le lieu, sans les mots autour. */
 export function placeIn(text: string): string {
-  const t = text.trim().replace(/[.!?]+$/, "").replace(/^(?:alors|euh|eh bien|ben|bah)[ ,]+/i, "")
-    .replace(/^(?:(?:je|on|nous) (?:pars?|partons|partirai|vais|va|allons|voudrais aller|veux aller)|ce sera|c['’]est|départ|arrivée|destination)\s*:?\s*/i, "")
-    .replace(/^(?:[Dd]epuis |[Dd]e l['’]|[Dd]e la |[Dd]u |[Dd]es |[Dd]e |[Dd]['’]|[Àà] l['’]|[Àà] la |[Aa]ux? |[Àà] |[Vv]ers |[Pp]our |[Cc]hez )+/, "").trim();
+  let t = text.trim().replace(/[.!?]+$/, "").replace(/[ ,]+(?:s['’]il (?:vous|te) pla[iî]t|svp|merci)$/i, "");
+  for (let before = ""; before !== t; ) {
+    before = t;
+    t = t.replace(/^(?:alors|euh|eh bien|ben|bah|oui|non|bonjour|donc|voilà|en fait|plutôt)[ ,]+/i, "")
+      .replace(/^(?:(?:je|on|nous) (?:pars?|partons|partirai|partirais|vais|va|allons|suis|est|sommes|serai|sera|serons|voudrais aller|veux aller|voudrais partir|veux partir|dois aller|souhaite aller)|(?:venez|viens) me (?:chercher|prendre)|(?:prenez|récupérez|déposez|emmenez|amenez)[- ]moi|il faut (?:venir )?me (?:chercher|prendre)|ce sera|ça sera|c['’]est|le départ est|départ|arrivée|destination|direction|jusqu(?=['’]))(?![\p{L}])\s*:?\s*/iu, "")
+      .replace(/^(?:chez (?:moi|nous)|(?:mon|notre) (?:adresse|domicile)(?: est| c['’]est)?)[ ,:]+(?:au |le )?(?=\S)/i, "")
+      .replace(/^[àÀ] (?=[Ll]a \p{Lu})/u, "")
+      .replace(/^(?:['’](?:[àa] l['’]|[àa] la |aux? |[àa] )|depuis |de l['’]|de la |du |des |de |d['’]|[àa] l['’]|[àa] la |aux? |[àa] |vers |pour |chez )/iu, "").trimStart();
+  }
+  t = t.trim();
   return t ? t[0]!.toUpperCase() + t.slice(1, 200) : "";
 }
 
 const earliest = (now: Date) => toParisLocal(new Date(now.getTime() + 65 * 60_000));
 function setWhen(d: Dialog, r: RideDraft, text: string, now: Date): Dialog {
   if (!r.pickupAt) return d;
-  if (r.pickupAt < earliest(now)) return { ...d, pickupAt: "", when: "", error: "Il faut réserver au moins une heure à l’avance." };
+  if (r.pickupAt < earliest(now)) return { ...d, pickupAt: "", when: "", error: TOO_SOON };
   return { ...d, pickupAt: r.pickupAt, when: text };
 }
 const setPeople = (d: Dialog, n: number | null): Dialog => (n === null ? d : n >= 1 && n <= 8 ? { ...d, passengers: n } : { ...d, passengers: null, error: "Un véhicule prend 8 passagers au plus." });
-const DAY = /\b(?:demain|aujourd'hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \d{1,2}(?:er)?|\d{1,2}(?:er)? (?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre))\b/;
-const saysDay = (text: string) => DAY.test(plain(text));
+const DAY = /\b(?:ce soir|ce matin|ce midi|cette nuit|cet apres[- ]midi|dans \d+ jours?|demain|aujourd'hui|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \d{1,2}(?:er)?|\d{1,2}(?:er)? (?:janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre))\b/;
+const saysDay = (text: string) => DAY.test(plain(writeSpoken(text)));
+const NOW = /\b(?:tout de suite|maintenant|immediatement|des que possible|le plus (?:vite|tot) possible|au plus vite)\b/;
+const TOO_SOON = "Il faut réserver au moins une heure à l’avance.";
+/** « neuf », « 9 30 » : une heure, puisque c'est la question posée. */
+function bareClock(text: string): string {
+  const t = plain(text).replace(/^(?:a|vers|pour|plutot) /, ""), one = spokenNumber(t);
+  if (one !== null) return `${one}h`;
+  const m = /^(\d{1,2})[ .](\d{2})$/.exec(t);
+  return m ? `${m[1]}h${m[2]}` : text;
+}
+const ONE_PLACE = /^(?:(?:la |l['’])?(?:gare|a[ée]roport)(?: .*)?|\p{Lu}[\p{L}'’-]*(?: (?:de|du|des|en|sur|la|le|les|\p{Lu}[\p{L}'’-]*))*)$/u;
+const HELLO = /^(?:bonjour|bonsoir|salut|merci|oui|non|all[oô]|ok|d'accord|test|taxi|chauffeur|voiture|stop|je|on|nous|un|une)\b/i;
+/** Une adresse et sa ville (« 12 rue Exemple à Nantes ») : un seul lieu, pas un trajet. */
+const STREET = /^(?:(?:au|du|de|depuis|le) )?\d{1,4}(?: ?(?:bis|ter))?,? (?:rue|avenue|boulevard|place|quai|chemin|allee|route|impasse|square|cours|passage)\b/;
 
 /** Ce que le client vient de dire ou d'écrire, selon la question en cours. */
 export function hear(before: Dialog, text: string, now: Date): Dialog {
+  const d = understand(before, text, now);
+  return d === before ? d : { ...d, missed: d.error ? text.trim().slice(0, 300) : "" };
+}
+/** Plusieurs transcriptions de la même phrase : la première, sauf si elle seule n'est pas comprise. */
+export function hearBest(before: Dialog, texts: string[], now: Date): Dialog {
+  const first = hear(before, texts[0] ?? "", now);
+  return first.error ? texts.slice(1).map((t) => hear(before, t, now)).find((d) => d !== before && !d.error) ?? first : first;
+}
+function understand(before: Dialog, text: string, now: Date): Dialog {
   const said = text.trim().slice(0, 1000), s = stepOf(before);
   let d: Dialog = { ...before, error: "" };
   if (!said || s.kind === "search") return before;
@@ -94,6 +123,9 @@ export function hear(before: Dialog, text: string, now: Date): Dialog {
   if (s.kind === "choose") {
     const rank = rankIn(said, s.places.length);
     if (typeof rank === "number") return choose(d, s.side, s.places[rank]!);
+    // Le lieu redit avec ses mots : gardé s'il ne désigne qu'une seule proposition.
+    const named = plain(placeIn(said)), same = named.length > 3 ? s.places.filter((p) => plain(p.label).includes(named)) : [];
+    if (rank === null && same.length === 1) return choose(d, s.side, same[0]!);
     if (rank === "none") return { ...d, heard: { ...d.heard, [s.side]: "" }, found: { ...d.found, [s.side]: null } };
     return { ...d, heard: { ...d.heard, [s.side]: placeIn(said) }, found: { ...d.found, [s.side]: null } };
   }
@@ -103,13 +135,18 @@ export function hear(before: Dialog, text: string, now: Date): Dialog {
   }
   const slot = s.kind === "ask" ? s.slot : null;
   if (slot === "passengers") {
-    const n = r.passengers ?? numberIn(said);
-    d = { ...d, luggage: r.luggage ?? d.luggage };
+    // Un trajet d'exemple autour de la réponse : sans lui, « deux adultes et un enfant » n'est pas lu comme une demande.
+    const who = readRideText(`course de Nantes à Rezé. ${said}`, now), n = who.passengers ?? numberIn(said);
+    d = { ...d, luggage: who.luggage ?? d.luggage, options: d.options || Object.keys(who.options).length > 0 || who.optionChoices.length > 0 };
     return n === null ? { ...d, error: "Je n’ai pas compris le nombre." } : setPeople(d, n);
   }
   if (slot === "when") {
-    const whole = r.pickupAt ? r : readRideText(`course ${d.when} ${said}`, now);
-    if (whole.pickupAt) return setWhen(d, whole, said, now);
+    if (NOW.test(plain(said))) return { ...d, error: TOO_SOON };
+    const hour = bareClock(said);
+    // Le jour déjà dit reste : « samedi », puis « à 8 heures », c'est samedi à 8 heures.
+    const joined = d.when && !saysDay(said) ? readRideText(`course ${d.when}. ${hour}`, now) : null;
+    const whole = joined?.pickupAt ? joined : readRideText(`course ${hour}`, now);
+    if (whole.pickupAt) return setWhen(d, whole, d.when && !saysDay(said) ? `${d.when}. ${hour}` : said, now);
     return saysDay(said) ? { ...d, when: said } : { ...d, error: "Je n’ai pas compris l’heure." };
   }
   const heard = { ...d.heard };
@@ -117,20 +154,29 @@ export function hear(before: Dialog, text: string, now: Date): Dialog {
     // « Gare de Nantes à La Baule » : le départ est dit sans « de ». Relu avec, et gardé seulement s'il donne les deux lieux.
     const again = r.pickupAddress ? r : readRideText(`course de ${said}`, now), t = again.pickupAddress && again.dropoffAddress ? again : r;
     heard.from = t.pickupAddress ?? ""; heard.to = t.dropoffAddress ?? "";
+    // « La Baule » tout court : c'est là que le client veut aller.
+    const alone = placeWords(said, now);
+    if (!heard.from && !heard.to && ONE_PLACE.test(alone) && !HELLO.test(alone)) heard.to = placeIn(alone);
   }
   else {
     // Une réponse peut contenir le trajet entier, ou le jour et l'heure en plus du lieu.
-    const both = r.pickupAddress && r.dropoffAddress, extra = r.pickupAt || r.passengers !== null;
+    const place = placeIn(placeWords(said, now)), other = slot === "from" ? d.to || d.heard.to : d.from || d.heard.from;
+    const single = STREET.test(plain(place)) || (other && / a /.test(` ${plain(place)} `) && !/\b(?:de|du|depuis|pars|pour|vers|vais)\b.* a /.test(plain(said)));
+    const both = !single && r.pickupAddress && r.dropoffAddress;
     if (both && !d.from) heard.from = r.pickupAddress!;
     if (both && (slot === "to" || !d.to)) heard.to = r.dropoffAddress!;
-    if (!both) heard[slot] = (extra ? r.dropoffAddress ?? r.pickupAddress : null) ?? placeIn(said);
+    if (!both) heard[slot] = place;
+    // La date dite à la place du lieu est gardée, et le lieu redemandé.
+    if (!heard[slot]) d.error = slot === "from" ? "Je n’ai pas compris le lieu de départ." : "Je n’ai pas compris le lieu d’arrivée.";
   }
   d = { ...d, started: true, heard, found: { from: heard.from === d.heard.from ? d.found.from : null, to: heard.to === d.heard.to ? d.found.to : null }, luggage: r.luggage ?? d.luggage,
-    options: d.options || Object.keys(r.options).length > 0 || r.optionChoices.length > 0, back: d.back || !!r.notes?.includes("retour") };
+    options: d.options || Object.keys(r.options).length > 0 || r.optionChoices.length > 0, back: d.back || !!r.notes?.includes("retour") || /\baller[- ]retour\b/.test(plain(said)) };
   if (r.pickupAt) d = setWhen(d, r, said, now); else if (saysDay(said)) d = { ...d, when: said };
   if (r.passengers !== null) d = setPeople(d, r.passengers);
   const nothing = slot === null && !heard.from && !heard.to && !d.pickupAt && !d.when && d.passengers === null && !d.error;
-  return nothing ? { ...before, error: "Je n’ai pas reconnu de trajet. Dites un départ, une arrivée et une heure." } : d;
+  if (!nothing) return NOW.test(plain(said)) && !d.pickupAt && !d.error ? { ...d, error: TOO_SOON } : d;
+  // Deuxième phrase non comprise : on passe aux questions, une par une, plutôt que de redemander la même chose.
+  return before.error ? { ...before, started: true, error: "Reprenons pas à pas." } : { ...before, error: "Je n’ai pas reconnu de trajet. Dites un départ, une arrivée et une heure." };
 }
 
 /** Réponse de la recherche d'adresses. `null` : service en panne. */
