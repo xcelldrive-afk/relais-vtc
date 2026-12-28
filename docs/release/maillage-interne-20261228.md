@@ -1,0 +1,2 @@
+# Maillage interne
+Guides d'aéroport par proximité depuis les villes et départements, y compris les pages sans chauffeur et les points d'intérêt. Liens retour vers ville/département/région, guides complémentaires explicites par besoin, trajets reliés aux aéroports et parcours Grand Ouest reliés à Nantes. Pas de liens vers des villes sans pages, pas de promesse de couverture, pas de pages supplémentaires ni modification de réservation. Tests sur les villes, départements, 39 aéroports et guides.

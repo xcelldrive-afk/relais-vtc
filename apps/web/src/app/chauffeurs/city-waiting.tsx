@@ -3,6 +3,8 @@ import { CITY_TRAVEL_ADVICE, distinctFaqs, HUB_TRAVEL_ADVICE, localCitations } f
 import { cityBySlug, departmentByCode, hubBySlug, hubPlace, hubsOfCity, regionOfDepartment, toParisLocal } from "@relais/shared";
 import { BookingStart } from "@/components/booking-start";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { ContextualTransferLinks } from "@/components/contextual-transfer-links";
+import { cityAirportLinks } from "@/lib/internal-links";
 import { GuideLinks } from "@/components/guide-links";
 import { Facts, FaqList, RelatedLinks } from "@/components/local-page";
 import { RoadTimes } from "@/components/road-times";
@@ -51,6 +53,7 @@ export function CityWaiting({ slug, place, roads = [], orders = false }: { slug:
         <RoadTimes rows={roads} />
         {!place && <CityEvents slug={slug} today={today} />}
         <FaqList faq={faq} />
+        <ContextualTransferLinks links={cityAirportLinks(slug)} />
         <GuideLinks guides={place ? guidesFor("ville") : choiceGuides(3)} title={place ? undefined : "Taxi, Uber ou chauffeur privé ?"} />
         <RelatedLinks links={[
           ...hubsOfCity(slug).filter((h) => nantes && h.slug !== place?.slug).map((h) => ({ href: `/chauffeurs/${slug}/${h.slug}`, label: h.name })),
