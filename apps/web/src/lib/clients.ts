@@ -3,8 +3,9 @@
  * un collègue ne le voit jamais. Un client n'est pas supprimé : il reste lié à ses courses et factures.
  */
 import { withUser } from "@/lib/db";
+import { validSiren } from "@/lib/documents/client-billing";
 
-export type ClientField = "fullName" | "phone" | "email" | "notes";
+export type ClientField = "fullName" | "phone" | "email" | "notes" | "billingAddress" | "billingSiret";
 
 export class ClientInputError extends Error {
   constructor(public readonly field: ClientField) {
@@ -13,7 +14,7 @@ export class ClientInputError extends Error {
   }
 }
 
-export type ClientInput = { fullName: string; phone: string | null; email: string | null; company: string | null; notes: string | null };
+export type ClientInput = { fullName: string; phone: string | null; email: string | null; company: string | null; notes: string | null; billingAddress: string | null; billingSiret: string | null };
 
 export type ClientSummary = {
   id: string;
@@ -38,13 +39,13 @@ export type ClientRide = {
   commissionCents?: number | null;
 };
 
-export type ClientDetail = ClientSummary & { notes: string | null; history: ClientRide[] };
+export type ClientDetail = ClientSummary & { notes: string | null; billingAddress?: string | null; billingSiret?: string | null; history: ClientRide[] };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clean = (v: string | undefined) => (v ?? "").trim();
 const orNull = (v: string) => (v === "" ? null : v);
 
-export function parseClient(input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes", string>>): ClientInput {
+export function parseClient(input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes" | "billingAddress" | "billingSiret", string>>): ClientInput {
   const fullName = clean(input.fullName).replace(/\s+/g, " ");
   if (fullName.length < 2 || fullName.length > 120) throw new ClientInputError("fullName");
   const phone = clean(input.phone).replace(/[\s.()-]/g, "");
@@ -54,12 +55,15 @@ export function parseClient(input: Partial<Record<"fullName" | "phone" | "email"
   const company = clean(input.company).replace(/\s+/g, " ").slice(0, 120);
   const notes = clean(input.notes);
   if (notes.length > 1000) throw new ClientInputError("notes");
-  return { fullName, phone: orNull(phone), email: orNull(email), company: orNull(company), notes: orNull(notes) };
+  const billingAddress = clean(input.billingAddress).replace(/\s+/g, " "), billingSiret = clean(input.billingSiret).replace(/[\s.]/g, "");
+  if (billingAddress !== "" && (billingAddress.length < 5 || billingAddress.length > 300)) throw new ClientInputError("billingAddress");
+  if (billingSiret !== "" && !validSiren(billingSiret)) throw new ClientInputError("billingSiret");
+  return { fullName, phone: orNull(phone), email: orNull(email), company: orNull(company), notes: orNull(notes), billingAddress: orNull(billingAddress), billingSiret: orNull(billingSiret) };
 }
 
 type SummaryRow = {
   id: string; full_name: string; phone: string | null; email: string | null; company: string | null;
-  rides: string | number; last_ride_at: string | Date | null; notes?: string | null;
+  rides: string | number; last_ride_at: string | Date | null; notes?: string | null; billing_address?: string | null; billing_siret?: string | null;
 };
 
 const toSummary = (r: SummaryRow): ClientSummary => ({
@@ -91,7 +95,7 @@ export async function listClients(driverId: string, search?: string): Promise<Cl
 export async function getClient(driverId: string, clientId: string): Promise<ClientDetail | null> {
   if (!UUID.test(clientId)) return null;
   const [clients, rides] = await withUser(driverId, (sql) => [
-    sql`SELECT c.id, c.full_name, c.phone, c.email, c.company, c.notes,
+    sql`SELECT c.id, c.full_name, c.phone, c.email, c.company, c.notes, c.billing_address, c.billing_siret,
                (SELECT count(*) FROM app.bookings b WHERE b.client_id = c.id AND b.status <> 'cancelled') AS rides,
                (SELECT max(b.pickup_at) FROM app.bookings b WHERE b.client_id = c.id AND b.status <> 'cancelled') AS last_ride_at
         FROM app.clients c WHERE c.id = ${clientId} AND c.owner_driver_id = ${driverId}`,
@@ -111,7 +115,7 @@ export async function getClient(driverId: string, clientId: string): Promise<Cli
   type RideRow = { id: string; reference: string; pickup_at: string | Date; pickup_address: string; dropoff_address: string; status: string; total_cents: string | number | null; share_commission_bp?: number | null; share_status?: "offered" | "accepted" | null; commission_cents?: string | number | null };
   return {
     ...toSummary(c),
-    notes: c.notes ?? null,
+    notes: c.notes ?? null, billingAddress: c.billing_address ?? null, billingSiret: c.billing_siret ?? null,
     history: (rides as RideRow[]).map((r) => ({
       id: r.id, reference: r.reference, pickupAt: new Date(r.pickup_at), pickupAddress: r.pickup_address,
       dropoffAddress: r.dropoff_address, status: r.status, totalCents: Number(r.total_cents ?? 0),
@@ -125,12 +129,12 @@ export async function getClient(driverId: string, clientId: string): Promise<Cli
 export async function updateClient(
   driverId: string,
   clientId: string,
-  input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes", string>>,
+  input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes" | "billingAddress" | "billingSiret", string>>,
 ): Promise<boolean> {
   const c = parseClient(input);
   if (!UUID.test(clientId)) return false;
   const [rows] = await withUser(driverId, (sql) => [
-    sql`UPDATE app.clients SET full_name = ${c.fullName}, phone = ${c.phone}, email = ${c.email}, company = ${c.company}, notes = ${c.notes}
+    sql`UPDATE app.clients SET full_name = ${c.fullName}, phone = ${c.phone}, email = ${c.email}, company = ${c.company}, notes = ${c.notes}, billing_address = ${c.billingAddress}, billing_siret = ${c.billingSiret}
         WHERE id = ${clientId} RETURNING id`,
   ]);
   return (rows as unknown[]).length > 0;
@@ -155,7 +159,7 @@ export type CreateClientResult = { status: "saved"; id: string } | { status: "du
 export async function createClient(
   driverId: string,
   requestId: string,
-  input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes", string>>,
+  input: Partial<Record<"fullName" | "phone" | "email" | "company" | "notes" | "billingAddress" | "billingSiret", string>>,
 ): Promise<CreateClientResult> {
   if (!UUID.test(requestId)) return { status: "conflict" };
   const c = parseClient(input);

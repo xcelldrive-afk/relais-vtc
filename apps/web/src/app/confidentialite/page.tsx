@@ -22,7 +22,7 @@ export default function PrivacyPage() {
       <ul className="list-disc pl-5">
         <li>Votre nom, votre téléphone et, si vous le donnez, votre e-mail.</li>
         <li>Votre trajet : adresses de départ et d&apos;arrivée, date et heure, nombre de passagers et de bagages, options, message.</li>
-        <li>Le prix et les documents de la course (bon de réservation, facture).</li>
+        <li>Le prix et les documents de la course (bon de commande, facture). Si vous la demandez au nom d&apos;une société : son nom, son adresse et son SIREN.</li>
       </ul>
       <p>Aucune donnée de santé n&apos;est demandée. Votre position n&apos;est jamais suivie en dehors de la course.</p>
       <p>Pendant la course, votre chauffeur peut choisir de vous montrer sa position. Seule la dernière est gardée ; elle est effacée à la fin de la course. Elle est envoyée à l&apos;IGN pour estimer l&apos;heure d&apos;arrivée, et votre appareil charge le fond de carte auprès de l&apos;IGN.</p>
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       <h2 className="font-display text-xl font-bold">Pourquoi ?</h2>
       <ul className="list-disc pl-5">
         <li>Organiser votre course et vous joindre à son sujet (mesures précontractuelles et exécution du contrat).</li>
-        <li>Établir et conserver les factures et bons de réservation (obligation légale).</li>
+        <li>Établir et conserver les factures et bons de commande (obligation légale).</li>
         <li>Protéger le service contre les abus, par exemple limiter les envois répétés (intérêt légitime).</li>
       </ul>
       <p>La recherche par proximité est facultative. Si vous choisissez de l&apos;utiliser, la position approximative de votre appareil est envoyée au fournisseur de recherche d&apos;adresses pour classer les suggestions. Relais VTC ne conserve pas cette position de recherche ; vous pouvez désactiver la proximité à tout moment. Les adresses sélectionnées pour organiser votre course restent nécessaires à la réservation.</p>

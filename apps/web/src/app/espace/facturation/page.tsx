@@ -25,11 +25,11 @@ async function Content() {
     <>
       {!complete && (
         <p role="status" className="rounded-2xl bg-accent-soft p-4 text-sm">
-          Tant qu&apos;une information manque, tes factures et bons affichent « à compléter ». Remplis tout pour des documents en règle.
+          Tant qu&apos;une information manque, ton bon de commande n&apos;est pas en règle lors d&apos;un contrôle, et tes clients ne reçoivent pas leur facture.
         </p>
       )}
       <BillingForm values={values} vehicle={!pilot} />
-      {pilot && <div className={group}><Row href="/espace/profil/vehicules" detail={values.plate ? `${values.make} ${values.model}, ${values.plate}` : "À renseigner : l’immatriculation figure sur tes bons de réservation."}>Véhicule</Row></div>}
+      {pilot && <div className={group}><Row href="/espace/profil/vehicules" detail={values.plate ? `${values.make} ${values.model}, ${values.plate}` : "À renseigner : l’immatriculation figure sur ton bon de commande."}>Véhicule</Row></div>}
       <section id="en-tete" aria-labelledby="en-tete-titre" className="flex scroll-mt-24 flex-col gap-4 rounded-2xl border border-line bg-raised p-4">
         <div>
           <h2 id="en-tete-titre" className="font-display text-lg font-bold">En-tête de tes devis et factures</h2>
@@ -50,7 +50,7 @@ export default function BillingPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Ma facturation</h1>
-      <p className="text-muted">Ces informations figurent sur tes devis, tes factures et tes bons de réservation.</p>
+      <p className="text-muted">Ces informations figurent sur tes devis, tes factures et tes bons de commande.</p>
       <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>

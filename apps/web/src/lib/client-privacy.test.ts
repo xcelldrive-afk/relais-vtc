@@ -18,7 +18,7 @@ describe("clientExport (droit d'accès)", () => {
     expect(clientExport(detail, "XCELL CARS", new Date("2026-12-18T09:00:00Z"))).toEqual({
       exporte_le: "2026-12-18T09:00:00.000Z",
       responsable_du_traitement: "XCELL CARS",
-      client: { nom: "Mme Fictive", telephone: "+33600000009", email: "fictive@example.com", societe: null, notes: "Banquette arrière" },
+      client: { nom: "Mme Fictive", telephone: "+33600000009", email: "fictive@example.com", societe: null, adresse_facturation: null, siren: null, notes: "Banquette arrière" },
       courses: [{ reference: "RV-1", date: "2026-12-05T09:00:00.000Z", depart: "Gare", arrivee: "Aéroport", etat: "Terminée", prix_ttc_euros: "70,00" }],
     });
   });

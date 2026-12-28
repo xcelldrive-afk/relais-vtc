@@ -13,7 +13,7 @@ Une course a déjà sa facture automatique : depuis une course, on prépare seul
 - Même série de numéros que les factures de course (FA, DV), sans trou ; avoirs en AV.
 - Émission refusée tant qu'il manque une mention obligatoire de la société, l'adresse du client ou la date de la prestation.
 - Coordonnées, lignes et montants figés à l'émission, y compris contre une modification directe en base. Le logo reste celui du moment.
-- `app.billing_settings.live = false` : tout porte « MODE TEST ». À passer à vrai seulement après validation juridique et comptable, avec l'accord de Mehdi.
+- `app.billing_settings.live = false` : tout porte « MODE TEST » et un numéro `TEST-…`. Passage au réel dans Administration → Factures, après validation du comptable (0119). Voir `bon-de-commande.md`.
 - Lien : 192 bits au hasard, non indexé, 30 essais par visiteur et par 10 minutes. Le journal garde les émissions et les avoirs.
 - Factur-X (profil MINIMUM) joint aux factures émises.
 
@@ -22,7 +22,7 @@ Une course a déjà sa facture automatique : depuis une course, on prépare seul
 - Taux par type de prestation (transport 10 %, mise à disposition, frais).
 - Mention de franchise : « art. 293 B du CGI », dont la référence change après 2027.
 - Facturation électronique obligatoire pour les petites entreprises en septembre 2027 : le profil MINIMUM ne suffira pas, il faudra une plateforme agréée.
-- Remise à zéro des numéros de test avant l'ouverture.
+- Exemple de facture à lui montrer : celui d'une course d'essai. Les numéros réels partent de 1, les essais ont leur propre série.
 
 ## Vérifications
 - SQL : `packages/db/tests/0094_driver_paperwork.sql`. Web : `src/lib/documents/paper.test.ts`. Partagé : `free-documents.test.ts`.

@@ -15,7 +15,7 @@ export function BillingForm({ values, vehicle }: { values: Billing; vehicle: boo
         <h2 className="font-display text-lg font-bold">Entreprise</h2>
         <Field label="Adresse de l'entreprise" name="address" defaultValue={values.address ?? ""} autoComplete="street-address" required hint="Rue, code postal et ville, comme sur ton Kbis ou ton avis de situation." />
         <Field label="SIRET" name="siret" defaultValue={values.siret ?? ""} inputMode="numeric" hint="14 chiffres." />
-        <Field label="Numéro d'inscription au registre VTC" name="vtcRegistry" defaultValue={values.vtcRegistry ?? ""} hint="Il figure sur ton attestation d'inscription (ex. EVTC…)." />
+        <Field label="Numéro d'inscription au registre VTC" name="vtcRegistry" defaultValue={values.vtcRegistry ?? ""} hint="Obligatoire sur le bon de commande. Il figure sur ton attestation d'inscription (ex. EVTC…)." />
       </section>
 
       <fieldset className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
@@ -42,7 +42,7 @@ export function BillingForm({ values, vehicle }: { values: Billing; vehicle: boo
           <Field label="Marque" name="make" defaultValue={values.make ?? ""} />
           <Field label="Modèle" name="model" defaultValue={values.model ?? ""} />
         </div>
-        <Field label="Immatriculation" name="plate" defaultValue={values.plate ?? ""} hint="Elle figure sur tes bons de réservation (contrôle routier)." />
+        <Field label="Immatriculation" name="plate" defaultValue={values.plate ?? ""} hint="Elle figure sur ton bon de commande (contrôle routier)." />
       </section>}
 
       <FormMessage state={state} />

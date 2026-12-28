@@ -13,7 +13,7 @@ export function clientExport(c: ClientDetail, company: string, now: Date = new D
   return {
     exporte_le: now.toISOString(),
     responsable_du_traitement: company,
-    client: { nom: c.fullName, telephone: c.phone, email: c.email, societe: c.company, notes: c.notes },
+    client: { nom: c.fullName, telephone: c.phone, email: c.email, societe: c.company, adresse_facturation: c.billingAddress ?? null, siren: c.billingSiret ?? null, notes: c.notes },
     courses: c.history.map((r) => ({
       reference: r.reference, date: r.pickupAt.toISOString(), depart: r.pickupAddress, arrivee: r.dropoffAddress,
       etat: STATUS_LABELS[r.status] ?? r.status, prix_ttc_euros: euros(r.totalCents),
