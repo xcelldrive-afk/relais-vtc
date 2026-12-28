@@ -28,7 +28,8 @@ const maker = (): Maker | null => (typeof window === "undefined" ? null : native
 const never = () => () => {};
 
 export type SpeechError = "refused" | "silent" | "failed";
-export function useSpeech(onHeard: (text: string) => void) {
+/** `texts` : ce qui a été entendu, puis les autres transcriptions possibles, de la plus à la moins probable. */
+export function useSpeech(onHeard: (texts: string[]) => void) {
   const supported = useSyncExternalStore(never, () => maker() !== null, () => false);
   const [listening, setListening] = useState(false), [interim, setInterim] = useState(""), [error, setError] = useState<SpeechError | null>(null);
   const current = useRef<Recognition | null>(null), heard = useRef(onHeard);
@@ -40,9 +41,9 @@ export function useSpeech(onHeard: (text: string) => void) {
     current.current?.abort();
     hush();
     const rec = new Make();
-    let text = "", failed = false;
-    Object.assign(rec, { lang: "fr-FR", interimResults: true, continuous: false, maxAlternatives: 1 });
-    rec.onresult = (e) => { text = Array.from(e.results, (r) => r[0]!.transcript).join(" ").trim(); if (current.current === rec) setInterim(text); };
+    let text = "", others: string[] = [], failed = false;
+    Object.assign(rec, { lang: "fr-FR", interimResults: true, continuous: false, maxAlternatives: 3 });
+    rec.onresult = (e) => { text = Array.from(e.results, (r) => r[0]!.transcript).join(" ").trim(); others = e.results.length === 1 ? Array.from(e.results[0]!, (a) => a.transcript.trim()).slice(1).filter(Boolean) : []; if (current.current === rec) setInterim(text); };
     rec.onerror = (e) => {
       if (current.current !== rec || e.error === "aborted") return;
       failed = true; setError(["not-allowed", "service-not-allowed", "audio-capture"].includes(e.error) ? "refused" : e.error === "no-speech" ? "silent" : "failed");
@@ -50,7 +51,7 @@ export function useSpeech(onHeard: (text: string) => void) {
     rec.onend = () => {
       if (current.current !== rec) return;
       current.current = null; setListening(false); setInterim("");
-      if (text) heard.current(text); else if (!failed) setError("silent");
+      if (text) heard.current([text, ...others]); else if (!failed) setError("silent");
     };
     current.current = rec; setError(null); setInterim("");
     try { rec.start(); setListening(true); } catch { current.current = null; setError("failed"); }

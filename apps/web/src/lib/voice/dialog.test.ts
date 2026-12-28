@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choose, hear, newDialog, placeIn, promptOf, receive, reopen, stepOf, type Dialog } from "./dialog";
+import { choose, hear, hearBest, newDialog, placeIn, promptOf, receive, reopen, stepOf, type Dialog } from "./dialog";
 
 const NOW = new Date("2026-12-28T19:00:00Z"); // 20 h à Paris
 const place = (label: string) => ({ label, lon: -1.55, lat: 47.2, kind: "poi" as const });
@@ -76,5 +76,45 @@ describe("réserver en parlant", () => {
   });
   it("lieu d'une réponse courte, sans les mots autour", () => {
     expect(["de la gare de Nantes.", "je pars de l'aéroport", "euh, à La Baule", "au 12 rue Exemple à Nantes", "chez Paul, Nantes", "Des Sorinières"].map(placeIn)).toEqual(["Gare de Nantes", "Aéroport", "La Baule", "12 rue Exemple à Nantes", "Paul, Nantes", "Sorinières"]);
+  });
+  it("le jour déjà dit reste quand l'heure vient après", () => {
+    const ready = found(start("de Rezé à Clisson"));
+    expect(said(ready, "samedi", "à 8 heures").pickupAt).toBe("2027-01-02T08:00");
+    expect(said(ready, "samedi", "neuf").pickupAt).toBe("2027-01-02T09:00");
+    expect(said(ready, "demain soir", "vers huit heures").pickupAt).toBe("2026-12-29T20:00");
+    expect(said(ready, "samedi", "non, dimanche à 9h").pickupAt).toBe("2027-01-03T09:00");
+    expect(said(ready, "le quinze janvier", "9 30").pickupAt).toBe("2027-01-15T09:30");
+    expect(said(ready, "tout de suite").error).toContain("une heure à l’avance");
+  });
+  it("une adresse garde sa ville, même avec la date", () => {
+    const to = (t: string) => found(said(found(start("je pars de Rezé")), t));
+    expect(to("au 12 rue Exemple à Nantes demain à 9h")).toMatchObject({ from: { label: "Rezé" }, to: { label: "12 rue Exemple à Nantes" }, pickupAt: "2026-12-29T09:00" });
+    expect(found(said(start("je vais à Clisson"), "de chez moi, 8 rue des Lilas à Orvault"))).toMatchObject({ from: { label: "8 rue des Lilas à Orvault" }, to: { label: "Clisson" } });
+    expect(found(said(start("je vais à Clisson"), "je suis à la gare de Nantes")).from!.label).toBe("Gare de Nantes");
+  });
+  it("un lieu seul est la destination ; une date dite à la place du lieu est gardée", () => {
+    let d = start("La Baule");
+    expect(d.heard).toEqual({ from: "", to: "La Baule" });
+    expect(stepOf(d)).toEqual({ kind: "ask", slot: "from" });
+    d = said(d, "après-demain à dix heures");
+    expect(d).toMatchObject({ pickupAt: "2026-12-30T10:00", error: "Je n’ai pas compris le lieu de départ." });
+    expect(stepOf(d)).toEqual({ kind: "ask", slot: "from" });
+  });
+  it("pas compris : la phrase entendue est rendue, puis l'appli passe aux questions", () => {
+    const d = start("bla bla bla");
+    expect(d).toMatchObject({ started: false, missed: "bla bla bla" });
+    expect(stepOf(said(d, "encore bla bla"))).toEqual({ kind: "ask", slot: "from" });
+    expect(said(d, "de Rezé à Clisson")).toMatchObject({ missed: "", heard: { from: "Rezé", to: "Clisson" } });
+  });
+  it("autre transcription : essayée seulement si la première n'est pas comprise", () => {
+    expect(hearBest(newDialog(), ["deux raisins classons", "de Rezé à Clisson"], NOW).heard).toEqual({ from: "Rezé", to: "Clisson" });
+    expect(hearBest(newDialog(), ["de Rezé à Clisson", "de Vertou à Clisson"], NOW).heard.from).toBe("Rezé");
+    expect(hearBest(newDialog(), ["bla", "bli"], NOW).missed).toBe("bla");
+  });
+  it("choix redit autrement, et familles comptées en entier", () => {
+    const d = receive(start("de la gare de Nantes à Clisson"), "from", [place("Gare de Nantes, Nantes"), place("Gare maritime, Nantes")]);
+    expect(["oui la première", "non, la deuxième", "gare maritime"].map((t) => said(d, t).from!.label)).toEqual(["Gare de Nantes, Nantes", "Gare maritime, Nantes", "Gare maritime, Nantes"]);
+    const ask = said(found(start("de Rezé à Clisson")), "demain à 9h");
+    expect(["deux adultes et un enfant", "je suis seule", "une personne", "on sera quatre"].map((t) => said(ask, t).passengers)).toEqual([3, 1, 1, 4]);
   });
 });
