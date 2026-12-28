@@ -237,7 +237,7 @@ input[type="file"]::file-selector-button { min-height: 2.75rem; margin-right: .7
 .epure h3 { letter-spacing: -.018em; }
 .epure .font-display { font-family: var(--font-sans); letter-spacing: -.015em; }
 .epure-titre { font-size: clamp(2.75rem, 8.2vw, 6rem); line-height: 1; letter-spacing: -.05em !important; }
-.epure-barre { background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
+.epure-barre { background: color-mix(in srgb, var(--surface) 90%, transparent); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); }
 .epure-ligne { transition: background-color 180ms ease, transform 180ms cubic-bezier(.2,.8,.2,1); }
 .epure-ligne:is([data-on], :focus-visible, :target) { background-color: color-mix(in srgb, var(--ink) 5%, transparent); }
 @media (hover: hover) { a.epure-ligne:hover { background-color: color-mix(in srgb, var(--ink) 5%, transparent); } }
@@ -274,17 +274,41 @@ a.epure-ligne:active { background-color: color-mix(in srgb, var(--ink) 9%, trans
 .bg-deep .carte-region[data-open] { fill: #37877a; }
 .bg-deep .carte-region[data-on] { fill: #2f716a; }
 .bg-deep .carte-region[data-open][data-on] { fill: #47998b; }
-.carte-lieu { fill: var(--mint); pointer-events: none; transform-box: fill-box; transform-origin: center; }
+.carte-lieu { fill: var(--mint); pointer-events: none; transform-box: fill-box; transform-origin: center; transition: transform 240ms cubic-bezier(.2,.9,.25,1); }
 .carte-lieu[data-kind="aeroport"] { fill: var(--accent); stroke: var(--deep); stroke-width: 3; }
-.course-ruban { stroke: var(--brand); stroke-width: 5; stroke-linecap: round; }
+.carte-lieu[data-lit] { transform: scale(1.5); }
 @media (min-width: 64rem) { .accueil-titre { font-size: clamp(3.5rem, 5.7vw, 5.5rem); } }
-@media (min-width: 64rem) { .course-etape { padding-top: calc(var(--i) * 4rem); } }
+
+/* ───── Votre course : la lumière avance sur le ruban avec le défilement. Par défaut, une liste ; la scène s'ajoute si le mouvement est accepté. ───── */
+.recit-scene { padding-block: 5rem; }
+.recit-titre { font-size: clamp(2rem, 4.6vw, 3.5rem); line-height: 1.05; }
+.recit-monde { display: grid; gap: 3rem; max-width: 72rem; margin: 3rem auto 0; padding-inline: 1.25rem; }
+.recit-trait { display: none; }
+.recit-gare { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 99px; background: var(--mint); color: #12181d; }
+.recit-etape:last-child .recit-gare { background: var(--accent); }
+.recit-texte { padding-top: 1.25rem; }
+.recit-texte h3 { font-size: clamp(2rem, 4.4vw, 4rem); line-height: 1.02; letter-spacing: -.035em; }
+@media (prefers-reduced-motion: no-preference) and (min-height: 34rem) {
+  .recit { --pas: 84vw; --haut: 15svh; --bord: 1.25rem; --glisse: 0px; height: calc(100svh + var(--n) * 78svh); }
+  .recit-scene { position: sticky; top: 0; height: 100svh; padding-block: 5.5rem 0; }
+  .recit-monde { position: absolute; left: 0; top: clamp(13rem, 35svh, 22rem); display: block; max-width: none; margin: 0; padding: 0; width: calc(var(--n) * var(--pas)); --p: 0; --y: 0; will-change: transform; transform: translate3d(calc(var(--bord) + 2rem + var(--p) * (var(--glisse) - var(--n) * var(--pas))), 0, 0); }
+  .recit-trait { display: block; }
+  .recit-trait svg { position: absolute; left: 0; top: 0; width: 100%; height: var(--haut); overflow: visible; }
+  .recit-piste { stroke: #2c6b65; stroke-width: 2; }
+  .recit-fibres { stroke: var(--mint); stroke-width: 1.2; clip-path: inset(-6rem calc(100% - var(--p) * 100%) -6rem -3rem); }
+  .recit-ame { stroke-width: 3; }
+  .recit-lumiere { position: absolute; left: calc(var(--p) * 100%); top: calc(var(--y) * var(--haut)); width: 13rem; height: 13rem; margin: -6.5rem; border-radius: 99px; background: radial-gradient(circle, rgb(255 244 220 / .75) 0, rgb(240 169 74 / .38) 9%, rgb(192 235 210 / .16) 32%, transparent 66%); }
+  .recit-etape { position: absolute; left: calc(var(--i) * var(--pas)); top: 0; width: var(--pas); }
+  .recit-gare { position: absolute; left: -2rem; top: calc(var(--bas) * var(--haut) - 2rem); transition: background-color 260ms ease, color 260ms ease, box-shadow 260ms ease; }
+  .recit-etape:not([data-passe]) .recit-gare { background: #1d5752; color: var(--mist); }
+  .recit-texte { position: absolute; left: -2rem; top: calc(var(--haut) + 3.25rem); width: calc(var(--pas) - 2.5rem); padding: 0; transition: opacity 320ms ease; }
+  .recit-etape:not([data-ici]) .recit-texte { opacity: .62; }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 34rem) and (min-width: 64rem) {
+  .recit-monde { top: clamp(15rem, 39svh, 27rem); }
+  .recit { --haut: 17svh; --pas: min(58vw, 56rem); --bord: max(1.25rem, (100vw - 72rem) / 2 + 1.25rem); --glisse: 14vw; }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .carte-lieu { animation: carte-lieu 420ms cubic-bezier(.16,1,.3,1) backwards; }
-  @keyframes carte-lieu { from { transform: scale(0); } }
-  @supports (animation-timeline: view()) {
-    .course { view-timeline: --course block; }
-    .course-ruban { animation: course-ruban linear both; animation-timeline: --course; animation-range: entry 40% cover 48%; }
-    @keyframes course-ruban { from { clip-path: inset(-1rem 100% -1rem -1rem); } to { clip-path: inset(-1rem); } }
-  }
+  .carte-lieu { animation: carte-lieu 520ms 1250ms cubic-bezier(.16,1,.3,1) backwards; }
+  @keyframes carte-lieu { from { transform: scale(.35); } }
 }

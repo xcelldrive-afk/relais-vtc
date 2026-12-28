@@ -7,6 +7,7 @@ import { SplitBar } from "@/components/split-bar";
 import { StepLine } from "@/components/step-line";
 import { btn } from "@/components/ui";
 import { DRIVER_FAQ, DRIVER_PILLARS, DRIVER_STEPS, EXAMPLE } from "@/lib/driver-home-content";
+import { seeded } from "@/lib/fibres";
 import { hasFullApp } from "@/lib/pilot-config";
 import { isPrivateStage } from "@/lib/private-access";
 import { faqSchema, graph, organization, publicOrigin, publicPage } from "@/lib/seo";
@@ -15,11 +16,16 @@ import { DRIVER_HOME } from "@/lib/site-space";
 export const metadata: Metadata = publicPage({ title: "Chauffeur VTC : gérer et partager tes courses", path: DRIVER_HOME, driver: true,
   description: "L’appli des chauffeurs VTC indépendants : ta page de réservation, ton agenda, tes factures, et le partage de courses entre collègues avec commission." });
 
+const rnd = seeded(11);
+/** Un faisceau autour du trajet : serré chez l'un et chez l'autre, ouvert pendant le passage. */
+const FIBRES = Array.from({ length: 18 }, () => { const a = Math.round((rnd() - .5) * 80), b = Math.round((rnd() - .5) * 80), c = Math.round((rnd() - .5) * 44); return { d: `M60 70C190 ${70 + a} 240 ${90 + c} 300 ${150 + c}C360 ${210 + c} 410 ${230 + b} 540 230`, o: Math.round((.2 + rnd() * .4) * 100) / 100 }; });
+
 /** Le relais : la même course passe d'un chauffeur à l'autre. */
 function Relay() {
   return (
     <svg role="img" aria-label="Ta course passe à un collègue" viewBox="0 0 600 300" fill="none" className="w-full overflow-visible">
       <path d="M20 70H1600M20 230H1600" stroke="#1d5a53" strokeWidth="44" strokeLinecap="round" />
+      {FIBRES.map((f) => <path key={f.d} className="relais-route-draw" pathLength="1" d={f.d} stroke="#c0ebd2" strokeOpacity={f.o} strokeWidth="1.2" strokeLinecap="round" />)}
       <path className="relais-route-draw" pathLength="1" d="M60 70H190C300 70 300 230 410 230H540" stroke="#c0ebd2" strokeWidth="5" strokeLinecap="round" />
       <circle cx="60" cy="70" r="15" fill="#c0ebd2" /><circle cx="540" cy="230" r="15" fill="#e08a1e" />
       <g className="relais-temoin"><rect x="-23" y="-15" width="46" height="30" rx="8" fill="#f3efe0" /><path d="M-12-4H4M-12 5h24" stroke="#123e3c" strokeWidth="3" strokeLinecap="round" /></g>

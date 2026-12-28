@@ -6,10 +6,9 @@ import { project } from "@/lib/france-map";
 import { plural } from "@/lib/plural";
 import { EVENTS, regionPath, upcoming } from "@/lib/region-content";
 import { EventList } from "./event-list";
-import { HeroMap } from "./hero-map";
+import { HomeHero } from "./home-hero";
 import { Chevron } from "./icons";
-import { PlaceSearch } from "./place-search";
-import { RideSteps } from "./ride-steps";
+import { RideStory } from "./ride-story";
 import { Section } from "./scene-hero";
 import { btn } from "./ui";
 
@@ -18,7 +17,7 @@ const BIG = [
   ["Gares", ["gare-du-nord-paris", "gare-de-lyon-paris", "gare-montparnasse", "gare-lyon-part-dieu", "gare-marseille-saint-charles", "gare-de-lille-europe", "gare-bordeaux-saint-jean", "gare-de-nantes"]],
 ] as const;
 
-const DOTS = TRANSPORT_HUBS.map((h) => ({ ...project(h), kind: h.kind })).sort((a, b) => Number(a.kind === "aeroport") - Number(b.kind === "aeroport"));
+const DOTS = TRANSPORT_HUBS.map((h) => ({ ...project(h), slug: h.slug, kind: h.kind, region: regionPath(regionOfDepartment(hubDepartment(h))!.slug) })).sort((a, b) => Number(a.kind === "aeroport") - Number(b.kind === "aeroport"));
 
 /** Accueil national, côté client : une phrase, une recherche et la carte, puis les régions, les gares et aéroports, les événements, la course, les réponses. */
 export function PassengerHome({ drivers, today, orders = false }: { /** Relais VTC confirme les courses au départ de toute la France. */ orders?: boolean; drivers: DirectoryEntry[]; today: string }) {
@@ -26,19 +25,7 @@ export function PassengerHome({ drivers, today, orders = false }: { /** Relais V
   const open = regions.filter((r) => r.drivers > 0).length;
   return (
     <main className="epure">
-      <section aria-labelledby="titre-page" className="px-2 sm:px-4">
-        <div className="mx-auto max-w-[96rem] rounded-[1.75rem] bg-deep text-surface md:rounded-[2.25rem]">
-          <div className="mx-auto grid max-w-[84rem] items-center gap-10 px-5 pb-6 pt-12 sm:px-10 sm:pt-16 lg:min-h-[min(50rem,calc(100svh-7rem))] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-14 lg:py-10">
-            <div className="grid gap-6 sm:gap-7">
-              <h1 id="titre-page" className="accueil-titre">Votre VTC,<br />région par région.</h1>
-              <p className="max-w-[34rem] text-lg leading-relaxed text-mist sm:text-xl">{orders ? "Partout en France, en réservant à l’avance. Quand un prix ferme s’affiche, votre course est confirmée dès l’envoi." : open > 0 ? "Choisissez un lieu : vous voyez s’il est desservi, puis le prix avant votre demande." : "Les réservations ouvrent territoire par territoire. Choisissez un lieu pour préparer votre arrivée."}</p>
-              <PlaceSearch />
-              {orders && <Link href="/reserver" className="relais-action inline-flex min-h-13 items-center justify-self-start rounded-full bg-mint px-8 font-semibold text-ink hover:bg-sand">Réserver</Link>}
-            </div>
-            <HeroMap regions={regions} dots={DOTS} />
-          </div>
-        </div>
-      </section>
+      <HomeHero orders={orders} regions={regions} dots={DOTS} lead={orders ? "Partout en France, en réservant à l’avance. Quand un prix ferme s’affiche, votre course est confirmée dès l’envoi." : open > 0 ? "Choisissez un lieu : vous voyez s’il est desservi, puis le prix avant votre demande." : "Les réservations ouvrent territoire par territoire. Choisissez un lieu pour préparer votre arrivée."} />
       <Section id="regions" title={<>Treize régions.<br />Une page pour chacune.</>}
         lead={orders ? "En vert, des chauffeurs à choisir vous-même. Ailleurs, Relais VTC vous attribue le vôtre." : open > 0 ? `Les régions en vert ont un chauffeur réservable aujourd’hui. Les autres ouvrent à mesure que des chauffeurs vérifiés nous rejoignent.` : "Les réservations ouvrent région par région, à mesure que des chauffeurs vérifiés nous rejoignent."}>
         <ul className="border-t border-hairline sm:columns-2 sm:gap-x-10 lg:columns-3">
@@ -70,7 +57,7 @@ export function PassengerHome({ drivers, today, orders = false }: { /** Relais V
       <Section id="evenements" title="Les grands rendez‑vous, et comment en revenir." lead="Festivals, salons, courses : les prochains en France, avec les dates déjà publiées.">
         <EventList events={upcoming(EVENTS, today).slice(0, 8)} today={today} link />
       </Section>
-      <Section id="course" title="Votre course, du premier clic à l’arrivée." tone="gris"><RideSteps steps={HOME_STEPS} /></Section>
+      <RideStory title="Votre course, du premier clic à l’arrivée." steps={HOME_STEPS} end={<Link href={open > 0 || orders ? "/reserver" : "#titre-page"} className="relais-action mt-7 inline-flex min-h-13 items-center rounded-full bg-mint px-7 font-semibold text-ink hover:bg-sand">{open > 0 || orders ? "Réserver" : "Chercher un lieu"}</Link>} />
       <Section id="questions" title="Relais VTC, en clair." lead={HOME_ANSWER}>
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
           {homeFaq(orders).map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
