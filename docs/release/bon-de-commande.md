@@ -34,3 +34,8 @@ Justificatif de la réservation préalable d'un VTC : article R. 3120-2 du Code 
 
 ## Vérifications
 SQL : `packages/db/tests/0119_order_form_invoice.sql`. Web : `order-form.test.ts`, `client-billing.test.ts`, `paper.test.ts`.
+
+## Compléter sa société en une minute
+- Un chauffeur qui a une course et une société incomplète le voit sur l'accueil, la fiche de course, le mode conduite et le bon. Rien n'est bloqué.
+- `/espace/en-regle` ne demande que ce qui manque : registre VTC, SIRET (clé contrôlée), adresse, téléphone. Elle complète, sans jamais remplacer une valeur déjà saisie.
+- « Société et registre VTC » fait partie du nécessaire dans la préparation de la fiche, donc aussi dans le rappel que l'administrateur envoie. Il est prévenu avant de valider un chauffeur incomplet.

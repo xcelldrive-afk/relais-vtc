@@ -6,6 +6,8 @@ import { useState } from "react";
 export type { MatchedClient } from "./pick-client";
 import type { MatchedClient } from "./pick-client";
 import { btn } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { useSpeech } from "@/lib/voice/speech";
 
 /** Qui lit la demande. Mistral ne lit pas les captures ; le lecteur intégré ne lit que du texte et n'envoie rien à l'extérieur. */
 export type IntakeReader = "anthropic" | "mistral" | "local";
@@ -28,6 +30,7 @@ export function PastePanel({ onDraft, reader = "anthropic" }: { onDraft: (draft:
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const mic = useSpeech((said) => setText((t) => `${t.trim()} ${said}`.trim().slice(0, 4000)));
 
   async function send(field: "text" | "image" | "audio", value: string | File) {
     setBusy(true);
@@ -68,6 +71,10 @@ export function PastePanel({ onDraft, reader = "anthropic" }: { onDraft: (draft:
         placeholder="Colle ici le message du client (WhatsApp, SMS, e-mail)…"
         className="rounded-xl border border-line bg-raised p-3 text-base outline-none focus:border-brand"
       />
+      {mic.supported && <div className="grid gap-1">
+        <button type="button" disabled={busy} aria-pressed={mic.listening} onClick={mic.listening ? mic.finish : mic.start} className={btn.secondary}><Icon name="mic" />{mic.listening ? "J’ai fini de dicter" : "Dicter la course"}</button>
+        <p role="status" className="min-h-5 break-words text-sm text-muted">{mic.listening ? mic.interim || "Je t’écoute" : mic.error === "refused" ? "Micro indisponible ici. Utilise le micro de ton clavier." : mic.error ? "Rien entendu. Réessaie." : "Ta voix est transcrite par ton navigateur (Google ou Apple)."}</p>
+      </div>}
       <div className="flex flex-wrap gap-2 *:min-w-[calc(50%-0.25rem)] *:flex-1 sm:*:min-w-0">
         <button
           type="button"

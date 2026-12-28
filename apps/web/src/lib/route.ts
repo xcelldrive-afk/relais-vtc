@@ -61,7 +61,7 @@ export async function computeRoute(from: Point, to: Point, fetchFn: typeof fetch
     try {
       return await googleRoute(from, to, key, fetchFn, departureAt);
     } catch (error) {
-      console.error("[routes] estimation utilisée", error instanceof RoutesError ? error.reason : "provider_unavailable");
+      console.error("[routes] Google refuse ou ne répond pas, itinéraire IGN demandé", error instanceof RoutesError ? error.reason : "provider_unavailable");
     }
   }
   if(inFrance(from)&&inFrance(to)){
