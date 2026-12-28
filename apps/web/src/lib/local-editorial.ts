@@ -234,14 +234,86 @@ export const CITY_TRAVEL_ADVICE: Record<string, string> = {
   "roissy-en-france": "Pour un hébergement à Roissy-en-France, inscrivez l'adresse de l'hôtel ; pour un départ de CDG, communiquez le terminal, le hall et le vol.",
 };
 
-/** Un extrait local et une information sur la réservation ; aucun supplément de mots-clés. */
+/** Divise le conseil en phrases entières, sans raccourcir le texte affiché. */
+export function editorialParagraphs(text: string): string[] {
+  return text.trim().split(/(?<=[.!?])\s+(?=[A-ZÀÂÉÈÊËÎÏÔÖÛÜŒ«])/u).filter(Boolean);
+}
+
+/** Choix éditoriaux concis pour les destinations prioritaires. Aucun tarif ni horaire inventé. */
+const SEARCH_SUMMARIES: Record<string, string> = {
+  "region:pays-de-la-loire": "Nantes Atlantique, Angers, Saint-Nazaire, Puy du Fou et littoral vendéen : préparez vos transferts.",
+  "region:bretagne": "Rennes, Brest, Saint-Malo et le Morbihan : comparez les gares, aéroports et départs en ferry.",
+  "region:centre-val-de-loire": "Tours, Saint-Pierre-des-Corps, Blois et les châteaux de la Loire : choisissez votre arrivée.",
+  "region:ile-de-france": "Préparez vos transferts CDG, Orly, gares parisiennes, Disneyland Paris et Massy TGV.",
+  "region:nouvelle-aquitaine": "Bordeaux, La Rochelle, Limoges, Pau et Biarritz : choisissez votre arrivée selon la destination.",
+  "departement:44": "Aéroport Nantes Atlantique, gare de Nantes, Saint-Nazaire, La Baule et trajets professionnels.",
+  "departement:85": "Puy du Fou, Les Sables-d'Olonne, Noirmoutier et Saint-Jean-de-Monts : préparez votre arrivée.",
+  "departement:49": "Angers-Saint-Laud, Saumur, Cholet, châteaux et déplacements d'affaires : préparez votre transfert.",
+  "departement:35": "Rennes Bretagne, gare de Rennes, Saint-Malo, Dinard et le Mont-Saint-Michel : préparez vos transferts.",
+  "departement:56": "Vannes, Auray, Carnac, golfe du Morbihan et embarcadère de Quiberon : choisissez votre départ.",
+  "departement:29": "Brest Bretagne, Quimper, Concarneau, Roscoff et la Pointe du Raz : choisissez votre arrivée.",
+  "departement:37": "Tours, Saint-Pierre-des-Corps, Amboise et Chenonceaux : préparez vos trajets vers les châteaux.",
+  "departement:17": "Gare et aéroport de La Rochelle, île de Ré, Rochefort, Oléron : préparez vos transferts.",
+  "city:nantes": "Transferts à Nantes Atlantique, gare Nord ou Sud, centre de Nantes et déplacements longue distance.",
+  "city:saint-nazaire": "Gare, chantiers navals, port, hôtels et transferts vers Nantes Atlantique : organisez votre arrivée.",
+  "city:la-baule-escoublac": "Gares La Baule-Escoublac et Les Pins, plages, hôtels et transfert depuis Nantes Atlantique.",
+  "city:angers": "Gare Saint-Laud, Terra Botanica, rendez-vous professionnels et longs trajets vers Saumur.",
+  "city:la-roche-sur-yon": "Gare, déplacements professionnels, Puy du Fou et côte vendéenne : choisissez votre arrivée.",
+  "city:les-sables-d-olonne": "Gare, port du Vendée Globe, plages, hôtels et transfert depuis Nantes Atlantique.",
+  "city:rennes": "Gare de Rennes, aéroport Rennes Bretagne, Bruz et déplacements vers Saint-Malo.",
+  "city:tours": "Gares de Tours et Saint-Pierre-des-Corps, aéroport et excursions aux châteaux de la Loire.",
+  "city:la-rochelle": "Gare, aéroport La Rochelle-Île de Ré, Vieux-Port, hôtels et trajets vers l'île de Ré.",
+  "city:brest": "Gare de Brest, aéroport Brest Bretagne à Guipavas, port et trajets dans le Finistère.",
+  "city:paris": "Gares parisiennes, Charles-de-Gaulle, Orly, correspondances et déplacements professionnels.",
+  "hub:aeroport-nantes-atlantique": "Transferts de ou vers Bouguenais, Nantes, La Baule et Saint-Nazaire. Précisez votre vol.",
+  "hub:gare-de-nantes": "Accès Nord boulevard de Stalingrad ou Sud rue de Lourmel, transferts vers Nantes Atlantique.",
+  "hub:gare-de-saint-nazaire": "Transferts gare, chantiers navals, port, hôtels et littoral : indiquez l'adresse exacte.",
+};
+
+export function localSearchSummary(kind: "region" | "departement" | "city" | "hub", key: string, fallback: string): string {
+  return SEARCH_SUMMARIES[`${kind}:${key}`] ?? fallback;
+}
+
+/** Un extrait local, une phrase entière si possible, et l'état de la réservation. */
 export function localDescription(subject: string, detail: string, bookable: boolean): string {
   const prefix = `${subject} : `;
   const suffix = bookable ? " Prix avant demande." : " VTC non réservable ici.";
   const budget = 158 - prefix.length - suffix.length;
   const clean = detail.trim().replace(/[.?!]+$/, "");
-  const short = clean.length <= budget - 1 ? clean + "." : clean.slice(0, Math.max(0, budget - 1)).replace(/\s+\S*$/, "").replace(/[,;:]$/, "") + "…";
-  return prefix + short + suffix;
+  const full = clean + ".";
+  if (full.length <= budget) return prefix + full + suffix;
+  const pages = editorialParagraphs(detail);
+  let complete = "";
+  for (const sentence of pages) {
+    const next = [complete, sentence.replace(/[.?!]+$/, "") + "."].filter(Boolean).join(" ");
+    if (next.length > budget) break;
+    complete = next;
+  }
+  if (complete && prefix.length + complete.length + suffix.length >= 70) return prefix + complete + suffix;
+  // Le mot entier reste prioritaire si la première phrase ne tient pas.
+  return prefix + clean.slice(0, Math.max(0, budget - 1)).replace(/\s+\S*$/, "").replace(/[,;:]$/, "") + "…" + suffix;
+}
+
+export type PageSection = { id: string; label: string; show?: boolean };
+/** N'affiche jamais une ancre vers une section conditionnelle absente. */
+export function visibleSections(sections: readonly PageSection[]): PageSection[] {
+  const seen = new Set<string>();
+  return sections.filter(s => {
+    if (s.show === false || seen.has(s.id)) return false;
+    seen.add(s.id);
+    return true;
+  });
+}
+
+/** Questions locales et générales sans double question visible ni double entrée JSON-LD. */
+export function distinctFaqs<T extends { question: string }>(...groups: T[][]): T[] {
+  const seen = new Set<string>();
+  return groups.flat().filter(f => {
+    const key = f.question.normalize("NFC").trim().replace(/\s+/g," ").toLocaleLowerCase("fr");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** Jeux de données indiqués dans la documentation du répertoire, pas une preuve des horaires du jour. */

@@ -1,5 +1,5 @@
-import { LocalTravelAdvice, LocalDataSources } from "@/components/local-editorial";
-import { CITY_TRAVEL_ADVICE, localCitations, localDescription } from "@/lib/local-editorial";
+import { LocalTravelAdvice, LocalDataSources, LocalPageNav } from "@/components/local-editorial";
+import { CITY_TRAVEL_ADVICE, distinctFaqs, localCitations, localDescription, localSearchSummary } from "@/lib/local-editorial";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { BookingStart } from "@/components/booking-start";
 import { GuideLinks } from "@/components/guide-links";
@@ -13,7 +13,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CITY_ALIASES, cityGuide } from "@/lib/city-guides";
 import { cityProfile } from "@/lib/city-profiles";
-import { cityGeo, cityPath, hasCityPage, lifeQuestions, nearCities } from "@/lib/city-view";
+import { cityGeo, cityPath, cityQuestions, hasCityPage, nearCities } from "@/lib/city-view";
 import { CityBrief, CityEvents } from "@/components/city-brief";
 import { getCity } from "@/lib/directory";
 import { guidesFor } from "@/lib/guides";
@@ -38,11 +38,11 @@ export async function generateMetadata({ params }: { params: Promise<{ ville: st
   if (!city) {
     const slug = (await params).ville, known = hasCityPage(slug) ? cityBySlug(slug) : null, profile = cityProfile(slug);
     // Sans chauffeur : la page aide à arriver, elle dit que personne n'y est encore réservable.
-    return known && profile ? publicPage({ exact: true, approved: isApproved(`/chauffeurs/${slug}`), path: `/chauffeurs/${slug}`, title: fitTitle(`Arriver ${atPlace(known.name)} : gare, aéroport, taxi ou VTC`, `${known.name} : gare, aéroport, taxi ou VTC`), description: localDescription(`Arriver ${atPlace(known.name)}`, CITY_TRAVEL_ADVICE[slug] ?? profile.arrive, await ordersOpenIn(known.department)) }) : { title: "Ville introuvable", robots: { index: false } };
+    return known && profile ? publicPage({ exact: true, approved: isApproved(`/chauffeurs/${slug}`), path: `/chauffeurs/${slug}`, title: fitTitle(`Arriver ${atPlace(known.name)} : gare, aéroport, taxi ou VTC`, `${known.name} : gare, aéroport, taxi ou VTC`), description: localDescription(`Arriver ${atPlace(known.name)}`, localSearchSummary("city", slug, CITY_TRAVEL_ADVICE[slug] ?? profile.arrive), await ordersOpenIn(known.department)) }) : { title: "Ville introuvable", robots: { index: false } };
   }
   return publicPage({
     exact: true, title: fitTitle(`VTC ${city.name} : chauffeur privé, prix affiché`, `VTC ${city.name} : chauffeur privé et prix`),
-    description: localDescription(`VTC ${city.name}`, CITY_TRAVEL_ADVICE[city.slug] ?? cityGuide(city.slug)?.lead ?? "Comparez le prix des chauffeurs pour votre trajet, gare, aéroport ou autre adresse.", true),
+    description: localDescription(`VTC ${city.name}`, localSearchSummary("city", city.slug, CITY_TRAVEL_ADVICE[city.slug] ?? cityGuide(city.slug)?.lead ?? "Comparez le prix des chauffeurs pour votre trajet, gare, aéroport ou autre adresse."), true),
     path: `/chauffeurs/${city.slug}`,
     approved: isApproved(`/chauffeurs/${city.slug}`),
   });
@@ -65,7 +65,9 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     roadTimes(guide?.roads ?? []),
   ]);
   const origin = publicOrigin(), path = cityPath(city.slug), hubs = hubsOfCity(city.slug), towns = townsAround(city.slug), reperes = guide?.facts ?? cityFacts(city.slug);
-  const common = cityFaq(city.name, prices ? priceAnswer(prices) : ""), faq = guide ? [...guide.faq, ...common.slice(0, 3), ...lifeQuestions(city.slug)] : [...common, ...lifeQuestions(city.slug)];
+  const today = toParisLocal(new Date()).slice(0, 10), common = cityFaq(city.name, prices ? priceAnswer(prices) : "");
+  const local = hasCityPage(city.slug) ? cityQuestions(city.slug, city.drivers.length, today) : [];
+  const faq = distinctFaqs(guide?.faq ?? [], common, local);
   const department = departmentByCode(cityBySlug(city.slug)?.department ?? city.drivers.find((d) => d.department)?.department);
   const parent = department && department.code !== "75" ? { name: `VTC ${department.name}`, path: departmentPath(department.slug) } : null;
   const crumbs = cityCrumbs(department, city);
@@ -92,8 +94,9 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
         <BookingStart city={city.slug} account={hasFullApp(process.env)} />
         {hubs.length > 0 && <HeroLinks label="Départs fréquents" links={hubs.slice(0, 3).map((h) => ({ icon: h.kind === "aeroport" ? "plane" as const : "train" as const, label: h.name, detail: "Aller ou retour", href: `${path}/${h.slug}` }))} />}
       </SceneHero>
+      <LocalPageNav items={[{id:"chauffeurs",label:"Chauffeurs"},{id:"prix",label:"Prix",show:!!prices},{id:"destinations",label:"Destinations",show:!!destinations},{id:"en-bref",label:"Gares et aéroports",show:hasCityPage(city.slug)},{id:"conseil-local",label:"Conseils",show:!!advice},{id:"route",label:"Temps de route",show:roads.length > 0},{id:"questions",label:"Questions"}]} />
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
-      <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-6 gap-4">
+      <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-24 gap-4">
         <div>
           <h2 id="titre-chauffeurs" className="text-2xl">{city.drivers.length > 1 ? `${city.drivers.length} chauffeurs ${atPlace(city.name)}` : `Votre chauffeur ${atPlace(city.name)}`}</h2>
           <p className="mt-1 text-muted">Chauffeurs indépendants, vérifiés par Relais VTC.</p>
@@ -102,10 +105,11 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
       </section>
       {prices && <PriceTable data={prices} />}
       {destinations && <DestinationTable data={destinations} />}
+      {hasCityPage(city.slug) && <CityBrief slug={city.slug} />}
       <Facts title={`Bien préparer votre trajet ${atPlace(city.name)}`} facts={reperes} />
-      {advice && <LocalTravelAdvice advice={{ title: `Votre trajet ${atPlace(city.name)}`, text: advice }} />}
+      {advice && <LocalTravelAdvice advice={{ title: `Votre trajet ${atPlace(city.name)}`, text: advice }} links={[{href:"#chauffeurs",label:"Comparer les chauffeurs"},{href:"#questions",label:"Questions locales"}]} />}
       <RoadTimes rows={roads} />
-      {hasCityPage(city.slug) && <><CityBrief slug={city.slug} /><CityEvents slug={city.slug} today={toParisLocal(new Date()).slice(0, 10)} /></>}
+      {hasCityPage(city.slug) && <CityEvents slug={city.slug} today={today} />}
       <FaqList faq={faq} />
       <GuideLinks guides={guidesFor("ville")} />
       {towns.length > 0 && (

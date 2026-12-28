@@ -1,7 +1,7 @@
 import { DEPARTMENTS, REGIONS, cityBySlug } from "@relais/shared";
 import { describe, expect, it } from "vitest";
 import { CITY_PROFILES } from "./city-profiles";
-import { CITY_TRAVEL_ADVICE, DEPARTMENT_TRAVEL_ADVICE, REGION_TRAVEL_ADVICE, localDescription } from "./local-editorial";
+import { CITY_TRAVEL_ADVICE, DEPARTMENT_TRAVEL_ADVICE, REGION_TRAVEL_ADVICE, distinctFaqs, editorialParagraphs, localDescription, localSearchSummary, visibleSections } from "./local-editorial";
 
 describe("contenu éditorial des destinations", () => {
   it("couvre exactement les 96 départements, 13 régions et toutes les villes éditorialisées", () => {
@@ -31,5 +31,26 @@ describe("contenu éditorial des destinations", () => {
     expect(localDescription("Nantes", "Gare Nord ou Sud.", false)).toContain("VTC non réservable");
     expect(localDescription("Nantes", "Gare Nord ou Sud.", true)).toContain("Prix avant demande");
     expect(localDescription("Nantes", "Gare Nord ou Sud.", false)).toContain("Gare Nord ou Sud");
+  });
+});
+describe("extraits et parcours locaux", () => {
+  it("préfère une phrase complète à une coupure artificielle", () => {
+    const s = localDescription("VTC Nantes", "Gare de Nantes et aéroport Nantes Atlantique : choisissez votre point de départ. " + "Un trajet avec plusieurs longues étapes doit être préparé à partir de votre adresse complète. ".repeat(3), true);
+    expect(s).not.toContain("…");
+    expect(s).toContain("point de départ.");
+    expect(s.length).toBeLessThanOrEqual(158);
+  });
+  it("résumés prioritaires spécifiques, repli inchangé pour les autres", () => {
+    expect(localSearchSummary("city", "nantes", "fallback")).toContain("gare Nord ou Sud");
+    expect(localSearchSummary("departement", "85", "fallback")).toContain("Puy du Fou");
+    expect(localSearchSummary("city", "introuvable", "fallback")).toBe("fallback");
+  });
+  it("affiche le texte intégral et garde les ancres existantes seules", () => {
+    const text = CITY_TRAVEL_ADVICE.nantes!;
+    expect(editorialParagraphs(text).join(" ")).toBe(text);
+    expect(visibleSections([{id:"prix",label:"Prix",show:false},{id:"conseil-local",label:"Conseil"},{id:"conseil-local",label:"Doublon"},{id:"questions",label:"Questions"}]).map(s=>s.id)).toEqual(["conseil-local","questions"]);
+  });
+  it("déduplique les questions sans perdre la première réponse", () => {
+    expect(distinctFaqs([{question:"Quel train ?",answer:"A"}],[{question:"Quel train  ?",answer:"B"},{question:"Quel aéroport ?",answer:"C"}])).toEqual([{question:"Quel train ?",answer:"A"},{question:"Quel aéroport ?",answer:"C"}]);
   });
 });
