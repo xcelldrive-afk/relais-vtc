@@ -40,6 +40,7 @@ export default function DriverHome() {
         <Film source={FILM_CHAUFFEUR} className="absolute inset-x-0 top-0 -z-10 h-[62%] md:h-full" />
         <div aria-hidden="true" className="film-ombre film-ombre-haute absolute inset-0 -z-10" />
         <div className="mx-auto w-full max-w-6xl px-5 pb-10 pt-32 md:pb-16">
+            <div className="driver-cinematic-copy"><p className="mb-4 flex items-center gap-2 text-sm font-medium tracking-wide text-mist"><span aria-hidden="true" className="size-2 rounded-full bg-mint" /> Le réseau des chauffeurs indépendants</p>
             <h1 className="max-w-[14ch] text-[clamp(2.75rem,6vw,5.25rem)] leading-[.98]">Garde la main sur tes courses.</h1>
             <p className="mt-5 max-w-md text-lg leading-relaxed text-mist">Gère tes demandes, ton agenda et tes factures. Si tu ne peux pas rouler, propose la course à un collègue.</p>
             <div className="mt-7 flex flex-wrap gap-2">
@@ -47,15 +48,15 @@ export default function DriverHome() {
               <Link href="/connexion" className="relais-action inline-flex min-h-13 items-center rounded-xl border border-white/35 px-5 font-semibold hover:bg-white/10">Me connecter</Link>
             </div>
             {invited && <p className="mt-4 max-w-md text-sm text-mist">Essai privé : la création de compte se fait sur invitation.</p>}
-            <p className="mt-4 text-sm text-mist">Film en images de synthèse.</p>
+            <p className="mt-4 text-sm text-mist">Film en images de synthèse.</p></div>
         </div>
       </section>
       <div className="mx-auto grid max-w-6xl gap-16 px-5 pt-14 sm:gap-24 sm:pt-20">
         <section aria-labelledby="outils" className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-12">
           <h2 id="outils" className="text-3xl leading-tight sm:text-4xl">Tout ton métier au même endroit</h2>
-          <dl className="divide-y divide-line border-y border-line">
+          <dl className="grid gap-3">
             {DRIVER_PILLARS.map(([title, text]) => (
-              <div key={title} className="grid gap-1.5 py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:gap-6"><dt className="font-display text-lg font-medium leading-snug">{title}</dt><dd className="text-muted">{text}</dd></div>
+              <div key={title} className="cinematic-driver-pillar grid gap-2 rounded-2xl border border-line bg-raised p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] sm:gap-6"><dt className="font-display text-lg font-medium leading-snug">{title}</dt><dd className="text-muted">{text}</dd></div>
             ))}
           </dl>
         </section>

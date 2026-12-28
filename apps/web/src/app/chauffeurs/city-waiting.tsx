@@ -23,7 +23,7 @@ export function CityWaiting({ slug, place, roads = [], orders = false }: { slug:
   return (
     <main className="epure">
       <Breadcrumbs items={[...cityCrumbs(d, city), ...(place ? [{ name: place.name, path: `/chauffeurs/${slug}/${place.slug}` }] : [])]} />
-      <SceneHero compact film={nantes ? FILM_NANTES : undefined} title={place ? `VTC ${place.name}` : `Arriver à ${city.name}`} lead={guide?.lead ?? (orders ? "Réservez votre trajet : la course est confirmée aussitôt, au prix affiché." : "Les réservations ouvrent bientôt. Aucun chauffeur n’est affiché pour le moment.")}>
+      <SceneHero compact cinematic={nantes} film={nantes ? FILM_NANTES : undefined} title={place ? `VTC ${place.name}` : `Arriver à ${city.name}`} lead={guide?.lead ?? (orders ? "Réservez votre trajet : la course est confirmée aussitôt, au prix affiché." : "Les réservations ouvrent bientôt. Aucun chauffeur n’est affiché pour le moment.")}>
         <TerritoryStatus drivers={0} orders={orders} />
         {orders && <BookingStart from={hub ? hubPlace(hub) : null} />}
         <HeroLinks label={orders ? "Pour en savoir plus" : "En attendant"} links={[

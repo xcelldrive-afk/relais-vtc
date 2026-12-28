@@ -42,7 +42,8 @@ export function PlaceSearch() {
           if (!shown || !found.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
           e.preventDefault(); setCur((c) => (c + (e.key === "ArrowDown" ? 1 : found.length - 1)) % found.length);
         }}
-        className="epure-champ h-16 w-full rounded-full pl-13 pr-6 text-lg text-ink outline-none placeholder:text-muted" />
+        className="epure-champ h-16 w-full rounded-2xl pl-13 pr-16 text-base text-ink outline-none placeholder:text-muted sm:text-lg" />
+      <button type="submit" aria-label="Rechercher un lieu" className="relais-action absolute right-2 top-2 grid size-12 place-items-center rounded-xl bg-brand text-brand-ink"><Icon name="search" className="size-5" /></button>
       <div className="epure-panneau absolute inset-x-0 top-[4.5rem] overflow-hidden rounded-3xl p-2 text-left" data-open={shown || undefined} inert={!shown}>
         <ul id={`${id}-liste`} role="listbox" aria-label="Lieux trouvés">
           {found.map((i, n) => (

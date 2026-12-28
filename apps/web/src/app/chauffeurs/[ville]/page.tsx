@@ -83,7 +83,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Breadcrumbs items={crumbs} />
-      <SceneHero compact film={nantes ? FILM_NANTES : undefined} title={`Réserver un VTC à ${city.name}`} lead={prices ? priceShort(prices) : lead}>
+      <SceneHero compact cinematic={nantes} film={nantes ? FILM_NANTES : undefined} title={`Réserver un VTC à ${city.name}`} lead={prices ? priceShort(prices) : lead}>
         <BookingStart city={city.slug} account={hasFullApp(process.env)} />
         {hubs.length > 0 && <HeroLinks label="Départs fréquents" links={hubs.slice(0, 3).map((h) => ({ icon: h.kind === "aeroport" ? "plane" as const : "train" as const, label: h.name, detail: "Aller ou retour", href: `${path}/${h.slug}` }))} />}
       </SceneHero>

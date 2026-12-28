@@ -12,7 +12,7 @@ vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.Re
 beforeEach(() => vi.stubGlobal("React", React));
 afterEach(() => vi.unstubAllGlobals());
 
-const render = (drivers: DirectoryEntry[]) => renderToStaticMarkup(createElement(PassengerHome, { drivers, today: "2026-12-28" }));
+const render = (drivers: DirectoryEntry[], orders = false) => renderToStaticMarkup(createElement(PassengerHome, { drivers, orders, today: "2026-12-28" }));
 const driver = (city: string): DirectoryEntry => ({ slug: "x", company: "X", city, vehicle: null, category: null, seats: null, minimumCents: 3000, since: new Date(0), photoKey: null });
 
 describe("accueil national", () => {
@@ -30,6 +30,20 @@ describe("accueil national", () => {
     expect(html).toContain("2 chauffeurs<");
     expect(html).toContain('href="/reserver"');
     expect(html).toContain("Les régions en vert ont un chauffeur réservable");
+  });
+  it("présente la recherche, le film et des destinations accessibles sans script", () => {
+    const html = render([]);
+    expect(html).toContain('data-layout="cinematic"');
+    expect(html).toContain('aria-label="Destinations populaires"');
+    expect(html).toContain('aria-label="Rechercher un lieu"');
+    expect(html).toContain('href="/chauffeurs/region/pays-de-la-loire#aeroport-nantes-atlantique"');
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('Course confirmée');
+  });
+  it("affiche l’action de réservation uniquement lorsque le service le permet", () => {
+    expect(render([], true)).toContain('href="/reserver"');
+    expect(render([])).not.toContain('href="/reserver"');
   });
   it("les événements portent leur date publiée", () => expect(render([])).toContain("Du 27 au 31 janvier 2027"));
 });

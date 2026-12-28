@@ -13,7 +13,8 @@ export function Film({ source, className = "", button = "right-3 top-20 sm:right
   const video = useRef<HTMLVideoElement>(null);
   const [src, setSrc] = useState<string | null>(null), [ready, setReady] = useState(false), [paused, setPaused] = useState(false);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator as Saver).connection?.saveData) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduce.matches || (navigator as Saver).connection?.saveData) return;
     const start = () => setSrc(matchMedia("(max-width: 767px)").matches ? source.narrow : source.wide);
     // La page d'abord : le film se charge au premier geste, sinon trois secondes après l'affichage complet.
     let timer = 0;
@@ -23,14 +24,19 @@ export function Film({ source, className = "", button = "right-3 top-20 sm:right
     const later = () => { timer = window.setTimeout(now, 3000); };
     for (const g of gestures) window.addEventListener(g, now, { passive: true });
     if (document.readyState === "complete") later(); else window.addEventListener("load", later, { once: true });
-    return stop;
+    const preferences = () => { if (reduce.matches) { stop(); setSrc(null); setReady(false); } };
+    reduce.addEventListener("change", preferences);
+    return () => { stop(); reduce.removeEventListener("change", preferences); };
   }, [source]);
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    const seen = new IntersectionObserver(([e]) => { if (e?.isIntersecting && !paused) void v.play().catch(() => {}); else v.pause(); }, { threshold: .1 });
+    let visible = false;
+    const sync = () => { if (visible && !paused && !document.hidden) void v.play().catch(() => {}); else v.pause(); };
+    const seen = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; sync(); }, { threshold: .1 });
     seen.observe(v);
-    return () => seen.disconnect();
+    document.addEventListener("visibilitychange", sync);
+    return () => { seen.disconnect(); document.removeEventListener("visibilitychange", sync); v.pause(); };
   }, [src, paused]);
   return (
     <>
@@ -40,12 +46,12 @@ export function Film({ source, className = "", button = "right-3 top-20 sm:right
         {/* Déjà à la bonne taille, chargée en premier. */}
         <img src={source.poster} alt="" fetchPriority="high" className="absolute inset-0 size-full object-cover" />
       </picture>
-      {src && <video ref={video} aria-hidden="true" tabIndex={-1} src={src} muted playsInline loop preload="auto" onPlaying={() => setReady(true)}
-        className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`} />}
+      {src && <video ref={video} aria-hidden="true" tabIndex={-1} src={src} muted playsInline loop preload="metadata" onPlaying={() => setReady(true)}
+        className={`absolute inset-0 size-full object-cover transition-opacity duration-700 motion-reduce:transition-none ${ready ? "opacity-100" : "opacity-0"}`} />}
     </div>
     {/* Hors du calque du film : l'ombre et le texte passent au-dessus de lui, jamais au-dessus du bouton. */}
     {ready && <button type="button" aria-label={paused ? "Reprendre le film" : "Mettre le film en pause"} onClick={() => setPaused((p) => !p)}
-        className={`absolute z-10 grid size-11 place-items-center rounded-full bg-black/35 text-white hover:bg-black/60 ${button}`}>
+        className={`absolute z-10 grid size-11 place-items-center rounded-full bg-black/70 text-white hover:bg-black/85 ${button}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="currentColor">{paused ? <path d="M8 5.500v13l11-6.500z" /> : <path d="M7 5.500h3.500v13H7zm6.500 0H17v13h-3.500z" />}</svg>
       </button>}
     </>
