@@ -1,5 +1,5 @@
-import { LocalTravelAdvice, LocalDataSources } from "@/components/local-editorial";
-import { CITY_TRAVEL_ADVICE, localCitations } from "@/lib/local-editorial";
+import { LocalTravelAdvice, LocalDataSources, LocalPageNav } from "@/components/local-editorial";
+import { CITY_TRAVEL_ADVICE, distinctFaqs, HUB_TRAVEL_ADVICE, localCitations } from "@/lib/local-editorial";
 import { cityBySlug, departmentByCode, hubBySlug, hubPlace, hubsOfCity, regionOfDepartment, toParisLocal } from "@relais/shared";
 import { BookingStart } from "@/components/booking-start";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -26,10 +26,11 @@ import { tripPath, tripsOf } from "@/lib/trips";
 export function CityWaiting({ slug, place, roads = [], orders = false }: { slug: string; /** Relais VTC confirme les courses au départ d'ici. */ orders?: boolean; place?: { name: string; slug: string }; roads?: RoadTime[] }) {
   const city = cityBySlug(slug)!, d = departmentByCode(city.department)!, guide = cityGuide(slug), nantes = slug === "nantes", region = regionOfDepartment(d.code), hub = place && hubBySlug(place.slug), today = toParisLocal(new Date()).slice(0, 10);
   const crumbs = [...cityCrumbs(d, city), ...(place ? [{ name: place.name, path: `/chauffeurs/${slug}/${place.slug}` }] : [])], origin = publicOrigin();
-  const advice = !place ? CITY_TRAVEL_ADVICE[slug] : undefined;
-  const faq = place ? guide?.faq ?? cityFaq(city.name) : [...(guide?.faq ?? []), ...cityQuestions(slug, 0, today, orders)];
+  const cityAdvice = CITY_TRAVEL_ADVICE[slug];
+  const advice = place ? HUB_TRAVEL_ADVICE[place.slug] : cityAdvice ? { title: `Votre trajet ${atPlace(city.name)}`, text: cityAdvice } : undefined;
+  const faq = place ? guide?.faq ?? cityFaq(city.name) : distinctFaqs(guide?.faq ?? [], cityQuestions(slug, 0, today, orders));
   const area = { "@type": "AdministrativeArea", name: d.name, ...(region ? { containedInPlace: { "@type": "AdministrativeArea", name: region.name } } : {}) }, geo = cityGeo(slug);
-  const jsonLd = place ? null : pageGraph(origin, webPage(origin, { path: cityPath(slug), name: `Arriver ${atPlace(city.name)}`, about: { "@type": "City", name: city.name, geo: { "@type": "GeoCoordinates", latitude: geo.lat, longitude: geo.lon }, containedInPlace: area }, description: advice, checked: guide?.checked, cites: [...(guide?.sources.map((x) => x.url) ?? []), ...localCitations()] }), breadcrumbs(origin, crumbs), faqSchema(faq));
+  const jsonLd = place ? null : pageGraph(origin, webPage(origin, { path: cityPath(slug), name: `Arriver ${atPlace(city.name)}`, about: { "@type": "City", name: city.name, geo: { "@type": "GeoCoordinates", latitude: geo.lat, longitude: geo.lon }, containedInPlace: area }, description: advice?.text, checked: guide?.checked, cites: [...(guide?.sources.map((x) => x.url) ?? []), ...localCitations()] }), breadcrumbs(origin, crumbs), faqSchema(faq));
   return (
     <main className="epure">
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
@@ -42,11 +43,13 @@ export function CityWaiting({ slug, place, roads = [], orders = false }: { slug:
           { icon: "route", label: "Comment se passe une course", detail: "De la demande à l’arrivée", href: "/guides/reserver-un-vtc" },
         ]} />
       </SceneHero>
+      <LocalPageNav items={[{id:"en-bref",label:"Gares et aéroports",show:!place},{id:"conseil-local",label:"Conseils",show:!!advice},{id:"route",label:"Temps de route",show:roads.length > 0},{id:"questions",label:"Questions"}]} />
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
+        {!place && <CityBrief slug={slug} />}
         <Facts title={place ? "À savoir sur ce lieu" : `Se repérer ${atPlace(city.name)}`} facts={place ? placeFacts(place.slug) : guide?.facts ?? cityFacts(slug)} />
-        {advice && <LocalTravelAdvice advice={{ title: `Votre trajet ${atPlace(city.name)}`, text: advice }} />}
+        {advice && <LocalTravelAdvice advice={advice} links={[{href:departmentPath(d.slug),label:`Explorer ${d.name}`},...(orders ? [{href:"/reserver",label:"Préparer une réservation"}] : [{href:"/chauffeurs",label:"Voir les villes ouvertes"}]),{href:"#questions",label:"Questions locales"}]} />}
         <RoadTimes rows={roads} />
-        {!place && <><CityBrief slug={slug} /><CityEvents slug={slug} today={today} /></>}
+        {!place && <CityEvents slug={slug} today={today} />}
         <FaqList faq={faq} />
         <GuideLinks guides={place ? guidesFor("ville") : choiceGuides(3)} title={place ? undefined : "Taxi, Uber ou chauffeur privé ?"} />
         <RelatedLinks links={[

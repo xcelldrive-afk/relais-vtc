@@ -48,6 +48,9 @@ export function cityQuestions(slug: string, drivers: number, today: string, orde
   const name = cityBySlug(slug)!.name, [first, second] = cityAirports(slug) as [Hub & { km: number }, Hub & { km: number }], event = cityEvents(slug, today).find((x) => hasDates(x, today));
   return [
     { question: `Quel aéroport pour aller ${atPlace(name)} ?`, answer: `Le plus proche des principaux aéroports français est l'${lower(first)} (${IATA[first.slug]}), à ${first.km} km à vol d'oiseau ; vient ensuite l'${lower(second)} (${IATA[second.slug]}), à ${second.km} km. Des lignes régionales changent selon la saison : vérifiez que la vôtre existe à votre date.${cityBySlug(slug)!.department === "74" ? " L'aéroport de Genève, en Suisse, est souvent le plus pratique pour la Haute-Savoie." : ""}` },
+    { question: `Quelle gare choisir pour aller ${atPlace(name)} ?`, answer: cityStations(slug).length
+      ? `${cityStations(slug).map(s => `${s.name} (${s.km === 0 ? "moins d’un km du centre" : `${s.km} km à vol d’oiseau`})`).join(" ; ")}. Ce sont les gares du référentiel autour du centre. Vérifiez le nom complet et les trains disponibles sur votre billet.`
+      : "Notre liste des gares principales n’en indique aucune à moins de 30 km du centre. Vérifiez les correspondances locales auprès du transporteur et préparez le dernier trajet par la route." },
     ...lifeQuestions(slug),
     ...(event ? [{ question: `Quelles sont les dates de « ${event.name} » (${event.city}) ?`, answer: `${eventWhen(event, today)}. Prévoyez le trajet de retour en même temps que l'aller : les accès sont souvent modifiés pendant l'événement.` }] : []),
     { question: `Taxi ou VTC ${atPlace(name)} : que choisir ?`, answer: `Un taxi pour partir tout de suite, à une station ou par téléphone : Relais VTC n'en réserve pas. Un VTC pour un trajet prévu, avec une heure et un prix fixés avant le départ.` },
