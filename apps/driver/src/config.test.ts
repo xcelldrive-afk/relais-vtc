@@ -23,3 +23,9 @@ it("le build distant accepte seulement l’hôte pilote dédié",async()=>{
   vi.stubEnv("EAS_BUILD","true");vi.stubEnv("EAS_BUILD_PROFILE","pilote");vi.stubEnv("EXPO_PUBLIC_RELAIS_URL","https://relais-vtc-mobile-pilote-goloire-cab.vercel.app");
   const {default:config}=await import("../app.config");expect(config.android?.package).toBe("fr.xcell.relaisvtc");
 });
+it("la version chauffeurs n'ouvre que relais-vtc.fr",async()=>{
+  vi.stubEnv("EAS_BUILD","true");vi.stubEnv("EAS_BUILD_PROFILE","chauffeurs");vi.stubEnv("EXPO_PUBLIC_RELAIS_URL","https://relais-vtc-mobile-pilote-goloire-cab.vercel.app");
+  await expect(import("../app.config")).rejects.toThrow("doit ouvrir https://relais-vtc.fr");
+  vi.resetModules();vi.stubEnv("EXPO_PUBLIC_RELAIS_URL","https://relais-vtc.fr");
+  expect((await import("../app.config")).default.version).toBe("0.3.0");
+});
