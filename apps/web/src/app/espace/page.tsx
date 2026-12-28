@@ -1,3 +1,4 @@
+import { DRIVER_APP_PATH } from "@/lib/driver-app";
 import { Chevron } from "@/components/icons";
 import type { Metadata } from "next";
 import { RelaisLoader } from "@/components/relais-mark";
@@ -106,8 +107,9 @@ async function Space() {
       <details className="border-t border-line text-sm">
         <summary className="min-h-14 cursor-pointer content-center text-base font-medium">Mettre Relais VTC sur ton téléphone</summary>
         <ul className="mb-4 flex list-disc flex-col gap-1 pl-5 text-muted">
+          <li>Android : <Link href={DRIVER_APP_PATH} className="font-semibold text-brand underline underline-offset-4">télécharge l&apos;appli</Link>. Elle garde ta position partagée même quand ton GPS est à l&apos;écran.</li>
           <li>iPhone (Safari) : bouton Partager, puis « Sur l&apos;écran d&apos;accueil ».</li>
-          <li>Android (Chrome) : menu ⋮, puis « Installer l&apos;application » ou « Ajouter à l&apos;écran d&apos;accueil ».</li>
+          <li>Sans l&apos;appli, sur Android (Chrome) : menu ⋮, puis « Installer l&apos;application » ou « Ajouter à l&apos;écran d&apos;accueil ».</li>
           <li>L&apos;icône ouvre directement ton espace, en plein écran, sans barre de navigateur.</li>
         </ul>
       </details>

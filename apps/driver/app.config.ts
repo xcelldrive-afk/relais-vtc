@@ -14,11 +14,16 @@ if (process.env.EAS_BUILD === "true" && ["pilote", "pilote-dev"].includes(proces
   throw new Error("Adresse mobile du pilote à configurer et vérifier avant compilation.");
 }
 
+// Version remise aux chauffeurs : elle ouvre le vrai site, et rien d'autre.
+if (process.env.EAS_BUILD === "true" && process.env.EAS_BUILD_PROFILE === "chauffeurs" && process.env.EXPO_PUBLIC_RELAIS_URL !== "https://relais-vtc.fr") {
+  throw new Error("La version chauffeurs doit ouvrir https://relais-vtc.fr.");
+}
+
 const config: ExpoConfig = {
   name: "Relais VTC",
   slug: "relais-vtc",
   owner: "xcell-carsandservices",
-  version: "0.2.0",
+  version: "0.3.0",
   platforms: ["ios", "android"],
   orientation: "portrait",
   userInterfaceStyle: "automatic",
