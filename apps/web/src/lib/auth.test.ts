@@ -52,6 +52,12 @@ describe("getCurrentUser", () => {
     owner.mockRejectedValue(new Error("panne")); await expect(getCurrentUser()).rejects.toThrow(/momentanément indisponible/);
     vi.unstubAllEnvs();
   });
+  it("comptes ouverts à tous : adresse non confirmée, pas connecté", async () => {
+    vi.stubEnv("VERCEL_ENV", "production"); vi.stubEnv("RELAIS_APP_COMPLETE", "1"); vi.stubEnv("RELAIS_COMPTES_OUVERTS", "1");
+    getSession.mockResolvedValue({ data: { user: { ...user, emailVerified: false } } }); expect(await getCurrentUser()).toBeNull();
+    getSession.mockResolvedValue({ data: { user: { ...user, emailVerified: true } } }); expect(await getCurrentUser()).toMatchObject({ emailVerified: true });
+    vi.unstubAllEnvs();
+  });
   it("seul un numéro explicitement vérifié par la session est accepté", async()=>{
     getSession.mockResolvedValue({data:{user:{...user,emailVerified:false,phoneNumber:"+33600000001",phoneNumberVerified:true}}});
     expect(await getCurrentUser()).toMatchObject({verifiedPhone:"+33600000001"});
