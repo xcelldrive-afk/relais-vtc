@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInvited, isPrivateStage } from "./private-access";
+import { accountsOpen, isInvited, isPrivateStage } from "./private-access";
 
 const live = { VERCEL_ENV: "production", RELAIS_APP_COMPLETE: "1", RELAIS_INVITES: "Moi@Exemple.test, collegue@exemple.test" };
 
@@ -12,6 +12,12 @@ describe("phase privée", () => {
     expect(isInvited(" moi@exemple.TEST ", live)).toBe(true);
     expect(isInvited("collegue@exemple.test", live)).toBe(true);
     for (const email of ["autre@exemple.test", "exemple.test", "moi@exemple.test, collegue@exemple.test", "", null, undefined]) expect(isInvited(email, live)).toBe(false);
+  });
+  it("comptes ouverts à tous : seulement en vraie version d'essai, et le site reste en essai", () => {
+    const open = { ...live, RELAIS_COMPTES_OUVERTS: "1" };
+    expect(accountsOpen(open)).toBe(true); expect(isPrivateStage(open)).toBe(true);
+    expect(isInvited("inconnu@exemple.test", open)).toBe(true); expect(isInvited(" ", open)).toBe(false);
+    for (const patch of [{ RELAIS_COMPTES_OUVERTS: undefined }, { VERCEL_ENV: "preview" }, { RELAIS_PILOT: "1" }]) expect(accountsOpen({ ...open, ...patch })).toBe(false);
   });
   it("liste vide : personne ; site ouvert ou version de test : tout le monde", () => {
     expect(isInvited("moi@exemple.test", { ...live, RELAIS_INVITES: undefined })).toBe(false);

@@ -16,7 +16,7 @@ export const CHECKS = [
   ["Itinéraires Google", (env) => (text(env, "GOOGLE_ROUTES_API_KEY") || text(env, "GOOGLE_MAPS_API_KEY") ? [] : ["GOOGLE_ROUTES_API_KEY"])],
   ["Surveillance des erreurs", all("SENTRY_DSN", "NEXT_PUBLIC_SENTRY_DSN")],
   // Avant l'ouverture (RELAIS_SITE_OUVERT=1), seules les adresses invitées ont un compte.
-  ["Comptes : invités, ou site ouvert", (env) => (text(env, "RELAIS_SITE_OUVERT") === "1" || /@/.test(text(env, "RELAIS_INVITES")) ? [] : ["RELAIS_INVITES"])],
+  ["Comptes : invités, ou site ouvert", (env) => (text(env, "RELAIS_SITE_OUVERT") === "1" || text(env, "RELAIS_COMPTES_OUVERTS") === "1" || /@/.test(text(env, "RELAIS_INVITES")) ? [] : ["RELAIS_INVITES"])],
   // Règle du projet : aucun paiement réel avant la validation juridique, aucun réglage du pilote en production.
   ["Aucun paiement réel ni réglage du pilote", (env) => Object.keys(env).filter((k) => text(env, k) && (/^RELAIS_PILOT/.test(k) || /STRIPE.*(KEY|SECRET)/.test(k)))],
 ];

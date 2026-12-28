@@ -11,6 +11,6 @@ export const DRIVER_APP = {
 export const INSTALL_STEPS: readonly (readonly [string, string])[] = [
   ["Télécharge le fichier", "Ouvre cette page sur ton téléphone Android, puis touche le bouton. Si le navigateur demande de confirmer, accepte."],
   ["Autorise l’installation", "Ouvre le fichier téléchargé. Android demande d’autoriser ton navigateur à installer des applis : accepte, puis reviens en arrière."],
-  ["Ouvre Relais VTC", "Choisis « Je suis chauffeur » et connecte-toi avec ton compte habituel."],
+  ["Ouvre Relais VTC", "Choisis « Je suis chauffeur » et connecte-toi, ou crée ton compte."],
   ["Retire l’autorisation", "Dans les réglages d’Android, enlève à ton navigateur le droit d’installer des applis. Tu le remettras pour une mise à jour."],
 ];

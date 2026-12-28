@@ -6,7 +6,7 @@ import { OnboardingJourney } from "@/components/onboarding-journey";
 import { hasFullApp } from "@/lib/pilot-config";
 import { authSpace } from "@/lib/auth-space";
 import { inviteOpen } from "@/lib/driver-invites";
-import { isPrivateStage, PRIVATE_NOTICE } from "@/lib/private-access";
+import { accountsOpen, isPrivateStage, OPEN_NOTICE, PRIVATE_NOTICE } from "@/lib/private-access";
 import { SignUpForm } from "./sign-up-form";
 
 export async function generateMetadata({ searchParams }: {searchParams: Promise<{espace?:string}>}): Promise<Metadata> { const space=authSpace((await searchParams).espace,hasFullApp(process.env)),passenger=space==="passager"; return { title: passenger?"Créer mon compte passager":space==="entreprise"?"Créer un compte entreprise":"Créer mon compte chauffeur",...(passenger?{manifest:"/manifest-passager.webmanifest",referrer:"no-referrer" as const}:{}) }; }
@@ -14,7 +14,7 @@ export async function generateMetadata({ searchParams }: {searchParams: Promise<
 export default async function SignUpPage({searchParams}: {searchParams:Promise<{espace?:string;invitation?:string}>}) {
   const params = await searchParams;
   const space = authSpace(params.espace, hasFullApp(process.env)), passenger = space === "passager";
-  const notice = isPrivateStage(process.env) && <p role="status" className="mb-4 rounded-xl bg-accent-soft p-3 text-sm">{PRIVATE_NOTICE}</p>;
+  const opened = accountsOpen(process.env), notice = isPrivateStage(process.env) && <p role="status" className="mb-4 rounded-xl bg-accent-soft p-3 text-sm">{opened && !space ? OPEN_NOTICE : PRIVATE_NOTICE}</p>;
   // Lien d'invitation d'un chauffeur (administration → Inviter des chauffeurs).
   const token = !space && hasFullApp(process.env) && typeof params.invitation === "string" ? params.invitation : undefined, valid = token ? await inviteOpen(token) : false;
   const invited = token && <p role="status" className={`mb-4 rounded-xl p-3 text-sm ${valid ? "bg-brand-soft" : "bg-accent-soft"}`}>{valid ? <><strong>Invitation reçue.</strong> Crée ton compte, puis complète ta fiche. Elle est vérifiée avant ta première course.</> : "Ce lien d’invitation est expiré, coupé ou complet. Demande un nouveau lien."}</p>;

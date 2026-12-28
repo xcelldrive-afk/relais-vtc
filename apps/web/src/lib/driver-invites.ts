@@ -8,8 +8,8 @@ export const INVITE_DAYS = [7, 14, 30] as const;
 export type DriverInvite = { id: string; token: string; label: string | null; maxUses: number; used: number; expiresAt: Date; revoked: boolean; open: boolean };
 
 /** Invité par la liste du serveur, ou par un lien déjà utilisé. Hors essai privé : toujours vrai, sans lecture de la base. */
-export async function mayEnter(email: string | null | undefined): Promise<boolean> {
-  if (isInvited(email, process.env)) return true;
+export async function mayEnter(email: string | null | undefined, driver = true): Promise<boolean> {
+  if (isInvited(email, process.env, driver)) return true;
   if (!email?.trim()) return false;
   return ((await sqlOwner()`SELECT app.is_invited(${email}) AS ok`) as { ok: boolean }[])[0]?.ok === true;
 }

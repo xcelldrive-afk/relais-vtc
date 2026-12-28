@@ -6,6 +6,7 @@ import { btn, PageHead } from "@/components/ui";
 import { DRIVER_APP, DRIVER_APP_PATH, INSTALL_STEPS } from "@/lib/driver-app";
 import type { Faq } from "@/lib/local-content";
 import { longDate } from "@/lib/road-format";
+import { accountsOpen, OPEN_NOTICE } from "@/lib/private-access";
 import { publicPage } from "@/lib/seo";
 import { DRIVER_HOME } from "@/lib/site-space";
 
@@ -26,7 +27,7 @@ export default function DriverAppPage() {
       <section aria-label="Téléchargement" className="grid gap-4 rounded-2xl border border-line bg-raised p-5">
         <a href={DRIVER_APP.url} rel="noopener" className={btn.primary + " min-h-14 text-lg"}>Télécharger l’appli Android</a>
         <p className="text-sm text-muted">Version {DRIVER_APP.version}, <time dateTime={DRIVER_APP.date}>{longDate(DRIVER_APP.date)}</time>. Fichier APK de {DRIVER_APP.megabytes} Mo : télécharge-le de préférence en Wi-Fi.</p>
-        <p className="text-sm text-muted">Version d’essai. Il te faut un compte chauffeur, créé sur invitation.</p>
+        <p className="text-sm text-muted">Version d’essai. {accountsOpen(process.env) ? OPEN_NOTICE : "Il te faut un compte chauffeur, créé sur invitation."}</p>
       </section>
       <section aria-labelledby="installer" className="grid gap-5">
         <h2 id="installer" className="text-2xl">Installer l’appli</h2>

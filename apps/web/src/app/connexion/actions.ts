@@ -8,7 +8,7 @@ import { getAuth } from "@/lib/neon-auth";
 import { authSpace, isClientSpace, spaceHome, spaceQuery } from "@/lib/auth-space";
 import { hasFullApp } from "@/lib/pilot-config";
 import { mayEnter } from "@/lib/driver-invites";
-import { PRIVATE_NOTICE } from "@/lib/private-access";
+import { accountsOpen, PRIVATE_NOTICE } from "@/lib/private-access";
 
 export async function signInAction(_prev: FormState, form: FormData): Promise<FormState> {
   // Simple page d'arrivée : le rôle est vérifié par chaque espace lui-même.
@@ -16,12 +16,19 @@ export async function signInAction(_prev: FormState, form: FormData): Promise<Fo
   const email = field(form, "email").toLowerCase();
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : "";
   if (!(await mayEnter(email))) return { error: PRIVATE_NOTICE };
-  const code = await authFormErrorCode(() => getAuth().signIn.email({ email, password }),hasFullApp(process.env)?"signin":undefined);
+  let confirmed: unknown;
+  const code = await authFormErrorCode(async () => {
+    const result = await getAuth().signIn.email({ email, password });
+    confirmed = (result as { data?: { user?: { emailVerified?: unknown } } | null } | undefined)?.data?.user?.emailVerified;
+    return result;
+  }, hasFullApp(process.env)?"signin":undefined);
   if (code) {
     if (authErrorMessage(code) === authErrorMessage("EMAIL_NOT_VERIFIED")) {
       redirect(`/inscription/code?email=${encodeURIComponent(email)}${hasFullApp(process.env) ? "&envoi=reprendre" : ""}${isClientSpace(space) ? spaceQuery(space, false) : ""}`);
     }
     return { error: authErrorMessage(code, isClientSpace(space)) };
   }
+  // Comptes ouverts à tous : le mot de passe est bon, mais sans adresse confirmée la session n'ouvre rien. Retour au code, sans boucle.
+  if (accountsOpen(process.env) && confirmed === false) redirect(`/inscription/code?email=${encodeURIComponent(email)}&envoi=reprendre${isClientSpace(space) ? spaceQuery(space, false) : ""}`);
   redirect(spaceHome(space, "/espace"));
 }
