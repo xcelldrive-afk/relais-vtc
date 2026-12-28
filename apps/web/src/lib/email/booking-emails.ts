@@ -7,7 +7,7 @@ import { sqlOwner } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { sendBrevoBatch } from "./brevo";
 
-export type BookingEmailKind = "driver_request" | "driver_cancelled" | "client_received" | "client_confirmed" | "client_cancelled" | "client_rescheduled" | "client_alternatives" | "client_invoice" | "driver_issue" | "client_issue_answer";
+export type BookingEmailKind = "driver_request" | "driver_cancelled" | "client_received" | "client_confirmed" | "client_cancelled" | "client_rescheduled" | "client_alternatives" | "client_invoice" | "driver_issue" | "client_issue_answer" | "driver_confirmed" | "client_relay";
 export type BookingEmail = {
   id: string | number; kind: BookingEmailKind; to_email: string; to_name: string | null; company: string; reference: string; booking_id: string;
   tracking_token: string | null; pickup_at: string | Date; pickup_address: string | null; dropoff_address: string | null; total_cents: string | number | null;
@@ -32,11 +32,13 @@ const COPY: Record<BookingEmailKind, (company: string) => Copy> = {
   driver_request: () => ({ subject: "Nouvelle demande de réservation", title: "Nouvelle demande de réservation", intro: "Un client t'a envoyé une demande depuis ta page. Réponds-lui vite.", button: "Voir et répondre" }),
   driver_cancelled: () => ({ subject: "Course annulée par le client", title: "Course annulée par le client", intro: "Ton client a annulé sa course. Le créneau est de nouveau libre.", button: "Voir la course" }),
   client_received: (c) => ({ subject: "Votre demande est bien reçue", title: "Votre demande est bien reçue", intro: `${c} a reçu votre demande de trajet.`, note: "La prise en charge n'est pas encore confirmée. Vous recevrez un e-mail dès la réponse du chauffeur.", button: "Suivre ma demande" }),
-  client_confirmed: (c) => ({ subject: "Votre course est confirmée", title: "Votre course est confirmée", intro: `${c} a confirmé votre course.`, button: "Suivre ma course" }),
+  client_confirmed: (c) => ({ subject: "Votre course est confirmée", title: "Votre course est confirmée", intro: `Votre course avec ${c} est confirmée.`, button: "Suivre ma course" }),
   client_cancelled: (c) => ({ subject: "Votre course n'aura pas lieu", title: "Votre course n'aura pas lieu", intro: `${c} ne peut pas assurer ce trajet. Votre réservation est annulée.`, note: "Vous pouvez faire une nouvelle demande auprès d'un autre chauffeur.", button: "Voir ma réservation" }),
   client_rescheduled: (c) => ({ subject: "Nouvel horaire pour votre course", title: "Nouvel horaire pour votre course", intro: `${c} a modifié l'heure de votre course.`, note: "Si cet horaire ne vous convient pas, contactez votre chauffeur depuis la page de suivi.", button: "Voir ma course" }),
   client_alternatives: (c) => ({ subject: "Votre chauffeur n'a pas encore répondu", title: "Pas encore de réponse", intro: `${c} n'a pas encore répondu à votre demande. Elle reste valable.`, note: "Vous pouvez aussi choisir un autre chauffeur et voir son prix pour le même trajet. Votre première demande sera alors annulée.", button: "Voir d'autres chauffeurs" }),
   client_invoice: (c) => ({ subject: "Votre facture est disponible", title: "Votre facture est disponible", intro: `Votre course avec ${c} est terminée. Merci pour votre confiance.`, note: "Vous pouvez télécharger la facture et donner votre avis depuis la page de votre course.", button: "Voir ma facture" }),
+  driver_confirmed: () => ({ subject: "Nouvelle course confirmée", title: "Nouvelle course confirmée", intro: "Un client a réservé un créneau où tu es libre. La course est confirmée : il compte sur toi.", note: "Tu ne peux pas la faire ? Passe-la à tes collègues depuis la fiche de la course, le plus tôt possible.", button: "Voir la course" }),
+  client_relay: (c) => ({ subject: "Nous cherchons encore votre chauffeur", title: "Nous cherchons encore votre chauffeur", intro: `${c} ne peut plus faire votre course et l'a proposée à ses collègues. Aucun ne l'a encore prise.`, note: "La recherche continue. Vous pouvez aussi choisir vous-même un autre chauffeur et voir son prix.", button: "Choisir un autre chauffeur" }),
   driver_issue: () => ({ subject: "Un client attend ta réponse", title: "Un client attend ta réponse", intro: "Ton client a signalé un problème sur une course. Son message est sur la fiche de la course.", button: "Lire et répondre" }),
   client_issue_answer: (c) => ({ subject: "Une réponse à votre demande", title: "Vous avez une réponse", intro: `Votre demande au sujet de votre course avec ${c} a reçu une réponse.`, note: "Vous pouvez la lire et y répondre depuis la page de votre course.", button: "Lire la réponse" }),
 };

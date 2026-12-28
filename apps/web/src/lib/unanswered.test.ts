@@ -41,7 +41,7 @@ it("changement : la base ne reçoit que le chauffeur et son prix, jamais les coo
   answer({}, [{ tracking_token: "nouveau" }]); estimate.mockResolvedValue({ totalCents: 5000, lines: [], distanceM: 9, durationS: 8, routeSource: "google" });
   expect(await switchDriver(token, "b", 5000)).toBe("nouveau");
   const sent = JSON.parse(owner.mock.calls.at(-1)![2] as string);
-  expect(Object.keys(sent).sort()).toEqual(["breakdown", "distanceM", "durationS", "slug", "totalCents", "vehicleCategory"]);
+  expect(Object.keys(sent).sort()).toEqual(["breakdown", "distanceM", "durationS", "instantOk", "slug", "totalCents", "vehicleCategory"]);
 });
 it("déjà changé : même nouvelle demande ; chauffeur parti, absent ou qui vient de répondre : refus clair", async () => {
   answer({ replaced_token: "deja", switchable: false });

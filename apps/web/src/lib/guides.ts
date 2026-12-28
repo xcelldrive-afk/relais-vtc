@@ -62,7 +62,7 @@ export const GUIDES: readonly Guide[] = [
     answer: "Un van. Un VTC a neuf places au maximum, chauffeur compris : il transporte donc huit passagers au plus. Une berline en prend en général quatre.",
     parts: [
       { title: "Compter juste", items: ["Comptez les enfants, même en bas âge : chacun occupe une place.", "Ajoutez les bagages : un van plein de passagers a parfois un petit coffre.", "Signalez une poussette, un fauteuil pliant, des skis ou un vélo dans votre message."] },
-      { title: "Réserver un van", text: "Indiquez le nombre de passagers dans le formulaire : seuls les véhicules assez grands restent affichés. Le nombre de places vient de la fiche du chauffeur ; il confirme la place pour les bagages." },
+      { title: "Réserver un van", text: "Indiquez le nombre de passagers dans le formulaire : seuls les véhicules assez grands restent affichés. Le nombre de places vient de la fiche du chauffeur ; indiquez aussi vos bagages, pour qu'une voiture au coffre trop petit ne soit pas confirmée." },
       { title: "À neuf ou plus", text: "Il faut deux véhicules, ou un autocar avec un transporteur spécialisé. Pour deux véhicules, envoyez deux demandes avec la même heure et le même lieu." },
     ],
     faq: [
@@ -77,7 +77,7 @@ export const GUIDES: readonly Guide[] = [
     answer: "Aucune règle nationale ne fixe un nombre : tout dépend du coffre. Déclarez vos bagages dans la demande, avec leur taille. Au-delà de trois grandes valises, demandez plutôt un van.",
     parts: [
       { title: "Ce qu'il faut écrire", items: ["Le nombre de grandes valises et de bagages de cabine.", "Les objets longs ou fragiles : skis, planche, instrument, poussette.", "Les cartons ou le matériel professionnel, avec leurs dimensions."] },
-      { title: "Qui décide", text: "Le chauffeur confirme en connaissant son coffre. Sans précision de votre part, il peut arriver avec un véhicule trop petit, et rien ne l'oblige alors à tout emporter." },
+      { title: "Qui décide", text: "La course est confirmée aussitôt quand vos bagages tiennent dans le coffre déclaré par le chauffeur. Au-delà, il vous répond lui-même. Sans précision de votre part, il peut arriver avec un véhicule trop petit, et rien ne l'oblige alors à tout emporter." },
       { title: "Y a-t-il un supplément ?", text: "Certains chauffeurs proposent un bagage supplémentaire en option payante. Le montant apparaît avant l'envoi de votre demande, jamais à l'arrivée." },
     ],
     faq: [

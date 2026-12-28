@@ -157,7 +157,7 @@ export function regionFaq(r: Region, drivers: number, today: string): Faq[] {
   return [
     { question: `Quels sont les principaux aéroports ${r.inName} ?`, answer: `${airports.length > 1 ? "Les principaux : " : "Le principal : "}${join(airports.map((h) => `${lower(h)} (${h.note})`))}.` },
     { question: `Quelles sont les principales gares ${r.inName} ?`, answer: `${join(stations.map(short))}. Indiquez le nom complet de la gare dans votre demande, et l'heure d'arrivée du train.` },
-    { question: `Peut-on réserver un chauffeur VTC ${r.inName} avec Relais VTC ?`, answer: drivers > 0 ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande, puis le chauffeur confirme.` : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié rejoint la région." },
+    { question: `Peut-on réserver un chauffeur VTC ${r.inName} avec Relais VTC ?`, answer: drivers > 0 ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande. Si le chauffeur est libre, la course est confirmée aussitôt.` : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié rejoint la région." },
     { question: `Comment prévoir un VTC pour « ${top.name} » (${top.city}) ?`, answer: `${eventWhen(top, today)}${hasDates(top, today) ? "" : " en général"}. Réservez l'aller et le retour à l'avance, avec l'adresse exacte et une heure de retour. Un VTC ne se prend pas dans la rue, et les accès sont souvent modifiés les jours d'événement.` },
   ];
 }

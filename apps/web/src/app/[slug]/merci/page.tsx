@@ -62,7 +62,7 @@ export default async function ThanksPage({ searchParams }: { params: Promise<{ s
         </div>
       </section>
       <Link href={`/suivi/${suivi}`} prefetch={false} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
-        Suivre ma demande
+        {needsConfirmation ? "Suivre ma demande" : "Suivre ma course"}
       </Link>
       <p className="text-center text-xs text-muted">Conservez le lien de suivi privé et ne le transmettez qu’aux personnes concernées par le trajet.</p>
     </main>

@@ -7,8 +7,8 @@ import { btn } from "@/components/ui";
 import type { Alternative } from "@/lib/unanswered";
 import { listAlternativesAction, switchDriverAction, type AlternativesState } from "./switch-actions";
 
-/** Demande sans réponse : appeler le chauffeur, ou voir le prix des autres pour le même trajet. */
-export function Unanswered({ token, company, phone, switchable }: { token: string; company: string; phone: string | null; switchable: boolean }) {
+/** Demande sans réponse, ou course que le chauffeur ne peut plus faire : appeler le chauffeur, ou voir le prix des autres pour le même trajet. */
+export function Unanswered({ token, company, phone, switchable, relay = false }: { token: string; company: string; phone: string | null; switchable: boolean; relay?: boolean }) {
   const [list, setList] = useState<AlternativesState>(null);
   const [chosen, setChosen] = useState<Alternative | null>(null);
   const [loading, load] = useTransition();
@@ -16,8 +16,8 @@ export function Unanswered({ token, company, phone, switchable }: { token: strin
   return (
     <section aria-labelledby="sans-reponse" className="grid gap-4 rounded-2xl border border-line bg-raised p-5 sm:p-6">
       <div>
-        <h2 id="sans-reponse" className="text-xl">{company} n&apos;a pas encore répondu</h2>
-        <p className="mt-2 text-sm text-muted">Votre demande reste valable. {switchable ? "Vous pouvez l'appeler, ou choisir un autre chauffeur pour le même trajet." : "Appelez-le pour confirmer votre trajet."}</p>
+        <h2 id="sans-reponse" className="text-xl">{relay ? "Aucun collègue n’a encore pris votre course" : <>{company} n&apos;a pas encore répondu</>}</h2>
+        <p className="mt-2 text-sm text-muted">{relay ? "La recherche continue." : "Votre demande reste valable."} {switchable ? "Vous pouvez l'appeler, ou choisir un autre chauffeur pour le même trajet." : "Appelez-le pour confirmer votre trajet."}</p>
       </div>
       {!drivers && <div className="grid gap-2 sm:grid-cols-2">
         {switchable && <button type="button" disabled={loading} onClick={() => load(async () => setList(await listAlternativesAction(token)))} className={btn.primary}>{loading ? "Calcul des prix…" : "Voir d'autres chauffeurs"}</button>}
@@ -34,6 +34,7 @@ export function Unanswered({ token, company, phone, switchable }: { token: strin
             <div className="min-w-0 flex-1">
               <p className="break-words font-medium">{d.company}</p>
               <p className="text-sm text-muted">{[d.vehicle, d.seats && `${d.seats} places`].filter(Boolean).join(", ") || d.city}</p>
+              <p className="text-sm text-muted">{d.instant ? "Confirmation immédiate" : "Réponse du chauffeur"}</p>
             </div>
             <strong className="font-display text-xl font-medium tabular-nums">{formatEuros(d.cents)}</strong>
             <button type="button" onClick={() => setChosen(d)} aria-label={`Choisir ${d.company}`} className={btn.secondary}>Choisir</button>
@@ -53,9 +54,9 @@ function Confirm({ token, company, driver, back }: { token: string; company: str
       <input type="hidden" name="slug" value={driver.slug} />
       <input type="hidden" name="cents" value={cents} />
       <p className="flex items-baseline justify-between gap-4"><span className="min-w-0 break-words font-medium">{driver.company}</span><strong className="font-display text-2xl font-medium tabular-nums">{formatEuros(cents)}</strong></p>
-      <p className="text-sm text-muted">Même trajet, même heure. Votre demande à {company} sera annulée. {driver.company} devra confirmer la course.</p>
+      <p className="text-sm text-muted">Même trajet, même heure. Votre {driver.instant ? "réservation avec" : "demande à"} {company} sera annulée. {driver.instant ? `${driver.company} est libre : votre course est confirmée dès l’envoi.` : `${driver.company} devra confirmer la course.`}</p>
       <FormMessage state={state} />
-      <SubmitButton pending="Envoi…">Envoyer ma demande</SubmitButton>
+      <SubmitButton pending="Envoi…">{driver.instant ? "Réserver ce chauffeur" : "Envoyer ma demande"}</SubmitButton>
       <button type="button" disabled={sending} onClick={back} className={btn.quiet}>Revenir à la liste</button>
     </form>
   );

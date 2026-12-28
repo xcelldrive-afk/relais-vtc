@@ -17,8 +17,8 @@ export function BookingProgress({review}: {review: boolean}) {
   </ol>;
 }
 
-type Summary = { from: string; to: string; pickupAt: string; passengers: number; luggage: number; vehicle?: string | null; seats?: number | null; network?: "usual" | "network" };
-export function BookingRouteSummary({from,to,pickupAt,passengers,luggage,vehicle,seats,network}:Summary) {
+type Summary = { from: string; to: string; pickupAt: string; passengers: number; luggage: number; vehicle?: string | null; seats?: number | null; network?: "usual" | "network"; instant?: boolean };
+export function BookingRouteSummary({from,to,pickupAt,passengers,luggage,vehicle,seats,network,instant}:Summary) {
   return <section aria-label="Récapitulatif du trajet" className="relais-reveal overflow-hidden rounded-2xl border border-hairline bg-surface">
     <div className="relative grid gap-5 p-4">
       <span aria-hidden="true" className="absolute left-[22px] top-8 bottom-9 w-px bg-brand/40"/>
@@ -32,7 +32,7 @@ export function BookingRouteSummary({from,to,pickupAt,passengers,luggage,vehicle
       {vehicle && network!=="network" && <div className="col-span-2"><dt className="text-xs text-muted">Véhicule proposé</dt><dd className="font-semibold">{vehicle}{seats ? ` · ${seats} places` : ""}</dd></div>}
       {network==="usual" && <div className="col-span-2"><dt className="text-xs text-muted">Chauffeur demandé</dt><dd className="font-bold text-brand">Votre chauffeur habituel</dd></div>}
       {network==="network" && <div className="col-span-2 rounded-xl bg-brand-soft p-3"><dt className="text-xs font-semibold text-brand">Préférence de réservation</dt><dd className="mt-1 font-bold text-brand">Autre chauffeur du réseau</dd><p className="mt-1 text-xs text-muted">Prix et chauffeur à confirmer. Votre référent conserve votre dossier.</p></div>}
-      {network!=="network" && Boolean(seats) && <p className="col-span-2 text-xs text-muted">Le chauffeur confirme la capacité bagages.</p>}
+      {network!=="network" && Boolean(seats) && !instant && <p className="col-span-2 text-xs text-muted">Le chauffeur confirme la capacité bagages.</p>}
     </dl>
   </section>;
 }

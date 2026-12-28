@@ -164,7 +164,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           {estimate && "error" in estimate && <button type="button" className="mt-1 min-h-11 text-sm font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Recalculer</button>}
           {pilot && priced?.routeSource==="ign" && <p className="mt-2 text-xs text-mist">Itinéraire routier IGN, hors trafic en temps réel.</p>}
           {pilot && priced?.routeSource==="estimation" && <p className="mt-2 text-xs text-mist">Prix indicatif : le chauffeur devra confirmer le prix final.</p>}
-          {priced && <button type="button" className="relais-action mt-3 min-h-12 w-full rounded-xl bg-mint px-4 font-semibold text-deep" onClick={() => setReviewKey(resultKey)}>Vérifier ma demande</button>}
+          {priced?.instant && <p className="mt-2 text-sm font-medium text-mint">Chauffeur libre : confirmation immédiate</p>}
+          {priced && <button type="button" className="relais-action mt-3 min-h-12 w-full rounded-xl bg-mint px-4 font-semibold text-deep" onClick={() => setReviewKey(resultKey)}>{priced.instant ? "Vérifier ma réservation" : "Vérifier ma demande"}</button>}
         </section>
       )}
       {showReview && priced && ride && (
@@ -173,12 +174,12 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             <h2 ref={review} tabIndex={-1} className="text-xl font-bold">Vérifiez votre trajet</h2>
             <button disabled={sending || frozen || !!confirmationHref} type="button" className="min-h-11 text-sm font-semibold text-brand underline disabled:opacity-50" onClick={() => setReviewKey(null)}>Modifier le trajet</button>
           </div>
-          {pilot ? <BookingRouteSummary from={from?.label??""} to={to?.label??""} pickupAt={pickupAt} passengers={passengers} luggage={luggage} vehicle={vehicle} seats={seats} network={accountBooking?networkPreference:undefined}/> : <div className="grid gap-1 rounded-xl bg-sunken p-4 text-sm">
+          {pilot ? <BookingRouteSummary from={from?.label??""} to={to?.label??""} pickupAt={pickupAt} passengers={passengers} luggage={luggage} vehicle={vehicle} seats={seats} network={accountBooking?networkPreference:undefined} instant={priced.instant}/> : <div className="grid gap-1 rounded-xl bg-sunken p-4 text-sm">
             <p className="font-semibold">{from?.label} → {to?.label}</p>
             <p>{localDateLabel(pickupAt)}, heure de Paris</p>
             <p>{passengers} passager{passengers > 1 ? "s" : ""}, {luggage} bagage{luggage > 1 ? "s" : ""}{vehicle ? ` · ${vehicle}` : ""}</p>
             {accountBooking && <p className="font-semibold text-brand">{networkPreference==="network"?"Demande à un autre chauffeur du réseau":"Demande à votre chauffeur référent"}</p>}
-            {seats && <p className="text-muted">Véhicule : {seats} places. Le chauffeur confirme la capacité bagages.</p>}
+            {seats && <p className="text-muted">Véhicule : {seats} places.{!priced.instant && " Le chauffeur confirme la capacité bagages."}</p>}
           </div>}
           {updated && !frozen && (
             <p role="alert" ref={priceAlert} tabIndex={-1} className="rounded-xl bg-accent-soft p-3 text-sm font-semibold">
@@ -236,13 +237,13 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           </label>
           <FormMessage state={state} />
           {state?.deliveryUnknown && pilot && <p className="rounded-xl bg-sunken p-3 text-sm text-muted">Vos coordonnées, le trajet et le prix sont conservés dans cet onglet pour rejouer exactement le même envoi. Ne fermez pas la page et ne créez pas une nouvelle demande.</p>}
-          <p className="text-sm text-muted">Aucun paiement maintenant. Votre course n’est réservée qu’après confirmation du chauffeur. Attente : {waitingFreeMin(from?.label ?? "")} min gratuites, puis {formatEuros(WAITING_SLICE_CENTS)} par tranche de {WAITING_SLICE_MIN} min entamée. Le chauffeur vous attend {waitLabel(noShowWaitMin(from?.label ?? ""))} après l’heure prévue ; ensuite, si vous êtes absent, {NO_SHOW_BP / 100} % du prix reste dû. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link> · <Link href="/cgu" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Conditions</Link></p>
+          <p className="text-sm text-muted">Aucun paiement maintenant. {priced.instant ? "Ce chauffeur est libre : votre course est confirmée dès l’envoi, sauf si un autre client prend cette heure juste avant." : "Votre course n’est réservée qu’après confirmation du chauffeur."} Attente : {waitingFreeMin(from?.label ?? "")} min gratuites, puis {formatEuros(WAITING_SLICE_CENTS)} par tranche de {WAITING_SLICE_MIN} min entamée. Le chauffeur vous attend {waitLabel(noShowWaitMin(from?.label ?? ""))} après l’heure prévue ; ensuite, si vous êtes absent, {NO_SHOW_BP / 100} % du prix reste dû. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link> · <Link href="/cgu" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Conditions</Link></p>
           <div className="sticky bottom-2 z-20 grid rounded-2xl bg-raised p-1 shadow-lg">
             {confirmationHref ? (
-              <Link href={confirmationHref} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Voir ma demande</Link>
+              <Link href={confirmationHref} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Voir ma réservation</Link>
             ) : state?.conflict && pilot ? (
               <p className="px-3 py-2 text-sm font-semibold text-ink">Envoi bloqué pour éviter une demande en double.</p>
-            ) : <SubmitButton pending={state?.deliveryUnknown && pilot ? "Vérification…" : "Envoi…"}>{state?.deliveryUnknown && pilot ? "Vérifier mon envoi" : <>{updated ? "Accepter ce prix et envoyer" : "Envoyer ma demande"} · {formatEuros(priced.totalCents)}</>}</SubmitButton>}
+            ) : <SubmitButton pending={state?.deliveryUnknown && pilot ? "Vérification…" : "Envoi…"}>{state?.deliveryUnknown && pilot ? "Vérifier mon envoi" : <>{updated ? "Accepter ce prix et envoyer" : priced.instant ? "Réserver" : "Envoyer ma demande"} · {formatEuros(priced.totalCents)}</>}</SubmitButton>}
           </div>
         </form>
       )}

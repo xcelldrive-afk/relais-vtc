@@ -86,7 +86,7 @@ const CITIES: Record<string, Fact[]> = {
 };
 export const cityFacts = (citySlug: string): Fact[] => CITIES[citySlug] ?? [];
 
-/** Les 24 communes de Nantes Métropole (metropole.nantes.fr). Un départ ailleurs reste possible : le chauffeur confirme. */
+/** Les 24 communes de Nantes Métropole (metropole.nantes.fr). Un départ ailleurs reste possible : le chauffeur vous répond. */
 const TOWNS: Record<string, string[]> = {
   nantes: ["Basse-Goulaine", "Bouaye", "Bouguenais", "Brains", "Carquefou", "Couëron", "Indre", "La Chapelle-sur-Erdre", "La Montagne", "Le Pellerin", "Les Sorinières", "Mauves-sur-Loire", "Nantes", "Orvault", "Rezé", "Saint-Aignan-Grandlieu", "Saint-Herblain", "Saint-Jean-de-Boiseau", "Saint-Léger-les-Vignes", "Saint-Sébastien-sur-Loire", "Sainte-Luce-sur-Loire", "Sautron", "Thouaré-sur-Loire", "Vertou"],
 };

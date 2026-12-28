@@ -4,17 +4,18 @@
  */
 import { toParisLocal } from "@relais/shared";
 import { sqlOwner, withUser } from "@/lib/db";
+import { instantAllowed } from "@/lib/instant";
 import { departmentsOf, getDirectory } from "@/lib/directory";
 import { comparePublicRide, estimatePublicRide, getPublicDriver, PublicBookingError, type PublicRideInput } from "@/lib/public-booking";
 
 const TOKEN = /^[A-Za-z0-9_-]{24}$/;
 const MAX_ALTERNATIVES = 5;
 
-export type RequestState = { waiting: boolean; answerBy: Date; switchable: boolean; switchableLater: boolean; replacedToken: string | null; ownerSlug: string; ride: PublicRideInput };
+export type RequestState = { waiting: boolean; answerBy: Date; switchable: boolean; switchableLater: boolean; replacedToken: string | null; ownerSlug: string; ride: PublicRideInput; /** Course confirmée que son chauffeur passe à un collègue. */ relay?: boolean };
 type Row = {
   waiting: boolean; answer_by: string | Date; switchable: boolean; switchable_later: boolean; replaced_token: string | null; owner_slug: string;
   pickup_label: string; pickup_lon: number; pickup_lat: number; dropoff_label: string; dropoff_lon: number; dropoff_lat: number;
-  pickup_at: string | Date; passengers: number; luggage: number; options: Record<string, number>;
+  pickup_at: string | Date; passengers: number; luggage: number; options: Record<string, number>; relay?: boolean;
 };
 
 export async function getRequestState(token: string): Promise<RequestState | null> {
@@ -22,7 +23,7 @@ export async function getRequestState(token: string): Promise<RequestState | nul
   const [r] = (await sqlOwner()`SELECT * FROM app.public_request_state(${token})`) as Row[];
   if (!r) return null;
   return {
-    waiting: r.waiting, answerBy: new Date(r.answer_by), switchable: r.switchable, switchableLater: r.switchable_later, replacedToken: r.replaced_token, ownerSlug: r.owner_slug,
+    waiting: r.waiting, answerBy: new Date(r.answer_by), switchable: r.switchable, switchableLater: r.switchable_later, replacedToken: r.replaced_token, ownerSlug: r.owner_slug, ...(r.relay ? { relay: true } : {}),
     ride: {
       pickup: { label: r.pickup_label, lon: Number(r.pickup_lon), lat: Number(r.pickup_lat) },
       dropoff: { label: r.dropoff_label, lon: Number(r.dropoff_lon), lat: Number(r.dropoff_lat) },
@@ -39,7 +40,7 @@ export class SwitchError extends Error {
   }
 }
 
-export type Alternative = { slug: string; company: string; city: string; vehicle: string | null; seats: number | null; cents: number };
+export type Alternative = { slug: string; company: string; city: string; vehicle: string | null; seats: number | null; cents: number; /** Libre : confirmé dès le choix. */ instant: boolean };
 
 /** Chauffeurs du même département, présents ce jour-là, avec assez de places et les options demandées. Du moins cher au plus cher. */
 export async function listAlternatives(token: string): Promise<Alternative[]> {
@@ -53,7 +54,7 @@ export async function listAlternatives(token: string): Promise<Alternative[]> {
   const { prices } = await comparePublicRide(others.map((d) => d.slug), s.ride);
   return others.flatMap((d) => {
     const p = prices[d.slug];
-    return p && "cents" in p ? [{ slug: d.slug, company: d.company, city: d.city, vehicle: d.vehicle, seats: d.seats, cents: p.cents }] : [];
+    return p && "cents" in p ? [{ slug: d.slug, company: d.company, city: d.city, vehicle: d.vehicle, seats: d.seats, cents: p.cents, instant: p.instant === true }] : [];
   }).sort((a, b) => a.cents - b.cents).slice(0, MAX_ALTERNATIVES);
 }
 
@@ -68,6 +69,7 @@ export async function switchDriver(token: string, slug: string, displayedCents: 
     if (est.totalCents !== displayedCents) throw new SwitchError("price", est.totalCents);
     const offer = {
       slug: driver.slug, totalCents: est.totalCents, distanceM: est.distanceM, durationS: est.durationS, vehicleCategory: driver.vehicleCategory,
+      instantOk: await instantAllowed(driver, s.ride.pickup, est.routeSource),
       breakdown: { lines: est.lines, routeSource: est.routeSource, channel: "changement de chauffeur" },
     };
     const [row] = (await sqlOwner()`SELECT * FROM app.public_switch_driver(${token}, ${JSON.stringify(offer)}::jsonb)`) as { tracking_token: string }[];

@@ -31,7 +31,7 @@ export const TRIPS: readonly Trip[] = [
     ],
     faq: [
       { question: "Que se passe-t-il si l'avion arrive après le dernier train ?", answer: "Un VTC réservé vous attend quand même : annoncez la nouvelle heure depuis votre page de suivi. Les tarifs de nuit de certains chauffeurs sont plus élevés, et déjà compris dans le prix affiché." },
-      { question: "Peut-on s'arrêter en route, à Guérande ou à Pornichet ?", answer: "Écrivez l'arrêt dans votre message avant d'envoyer la demande. Le chauffeur confirme, ou vous propose un autre prix, avant la course." },
+      { question: "Peut-on s'arrêter en route, à Guérande ou à Pornichet ?", answer: "Oui, mais le prix affiché couvre le trajet direct. Écrivez l'arrêt dans votre message : le chauffeur vous dit avant la course si cela change le prix." },
     ],
     sources: [NAVETTE, { label: "TER Pays de la Loire, gare de La Baule-Escoublac", url: "https://www.ter.sncf.com/pays-de-la-loire/se-deplacer/gares/la-baule-escoublac-87481754" }],
   },
