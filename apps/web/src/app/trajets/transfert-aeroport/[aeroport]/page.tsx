@@ -29,7 +29,8 @@ export async function generateMetadata({params}:{params:Params}):Promise<Metadat
  description:fitDescription(`Transfert ${profile.short} (${code}) : ${profile.keywords}.`,["Comparez un VTC réservé et vérifiez le prix et la disponibilité."],"")});
 }
 export default async function RegionalAirportPage({params}:{params:Params}){
- const r=await load(params);if(!r)notFound();const {profile,hub,path}=r,dep=hubDepartment(hub),region=regionOfDepartment(dep)!;
+ const r=await load(params);if(!r)notFound();const {profile,hub,path}=r,dep=hubDepartment(hub),region=regionOfDepartment(dep);
+ if(!dep||!region)notFound();
  const [city,orders]=await Promise.all([getCity(hub.citySlug),ordersOpenIn(dep)]);
  const open=!!city||orders,code=IATA[hub.slug]??"",origin=publicOrigin();
  const title=`Transfert aéroport ${profile.short}`,crumbs=[{name:"France",path:"/"},{name:"Aéroports",path:AIRPORT_TRANSFERS},{name:profile.short,path}];
@@ -44,6 +45,7 @@ export default async function RegionalAirportPage({params}:{params:Params}){
    <Breadcrumbs items={crumbs}/>
    <SceneHero compact title={title} lead={profile.lead}>
      <p className="text-sm text-muted">{code} · {region.name}</p>
+     <p className="text-sm text-muted">Vérifiez les horaires et les liaisons de votre vol auprès de la compagnie : ils peuvent évoluer.</p>
      {open ? <BookingStart from={hubPlace(hub)} city={city?hub.citySlug:undefined} account={hasFullApp(process.env)}/> : <div className="grid justify-items-center gap-3"><p className="text-muted">Aucun chauffeur réservable n&apos;est annoncé pour ce départ actuellement. Les repères ci-dessous restent utiles pour organiser votre séjour.</p><Link className={btn.primary} href={regionPath(region.slug)}>Consulter les solutions régionales</Link></div>}
    </SceneHero>
    <div className="mx-auto grid max-w-4xl gap-12 px-5 pb-16 sm:gap-16">
