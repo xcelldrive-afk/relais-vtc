@@ -1,0 +1,48 @@
+name: Lieux connus
+# Fabrique la liste des hôtels, restaurants, monuments, écoles et services publics (OpenStreetMap, ODbL).
+# Se lance en poussant une branche donnees/… ; le fichier est ajouté à cette même branche, puis relu avant d'être fusionné.
+on:
+  push:
+    branches: ["donnees/**"]
+    paths: ["ops/lieux/**", ".github/workflows/lieux-connus.yml"]
+permissions:
+  contents: write
+jobs:
+  fabriquer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+          pip install --quiet shapely==2.0.6
+      - name: Données
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o france.osm.pbf https://download.geofabrik.de/europe/france-latest.osm.pbf
+          curl -fsSL --retry 3 --compressed -o communes.geojson https://etalab-datasets.geo.data.gouv.fr/contours-administratifs/latest/geojson/communes-100m.geojson
+          ls -la
+      - name: Tri
+        working-directory: ${{ runner.temp }}
+        run: |
+          osmium tags-filter -O -o lieux.osm.pbf france.osm.pbf \
+            nwr/tourism=hotel,motel,guest_house,hostel,chalet,camp_site,caravan_site,museum,gallery,attraction,theme_park,zoo,aquarium \
+            nwr/historic=castle,monument,abbey,fort,city_gate,archaeological_site \
+            nwr/amenity=restaurant,cafe,bar,pub,fast_food,nightclub,biergarten,school,college,university,kindergarten,music_school,hospital,clinic,townhall,courthouse,police,fire_station,prison,embassy,post_office,theatre,cinema,arts_centre,conference_centre,exhibition_centre,events_venue,casino,place_of_worship,library,community_centre,bus_station,ferry_terminal \
+            nwr/office=government nwr/social_facility=nursing_home,assisted_living \
+            nwr/leisure=stadium,sports_centre,water_park,golf_course,marina,park,garden nwr/shop=mall,department_store nwr/natural=beach
+          rm france.osm.pbf
+          osmium export lieux.osm.pbf -f geojsonseq --geometry-types=point,polygon -O -o lieux.jsonl
+          ls -la
+      - name: Liste
+        run: python ops/lieux/fabriquer.py "$RUNNER_TEMP/lieux.jsonl" "$RUNNER_TEMP/communes.geojson" apps/web/src/lib/addresses/lieux.txt.gz
+      - name: Ajout à la branche
+        run: |
+          ls -la apps/web/src/lib/addresses
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/lib/addresses/lieux.txt.gz
+          git commit -m "Lieux connus : liste du $(date +%d/%m/%Y) (OpenStreetMap, ODbL)"
+          git push
