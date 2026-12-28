@@ -7,6 +7,7 @@ import "@fontsource/space-grotesk/700.css";
 import "@/fonts/francais.css";
 import localFont from "next/font/local";
 import "./globals.css";
+import { VisitCounter } from "@/components/visit-counter";
 import { FormGuard } from "@/components/form-guard";
 import { RenderNudge } from "@/components/render-nudge";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -31,6 +32,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   // Par défaut, l'appli chauffeur. Les pages clients proposent la leur (publicPage).
   manifest: "/manifest.webmanifest",
+  // Codes de validation donnés par Google et Bing. Publics par nature ; absents tant que Mehdi ne les a pas posés dans Vercel.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined, ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}) },
   // Installée sur l'écran d'accueil d'un iPhone : plein écran, nom court.
   appleWebApp: { capable: true, title: "Relais VTC", statusBarStyle: "default" },
 };
@@ -54,6 +57,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <SiteFooter pilot={hasFullApp(process.env)} />
         <FormGuard />
+        <VisitCounter />
         <RenderNudge />
       </body>
     </html>

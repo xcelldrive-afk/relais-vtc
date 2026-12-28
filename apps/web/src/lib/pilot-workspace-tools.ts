@@ -66,6 +66,7 @@ export const ADMIN_TOOL_GROUPS: readonly ToolGroup[] = [
     { href: "/admin/assistance/suivi", label: "Suivi assistance" },
   ] },
   { label: "Comptes et contrôles", links: [
+    { href: "/admin/acquisition", label: "Visites et demandes" },
     { href: "/admin/invitations", label: "Inviter des chauffeurs" },
     { href: "/admin/entreprises", label: "Comptes entreprises" },
     { href: "/admin/demandes-entreprises", label: "Demandes entreprises" },

@@ -36,6 +36,13 @@ export default function PrivacyPage() {
       <p>La recherche par proximité est facultative. Si vous choisissez de l&apos;utiliser, la position approximative de votre appareil est envoyée au fournisseur de recherche d&apos;adresses pour classer les suggestions. Relais VTC ne conserve pas cette position de recherche ; vous pouvez désactiver la proximité à tout moment. Les adresses sélectionnées pour organiser votre course restent nécessaires à la réservation.</p>
       <p>Vos données ne servent ni à la publicité ni à la prospection, et ne sont jamais vendues.</p>
 
+      <h2 className="font-display text-xl font-bold">Mesure des visites</h2>
+      <p>
+        Le site compte chaque jour les arrivées par grande origine (moteur de recherche, assistant IA, accès direct) et par page publique. Aucun cookie, aucun identifiant et
+        aucune adresse IP ne sont enregistrés pour cela. Une demande de réservation garde seulement cette origine et la page d&apos;arrivée. Si votre navigateur
+        demande à ne pas être suivi, rien n&apos;est compté.
+      </p>
+
       <h2 className="font-display text-xl font-bold">Qui les reçoit ?</h2>
       <ul className="list-disc pl-5">
         <li>Le chauffeur que vous avez choisi.</li>
