@@ -1,3 +1,4 @@
+import { regionalAirportPath } from "@/lib/regional-airport-content";
 import { LocalTravelAdvice, LocalDataSources, LocalPageNav } from "@/components/local-editorial";
 import { REGION_TRAVEL_ADVICE, localCitations, localDescription, localSearchSummary } from "@/lib/local-editorial";
 import { GuideLinks } from "@/components/guide-links";
@@ -80,6 +81,7 @@ export default async function RegionPage({ params }: { params: Params }) {
         <RegionMap shape={{ box: SHAPES[r.code]!.box, d: SHAPES[r.code]!.d }} sections={[{ id: "aeroports", title: "Aéroports", places: airports.map(place) }, { id: "gares", title: "Gares", places: stations.map(place) }]}
           events={events.map((x) => ({ id: x.name, name: `${x.name}, ${x.city}`, note: "", lat: x.lat, lon: x.lon, kind: "evenement" as const }))} />
       </div>
+      {airports.length > 0 && <section className="mx-auto grid max-w-6xl gap-5 px-5 pb-12" aria-labelledby="guides-aeroports"><h2 id="guides-aeroports" className="text-2xl">Transferts depuis les aéroports de la région</h2><ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{airports.map(h=>{const href=regionalAirportPath(h.slug);return href?<li key={h.slug}><Link className="flex items-center justify-between gap-3 rounded-xl border border-line bg-raised p-4 hover:bg-sunken" href={href}><span>{h.name}</span><Chevron/></Link></li>:null;})}</ul></section>}
       {open && <Section id="chauffeurs" title={drivers.length > 1 ? "Vos chauffeurs." : "Votre chauffeur."} lead="Indépendants, vérifiés par Relais VTC. Chacun fixe ses tarifs.">
         <DriverList drivers={drivers} photos={drivers.map(() => null)} facts={facts} showCity />
         {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}

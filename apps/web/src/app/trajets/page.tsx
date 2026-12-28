@@ -1,3 +1,4 @@
+import { WestRouteLinks } from "@/components/west-transfer-landing";
 import { AirportInterestLinks } from "@/components/airport-interest-links";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -27,6 +28,7 @@ export default async function TripsPage() {
       <SceneHero compact title="Trajets" lead="Seulement ceux où une correspondance, un péage ou une gare mal placée change vraiment votre arrivée. Quand un chauffeur est réservable, c’est écrit sous le trajet." />
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
         <section aria-labelledby="transferts"><h2 id="transferts" className="mb-4 text-2xl">Transferts aéroport et hôtels</h2><AirportInterestLinks /></section>
+        <WestRouteLinks />
         {tripsByRegion().map(({ region, trips }) => (
           <section key={region.slug} aria-labelledby={region.slug}>
             <h2 id={region.slug} className="text-2xl">{region.name}</h2>
