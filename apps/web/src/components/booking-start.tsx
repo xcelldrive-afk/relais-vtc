@@ -24,8 +24,8 @@ export function BookingStart({ from: initialFrom = null, to: initialTo = null, c
   return (
     <div className="grid w-full max-w-3xl gap-3 text-left">
       <form onSubmit={start} noValidate aria-label="Réserver un trajet" className="grid gap-3 rounded-3xl bg-sunken p-4 sm:grid-cols-2 sm:p-5">
-        <AddressField key={`d${side}`} label="Départ" value={from} onSelect={(p) => { setFrom(p); setMissing(""); }} sharedOrigin={null} />
-        <AddressField key={`a${side}`} label="Arrivée" value={to} onSelect={(p) => { setTo(p); setMissing(""); }} sharedOrigin={null} />
+        <AddressField key={`d${side}`} label="Départ" value={from} onSelect={(p) => { setFrom(p); setMissing(""); }} sharedOrigin={null} near={to} />
+        <AddressField key={`a${side}`} label="Arrivée" value={to} onSelect={(p) => { setTo(p); setMissing(""); }} sharedOrigin={null} near={from} />
         <label className="grid content-start gap-1.5"><span className="text-sm font-medium text-muted">Date et heure</span>
           <input type="datetime-local" value={pickupAt} min={min} onChange={(e) => setPickupAt(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-raised px-3 text-base" /></label>
         <button type="submit" className={btn.primary + " min-h-13 self-end"}>Voir les prix</button>

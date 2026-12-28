@@ -6,16 +6,18 @@ import { addressSearchScope, decodeAddressResponse, decodePlace } from "@/lib/ad
 import { AddressProximityControl, useAddressProximity } from "./address-proximity";
 export type { Place };
 
-type SearchResult={scope:string;places:Suggestion[];provider:"google"|"ign"|null;error:string|null;loading:boolean;token:string|null};
+type SearchResult={scope:string;places:Suggestion[];provider:"google"|"ign"|null;error:string|null;approx?:boolean;loading:boolean;token:string|null};
 
 /** Champ d'adresse : suggestions et sélection explicite, sans géolocalisation automatique. */
 export function AddressField({
- label,value,onSelect,initialText,warning,deferInitialSearch=false,sharedOrigin,disabled=false,
+ label,value,onSelect,initialText,warning,deferInitialSearch=false,sharedOrigin,near,disabled=false,
 }:{
  label:string;value:Place|null;onSelect:(p:Place|null)=>void;
  initialText?:string;warning?:boolean;deferInitialSearch?:boolean;
  /** Si fourni par le trajet, départ et arrivée partagent le même consentement. */
  sharedOrigin?:Point|null;disabled?:boolean;
+ /** L’autre lieu du trajet : « la gare » ou une rue sans ville est cherchée de ce côté. */
+ near?:Point|null;
 }){
  const id=useId(),input=useRef<HTMLInputElement>(null);
  const localProximity=useAddressProximity(disabled||sharedOrigin!==undefined);
@@ -30,7 +32,8 @@ export function AddressField({
  const blurTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const cancelDetail=useCallback(()=>{detailCtrl.current?.abort();selection.current++;setResolving(false);},[]);
  const q=text.trim(),canSearch=!disabled&&searchReady&&q.length>=3&&q.length<=200&&!(value&&value.label===text);
- const scope=addressSearchScope(q,origin,ignOnly)+":"+revision;
+ const nearLat=near?.lat,nearLon=near?.lon;
+ const scope=addressSearchScope(q,origin,ignOnly)+":"+revision+":"+(nearLat??"")+","+(nearLon??"");
  const current=canSearch&&search?.scope===scope?search:null;
  const places=current?.places??[];
  const error=current?.error??null;
@@ -50,7 +53,7 @@ export function AddressField({
     if(!session.current&&typeof globalThis.crypto?.randomUUID==="function")session.current=crypto.randomUUID();
     const token=session.current;
     const res=await fetch("/api/adresses",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",
-      body:JSON.stringify({q,...(origin?{origin}:{}),...(token?{sessionToken:token}:{}),ignOnly}),signal:request.signal});
+      body:JSON.stringify({q,...(origin?{origin}:{}),...(nearLat!==undefined&&nearLon!==undefined?{near:{lat:nearLat,lon:nearLon}}:{}),...(token?{sessionToken:token}:{}),ignOnly}),signal:request.signal});
     const data=decodeAddressResponse(await res.json(),!!origin);
     if(request.signal.aborted||!mounted.current)return;
     const replyError=res.ok?data.error:data.error??"Recherche d’adresses indisponible";
@@ -62,7 +65,7 @@ export function AddressField({
   },350);
   return ()=>{clearTimeout(t);request.abort();cancelDetail();};
  // The scope is a value key, including consent, the text and explicit retry.
- },[canSearch,scope,q,origin,ignOnly,cancelDetail]);
+ },[canSearch,scope,q,origin,nearLat,nearLon,ignOnly,cancelDetail]);
 
  async function choose(p:Suggestion){
   if(disabled||resolving||!current||!places.includes(p))return;
@@ -120,7 +123,8 @@ export function AddressField({
   <div id={`${id}-status`} aria-live="polite" className="mt-1 grid gap-1">
     {resolving?<p className="text-xs text-muted">Vérification du lieu…</p>:loading?<p className="text-xs text-muted">{ignOnly?"Recherche de secours IGN…":"Recherche d’adresses…"}</p>:
     error?<div className="rounded-lg bg-accent-soft px-3 py-2 text-sm"><p>{error}</p><button type="button" onClick={retry} disabled={disabled} className="min-h-11 font-bold text-brand underline">Réessayer</button></div>:
-    current&&current.places.length===0?<p className="text-xs text-muted">Aucune suggestion trouvée. Précisez la ville, le numéro ou le lieu.</p>:
+    current&&current.places.length===0?<p className="text-xs text-muted">Aucune adresse trouvée. Écrivez le numéro, la rue et la ville.</p>:
+    current?.approx?<p className="text-sm text-muted">Lieu exact non trouvé. Pour un hôtel ou un commerce, écrivez le numéro, la rue et la ville.</p>:
     current?.provider==="ign"&&ignOnly?<p className="text-xs text-muted">Suggestions de secours IGN</p>:null}
   </div>
   {open&&places.length>0&&!disabled&&!resolving&&<ul id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-raised shadow-lg">

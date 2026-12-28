@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Place } from "@/lib/address-search";
-import { knownPlaces, vagueKind } from "@/lib/known-places";
+import { knownPlaces, vagueKind } from "@/lib/addresses/known";
 import { choose, hear, nearOf, newDialog, receive, stepOf, type Dialog } from "./dialog";
-import { findPlaces, sound, soundsLike, type Lookup } from "./places";
+import { sound } from "@/lib/addresses/match";
+import { findPlaces, soundsLike, type Lookup } from "./places";
 import { SPOKEN_NAMES } from "./names";
 
 const a = (label: string, lon: number, lat: number): Place => ({ label, lon, lat, kind: "address" });

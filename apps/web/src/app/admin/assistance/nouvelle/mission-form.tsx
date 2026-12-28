@@ -74,8 +74,8 @@ export function MissionForm({ companies }: { companies: { id: string; name: stri
         <p className="text-xs text-muted">Aucune donnée de santé : nom, téléphone, horaire et adresses seulement.</p>
       </section>
       <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
-        <AddressField label="Prise en charge" value={from} onSelect={setFrom} />
-        <AddressField label="Destination" value={to} onSelect={setTo} />
+        <AddressField label="Prise en charge" value={from} onSelect={setFrom} near={to} />
+        <AddressField label="Destination" value={to} onSelect={setTo} near={from} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">Date et heure</span>
