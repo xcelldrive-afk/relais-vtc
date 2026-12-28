@@ -36,8 +36,8 @@ export async function generateMetadata({ params }: { params: Promise<{ ville: st
     return known ? publicPage({ exact: true, approved: false, path: `/chauffeurs/${slug}`, title: `Arriver à ${known.name} : gare, aéroport et VTC`, description: `Gare, aéroport et temps de route pour ${known.name}. La page indique si un VTC y est réservable aujourd'hui.` }) : { title: "Ville introuvable", robots: { index: false } };
   }
   return publicPage({
-    exact: true, title: fitTitle(`VTC ${city.name} : réserver un chauffeur, prix affiché`, `VTC ${city.name} : chauffeurs et prix`),
-    description: `Réservez un chauffeur VTC à ${city.name} pour l'aéroport, la gare ou une autre adresse. Prix affiché avant votre demande, course confirmée par le chauffeur.`,
+    exact: true, title: fitTitle(`VTC ${city.name} : chauffeur privé, prix affiché`, `VTC ${city.name} : chauffeur privé et prix`),
+    description: `Chauffeur privé à ${city.name}, à réserver à la place d'un taxi : aéroport, gare ou autre adresse. Prix affiché avant votre demande.`,
     path: `/chauffeurs/${city.slug}`,
     approved: isApproved(`/chauffeurs/${city.slug}`),
   });
@@ -60,7 +60,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     roadTimes(guide?.roads ?? []),
   ]);
   const origin = publicOrigin(), path = `/chauffeurs/${city.slug}`, hubs = hubsOfCity(city.slug), towns = townsAround(city.slug), reperes = guide?.facts ?? cityFacts(city.slug);
-  const common = cityFaq(city.name, prices ? priceAnswer(prices) : ""), faq = guide ? [...guide.faq, ...common.slice(0, 2)] : common;
+  const common = cityFaq(city.name, prices ? priceAnswer(prices) : ""), faq = guide ? [...guide.faq, ...common.slice(0, 3)] : common;
   const department = departmentByCode(cityBySlug(city.slug)?.department ?? city.drivers.find((d) => d.department)?.department);
   const parent = department && department.code !== "75" ? { name: `VTC ${department.name}`, path: departmentPath(department.slug) } : null;
   const crumbs = cityCrumbs(department, city);

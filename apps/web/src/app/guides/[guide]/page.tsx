@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const g = guideBySlug((await params).guide);
   if (!g) return { title: "Guide introuvable", robots: { index: false } };
   const path = guidePath(g.slug);
-  return publicPage({ exact: true, title: fitTitle(g.title), description: g.description, path, approved: isApproved(path) });
+  return publicPage({ exact: true, title: fitTitle(g.seoTitle ?? g.title), description: g.description, path, approved: isApproved(path) });
 }
 
 /** La réponse en premier, en grand : une personne pressée peut s'arrêter là. */
@@ -45,6 +45,8 @@ export default async function GuidePage({ params }: { params: Params }) {
             <h2 className="text-2xl leading-tight">{p.title}</h2>
             <div className="grid gap-3 leading-relaxed text-muted">
               {p.text && <p>{p.text}</p>}
+              {p.table && <table className="w-full text-left"><thead><tr className="border-b border-line text-sm">{p.table.head.map((h, i) => <th key={h} scope="col" className={`py-2.5 font-medium text-ink ${i ? "pl-4" : ""}`}>{h}</th>)}</tr></thead>
+                <tbody>{p.table.rows.map(([a, b]) => <tr key={a} className="border-b border-hairline align-top"><th scope="row" className="py-3 font-normal">{a}</th><td className="py-3 pl-4 font-medium tabular-nums text-ink">{b}</td></tr>)}</tbody></table>}
               {p.items && <ul className="grid list-disc gap-2 pl-5 marker:text-brand">{p.items.map((x) => <li key={x}>{x}</li>)}</ul>}
             </div>
           </section>

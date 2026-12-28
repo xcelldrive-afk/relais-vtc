@@ -65,7 +65,7 @@ export const faqSchema = (faq: Faq[]) => ({
 export const organizationId = (origin: string) => `${origin}/#organisation`;
 export const organization = (origin: string) => ({
   "@type": "Organization", "@id": organizationId(origin), name: "Relais VTC", legalName: PUBLISHER.name, url: `${origin}/`, logo: `${origin}/icon/512`,
-  description: "Réservation de chauffeurs VTC indépendants, en France, région par région.",
+  description: "Réservation de chauffeurs privés (VTC indépendants) en France, région par région.",
   email: PUBLISHER.email, telephone: PUBLISHER.phones[0][1], vatID: PUBLISHER.vat, identifier: { "@type": "PropertyValue", propertyID: "SIREN", value: PUBLISHER.siren.replace(/ /g, "") },
   address: { "@type": "PostalAddress", streetAddress: "2 place Jean V, bureau 3", postalCode: "44100", addressLocality: "Nantes", addressCountry: "FR" },
   areaServed: { "@type": "Country", name: "France" },
@@ -86,7 +86,7 @@ export const webPage = (origin: string, page: { path: string; name: string; type
 
 /** Le service rendu par le site. La zone est celle des chauffeurs réservables aujourd'hui, ou rien : pas de couverture nationale annoncée sans offre. */
 export const bookingService = (origin: string, served: string[]) => ({
-  "@type": "Service", "@id": `${origin}/#reservation`, name: "Réservation de VTC", serviceType: "Transport avec chauffeur, sur réservation", url: `${origin}/`, provider: { "@id": organizationId(origin) },
+  "@type": "Service", "@id": `${origin}/#reservation`, name: "Réservation de VTC", serviceType: "Transport avec chauffeur privé (VTC), sur réservation", url: `${origin}/`, provider: { "@id": organizationId(origin) },
   ...(served.length ? { areaServed: served.map((name) => ({ "@type": "AdministrativeArea", name })) } : {}),
 });
 

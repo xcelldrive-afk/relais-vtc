@@ -44,8 +44,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return publicPage({
     title: `VTC ${hub.name} : réservation et prix`,
     description: hub.kind === "aeroport"
-      ? `Réservez un chauffeur VTC pour aller ${at.to} ou en revenir. Prix affiché avant votre demande, 60 minutes d'attente gratuites à l'arrivée.`
-      : `Réservez un chauffeur VTC pour aller ${at.to} ou en revenir. Prix affiché avant votre demande, 15 minutes d'attente gratuites.`,
+      ? `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 60 minutes d'attente gratuites à l'arrivée.`
+      : `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 15 minutes d'attente gratuites.`,
     path: `/chauffeurs/${city.slug}/${hub.slug}`,
     approved: isApproved(`/chauffeurs/${city.slug}/${hub.slug}`),
   });

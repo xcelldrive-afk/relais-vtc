@@ -7,8 +7,8 @@ import { GUIDES, GUIDES_PATH, guidePath } from "@/lib/guides";
 import { isApproved } from "@/lib/local-content";
 import { breadcrumbs, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
 
-const crumbs = [{ name: "France", path: "/" }, { name: "Guides", path: GUIDES_PATH }], title = "Guides pour réserver et voyager en VTC";
-export const metadata: Metadata = publicPage({ title, path: GUIDES_PATH, approved: isApproved(GUIDES_PATH), description: "Réserver, retrouver son chauffeur, voyager à sept, gérer un retard, comprendre le prix : des réponses directes, avec leurs sources officielles." });
+const crumbs = [{ name: "France", path: "/" }, { name: "Guides", path: GUIDES_PATH }], title = "Guides : taxi, VTC, Uber ou chauffeur privé";
+export const metadata: Metadata = publicPage({ title, path: GUIDES_PATH, approved: isApproved(GUIDES_PATH), description: "Taxi, VTC, Uber ou chauffeur privé : prix, aéroport, réservation, retard, bagages. Des réponses directes, avec leurs sources et leur date de relecture." });
 
 export default function GuidesPage() {
   const origin = publicOrigin();
