@@ -9,6 +9,7 @@ import partage from "@/images/partage.jpg";
 import { regionPath } from "@/lib/region-content";
 import { departmentPath, type Crumb } from "@/lib/seo-paths";
 import { departmentIndexable, servedDepartments } from "@/lib/territory";
+import { CITY_PROFILES } from "@/lib/city-profiles";
 import { GUIDES, GUIDES_PATH, guidePath } from "@/lib/guides";
 import { TRIPS, TRIPS_PATH, tripPath } from "@/lib/trips";
 import { isDriverPilot } from "@/lib/pilot-config";
@@ -123,11 +124,14 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/chauffeurs/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8 },
     ...hubsOfCity(c.slug).map((h) => ({ url: `${o}/chauffeurs/${c.slug}/${h.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
   ]);
+  // Grandes villes sans chauffeur : proposées aussi, avec leur contenu propre (demande du 28/12/2026).
+  const listed = new Set(cities.map((c) => c.url));
+  const guides = Object.keys(CITY_PROFILES).map((slug) => `${o}/chauffeurs/${slug}`).filter((url) => !listed.has(url)).map((url) => ({ url, changeFrequency: "weekly" as const, priority: 0.7 }));
   // Guides de trajet : proposés aussi sans chauffeur (décision du 28/12/2026). La page dit alors qu'on ne peut pas encore y réserver.
   const trips = TRIPS.filter((t) => isApproved(tripPath(t.slug))).map((t) => ({ url: `${o}${tripPath(t.slug)}`, lastModified: t.checked, changeFrequency: "weekly" as const, priority: 0.7 }));
   if (trips.length) fixed.push({ url: `${o}${TRIPS_PATH}`, changeFrequency: "weekly", priority: 0.6 });
   const pages = drivers
     .filter((d) => citySlug(d.city))
     .map((d) => ({ url: `${o}/${d.slug}`, lastModified: d.since, changeFrequency: "weekly" as const, priority: 0.7 }));
-  return [...fixed, ...departments, ...cities, ...trips, ...pages];
+  return [...fixed, ...departments, ...cities, ...guides, ...trips, ...pages];
 }

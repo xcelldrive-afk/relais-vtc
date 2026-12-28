@@ -2,7 +2,7 @@
 
 ## Règle de publication
 Une page est proposée aux moteurs seulement si les quatre conditions sont vraies :
-1. un chauffeur vérifié et réservable couvre la ville ; les guides généraux et les trajets n'en ont pas besoin (décision de Mehdi du 28/12/2026 pour les trajets) ;
+1. un chauffeur vérifié et réservable couvre la ville ; les guides généraux et les trajets n'en ont pas besoin (décision de Mehdi du 28/12/2026 pour les trajets), ni les régions, départements et grandes villes qui ont un contenu propre (voir `pages-regionales.md`) ;
 2. son contenu lui est propre : aucun texte repris d'une autre page (`src/lib/grand-ouest.test.ts` le contrôle) ;
 3. chaque renseignement local a une source officielle et une date de relecture, visibles sur la page ;
 4. les prix viennent des grilles réelles des chauffeurs ; sinon aucun prix.

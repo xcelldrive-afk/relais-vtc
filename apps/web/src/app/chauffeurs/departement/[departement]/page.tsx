@@ -14,6 +14,7 @@ import { RegionMap, type MapPlace } from "@/components/region-map";
 import { SceneHero, Section } from "@/components/scene-hero";
 import { TerritoryStatus } from "@/components/territory-status";
 import { btn } from "@/components/ui";
+import { citiesOf, cityAirports, cityPath, cityPopulation, cityStations, hasCityPage, kmLabel } from "@/lib/city-view";
 import { DEPARTMENT_CONTENT } from "@/lib/department-content";
 import { DEPARTMENT_DATA } from "@/lib/department-data";
 import { airportsNear, departmentAnswers, eventsIn, nearDepartments, ofPlace, prefectureOf, siteAccess, stationsOf } from "@/lib/department-view";
@@ -73,7 +74,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
     ...(open ? [{ "@type": "ItemList", name: `Chauffeurs VTC ${inName}`, numberOfItems: drivers.length, itemListElement: drivers.map((x, i) => ({ "@type": "ListItem", position: i + 1, item: driverService(origin, x, { "@type": "AdministrativeArea", name }) })) }] : []),
     faqSchema(faq),
   );
-  const trips = tripsFrom([code]);
+  const trips = tripsFrom([code]), listed = new Set(citiesOf(code).map((c) => c.name)), others = data.towns.filter(([t]) => !listed.has(t));
   return (
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
@@ -101,7 +102,13 @@ export default async function DepartmentPage({ params }: { params: Params }) {
             </tr>)}
           </tbody>
         </table>
-        {data.towns.length > 1 && <p className="mt-8 max-w-3xl leading-relaxed text-muted">Villes les plus peuplées (INSEE) : {data.towns.map(([town, people]) => `${town} (${people.toLocaleString("fr-FR")} habitants)`).join(", ")}.</p>}
+      </Section>
+      <Section id="villes" title="Ville par ville." lead="La population, la gare et l’aéroport les plus proches. Distances à vol d’oiseau.">
+        <ul className="grid gap-x-14 border-t border-line sm:grid-cols-2">
+          {citiesOf(code).map((c) => { const [st] = cityStations(c.slug), [air] = cityAirports(c.slug), text = <><span className="min-w-0 flex-1"><span className="block text-lg font-medium leading-snug">{c.name}</span><span className="block text-sm text-muted">{cityPopulation(c.slug).toLocaleString("fr-FR")} habitants. {st ? `Gare : ${st.name}, ${kmLabel(st.km)}` : "Aucune gare à moins de 30 km"}. {air!.name}, {kmLabel(air!.km)}.</span></span></>;
+            return <li key={c.slug} className="border-b border-line">{hasCityPage(c.slug) || cities.some((x) => x.slug === c.slug) ? <Link href={cityPath(c.slug)} className="epure-ligne flex min-h-16 items-center gap-3 rounded-xl px-3 py-3">{text}<Chevron /></Link> : <div className="flex min-h-16 items-center gap-3 px-3 py-3">{text}</div>}</li>; })}
+        </ul>
+        {others.length > 0 && <p className="mt-8 max-w-3xl leading-relaxed text-muted">Autres communes les plus peuplées (INSEE) : {others.map(([town, people]) => `${town} (${people.toLocaleString("fr-FR")} habitants)`).join(", ")}.</p>}
       </Section>
       {trips.length > 0 && <Section id="trajets" title="Trajets expliqués." lead="Le lieu de prise en charge, la durée de route et les autres solutions."><TripLinks trips={trips} /></Section>}
       {events.length > 0 && <Section id="evenements" title={`Les rendez‑vous ${inName}.`} lead="Le jour précis quand il est publié, sinon la période habituelle. Vérifiez toujours auprès de l’organisateur."><EventList events={events} today={today} /></Section>}
@@ -112,7 +119,6 @@ export default async function DepartmentPage({ params }: { params: Params }) {
         <div className="mt-16"><GuideLinks title="Taxi, Uber ou chauffeur privé ?" guides={choiceGuides(3)} /></div>
         <nav aria-label="Autour" className="mt-16 flex flex-wrap items-center gap-x-7 border-t border-line pt-6">
           <Link href={regionPath(region.slug)} className={btn.quiet}>{region.name}<Chevron /></Link>
-          {code === "44" && !open && <Link href="/chauffeurs/nantes" className={btn.quiet}>Préparer un trajet à Nantes<Chevron /></Link>}
           {near.map((o) => <Link key={o.code} href={departmentPath(o.slug)} className={btn.quiet}>{o.name}<Chevron /></Link>)}
           {!open && <Link href={DRIVER_HOME} className={btn.quiet}>Vous êtes chauffeur {inName} ?<Chevron /></Link>}
         </nav>

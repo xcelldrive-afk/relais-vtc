@@ -5,6 +5,8 @@
  */
 import { formatEuros, NO_SHOW_BP, noShowWaitMin, type Hub, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel } from "@relais/shared";
 import { CITY_GUIDES } from "./city-guides";
+import { CITY_PROFILES } from "./city-profiles";
+import { atPlace } from "./seo-paths";
 
 /**
  * Pages locales validées par Mehdi : seules celles-ci peuvent être proposées à Google. Les autres fonctionnent, sans être indexées.
@@ -15,6 +17,8 @@ const APPROVED = new Set<string>([
   "/chauffeurs/nantes", "/chauffeurs/departement", "/chauffeurs/region",
   // Grand Ouest, 28/12/2026 : contenu propre et sourcé. Mehdi les valide en acceptant leur mise en production ; d'ici là, version de test seulement.
   "/guides", "/trajets", ...Object.keys(CITY_GUIDES).map((slug) => `/chauffeurs/${slug}`),
+  // Grandes villes, demande du 28/12/2026 : une page propre à chacune, avec ou sans chauffeur. Sans chauffeur, elle l'annonce.
+  ...Object.keys(CITY_PROFILES).map((slug) => `/chauffeurs/${slug}`),
 ]);
 export const isApproved = (path: string): boolean => [...APPROVED].some((p) => path === p || path.startsWith(`${p}/`));
 
@@ -38,9 +42,9 @@ const COMMON: Faq[] = [
 
 /** `example` : une phrase avec un vrai prix calculé, ou rien. */
 export const cityFaq = (city: string, example = ""): Faq[] => [
-  { question: `Vous cherchez un taxi à ${city} ?`, answer: "Pour partir tout de suite, allez à une station ou appelez une compagnie locale : Relais VTC ne réserve pas de taxis. Pour un trajet prévu, un chauffeur VTC réservé à l'avance vient à l'adresse et à l'heure dites, à un prix connu avant le départ." },
-  { question: `Comment réserver un VTC à ${city} ?`, answer: "Choisissez un chauffeur, indiquez le départ, l'arrivée et l'heure, puis vérifiez le prix affiché. Vous envoyez votre demande sans créer de compte. La réservation se fait au moins une heure à l'avance." },
-  { question: `Combien coûte un VTC à ${city} ?`, answer: `${example ? `${example} ` : ""}Chaque chauffeur fixe ses tarifs. Le prix dépend de la distance, du temps de trajet et des options choisies, avec un minimum de course. Certains majorent la nuit, le dimanche et les jours fériés. Il s'affiche avant l'envoi de votre demande et ne change plus après la confirmation.` },
+  { question: `Vous cherchez un taxi ${atPlace(city)} ?`, answer: "Pour partir tout de suite, allez à une station ou appelez une compagnie locale : Relais VTC ne réserve pas de taxis. Pour un trajet prévu, un chauffeur VTC réservé à l'avance vient à l'adresse et à l'heure dites, à un prix connu avant le départ." },
+  { question: `Comment réserver un VTC ${atPlace(city)} ?`, answer: "Choisissez un chauffeur, indiquez le départ, l'arrivée et l'heure, puis vérifiez le prix affiché. Vous envoyez votre demande sans créer de compte. La réservation se fait au moins une heure à l'avance." },
+  { question: `Combien coûte un VTC ${atPlace(city)} ?`, answer: `${example ? `${example} ` : ""}Chaque chauffeur fixe ses tarifs. Le prix dépend de la distance, du temps de trajet et des options choisies, avec un minimum de course. Certains majorent la nuit, le dimanche et les jours fériés. Il s'affiche avant l'envoi de votre demande et ne change plus après la confirmation.` },
   { question: "Que se passe-t-il si je suis en retard ?", answer: `${waitingFreeMin("")} minutes d'attente sont gratuites à une adresse ou à la gare, ${waitingFreeMin("Aéroport")} à l'aéroport. Ensuite, ${formatEuros(WAITING_SLICE_CENTS)} par tranche de ${WAITING_SLICE_MIN} minutes entamée, que le chauffeur peut choisir de ne pas facturer.` },
   { question: "Et si je ne viens pas au rendez-vous ?", answer: `${absence("")} Cette attente est de ${waitLabel(noShowWaitMin("Gare"))} à la gare et de ${waitLabel(noShowWaitMin("Aéroport"))} à l'aéroport.` },
   { question: "Puis-je annuler ma réservation ?", answer: "Oui, gratuitement et en ligne, jusqu'à 2 heures avant la prise en charge, depuis votre page de suivi." },
