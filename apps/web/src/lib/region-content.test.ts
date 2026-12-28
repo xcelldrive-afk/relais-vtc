@@ -53,6 +53,7 @@ describe("contenu des régions", () => {
   });
   it("noms de gares complets, régions voisines réelles, repères écartés", () => {
     const pdl = REGIONS.find((r) => r.slug === "pays-de-la-loire")!;
+    expect(regionFaq(pdl, 0, today, true)[2]!.answer).toContain("confirmée dès la réservation");
     expect(regionFaq(pdl, 0, today)[1]!.answer).toContain("Le Mans");
     expect(neighbours(pdl).map((r) => r.slug)).toContain("bretagne");
     const [a, b] = spread([{ x: 0, y: 0 }, { x: 1, y: 0 }], 10) as [{ x: number; y: number }, { x: number; y: number }];

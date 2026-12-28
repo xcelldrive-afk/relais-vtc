@@ -7,13 +7,13 @@ import { sqlOwner } from "@/lib/db";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { sendBrevoBatch } from "./brevo";
 
-export type BookingEmailKind = "driver_request" | "driver_cancelled" | "client_received" | "client_confirmed" | "client_cancelled" | "client_rescheduled" | "client_alternatives" | "client_invoice" | "driver_issue" | "client_issue_answer" | "driver_confirmed" | "client_relay";
+export type BookingEmailKind = "driver_request" | "driver_cancelled" | "client_received" | "client_confirmed" | "client_cancelled" | "client_rescheduled" | "client_alternatives" | "client_invoice" | "driver_issue" | "client_issue_answer" | "driver_confirmed" | "client_relay" | "client_driver_found";
 export type BookingEmail = {
   id: string | number; kind: BookingEmailKind; to_email: string; to_name: string | null; company: string; reference: string; booking_id: string;
   tracking_token: string | null; pickup_at: string | Date; pickup_address: string | null; dropoff_address: string | null; total_cents: string | number | null;
 };
 
-const siteUrl = (): string | null => {
+export const siteUrl = (): string | null => {
   const url = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, "") ?? "";
   return /^https:\/\/[a-z0-9.-]+$/i.test(url) ? url : null;
 };
@@ -25,9 +25,9 @@ export const bookingEmailsReady = (): boolean =>
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Un texte saisi par un inconnu ne doit pas devenir un lien cliquable dans l'e-mail d'un autre. */
 export const plain = (s: string) => s.replace(/https?:\/\/|www\./gi, "").replace(/([a-z0-9])\.(?=[a-z]{2,}(?:\/|\b))/gi, "$1 ").replace(/\s+/g, " ").trim().slice(0, 160);
-const euros = (cents: string | number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(Number(cents) / 100);
+export const euros = (cents: string | number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(Number(cents) / 100);
 
-type Copy = { subject: string; title: string; intro: string; note?: string; button: string };
+export type Copy = { subject: string; title: string; intro: string; note?: string; button: string };
 const COPY: Record<BookingEmailKind, (company: string) => Copy> = {
   driver_request: () => ({ subject: "Nouvelle demande de réservation", title: "Nouvelle demande de réservation", intro: "Un client t'a envoyé une demande depuis ta page. Réponds-lui vite.", button: "Voir et répondre" }),
   driver_cancelled: () => ({ subject: "Course annulée par le client", title: "Course annulée par le client", intro: "Ton client a annulé sa course. Le créneau est de nouveau libre.", button: "Voir la course" }),
@@ -38,6 +38,7 @@ const COPY: Record<BookingEmailKind, (company: string) => Copy> = {
   client_alternatives: (c) => ({ subject: "Votre chauffeur n'a pas encore répondu", title: "Pas encore de réponse", intro: `${c} n'a pas encore répondu à votre demande. Elle reste valable.`, note: "Vous pouvez aussi choisir un autre chauffeur et voir son prix pour le même trajet. Votre première demande sera alors annulée.", button: "Voir d'autres chauffeurs" }),
   client_invoice: (c) => ({ subject: "Votre facture est disponible", title: "Votre facture est disponible", intro: `Votre course avec ${c} est terminée. Merci pour votre confiance.`, note: "Vous pouvez télécharger la facture et donner votre avis depuis la page de votre course.", button: "Voir ma facture" }),
   driver_confirmed: () => ({ subject: "Nouvelle course confirmée", title: "Nouvelle course confirmée", intro: "Un client a réservé un créneau où tu es libre. La course est confirmée : il compte sur toi.", note: "Tu ne peux pas la faire ? Passe-la à tes collègues depuis la fiche de la course, le plus tôt possible.", button: "Voir la course" }),
+  client_driver_found: (c) => ({ subject: "Votre chauffeur est trouvé", title: "Votre chauffeur est trouvé", intro: `${c} assurera votre course. Votre prix et votre horaire ne changent pas.`, note: "Son téléphone et sa voiture sont sur la page de votre course.", button: "Voir mon chauffeur" }),
   client_relay: (c) => ({ subject: "Nous cherchons encore votre chauffeur", title: "Nous cherchons encore votre chauffeur", intro: `${c} ne peut plus faire votre course et l'a proposée à ses collègues. Aucun ne l'a encore prise.`, note: "La recherche continue. Vous pouvez aussi choisir vous-même un autre chauffeur et voir son prix.", button: "Choisir un autre chauffeur" }),
   driver_issue: () => ({ subject: "Un client attend ta réponse", title: "Un client attend ta réponse", intro: "Ton client a signalé un problème sur une course. Son message est sur la fiche de la course.", button: "Lire et répondre" }),
   client_issue_answer: (c) => ({ subject: "Une réponse à votre demande", title: "Vous avez une réponse", intro: `Votre demande au sujet de votre course avec ${c} a reçu une réponse.`, note: "Vous pouvez la lire et y répondre depuis la page de votre course.", button: "Lire la réponse" }),
@@ -48,14 +49,22 @@ export function composeBookingEmail(r: BookingEmail, site: string): { subject: s
   const copy = COPY[r.kind](plain(r.company));
   const at = new Date(r.pickup_at);
   const link = driver ? `${site}/espace/courses/${r.booking_id}` : r.tracking_token ? `${site}/suivi/${encodeURIComponent(r.tracking_token)}` : site;
-  // Date complète : « demain » serait faux le jour où l'e-mail est lu.
-  const day = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(at);
-  const facts: [string, string][] = [["Date", `${day.charAt(0).toUpperCase()}${day.slice(1)} à ${timeLabel(at)}`]];
+  const facts: [string, string][] = [["Date", emailDay(at)]];
   if (!driver && r.pickup_address) facts.push(["Départ", plain(r.pickup_address)]);
   if (!driver && r.dropoff_address) facts.push(["Arrivée", plain(r.dropoff_address)]);
   if (r.total_cents !== null && r.kind !== "client_cancelled" && r.kind !== "driver_cancelled" && r.kind !== "driver_issue" && r.kind !== "client_issue_answer") facts.push(["Prix", euros(r.total_cents)]);
   facts.push(["Référence", r.reference]);
-  const why = driver ? "Tu peux couper ces e-mails dans tes notifications." : "Vous recevez cet e-mail car cette adresse a été indiquée lors de la réservation. Le lien de suivi est privé.";
+  return renderEmail(copy, facts, link, driver ? DRIVER_WHY : CLIENT_WHY);
+}
+
+export const DRIVER_WHY = "Tu peux couper ces e-mails dans tes notifications.";
+export const CLIENT_WHY = "Vous recevez cet e-mail car cette adresse a été indiquée lors de la réservation. Le lien de suivi est privé.";
+/** Date complète : « demain » serait faux le jour où l'e-mail est lu. */
+export function emailDay(at: Date): string {
+  const day = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(at);
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)} à ${timeLabel(at)}`;
+}
+export function renderEmail(copy: Copy, facts: [string, string][], link: string, why: string): { subject: string; text: string; html: string } {
   const text = ["Bonjour,", copy.intro, facts.map(([k, v]) => `${k} : ${v}`).join("\n"), copy.note, `${copy.button} : ${link}`, `${why}\nRelais VTC`].filter(Boolean).join("\n\n");
   const p = 'style="margin:0 0 16px;font-size:16px;line-height:1.5"';
   const html = `<!doctype html><html lang="fr"><body style="margin:0;padding:24px 16px;background:#F4F3EF;color:#12181D;font-family:Arial,sans-serif"><div style="max-width:520px;margin:0 auto;padding:28px 24px;background:#ffffff;border-radius:16px">`

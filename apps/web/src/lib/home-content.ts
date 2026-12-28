@@ -1,9 +1,12 @@
 /** Textes de l'accueil client. Uniquement ce que l'appli fait vraiment ; les chiffres viennent des règles communes. */
 import { formatEuros, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin } from "@relais/shared";
 import type { FilmStep } from "@/components/ride-film";
-import type { Fact, Faq } from "@/lib/local-content";
+import { ORDER_ANSWER, type Fact, type Faq } from "@/lib/local-content";
 import { PLANS } from "@/film/plans";
 import { PUBLISHER } from "@/lib/legal";
+
+/** Quand le service est ouvert partout : la question que tout le monde pose. */
+export const homeFaq = (orders: boolean): Faq[] => orders ? [{ question: "Peut-on réserver là où aucun chauffeur n’est affiché ?", answer: ORDER_ANSWER }, ...HOME_FAQ] : HOME_FAQ;
 
 /** La définition du service, en deux phrases qui se lisent seules. */
 export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, et la course est confirmée aussitôt s'il est libre.`;

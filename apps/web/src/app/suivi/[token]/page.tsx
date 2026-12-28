@@ -21,6 +21,8 @@ import { CancelForm } from "./cancel-form";
 import { scheduleFollowups } from "@/lib/alerts";
 import { getRequestState } from "@/lib/unanswered";
 import { Unanswered } from "./unanswered";
+import { getPublicOrder } from "@/lib/orders/orders";
+import { OrderTracking } from "./order";
 import { invoicesReady } from "@/lib/documents/ride-invoice";
 import { ReviewForm } from "./review-form";
 import { getClientIssue } from "@/lib/rides/issues";
@@ -38,7 +40,12 @@ const DELAYABLE = new Set(["confirmed", "accepted", "en_route", "arrived"]);
 export default async function TrackingPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const t = await getTracking(token);
-  if (!t) notFound();
+  if (!t) {
+    const order = await getPublicOrder(token);
+    if (!order) notFound();
+    if (order.status === "searching") scheduleFollowups();
+    return <OrderTracking token={token} order={order} />;
+  }
   const pending=t.networkState==="pending";
   const waiting=["confirmed","accepted"].includes(t.status)&&t.payment!==undefined&&paymentBlocksDeparture(t.payment);
   const { step, refresh } = trackingStage(pending||waiting?"draft":t.status);

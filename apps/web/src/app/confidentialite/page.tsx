@@ -47,6 +47,10 @@ export default function PrivacyPage() {
       <ul className="list-disc pl-5">
         <li>Le chauffeur que vous avez choisi.</li>
         <li>
+          Si {PUBLISHER.name} confirme lui-même votre course : les chauffeurs les plus proches voient le trajet, l&apos;heure, le prix et vos options, sans votre nom
+          ni votre téléphone. Seul celui qui accepte reçoit vos coordonnées. {PUBLISHER.name} est alors responsable du traitement jusqu&apos;à l&apos;attribution.
+        </li>
+        <li>
           S&apos;il confie la course à un collègue : ce collègue reçoit seulement l&apos;horaire, les adresses, le nom et le téléphone du passager.
         </li>
         <li>

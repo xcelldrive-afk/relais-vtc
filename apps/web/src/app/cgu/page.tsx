@@ -21,7 +21,8 @@ export default function TermsPage() {
       <h2 className={h2}>Le rôle de Relais VTC</h2>
       <p>
         Relais VTC, édité par {PUBLISHER.name}, met en relation des clients et des chauffeurs VTC indépendants. Le contrat de transport est conclu
-        avec le chauffeur que vous choisissez. C&apos;est lui qui fixe son prix, confirme la course et vous remet la facture.
+        avec le chauffeur que vous choisissez. C&apos;est lui qui fixe son prix, confirme la course et vous remet la facture. Les courses
+        confirmées par {PUBLISHER.name} suivent les règles décrites plus bas.
       </p>
       <p>
         Ce rôle d&apos;intermédiaire ne retire rien aux obligations que la loi impose à {PUBLISHER.name}, notamment comme centrale de réservation
@@ -45,6 +46,15 @@ export default function TermsPage() {
         <li>Le prix accepté ne change plus, sauf si vous modifiez la course ou si l&apos;attente est facturée (voir plus bas).</li>
         <li>Aucun paiement en ligne pour le moment : vous réglez directement le chauffeur.</li>
         <li>Le chauffeur peut confier la course à un collègue. Il reste votre interlocuteur et vous remet la facture.</li>
+      </ul>
+
+      <h2 className={h2}>Course confirmée par {PUBLISHER.name}</h2>
+      <p>Au départ de certaines zones, vous pouvez réserver sans choisir de chauffeur. La page vous le dit avant l&apos;envoi.</p>
+      <ul className={list}>
+        <li>Le prix est fixé par {PUBLISHER.name} pour la zone de départ. Il est affiché avant la réservation et ne change plus ensuite.</li>
+        <li>La course est confirmée dès l&apos;envoi. {PUBLISHER.name} se charge de vous attribuer un chauffeur VTC inscrit au registre, et répond de cette attribution.</li>
+        <li>Son nom, son téléphone et sa voiture s&apos;affichent sur votre page de suivi dès qu&apos;il est désigné. Il réalise la course, reçoit votre règlement et vous remet la facture.</li>
+        <li>Si, malgré tout, aucun chauffeur ne pouvait venir, {PUBLISHER.name} vous prévient au plus vite et vous ne payez rien. Vos autres droits restent entiers.</li>
       </ul>
 
       <h2 className={h2}>Attente et absence</h2>

@@ -5,7 +5,7 @@
  */
 import { crowKm, departmentByCode, hubsOfRegion, REGIONS, type Hub, type Region } from "@relais/shared";
 import { DEPARTMENT_DATA } from "./department-data";
-import type { Faq } from "@/lib/local-content";
+import { ORDER_ANSWER, type Faq } from "@/lib/local-content";
 
 export type RegionEvent = {
   name: string; city: string; region: string; lat: number; lon: number; text: string;
@@ -152,12 +152,12 @@ export function regionHubs(r: Region): { airports: RegionHub[]; stations: Region
   };
 }
 
-export function regionFaq(r: Region, drivers: number, today: string): Faq[] {
+export function regionFaq(r: Region, drivers: number, today: string, orders = false): Faq[] {
   const { airports, stations } = regionHubs(r), top = eventsOf(r.slug, today).find((x) => hasDates(x, today)) ?? eventsOf(r.slug, today)[0]!;
   return [
     { question: `Quels sont les principaux aéroports ${r.inName} ?`, answer: `${airports.length > 1 ? "Les principaux : " : "Le principal : "}${join(airports.map((h) => `${lower(h)} (${h.note})`))}.` },
     { question: `Quelles sont les principales gares ${r.inName} ?`, answer: `${join(stations.map(short))}. Indiquez le nom complet de la gare dans votre demande, et l'heure d'arrivée du train.` },
-    { question: `Peut-on réserver un chauffeur VTC ${r.inName} avec Relais VTC ?`, answer: drivers > 0 ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande. Si le chauffeur est libre, la course est confirmée aussitôt.` : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié rejoint la région." },
+    { question: `Peut-on réserver un chauffeur VTC ${r.inName} avec Relais VTC ?`, answer: drivers > 0 ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande. Si le chauffeur est libre, la course est confirmée aussitôt.` : orders ? ORDER_ANSWER : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié rejoint la région." },
     { question: `Comment prévoir un VTC pour « ${top.name} » (${top.city}) ?`, answer: `${eventWhen(top, today)}${hasDates(top, today) ? "" : " en général"}. Réservez l'aller et le retour à l'avance, avec l'adresse exacte et une heure de retour. Un VTC ne se prend pas dans la rue, et les accès sont souvent modifiés les jours d'événement.` },
   ];
 }
