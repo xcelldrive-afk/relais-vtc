@@ -81,7 +81,7 @@ function readDay(r: Reader, today: Day): Day | null {
 type Clock = { h: number; mi: number; role: "pickup" | "landing" | "takeoff" | "deadline" };
 function readClocks(r: Reader): Clock[] {
   const found: Clock[] = [];
-  const re = /(?:\b(?:pour|a|vers|des|avant)\s+|(?<=^|[\s,(]))(?:(\d{1,2})\s?(?:h(?:eures?)?|:)\s?([0-5]\d)?(?![\d])|(midi|minuit)(?: et (demie?|quart))?)(?:\s+(?:du |de l')?(matin|soir|apres[- ]midi))?/g;
+  const re = /(?:\b(?:pour|a|vers|des|avant)\s+|(?<=^|[\s,(]))(?:(\d{1,2})\s?(?:h(?:eures?)?|:)(?:\s?([0-5]\d))?(?!\d|\s\d{2}\b)|(midi|minuit)(?: et (demie?|quart))?)(?:\s+(?:du |de l')?(matin|soir|apres[- ]midi))?/g;
   const evening = /\b(?:ce|demain|\w+di) soir\b|¦ ?soir\b/.test(r.low), afternoon = /\bapres[- ]midi\b/.test(r.low);
   for (const m of r.low.matchAll(re)) {
     let h = m[3] ? (m[3] === "midi" ? 12 : 0) : +m[1]!;
@@ -92,7 +92,7 @@ function readClocks(r: Reader): Clock[] {
     if (/\b(?:pendant|duree|dure|environ|reste[rz]?|attendre)\s*$/.test(before) || /^\s*(?:d'attente|de route|de trajet|environ de)/.test(after)) continue;
     const part = m[5] ?? (evening ? "soir" : afternoon ? "apres-midi" : "");
     if (h >= 1 && h < 12 && !m[3] && (part === "soir" ? h >= 4 : part.startsWith("apres"))) h += 12;
-    const role = /\b(?:dois|devons|doit|doivent|faut|voudrai[ts]|voudrions|veux) (?:y )?(?:etre|arriver)\b[^,]*$/.test(before) ? "deadline" : /\b(?:atterri\w*|arriv\w*)\b[^,]*$/.test(before) ? "landing" : /\b(?:decoll\w*|vol|avion|embarqu\w*|train|tgv)\b[^,]*$/.test(before) ? "takeoff" : "pickup";
+    const role = /^avant\b/.test(m[0].trim()) ? "deadline" : /\b(?:dois|devons|doit|doivent|faut|voudrai[ts]|voudrions|veux) (?:y )?(?:etre|arriver)\b[^,]*$/.test(before) ? "deadline" : /\b(?:atterri\w*|arriv\w*)\b[^,]*$/.test(before) ? "landing" : /\b(?:decoll\w*|vol|avion|embarqu\w*|train|tgv)\b[^,]*$/.test(before) ? "takeoff" : "pickup";
     found.push({ h, mi, role });
     r.cut(m.index, m[0].length);
   }
@@ -117,7 +117,7 @@ function placeAt(r: Reader, at: number): { text: string; end: number } | null {
   if (text.length < 3 || text.length > 160) return null;
   const p = plain(text);
   const looks = /^\d{1,4}\s?(?:bis|ter|[a-d])?,?\s+[a-z]/.test(p) && !/^\d+\s+(?:personnes?|passagers?|adultes?|enfants?|valises?|bagages?|pers|pax|jours?|minutes?|euros?|ans)\b/.test(p)
-    || new RegExp(`^(?:${PLACE}|st|ste|saint|sainte)\\b`).test(p) || (/^[A-ZÀ-Ý]/.test(text) && !/^(?:Bonjour|Bonsoir|Merci|Monsieur|Madame|Je|Nous|Vous|Mr|Mme|Salut|Cordialement|SVP)\b/.test(text))
+    || new RegExp(`^(?:${PLACE}|st|ste|saint|sainte)\\b`).test(p) || (/^[A-ZÀ-Ý]/.test(text) && !/^(?:Bonjour|Bonsoir|Merci|Monsieur|Madame|Je|J|On|Il|Elle|Nous|Vous|Pouvez|Pourriez|Est-ce|Besoin|All[oô]|Demain|Une?|Mon|Ma|Mr|Mme|Salut|Cordialement|SVP)\b/.test(text))
     || (r.loose && /^[a-z]/.test(p) && !NOT_A_PLACE.test(p));
   return looks ? { text: text[0]!.toUpperCase() + text.slice(1), end: at + end } : null;
 }
@@ -165,16 +165,20 @@ function readPlaces(r: Reader): { from: string | null; to: string | null } {
     return city && !new RegExp(`^(?:\\d|${PLACE}\\b)`).test(plain(city.text)) ? { text: `${p.text} à ${city.text}`, start: p.start, end: city.end } : null;
   };
   from ??= firstPlace(r, /\b(?:au depart de|en partant de|partant de|depart de|depart du|depart|depuis|de chez)\s+(?:(?:moi|nous),?\s+)?(?:du |de |au )?/g);
+  // « Mon avion arrive à Nantes, j'habite à Carquefou » : on part de l'aéroport, on rentre chez soi.
+  const landing = /\b(?:atterri\w*|arriv(?:e|ons|ent|erai|era)|rentr(?:e|ons|er))\b/.test(r.low);
   let said: P = null; // départ annoncé par un verbe : la ville qui suit n'est jamais l'arrivée
   if (!from) said = firstPlace(r, /\b(?:cherche[rz]|prendre|prenez|recuper\w*|prise en charge|rendez-vous|rdv)\b[^.;\n]{0,45}?[\s¦](?:a|au|aux|devant)\s+/g)
     ?? firstPlace(r, /\b(?:pars|part|partons|partir|partirai|partira|partirons|viens|venons)\s+(?:de chez (?:moi|nous),?\s+(?:au |a )?|de |du |d')/g)
-    ?? firstPlace(r, /\b(?:suis|sommes|serai|serons|habite|habitons|on est|on sera)\s+(?:actuellement |deja )?(?:a|au|aux)\s+/g);
+    ?? firstPlace(r, /\b(?:suis|sommes|serai|serons|on est|on sera)\s+(?:actuellement |deja )?(?:a|au|aux)\s+/g)
+    ?? (landing ? null : firstPlace(r, /\bhabit(?:e|ons)\s+(?:a|au|aux)\s+/g));
   from ??= said;
-  from ??= firstPlace(r, /(?:^|[\s¦])(?:(?:de|du)\s+|d'\s*)(?=\S)/g, (i) => !insidePlace(i));
+  from ??= firstPlace(r, /(?:^|[\s¦])(?:(?:de|du|des)\s+|d'\s*)(?=\S)/g, (i) => !insidePlace(i));
   const findTo = (start: P): P => {
     const free = (i: number) => !start || i < start.start || i >= start.end;
     return firstPlace(r, /\b(?:a destination de|destination|direction|jusqu'a|jusqu'au|jusqu'aux|(?:vais|va|allons|aller|rendre|emmen\w*|amen\w*|condui\w*|depos\w*|retourner|rentrer?)\b[^¦.;\n]{0,15}?\s(?:a|au|aux|sur|vers))\s+/g, free)
       ?? firstPlace(r, /\b(?:rejoindre|arrivee)\s+(?:a |au |aux )?/g, free)
+      ?? (landing ? firstPlace(r, /\bhabit(?:e|ons)\s+(?:a|au|aux)\s+/g, free) : null)
       ?? firstPlace(r, /(?:^|[\s¦])vers\s+/g, free);
   };
   const lastTo = (start: P): P => {
@@ -189,6 +193,7 @@ function readPlaces(r: Reader): { from: string | null; to: string | null } {
   if (!from && dest) from = firstPlace(r, new RegExp(`(?:^|\\n|¦|chez moi|transfert|trajet|course|[\\s¦](?:a|au|aux))\\s*(?=(?:la |l'|le )?${PLACE}\\b|\\d{1,4}\\s?(?:bis|ter)?,? ${PLACE}\\b)`, "g"), (i) => i < dest.start || i >= dest.end);
   // « … quatre valises, gare de Nantes à Pornichet » : gardé seulement si une arrivée suit.
   if (!from && !to) { const bare = firstPlace(r, new RegExp(`(?:^|\\n|¦)\\s*(?=${PLACE}\\b)`, "g")), then = bare && lastTo(bare); if (then && then.start >= bare!.end) { from = bare; to = then; } }
+  if (!from && dest && landing) from = firstPlace(r, /\b(?:atterri\w*|arriv(?:e|ons|ent|erai|era))\b[^.;\n]{0,40}?[\s¦](?:a|au|aux)\s+/g, (i) => i < dest.start || i >= dest.end);
   if (!to && !(wide && said)) to = lastTo(from);
   to = withCity(to) ?? to;
   return { from: from?.text ?? null, to: to?.text ?? null };

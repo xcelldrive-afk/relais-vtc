@@ -63,7 +63,7 @@ function Space({ site, first, space, onLeave }: { site: string; first: string; s
     else if (m?.type === "position-stop") await stopPosition();
     else if (m?.type === "space-choose") { await stopPosition(); onLeave(); }
     else if (m?.type === "position-status") send(await positionStatus());
-    else if (m?.type === "voice-start") await voiceStart(tell);
+    else if (m?.type === "voice-start") await voiceStart(tell, m.hints);
     else if (m?.type === "voice-end" || m?.type === "voice-abort") voiceStop(m.type === "voice-abort");
     else if (m?.type === "voice-say") voiceSay(m.text, () => tell({ state: "said", id: m.id }));
     else if (m?.type === "voice-hush") voiceHush();

@@ -1,6 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "publication/adresses-et-voix": false,
+      "feature/adresses-ville-dabord": false,
+      "feature/adresses-ecrites": false,
+      "feature/voix-soignee": false,
       "publication/voix-phrases-parlees": false,
       "feature/phrases-parlees": false,
       "feature/micro-appli": false,

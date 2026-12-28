@@ -2,7 +2,8 @@
 
 /** Micro et voix du navigateur, gratuits et sans clé. Absents ou refusés : tout reste possible en écrivant. */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { nativeVoiceReady, onNativeVoice, toNative } from "@/lib/native-app";
+import { nativeHintsReady, nativeVoiceReady, onNativeVoice, toNative } from "@/lib/native-app";
+import { SPOKEN_NAMES } from "./names";
 
 type Heard = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
 type Recognition = { lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number; start(): void; stop(): void; abort(): void; onresult: ((e: Heard) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null };
@@ -15,11 +16,11 @@ export class NativeRecognition implements Recognition {
   start() {
     this.off?.();
     this.off = onNativeVoice((e) => {
-      if (e.state === "heard") this.onresult?.({ results: [Object.assign([{ transcript: e.text }], { isFinal: false })] });
+      if (e.state === "heard") this.onresult?.({ results: [Object.assign([e.text, ...(e.others ?? [])].map((transcript) => ({ transcript })), { isFinal: false })] });
       else if (e.state === "error") this.onerror?.({ error: e.error });
       else if (e.state === "end") { this.off?.(); this.off = null; this.onend?.(); }
     });
-    toNative({ type: "voice-start" });
+    toNative(nativeHintsReady() ? { type: "voice-start", hints: SPOKEN_NAMES } : { type: "voice-start" });
   }
   stop() { toNative({ type: "voice-end" }); }
   abort() { if (this.off) { this.off(); this.off = null; toNative({ type: "voice-abort" }); } }

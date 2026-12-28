@@ -7,12 +7,12 @@ export type PageMessage =
   | { type: "push-start" }
   | { type: "push-status" }
   /** Micro, sur un appui dans la page. `voice-end` rend la phrase, `voice-abort` l'oublie. */
-  | { type: "voice-start" } | { type: "voice-end" } | { type: "voice-abort" }
+  | { type: "voice-start"; hints?: string[] } | { type: "voice-end" } | { type: "voice-abort" }
   /** Lire une question à voix haute, ou se taire. */
   | { type: "voice-say"; id: number; text: string } | { type: "voice-hush" }
   /** Revenir au choix « client ou chauffeur ». */
   | { type: "space-choose" };
-export type VoiceEvent = { state: "heard"; text: string } | { state: "error"; error: string } | { state: "end" } | { state: "said"; id: number };
+export type VoiceEvent = { state: "heard"; text: string; others?: string[] } | { state: "error"; error: string } | { state: "end" } | { state: "said"; id: number };
 export type PushState = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
 export type PositionState = { bookingId: string | null; state: "off" | "on" | "denied" | "error" | "stop-error" };
 
@@ -24,11 +24,13 @@ export function originOf(url: string): string | null {
 
 /** Seules les pages de notre site peuvent piloter la position. */
 export function parseMessage(data: string, pageUrl: string, site: string): PageMessage | null {
-  if (originOf(pageUrl) !== site.toLowerCase() || data.length > 2000) return null;
+  if (originOf(pageUrl) !== site.toLowerCase() || data.length > 4000) return null;
   let m: unknown;
   try { m = JSON.parse(data); } catch { return null; }
   if (!m || typeof m !== "object") return null;
-  const { type, bookingId, token, id, text } = m as Record<string, unknown>;
+  const { type, bookingId, token, id, text, hints } = m as Record<string, unknown>;
+  // Noms de lieux à attendre : des textes courts, rien d'autre.
+  if (type === "voice-start" && Array.isArray(hints)) return { type, hints: hints.filter((h): h is string => typeof h === "string" && h.length > 1 && h.length <= 40).slice(0, 120) };
   if (type === "voice-start" || type === "voice-end" || type === "voice-abort" || type === "voice-hush") return { type };
   if (type === "voice-say") return typeof text === "string" && text.length > 0 && text.length <= 600 && typeof id === "number" && Number.isSafeInteger(id) ? { type, id, text } : null;
   if (type === "position-stop" || type === "position-status" || type === "push-start" || type === "push-status" || type === "space-choose") return { type };
@@ -50,8 +52,8 @@ export const pushScript = (s: PushState): string =>
   `window.dispatchEvent(new CustomEvent("relais-push",{detail:${JSON.stringify(s)}}));true;`;
 export const voiceScript = (e: VoiceEvent): string =>
   `window.dispatchEvent(new CustomEvent("relais-voice",{detail:${JSON.stringify(e).replace(/[\u2028\u2029]/g, " ")}}));true;`;
-/** Version 2 : notifications natives. Version 3 : espaces client et chauffeur. Version 4 : micro et voix. */
-export const HELLO = "window.RelaisNative={version:4};true;";
+/** Version 2 : notifications natives. Version 3 : espaces client et chauffeur. Version 4 : micro et voix. Version 5 : noms de lieux attendus. */
+export const HELLO = "window.RelaisNative={version:5};true;";
 
 /** Page à ouvrir depuis une notification : l'espace chauffeur seulement, jamais une adresse complète. */
 export function pushPath(data: unknown): string | null {
