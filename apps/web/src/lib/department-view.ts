@@ -3,6 +3,7 @@ import { crowKm, departmentByCode, DEPARTMENTS, hubDepartment, TRANSPORT_HUBS, C
 import { DEPARTMENT_CONTENT } from "./department-content";
 import { DEPARTMENT_DATA, EVENT_DEPARTMENT } from "./department-data";
 import { ORDER_ANSWER, type Faq } from "./local-content";
+import { DEPARTMENT_LIFE } from "./territory-life";
 import { EVENTS, eventWhen, hasDates, IATA, upcoming, type RegionEvent } from "./region-content";
 
 const VOWEL = /^[aeiouyàâéèêëîïôöûüœ]/i;
@@ -45,7 +46,7 @@ export function siteAccess(code: string): SiteAccess[] {
 /** « Gare de », ou « Paris Gare de Lyon » tel quel. */
 const station = (n: string) => (/gare|aéroport/i.test(n) ? n : `la gare ${ofPlace(n)}`);
 
-const bookable = (drivers: number, orders: boolean) => drivers > 0
+export const bookable = (drivers: number, orders: boolean) => drivers > 0
   ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande. Si le chauffeur est libre, la course est confirmée aussitôt.`
   : orders ? ORDER_ANSWER : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié s'y installe.";
 
@@ -58,6 +59,8 @@ export function departmentAnswers(d: Department, drivers: number, today: string,
   return [
     { question: `Quel est l'aéroport le plus proche ${ofPlace(pref)} ?`, answer: `Parmi les principaux aéroports français, c'est l'${lower(first)} (${IATA[first.slug]}), à ${first.km} km à vol d'oiseau. Viennent ensuite ${join(rest.map((h) => `l'${lower(h)} (${h.km} km)`))}. La distance par la route est plus longue.` },
     ...(far ? [{ question: `Quelle gare choisir pour ${far.city} ?`, answer: `La gare principale la plus proche est ${station(far.station!.name)}, à ${far.station!.km} km à vol d'oiseau. Côté avion, l'${lower(far.airport)} est à ${far.airport.km} km. Il faut finir en voiture : prévoyez-la avant d'arriver.` }] : []),
+    { question: `Quand y a-t-il le plus de monde ${d.inName} ?`, answer: DEPARTMENT_LIFE[d.code]!.season },
+    { question: `Où se rend-on pour le travail ${d.inName} ?`, answer: DEPARTMENT_LIFE[d.code]!.work },
     { question: `Peut-on réserver un chauffeur VTC ${d.inName} avec Relais VTC ?`, answer: bookable(drivers, orders) },
     ...(event ? [{ question: `Quand a lieu « ${event.name} » (${event.city}) ?`, answer: `${eventWhen(event, today)}${hasDates(event, today) ? "" : " en général"}. ${event.text} Les accès changent souvent ces jours-là : fixez le point de rendez-vous à l'avance.` }] : []),
   ];

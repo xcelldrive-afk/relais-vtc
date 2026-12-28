@@ -12,3 +12,6 @@ export function fitDescription(start: string, extras: string[], end: string, max
   for (const x of extras) if (`${out} ${x} ${end}`.length <= max) out = `${out} ${x}`;
   return `${out} ${end}`.trim();
 }
+
+/** « à Nantes », « au Mans », « aux Sables-d'Olonne ». */
+export const atPlace = (n: string): string => (/^Le /.test(n) ? `au ${n.slice(3)}` : /^Les /.test(n) ? `aux ${n.slice(4)}` : `à ${n}`);

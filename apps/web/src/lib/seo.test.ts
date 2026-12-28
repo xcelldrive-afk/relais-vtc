@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PUBLISHER } from "./legal";
 import { DEPARTMENTS } from "@relais/shared";
 import { fitDescription, fitTitle } from "./seo-paths";
-import { departmentIndexable, guideReasons } from "./territory";
+import { departmentIndexable } from "./territory";
 import { bookingService, breadcrumbs, faqSchema, graph, isIndexable, organization, pageGraph, publicPage, robotsRules, sitemapEntries, webPage, website } from "./seo";
 
 describe("robotsRules", () => {
@@ -31,13 +31,13 @@ describe("sitemapEntries", () => {
     for (const p of ["/simulateur", "/mentions-legales", "/confidentialite", "/cgu", "/reserver", "/vtc-entreprise"]) expect(urls).not.toContain(`https://relais.example${p}`);
     expect(new Set(urls).size).toBe(urls.length);
 
-    expect(urls.some((u) => u.includes("/chauffeurs/lyon"))).toBe(false);
+    expect(urls.filter((u) => u.endsWith("/chauffeurs/lyon"))).toHaveLength(1);
     // Les treize pages régionales sont proposées aux moteurs, même sans chauffeur : elles le disent.
     expect(urls.filter((u) => u.includes("/chauffeurs/region/")).length).toBe(13);
-    // Guides et trajets toujours proposés ; une ville seulement si elle a un chauffeur.
+    // Guides et trajets toujours proposés ; une ville si elle a un chauffeur ou un contenu qui lui est propre (28/12/2026). Ses lieux, seulement avec un chauffeur.
     expect(urls).toEqual(expect.arrayContaining(["https://relais.example/guides", "https://relais.example/guides/taxi-ou-vtc", "https://relais.example/trajets/gare-de-nantes-puy-du-fou"]));
     expect(urls.filter((u) => u.includes("/trajets/")).length).toBe(TRIPS.length);
-    expect(sitemapEntries("https://relais.example", []).some((e) => /\/chauffeurs\/(angers|rennes|tours)/.test(e.url))).toBe(false);
+    expect(sitemapEntries("https://relais.example", []).some((e) => /\/chauffeurs\/[a-z-]+\/(gare|aeroport)-/.test(e.url))).toBe(false);
     // Ville servie mais page pas encore relue : elle fonctionne, sans être proposée à Google.
     expect(urls).not.toContain("https://relais.example/chauffeurs/reze");
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);
@@ -92,14 +92,14 @@ describe("fiche de l'éditeur", () => {
 });
 
 describe("territoires : desservis, guides utiles, pages mises de côté", () => {
-  it("un guide mince est hors du plan du site ; il y entre dès qu'un chauffeur y est réservable", () => {
-    const thin = DEPARTMENTS.filter((d) => !departmentIndexable(d.code, false)), url = (slug: string) => `https://relais.example/chauffeurs/departement/${slug}`;
-    expect(thin.length).toBeGreaterThan(15);
+  it("départements et grandes villes : tous au plan du site, une seule fois, avec ou sans chauffeur", () => {
     const urls = sitemapEntries("https://relais.example", []).map((e) => e.url);
-    for (const d of thin) { expect(urls, d.name).not.toContain(url(d.slug)); expect(guideReasons(d.code).length).toBeLessThan(2); }
-    const d = thin.find((x) => x.code === "79")!;
+    for (const d of DEPARTMENTS) { expect(departmentIndexable(d.code, false), d.name).toBe(true); expect(urls).toContain(`https://relais.example/chauffeurs/departement/${d.slug}`); }
+    expect(urls).toContain("https://relais.example/chauffeurs/strasbourg");
+    // Une ville sans contenu propre n'a pas de page.
+    expect(urls).not.toContain("https://relais.example/chauffeurs/privas");
     const served = sitemapEntries("https://relais.example", [{ slug: "x", company: "X", city: "Niort", vehicle: null, category: null, seats: null, minimumCents: 1, since: new Date(0), photoKey: null }]).map((e) => e.url);
-    expect(served).toContain(url(d.slug));
+    expect(served.filter((u) => u.endsWith("/chauffeurs/niort"))).toHaveLength(1); expect(new Set(served).size).toBe(served.length);
   });
   it("titres et descriptions tiennent dans un résultat de recherche", () => {
     expect(fitTitle("Court")).toBe("Court · Relais VTC");
