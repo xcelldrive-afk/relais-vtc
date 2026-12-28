@@ -1,5 +1,8 @@
 import { LocalTravelAdvice, LocalDataSources, LocalPageNav } from "@/components/local-editorial";
 import { DEPARTMENT_TRAVEL_ADVICE, localCitations, localDescription, localSearchSummary } from "@/lib/local-editorial";
+import { ContextualTransferLinks } from "@/components/contextual-transfer-links";
+import { departmentAirportLinks } from "@/lib/internal-links";
+import { regionalAirportPath } from "@/lib/regional-airport-content";
 import { GuideLinks } from "@/components/guide-links";
 import { choiceGuides } from "@/lib/guides";
 import { TripLinks } from "@/components/trip-links";
@@ -94,6 +97,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
         {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}
       </Section>}
       <div className="mx-auto max-w-6xl px-5 pb-10"><LocalTravelAdvice advice={advice} links={[{href:"#lieux",label:"Comparer les lieux d’arrivée"},...(bookable ? [{href:"/reserver",label:"Préparer une réservation"}] : [{href:"#villes",label:"Explorer les villes"}]),{href:"#questions",label:"Questions locales"}]} /></div>
+      <div className="mx-auto max-w-6xl px-5 pb-12"><ContextualTransferLinks title="Guides des aéroports les plus proches" links={departmentAirportLinks(code)}/></div>
       <Section id="lieux" title="Quelle arrivée choisir ?" lead={`Pour chaque lieu, la gare ${idf ? "de grandes lignes" : "principale"} et l’aéroport les plus proches, même hors du département. Distances à vol d’oiseau depuis le milieu de la commune.`} tone="gris">
         <table className="w-full text-left max-sm:block">
           <thead className="max-sm:sr-only"><tr className="border-y border-line text-sm text-muted"><th scope="col" className="py-2.5 font-normal">Lieu</th><th scope="col" className="py-2.5 font-normal">Gare la plus proche</th><th scope="col" className="py-2.5 font-normal">Aéroport le plus proche</th></tr></thead>
@@ -101,7 +105,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
             {access.map((s) => <tr key={s.name + s.city} className="border-b border-line align-top max-sm:grid max-sm:gap-1.5 max-sm:py-4">
               <th scope="row" className="font-medium sm:py-4 sm:pr-6"><span className="block text-lg leading-snug">{s.name}</span>{s.city !== name && <span className="block font-normal text-muted">{s.city}</span>}</th>
               <td className="sm:py-4 sm:pr-6"><span className="text-muted sm:hidden">Gare : </span>{s.station ? <>{s.station.name}<span className="text-muted">{s.station.km === 0 ? ", dans la commune" : `, ${s.station.km} km`}</span></> : <span className="text-muted">aucune à moins de 50 km</span>}</td>
-              <td className="sm:py-4"><span className="text-muted sm:hidden">Aéroport : </span>{s.airport.name.replace(/^Aéroport (de l'|de la |d'|du |des |de )?/, "").replace(/^./, (c) => c.toUpperCase())}<span className="text-muted">, {s.airport.km} km</span></td>
+              <td className="sm:py-4"><span className="text-muted sm:hidden">Aéroport : </span>{regionalAirportPath(s.airport.slug)?<Link href={regionalAirportPath(s.airport.slug)!} className="font-medium text-brand underline underline-offset-4">{s.airport.name}</Link>:s.airport.name}<span className="text-muted">, {s.airport.km} km</span></td>
             </tr>)}
           </tbody>
         </table>

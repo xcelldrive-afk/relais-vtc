@@ -1,3 +1,5 @@
+import { regionalAirportPath } from "@/lib/regional-airport-content";
+import { distinctInternalLinks } from "@/lib/internal-links";
 import { WestRouteLinks } from "@/components/west-transfer-landing";
 import { cityBySlug, departmentByCode, formatEuros, regionOfDepartment } from "@relais/shared";
 import { ordersOpenIn } from "@/lib/orders/orders";
@@ -70,7 +72,7 @@ export default async function TripPage({ params }: { params: Params }) {
         <Facts title="Bien préparer ce trajet" facts={t.facts} />
         <FaqList faq={t.faq} />
         <GuideLinks guides={guidesFor(t.from.startsWith("aeroport") ? "avion" : "train")} />
-        <RelatedLinks links={[...(cityPage ? [{ href: `/chauffeurs/${known.slug}`, label: open ? `Chauffeurs VTC à ${known.name}` : `Arriver à ${known.name}` }] : []), ...tripsFrom(region.departments).filter((o) => o.slug !== t.slug).slice(0, 5).map((o) => ({ href: tripPath(o.slug), label: o.title })), { href: regionPath(region.slug), label: region.name }, { href: TRIPS_PATH, label: "Tous les trajets" }]} />
+        <RelatedLinks links={distinctInternalLinks([...([t.from,t.to].flatMap(slug=>{const href=regionalAirportPath(slug);return href?[{href,label:"Guide des transferts depuis cet aéroport"}]:[]})),...(cityPage ? [{ href: `/chauffeurs/${known.slug}`, label: open ? `Chauffeurs VTC à ${known.name}` : `Arriver à ${known.name}` }] : []), ...tripsFrom(region.departments).filter((o) => o.slug !== t.slug).slice(0, 5).map((o) => ({ href: tripPath(o.slug), label: o.title })), { href: regionPath(region.slug), label: region.name }, { href: TRIPS_PATH, label: "Tous les trajets" }],path)} />
         {t.city === "nantes" && t.from === "aeroport-nantes-atlantique" && <WestRouteLinks current={path}/>}
         <Sources sources={t.sources} checked={t.checked} />
       </div>
