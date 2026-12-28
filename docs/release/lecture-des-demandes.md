@@ -11,7 +11,19 @@ Le lecteur intégré (`packages/shared/src/intake-local.ts`) ne contacte aucun s
 
 ## Où il sert
 - **Chauffeur** : « Coller une demande » dans une nouvelle course.
-- **Client** : « Écrire ou dicter mon trajet » sur `/reserver`. Le texte est lu sur son appareil ; seules les adresses sont ensuite recherchées. La dictée passe par le micro du clavier.
+- **Client** : « Réservez en parlant » sur `/reserver` (voir plus bas). Le texte est lu sur son appareil ; seules les adresses sont ensuite recherchées.
+
+## Réservation à la voix
+1. Le client dit son trajet en une phrase, ou l'écrit.
+2. L'appli pose une question à la fois sur ce qui manque : départ, arrivée, jour et heure, passagers. À la voix, la question est lue puis le micro se rouvre.
+3. Chaque adresse trouvée est proposée (trois au plus) : il la touche ou dit « la première ».
+4. Le récapitulatif est lu et affiché. Chaque ligne se change. Seul le bouton « Voir le prix » valide, jamais la voix.
+
+- Micro et voix sont ceux du navigateur : ni clé, ni coût. La transcription passe par Google ou Apple selon l'appareil ; c'est écrit à l'écran et dans Confidentialité.
+- Micro absent ou refusé (Firefox, appli Android) : même conversation en écrivant, avec le micro du clavier.
+- Conversation sans écran ni micro : `apps/web/src/lib/voice/dialog.ts`, testée phrase par phrase.
+- Pas encore vérifié : vrai téléphone, bruit, accents.
+- Chauffeur : « Dicter la course » dans « Coller une demande ».
 
 ## Règles
 - Ce qui n'est pas compris reste vide, et ce qui manque est annoncé. Lieux, date et heure sont toujours « à vérifier » : l'adresse se choisit dans la liste.

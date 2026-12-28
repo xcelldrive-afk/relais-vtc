@@ -1,0 +1,114 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
+import type { Place } from "@/lib/address-search";
+import { decodeAddressResponse } from "@/lib/address-consent";
+import { localDateLabel } from "@/lib/local-date-label";
+import type { Dialog, Side, Slot } from "@/lib/voice/dialog";
+import { say, useSpeech } from "@/lib/voice/speech";
+
+type Talk = typeof import("@/lib/voice/dialog");
+export type VoiceRide = { from: Place; to: Place; pickupAt: string; passengers: number; luggage: number | null };
+
+async function search(query: string, signal: AbortSignal): Promise<Place[] | null> {
+  const res = await fetch("/api/adresses", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: query, ignOnly: true }), signal });
+  const { places, error } = decodeAddressResponse(await res.json(), false);
+  return error ? null : places.filter((p): p is Place => "lat" in p);
+}
+
+const ERRORS = { refused: "Le micro n’est pas disponible ici. Écrivez votre réponse, ou dictez-la avec le micro de votre clavier.", silent: "Rien entendu. Touchez le micro et parlez.", failed: "Le micro s’est arrêté. Touchez-le pour recommencer, ou écrivez." };
+
+/** Réserver en parlant : une phrase, puis une question à la fois. Le récapitulatif se valide à l'écran, jamais à la voix. */
+export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => void; onOpen?: (open: boolean) => void }) {
+  const [talk, setTalk] = useState<Talk | null>(null), [d, setD] = useState<Dialog | null>(null);
+  const [voice, setVoice] = useState(false), [text, setText] = useState("");
+  const title = useRef<HTMLHeadingElement>(null), answer = useRef<HTMLInputElement>(null);
+  const hear = (said: string) => { if (talk) { setD((now) => now && talk.hear(now, said, new Date())); setText(""); } };
+  const mic = useSpeech(hear);
+  const step = useMemo(() => (talk && d ? talk.stepOf(d) : null), [talk, d]), prompt = useMemo(() => (talk && d ? talk.promptOf(d) : null), [talk, d]);
+  const { start, stop } = mic, refused = mic.error === "refused", spoken = voice && !refused;
+
+  async function open(withVoice: boolean) {
+    // Le micro part dans le geste du client, avant le chargement : sinon Safari le refuse.
+    if (withVoice) { setVoice(true); start(); }
+    const m = await import("@/lib/voice/dialog");
+    setTalk(m); setD(m.newDialog()); onOpen?.(true);
+  }
+  function close() { stop(); setVoice(false); setD(null); setText(""); onOpen?.(false); }
+
+  const query = step?.kind === "search" ? step.query : "", side: Side = step?.kind === "search" ? step.side : "from";
+  useEffect(() => {
+    if (!query || !talk) return;
+    const ctl = new AbortController();
+    void search(query, ctl.signal).catch(() => null).then((places) => { if (!ctl.signal.aborted) setD((now) => now && talk.receive(now, side, places)); });
+    return () => ctl.abort();
+  }, [query, side, talk]);
+
+  // À la voix : la question est lue, puis le micro se rouvre. Le récapitulatif est lu, sans rien attendre.
+  const line = prompt?.say ?? "", kind = step?.kind ?? "start", turn = d;
+  useEffect(() => {
+    if (!spoken || !turn?.started && !turn?.error || kind === "search") return;
+    return say(line, () => { if (kind !== "recap") start(); });
+  }, [spoken, line, kind, turn, start]);
+  // En écrivant, le clavier reste ouvert d'une question à l'autre ; sinon la nouvelle question est annoncée.
+  useEffect(() => {
+    if (kind === "search" || (kind === "start" && spoken)) return;
+    (!spoken && answer.current ? answer.current : title.current)?.focus({ preventScroll: true });
+  }, [kind, prompt?.title, spoken]);
+
+  if (!d || !talk || !step || !prompt) return (
+    <section aria-labelledby="parler" className="grid gap-4 rounded-2xl bg-deep p-5 text-sand">
+      <div><h2 id="parler" className="text-xl">Réservez en parlant</h2><p className="mt-1 text-mist">« Demain à 14 h 30, de la gare de Nantes à La Baule, deux personnes. »</p></div>
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        {mic.supported ? <button type="button" onClick={() => void open(true)} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-mint px-5 text-lg font-semibold text-deep"><Icon name="mic" className="size-6" />Parler</button> : null}
+        <button type="button" onClick={() => void open(false)} className={`min-h-14 rounded-xl px-5 font-semibold ${mic.supported ? "border border-mist/40" : "col-span-2 bg-mint text-deep"}`}>{mic.supported ? "Écrire" : "Écrire ou dicter mon trajet"}</button>
+      </div>
+    </section>
+  );
+
+  const rows: { slot: Slot; label: string; value: string }[] = [
+    { slot: "from", label: "Départ", value: d.from?.label ?? "" }, { slot: "to", label: "Arrivée", value: d.to?.label ?? "" },
+    { slot: "when", label: "Date et heure", value: d.pickupAt ? localDateLabel(d.pickupAt) : "" }, { slot: "passengers", label: "Passagers", value: d.passengers ? String(d.passengers) : "" },
+  ];
+  const known = rows.filter((r) => r.value), recap = step.kind === "recap";
+  const note = d.error || (mic.error && !mic.listening ? ERRORS[mic.error] : "");
+  return (
+    <section aria-labelledby="dialogue" className="grid gap-5 rounded-2xl bg-deep p-5 text-sand">
+      <div className="flex items-start justify-between gap-3">
+        <h2 id="dialogue" ref={title} tabIndex={-1} style={{ outline: "none" }} className="text-2xl leading-tight">{prompt.title}</h2>
+        <button type="button" onClick={close} className="-mr-2 -mt-1 min-h-11 shrink-0 px-2 text-sm font-semibold text-mist underline underline-offset-4">Fermer</button>
+      </div>
+      <p role="status" className={note ? "rounded-xl bg-accent-soft p-3 text-ink" : "sr-only"}>{note}</p>
+
+      {step.kind === "choose" && <ul className="grid gap-2">{step.places.map((p, i) => (
+        <li key={`${p.label}${i}`}><button type="button" onClick={() => { stop(); setD(talk.choose(d, step.side, p)); }} className="flex min-h-14 w-full items-center gap-3 rounded-xl bg-raised px-4 py-2 text-left text-ink"><span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-semibold text-brand">{i + 1}</span><span className="min-w-0 break-words">{p.label}</span></button></li>
+      ))}</ul>}
+
+      {!recap && step.kind !== "search" && <>
+        {spoken && mic.supported && <div className="grid justify-items-center gap-3 text-center">
+          <button type="button" onClick={mic.listening ? mic.finish : start} aria-label={mic.listening ? "J’ai fini de parler" : "Parler"} className={`grid size-20 place-items-center rounded-full text-deep ${mic.listening ? "bg-accent outline-4 outline-offset-4 outline-accent/40" : "bg-mint"}`}><Icon name="mic" className="size-9" /></button>
+          <p className="min-h-6 break-words text-mist">{mic.interim || (mic.listening ? "Je vous écoute" : "Touchez pour parler")}</p>
+        </div>}
+        <form onSubmit={(e) => { e.preventDefault(); stop(); if (text.trim()) hear(text); }} className="grid grid-cols-[1fr_auto] gap-2">
+          <label htmlFor="reponse" className="sr-only">Votre réponse</label>
+          <input ref={answer} id="reponse" value={text} onChange={(e) => setText(e.target.value)} onFocus={stop} maxLength={500} autoComplete="off" enterKeyHint="send" placeholder={step.kind === "start" ? "Demain 14h30, gare de Nantes à La Baule" : "Ou écrivez ici"} className="min-h-12 min-w-0 rounded-xl border border-line bg-raised px-3 text-base text-ink" />
+          <button type="submit" className="min-h-12 rounded-xl border border-mist/40 px-4 font-semibold">OK</button>
+        </form>
+      </>}
+
+      {known.length > 0 && <ul aria-label="Votre trajet" className="grid border-t border-mist/25">{known.map((r) => (
+        <li key={r.slot} className="flex items-center justify-between gap-3 border-b border-mist/25 py-2">
+          <p className="min-w-0"><span className="block text-sm text-mist">{r.label}</span><span className="block break-words font-medium first-letter:uppercase">{r.value}</span></p>
+          <button type="button" onClick={() => { stop(); setD(talk.reopen(d, r.slot)); }} aria-label={`Changer : ${r.label}`} className="min-h-11 px-2 text-sm font-semibold underline underline-offset-4">Changer</button>
+        </li>
+      ))}</ul>}
+
+      {recap && <div className="grid gap-3">
+        {(d.options || d.back) && <p className="text-mist">{[d.options && "Vous choisirez les options, comme un siège enfant, à la dernière étape.", d.back && "Faites une deuxième demande pour le retour."].filter(Boolean).join(" ")}</p>}
+        <button type="button" onClick={() => { stop(); window.speechSynthesis?.cancel(); onReady({ from: d.from!, to: d.to!, pickupAt: d.pickupAt, passengers: d.passengers!, luggage: d.luggage }); }} className="min-h-14 rounded-xl bg-mint px-5 text-lg font-semibold text-deep">Voir le prix</button>
+      </div>}
+      <p className="text-xs text-mist">{spoken && mic.supported ? "Votre voix est transcrite par le service de votre navigateur, par exemple Google ou Apple. Relais VTC reçoit seulement les adresses à chercher." : "Votre texte est lu sur votre appareil. Seules les adresses à chercher sont envoyées."}</p>
+    </section>
+  );
+}

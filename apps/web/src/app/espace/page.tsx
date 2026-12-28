@@ -21,6 +21,8 @@ import { listMyOffers } from "@/lib/sharing/shares";
 import { signOutAction } from "./actions";
 import { ReadyCard } from "@/components/ready";
 import { readiness } from "@/lib/drivers/ready";
+import { getCompliance } from "@/lib/drivers/compliance";
+import { OrderFormAlert } from "@/components/order-form-alert";
 import { storageConfigured } from "@/lib/storage";
 import { hasFullApp } from "@/lib/pilot-config";
 import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
@@ -45,13 +47,14 @@ async function Space() {
   const user = await getCurrentUser();
   const now = new Date();
   const pilot = hasFullApp(process.env);
-  const [offersRead, dash, followupsRead, priorities, leftOpen, issues] = await Promise.all([
+  const [offersRead, dash, followupsRead, priorities, leftOpen, issues, compliance] = await Promise.all([
     listMyOffers(id).catch(() => null),
     getDashboard(id, now, pilot),
     countDueFollowups(id).catch(() => null),
     pilot ? getPilotDriverPriorities(id, now).catch(() => null) : Promise.resolve(undefined),
     listLeftOpen(id).catch(() => []),
     listOpenIssues(id).catch(() => []),
+    getCompliance(id).catch(() => null),
   ]);
   const offerCount = offersRead?.length ?? 0;
   const followups = followupsRead ?? 0;
@@ -123,7 +126,7 @@ async function Space() {
   const topOffer = [...(offersRead ?? [])].filter((o) => o.expiresAt > now).sort((a, b) => +a.expiresAt - +b.expiresAt)[0] ?? null;
   const nextPayment=pilot&&dash.nextRide&&["confirmed","accepted"].includes(dash.nextRide.status)
     ? (await pilotPaymentStates(id,[dash.nextRide.reference]))[dash.nextRide.reference]??"unavailable" : undefined;
-  if (pilot) return <PilotDriverCockpit ready={ready} leftOpen={leftOpen} issues={issues} firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead?.length ?? null} topOffer={topOffer} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
+  if (pilot) return <PilotDriverCockpit missing={dash.nextRide ? compliance?.missing : undefined} ready={ready} leftOpen={leftOpen} issues={issues} firstName={user?.name?.split(" ")[0]} driver={driver} dash={dash} offerCount={offersRead?.length ?? null} topOffer={topOffer} followups={followupsRead} bookingPage={bookingPage} priorities={priorities} nextPayment={nextPayment} now={now} footer={footer} />;
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Bonjour {user?.name.split(" ")[0]}</h1>
@@ -135,6 +138,7 @@ async function Space() {
       )}
       <LeftOpenRides rides={leftOpen} />
       <OpenIssues issues={issues} />
+      {dash.nextRide && compliance && <OrderFormAlert missing={compliance.missing} courseId={dash.nextRide.id} />}
       <section aria-labelledby="prochaine" className="rounded-3xl bg-deep p-5 text-surface sm:p-7">
         <p className="text-sm font-semibold text-brand-soft">{driver.company_name}{driver.city ? ` · ${driver.city}` : ""}</p>
         <h2 id="prochaine" className="mt-1 text-2xl font-bold">

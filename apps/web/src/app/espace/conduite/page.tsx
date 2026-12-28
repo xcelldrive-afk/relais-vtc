@@ -17,6 +17,7 @@ import { drivingScreen } from "@/lib/rides/driving";
 import { getNoShowFrom } from "@/lib/rides/no-show";
 import { getRideWaiting } from "@/lib/rides/waiting";
 import { rideNavigation } from "@/lib/rides/navigation";
+import { getCompliance } from "@/lib/drivers/compliance";
 import { advanceDrivingAction } from "../courses/[id]/progress-actions";
 import { KeepAwake } from "../courses/[id]/pancarte/keep-awake";
 import { FEEDBACK } from "../courses/[id]/progress";
@@ -46,6 +47,7 @@ async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string 
   const phone = b.passengerPhone?.replace(/[^+\d]/g, "");
   const index = STEPS.indexOf(b.status);
   const waiting = ["arrived", "on_board"].includes(b.status) ? await getRideWaiting(driverId, b.id) : null;
+  const incomplete = (await getCompliance(driverId).catch(() => null))?.missing.length ?? 0;
   const delay = screen.toDropoff ? null : (await getNoShowFrom(driverId, b.id, b.pickupAt)).delayUntil;
 
   return (
@@ -67,7 +69,7 @@ async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string 
         {gps && <a href={gps.href} target="_blank" rel="noopener noreferrer" className={secondary}>Ouvrir le GPS</a>}
         {phone && <a href={`tel:${phone}`} className={secondary}>Appeler le client</a>}
       </div>
-      <Link href={`/espace/courses/${b.id}/bon`} className={secondary}>Bon de commande</Link>
+      <Link href={`/espace/courses/${b.id}/bon`} className={secondary}>{incomplete > 0 ? "Bon de commande incomplet" : "Bon de commande"}</Link>
       {waiting && <Waiting bookingId={b.id} status={b.status} waiting={waiting} assignedToMe prepaid={payment === "paid"} from="conduite" />}
       {b.status !== "accepted" && <PositionShare bookingId={b.id} />}
       <div className="mt-auto grid gap-2 pt-2">

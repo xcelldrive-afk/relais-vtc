@@ -1,3 +1,5 @@
+import { LocalTravelAdvice, LocalDataSources } from "@/components/local-editorial";
+import { CITY_TRAVEL_ADVICE, localCitations } from "@/lib/local-editorial";
 import { cityBySlug, departmentByCode, hubBySlug, hubPlace, hubsOfCity, regionOfDepartment, toParisLocal } from "@relais/shared";
 import { BookingStart } from "@/components/booking-start";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -24,9 +26,10 @@ import { tripPath, tripsOf } from "@/lib/trips";
 export function CityWaiting({ slug, place, roads = [], orders = false }: { slug: string; /** Relais VTC confirme les courses au départ d'ici. */ orders?: boolean; place?: { name: string; slug: string }; roads?: RoadTime[] }) {
   const city = cityBySlug(slug)!, d = departmentByCode(city.department)!, guide = cityGuide(slug), nantes = slug === "nantes", region = regionOfDepartment(d.code), hub = place && hubBySlug(place.slug), today = toParisLocal(new Date()).slice(0, 10);
   const crumbs = [...cityCrumbs(d, city), ...(place ? [{ name: place.name, path: `/chauffeurs/${slug}/${place.slug}` }] : [])], origin = publicOrigin();
+  const advice = !place ? CITY_TRAVEL_ADVICE[slug] : undefined;
   const faq = place ? guide?.faq ?? cityFaq(city.name) : [...(guide?.faq ?? []), ...cityQuestions(slug, 0, today, orders)];
   const area = { "@type": "AdministrativeArea", name: d.name, ...(region ? { containedInPlace: { "@type": "AdministrativeArea", name: region.name } } : {}) }, geo = cityGeo(slug);
-  const jsonLd = place ? null : pageGraph(origin, webPage(origin, { path: cityPath(slug), name: `Arriver ${atPlace(city.name)}`, about: { "@type": "City", name: city.name, geo: { "@type": "GeoCoordinates", latitude: geo.lat, longitude: geo.lon }, containedInPlace: area }, checked: guide?.checked, cites: guide?.sources.map((x) => x.url) }), breadcrumbs(origin, crumbs), faqSchema(faq));
+  const jsonLd = place ? null : pageGraph(origin, webPage(origin, { path: cityPath(slug), name: `Arriver ${atPlace(city.name)}`, about: { "@type": "City", name: city.name, geo: { "@type": "GeoCoordinates", latitude: geo.lat, longitude: geo.lon }, containedInPlace: area }, description: advice, checked: guide?.checked, cites: [...(guide?.sources.map((x) => x.url) ?? []), ...localCitations()] }), breadcrumbs(origin, crumbs), faqSchema(faq));
   return (
     <main className="epure">
       {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
@@ -41,6 +44,7 @@ export function CityWaiting({ slug, place, roads = [], orders = false }: { slug:
       </SceneHero>
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
         <Facts title={place ? "À savoir sur ce lieu" : `Se repérer ${atPlace(city.name)}`} facts={place ? placeFacts(place.slug) : guide?.facts ?? cityFacts(slug)} />
+        {advice && <LocalTravelAdvice advice={{ title: `Votre trajet ${atPlace(city.name)}`, text: advice }} />}
         <RoadTimes rows={roads} />
         {!place && <><CityBrief slug={slug} /><CityEvents slug={slug} today={today} /></>}
         <FaqList faq={faq} />
@@ -53,6 +57,7 @@ export function CityWaiting({ slug, place, roads = [], orders = false }: { slug:
           ...(region ? [{ href: regionPath(region.slug), label: `${region.name} : toutes les arrivées` }] : []),
         ]} />
         {guide && <Sources sources={guide.sources} checked={guide.checked} />}
+        {!place && <LocalDataSources />}
       </div>
     </main>
   );
