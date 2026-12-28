@@ -20,7 +20,8 @@ Le lecteur intégré (`packages/shared/src/intake-local.ts`) ne contacte aucun s
 4. Le récapitulatif est lu et affiché. Chaque ligne se change. Seul le bouton « Voir le prix » valide, jamais la voix.
 
 - Micro et voix sont ceux du navigateur : ni clé, ni coût. La transcription passe par Google ou Apple selon l'appareil ; c'est écrit à l'écran et dans Confidentialité.
-- Micro absent ou refusé (Firefox, appli Android) : même conversation en écrivant, avec le micro du clavier.
+- Appli mobile : micro et voix du téléphone à partir de la version 0.4 (`apps/driver/src/voice.ts`).
+- Micro absent ou refusé (Firefox, ancienne appli) : même conversation en écrivant, avec le micro du clavier.
 - Conversation sans écran ni micro : `apps/web/src/lib/voice/dialog.ts`, testée phrase par phrase.
 - Pas encore vérifié : vrai téléphone, bruit, accents.
 - Chauffeur : « Dicter la course » dans « Coller une demande ».

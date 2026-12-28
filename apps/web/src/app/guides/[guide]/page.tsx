@@ -40,7 +40,7 @@ export default async function GuidePage({ params }: { params: Params }) {
         <header>
           <h1 className="max-w-[20ch] text-balance text-[clamp(2.25rem,6vw,4rem)] leading-[1.03]">{g.title}</h1>
           <p className="mt-6 max-w-2xl text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">{g.answer}</p>
-          <p className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2"><Link href={g.slug === "transfert-aeroport-booking" ? HOTEL_TRANSFERS : g.slug === "taxi-aeroport" ? AIRPORT_TRANSFERS : "/chauffeurs"} className={btn.primary}>{g.slug === "transfert-aeroport-booking" ? "Préparer mon transfert hôtel" : g.slug === "taxi-aeroport" ? "Choisir mon aéroport" : "Voir les villes ouvertes"}</Link></p>
+          <p className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2"><Link href={g.slug === "transfert-aeroport-booking" ? HOTEL_TRANSFERS : g.slug === "taxi-aeroport" ? AIRPORT_TRANSFERS : g.slug === "taxi-gare" ? "/reserver" : "/chauffeurs"} className={btn.primary}>{g.slug === "transfert-aeroport-booking" ? "Préparer mon transfert hôtel" : g.slug === "taxi-aeroport" ? "Choisir mon aéroport" : g.slug === "taxi-gare" ? "Préparer mon transfert gare" : "Voir les villes ouvertes"}</Link></p>
         </header>
         {g.parts.map((p) => (
           <section key={p.title} className="grid gap-3 border-t border-line pt-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] sm:gap-8">
@@ -54,7 +54,7 @@ export default async function GuidePage({ params }: { params: Params }) {
           </section>
         ))}
         <FaqList faq={g.faq} />
-        {["transfert-aeroport-booking","taxi-aeroport","retrouver-son-chauffeur-aeroport"].includes(g.slug) && <AirportInterestLinks current={path}/>}
+        {["transfert-aeroport-booking","taxi-aeroport","taxi-gare","retrouver-son-chauffeur-aeroport"].includes(g.slug) && <AirportInterestLinks current={path}/>}
         <GuideLinks guides={others} title="À lire aussi" />
         <Sources sources={g.sources} checked={g.checked} />
       </article>

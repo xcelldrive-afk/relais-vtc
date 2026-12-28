@@ -15,6 +15,12 @@ L'appli affiche le site et ajoute ce que le web ne sait pas faire, **garder la p
 - Autorisation « pendant l'utilisation » seulement. Le système signale le partage : indicateur bleu sur iPhone, notification sur Android.
 - Arrêt automatique : course finie ou confiée à un autre, jeton expiré, déconnexion, bouton.
 
+## Micro (version 0.4)
+- « Parler » (client) et « Dicter la course » (chauffeur) : la page demande l'écoute, le téléphone transcrit (service vocal de Google ou d'Apple) et rend le texte à la page. L'appli ne garde ni son ni texte.
+- L'autorisation du micro n'est demandée qu'à ce moment. Refusée : la page propose d'écrire.
+- Les questions sont lues par la voix du téléphone (`expo-speech`), l'écoute passe par `expo-speech-recognition` (licence MIT).
+- Avec une version plus ancienne, la page propose seulement d'écrire.
+
 ## Notifications de course
 - Le chauffeur appuie sur « Activer les notifications » (page Notifications). Rien n'est demandé avant.
 - L'appli donne son jeton Expo à la page ; le serveur le rattache au chauffeur connecté (migration 0082). La déconnexion depuis l'espace le retire.

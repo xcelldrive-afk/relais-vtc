@@ -6,8 +6,13 @@ export type PageMessage =
   /** start : demande l'autorisation. status : ne demande jamais rien. */
   | { type: "push-start" }
   | { type: "push-status" }
+  /** Micro, sur un appui dans la page. `voice-end` rend la phrase, `voice-abort` l'oublie. */
+  | { type: "voice-start" } | { type: "voice-end" } | { type: "voice-abort" }
+  /** Lire une question à voix haute, ou se taire. */
+  | { type: "voice-say"; id: number; text: string } | { type: "voice-hush" }
   /** Revenir au choix « client ou chauffeur ». */
   | { type: "space-choose" };
+export type VoiceEvent = { state: "heard"; text: string } | { state: "error"; error: string } | { state: "end" } | { state: "said"; id: number };
 export type PushState = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
 export type PositionState = { bookingId: string | null; state: "off" | "on" | "denied" | "error" | "stop-error" };
 
@@ -23,7 +28,9 @@ export function parseMessage(data: string, pageUrl: string, site: string): PageM
   let m: unknown;
   try { m = JSON.parse(data); } catch { return null; }
   if (!m || typeof m !== "object") return null;
-  const { type, bookingId, token } = m as Record<string, unknown>;
+  const { type, bookingId, token, id, text } = m as Record<string, unknown>;
+  if (type === "voice-start" || type === "voice-end" || type === "voice-abort" || type === "voice-hush") return { type };
+  if (type === "voice-say") return typeof text === "string" && text.length > 0 && text.length <= 600 && typeof id === "number" && Number.isSafeInteger(id) ? { type, id, text } : null;
   if (type === "position-stop" || type === "position-status" || type === "push-start" || type === "push-status" || type === "space-choose") return { type };
   if (type === "position-start" && typeof bookingId === "string" && UUID.test(bookingId) && typeof token === "string" && /^[\w-]+\.[\w-]+$/.test(token) && token.length <= 600) return { type, bookingId, token };
   return null;
@@ -41,8 +48,10 @@ export const stateScript = (s: PositionState): string =>
   `window.dispatchEvent(new CustomEvent("relais-position",{detail:${JSON.stringify(s)}}));true;`;
 export const pushScript = (s: PushState): string =>
   `window.dispatchEvent(new CustomEvent("relais-push",{detail:${JSON.stringify(s)}}));true;`;
-/** Version 2 : notifications natives. Version 3 : espaces client et chauffeur. */
-export const HELLO = "window.RelaisNative={version:3};true;";
+export const voiceScript = (e: VoiceEvent): string =>
+  `window.dispatchEvent(new CustomEvent("relais-voice",{detail:${JSON.stringify(e).replace(/[\u2028\u2029]/g, " ")}}));true;`;
+/** Version 2 : notifications natives. Version 3 : espaces client et chauffeur. Version 4 : micro et voix. */
+export const HELLO = "window.RelaisNative={version:4};true;";
 
 /** Page à ouvrir depuis une notification : l'espace chauffeur seulement, jamais une adresse complète. */
 export function pushPath(data: unknown): string | null {
