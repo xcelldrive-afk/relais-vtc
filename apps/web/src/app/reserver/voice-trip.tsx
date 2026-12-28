@@ -2,20 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
-import type { Place } from "@/lib/address-search";
+import type { Place, Point } from "@/lib/address-search";
 import { decodeAddressResponse } from "@/lib/address-consent";
 import { localDateLabel } from "@/lib/local-date-label";
 import type { Dialog, Side, Slot } from "@/lib/voice/dialog";
 import { hush, say, useSpeech } from "@/lib/voice/speech";
 
-type Talk = typeof import("@/lib/voice/dialog");
+type Talk = typeof import("@/lib/voice/dialog") & typeof import("@/lib/voice/places");
 export type VoiceRide = { from: Place; to: Place; pickupAt: string; passengers: number; luggage: number | null };
 
-async function search(query: string, signal: AbortSignal): Promise<Place[] | null> {
-  const res = await fetch("/api/adresses", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: query, ignOnly: true }), signal });
-  const { places, error } = decodeAddressResponse(await res.json(), false);
+const lookup = (signal: AbortSignal) => async (query: string, near: Point | null): Promise<Place[] | null> => {
+  const res = await fetch("/api/adresses", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: query, ignOnly: true, ...(near ? { origin: near } : {}) }), signal });
+  const { places, error } = decodeAddressResponse(await res.json(), !!near);
   return error ? null : places.filter((p): p is Place => "lat" in p);
-}
+};
 
 const ERRORS = { refused: "Le micro n’est pas disponible ici. Écrivez votre réponse, ou dictez-la avec le micro de votre clavier.", silent: "Rien entendu. Touchez le micro et parlez.", failed: "Le micro s’est arrêté. Touchez-le pour recommencer, ou écrivez." };
 
@@ -32,18 +32,20 @@ export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => v
   async function open(withVoice: boolean) {
     // Le micro part dans le geste du client, avant le chargement : sinon Safari le refuse.
     if (withVoice) { setVoice(true); start(); }
-    const m = await import("@/lib/voice/dialog");
+    const [dialog, places] = await Promise.all([import("@/lib/voice/dialog"), import("@/lib/voice/places")]), m = { ...dialog, ...places };
     setTalk(m); setD(m.newDialog()); onOpen?.(true);
   }
   function close() { stop(); setVoice(false); setD(null); setText(""); onOpen?.(false); }
 
   const query = step?.kind === "search" ? step.query : "", side: Side = step?.kind === "search" ? step.side : "from";
+  const near = talk && d && query ? talk.nearOf(d, side) : null, lat = near?.lat, lon = near?.lon;
   useEffect(() => {
     if (!query || !talk) return;
     const ctl = new AbortController();
-    void search(query, ctl.signal).catch(() => null).then((places) => { if (!ctl.signal.aborted) setD((now) => now && talk.receive(now, side, places)); });
+    void talk.findPlaces(query, lat === undefined || lon === undefined ? null : { lat, lon }, lookup(ctl.signal)).catch(() => null)
+      .then((r) => { if (!ctl.signal.aborted) setD((now) => now && talk.receive(now, side, r?.places ?? null, r?.sure)); });
     return () => ctl.abort();
-  }, [query, side, talk]);
+  }, [query, side, lat, lon, talk]);
 
   // À la voix : la question est lue, puis le micro se rouvre. Le récapitulatif est lu, sans rien attendre.
   const line = prompt?.say ?? "", kind = step?.kind ?? "start", turn = d;

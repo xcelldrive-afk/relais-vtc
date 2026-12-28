@@ -59,11 +59,15 @@ const clock = (h: string) => (/^midi$/i.test(h) ? 12 : /^minuit$/i.test(h) ? 0 :
 
 const KNOWN = new Set([...CITIES, ...DESTINATIONS].map((c) => c.slug));
 const known = (words: string[]) => /^(?:gare|a[ée]roport)$/i.test(words[0]!) || KNOWN.has(placeSlug(words.join(" ")));
+const PART_OF_PLACE = /^(?:h[ôo]tel|restaurant|caf[ée]|camping|clinique|h[ôo]pital|ch[âa]teau|rue|avenue|boulevard|place|quai|chemin|all[ée]e|route|impasse|square|cours|parc|stade|z[ée]nith|centre|mus[ée]e|th[ée][âa]tre|[àa]|de|du|des|la|le|les|\d+)$/i;
 const SUFFIX = /^(?:Atlantique|Sud|Nord|Est|Ouest|Centre|Montparnasse|Océan|Plage)$/;
 /** « Nantes La Baule », « gare de Nantes Pornic » : deux lieux dits à la suite, en fin de phrase. L'un des deux au moins est une ville connue. */
 export function twoPlaces(text: string): [string, string] | null {
-  const all = text.replace(/[ ,]*(?:s['’]il vous pla[iî]t|svp|merci)?[ .,!]*$/i, "").trim().split(/\s+/);
+  const all = text.replace(/[ ,]*(?:s['’]il vous pla[iî]t|svp|merci)?[ .,!]*$/i, "").replace(/,? (?:en )?aller[- ](?:retour|simple)$/i, "").trim().split(/\s+/);
   for (let i = 0; i < all.length - 1; i++) {
+    // « Hôtel Oceania Nantes », « rue Crébillon Nantes » : un seul lieu, le mot d'avant en fait partie.
+    const before = all[i - 1];
+    if (before && !/^aller-retour$/i.test(before) && (/^[A-ZÀ-Ý]/.test(before) || PART_OF_PLACE.test(before))) continue;
     const pair = splitTwo(all.slice(i));
     if (pair && pair.some(known)) return pair.map((g) => { const t = g.join(" "); return t[0]!.toUpperCase() + t.slice(1); }) as [string, string];
   }
