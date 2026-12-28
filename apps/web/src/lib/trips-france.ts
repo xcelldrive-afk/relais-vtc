@@ -333,11 +333,11 @@ export const FRANCE_TRIPS: readonly Trip[] = [
     sources: [{ label: "Office de tourisme du Mont-Saint-Michel, guide 2026 (PDF)", url: "https://www.ot-montsaintmichel.com/wp-content/uploads/2026/06/Guide-de-laccessibilit%C3%A9-2026.pdf" }, { label: "TER Normandie, le Mont-Saint-Michel", url: "https://www.ter.sncf.com/normandie/decouvrir/offres-estivales/mont-saint-michel" }],
   },
   {
-    slug: "gare-d-auray-quiberon", from: "gare-d-auray", to: "quiberon-gare-maritime", city: "vannes", checked,
+    slug: "gare-d-auray-quiberon", from: "gare-d-auray", to: "quiberon", city: "vannes", checked,
     name: "Gare d'Auray, Quiberon", title: "De la gare d'Auray à Quiberon",
     lead: "Pour Belle-Île, le bateau n'attend pas. Une seule route mène à la presqu'île, et elle sature les week-ends d'été.",
     facts: [
-      { term: "Arrivée", text: "L'exemple va jusqu'à la gare maritime, à Port-Maria. Pour un hôtel ou la thalasso, donnez l'adresse : la presqu'île est longue." },
+      { term: "Arrivée", text: "L'exemple s'arrête au centre de Quiberon. Pour le bateau, indiquez la gare maritime, à Port-Maria ; pour un hôtel, son adresse : la presqu'île est longue." },
       { term: "L'autre solution", text: "Le train Tire-Bouchon ne circule que de juin à septembre. Le reste de l'année, un car régional relie Auray à Quiberon." },
       { term: "L'heure du bateau", text: "Partez de l'heure limite d'embarquement, pas de celle du départ. En été, ajoutez une marge large pour l'isthme de Penthièvre." },
     ],
