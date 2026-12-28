@@ -24,7 +24,7 @@ async function Form({ params }: { params: Promise<{ id: string }> }) {
   return <>
     <KeepAwake />
     {missing.length > 0 && <div role="alert" className="grid gap-2 rounded-2xl bg-accent-soft p-4"><p className="font-medium">Bon incomplet. Il manque {missing.map((m) => MISSING_LABELS[m]).join(", ")}.</p>
-      {mine.length > 0 && <Link href="/espace/facturation" className="w-fit font-semibold underline">Compléter ma société</Link>}
+      {mine.length > 0 && <Link href={`/espace/en-regle?course=${id}`} className={`${btn.primary} sm:w-fit`}>Compléter ma société</Link>}
       {missing.includes("clientPhone") && <p className="text-sm">Sans téléphone sur le bon, tu dois donner toi-même au contrôleur un moyen de joindre le client.</p>}</div>}
     {bookedTooLate(f) && <p role="alert" className="rounded-2xl bg-accent-soft p-4 font-medium">Course enregistrée après l’heure de départ : ce bon ne prouve pas une réservation préalable.</p>}
     <article className="grid gap-7 rounded-2xl border border-line bg-raised p-5 sm:p-8">

@@ -101,6 +101,7 @@ function DriverCard({ d, filtre, ready, origin }: { d: AdminDriver; filtre: Driv
           <span className="text-muted">Note (gardée dans le journal, facultative)</span>
           <input name="note" maxLength={500} className="min-h-11 rounded-xl border border-line bg-surface px-3" />
         </label>
+        {d.status === "pending" && ready && !ready.steps.some((s) => s.code === "billing" && s.done) && <p className="rounded-xl bg-accent-soft p-3 text-sm">Société incomplète : ses bons de commande ne seront pas en règle. Vérifie son inscription au registre VTC avant de valider.</p>}
         <div className="flex flex-wrap gap-2">
           {ACTIONS[d.status].map((a) => (
             <button
