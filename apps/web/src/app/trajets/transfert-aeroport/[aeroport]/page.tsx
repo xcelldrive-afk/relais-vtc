@@ -11,6 +11,7 @@ import { btn } from "@/components/ui";
 import { getCity } from "@/lib/directory";
 import { ordersOpenIn } from "@/lib/orders/orders";
 import { hasFullApp } from "@/lib/pilot-config";
+import { relatedAirportLinks,distinctInternalLinks } from "@/lib/internal-links";
 import { regionalAirportBySegment } from "@/lib/regional-airport-content";
 import { IATA, regionPath } from "@/lib/region-content";
 import { AIRPORT_TRANSFERS, HOTEL_TRANSFERS, BOOKING_HOTEL_GUIDE } from "@/lib/airport-transfers";
@@ -56,7 +57,7 @@ export default async function RegionalAirportPage({params}:{params:Params}){
      </section>
      <section className="rounded-2xl border border-line bg-raised p-5 sm:p-7"><h2 className="text-xl">Conseil local pour votre transfert</h2><p className="mt-3 leading-relaxed text-muted">{profile.tip}</p><p className="mt-3 text-sm text-muted">Pour partir sans réservation, consultez la station de taxis de l&apos;aéroport. Relais VTC réserve uniquement des VTC, selon disponibilité.</p></section>
      <FaqList faq={faq}/>
-     <RelatedLinks links={[...related.map(t=>({href:tripPath(t.slug),label:t.title})),{href:regionPath(region.slug),label:`Transports et destinations : ${region.name}`},{href:HOTEL_TRANSFERS,label:"Transfert aéroport–hôtel"},{href:BOOKING_HOTEL_GUIDE,label:"Hôtel réservé sur Booking.com ?"},{href:AIRPORT_TRANSFERS,label:"Tous les aéroports"}]}/>
+     <RelatedLinks links={distinctInternalLinks([...related.map(t=>({href:tripPath(t.slug),label:t.title})),...relatedAirportLinks(hub,!!city),{href:HOTEL_TRANSFERS,label:"Transfert aéroport–hôtel"},{href:BOOKING_HOTEL_GUIDE,label:"Hôtel réservé sur Booking.com ?"},{href:AIRPORT_TRANSFERS,label:"Tous les aéroports"}],path)}/>
      <Sources sources={[profile.source]} checked="2026-12-28"/>
    </div>
  </main>;
