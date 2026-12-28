@@ -7,7 +7,7 @@ import { btn } from "@/components/ui";
 import { BUSINESS_FAQ, BUSINESS_PATH, BUSINESS_ROLES, BUSINESS_STEPS } from "@/lib/business-content";
 import { isApproved } from "@/lib/local-content";
 import { hasFullApp } from "@/lib/pilot-config";
-import { breadcrumbs, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
 
 const description = "Chauffeur VTC pour les déplacements de votre société à Nantes : prix accepté avant chaque course, voyageur prévenu, relevé mensuel par centre de coûts.";
 export const metadata: Metadata = publicPage({ title: "VTC entreprise à Nantes : prix validé avant chaque course", description, path: BUSINESS_PATH, approved: isApproved(BUSINESS_PATH) });
@@ -16,7 +16,6 @@ export default function BusinessLanding() {
   if (!hasFullApp(process.env)) notFound();
   const origin = publicOrigin();
   const data = graph(
-    breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Entreprises", path: BUSINESS_PATH }]),
     { "@type": "Service", name: "VTC pour les entreprises", serviceType: "Transport avec chauffeur sur réservation", description, url: `${origin}${BUSINESS_PATH}`,
       areaServed: { "@type": "City", name: "Nantes" }, provider: { "@type": "Organization", name: "Relais VTC", url: `${origin}/` }, audience: { "@type": "BusinessAudience", audienceType: "Entreprises" } },
     faqSchema(BUSINESS_FAQ),

@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/seo-audit-116": false,
       "feature/pages-departements": false,
       "feature/ouverture-moteurs": false,
       "feature/regions-france": false,

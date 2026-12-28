@@ -110,7 +110,7 @@ export const IATA: Record<string, string> = {
   "aeroport-de-beziers": "BZR", "aeroport-de-nimes": "FNI", "aeroport-toulon-hyeres": "TLN", "aeroport-avignon-provence": "AVN", "aeroport-d-ajaccio-napoleon-bonaparte": "AJA", "aeroport-de-bastia-poretta": "BIA", "aeroport-de-calvi": "CLY", "aeroport-de-figari": "FSC",
 };
 
-const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", { ...o, timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)).replace(/^1 /, "1er ");
+const fmt = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", { ...o, timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)).replace(/^1(?= |$)/, "1er");
 /** Dates publiées et encore à venir, sinon le mois habituel. */
 export const hasDates = (x: RegionEvent, today: string): x is RegionEvent & { start: string; end: string } => !!x.start && !!x.end && x.end >= today;
 export function eventWhen(x: RegionEvent, today: string): string {
@@ -159,7 +159,6 @@ export function regionFaq(r: Region, drivers: number, today: string): Faq[] {
     { question: `Quelles sont les principales gares ${r.inName} ?`, answer: `${join(stations.map(short))}. Indiquez le nom complet de la gare dans votre demande, et l'heure d'arrivée du train.` },
     { question: `Peut-on réserver un chauffeur VTC ${r.inName} avec Relais VTC ?`, answer: drivers > 0 ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande, puis le chauffeur confirme.` : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié rejoint la région." },
     { question: `Comment prévoir un VTC pour « ${top.name} » (${top.city}) ?`, answer: `${eventWhen(top, today)}${hasDates(top, today) ? "" : " en général"}. Réservez l'aller et le retour à l'avance, avec l'adresse exacte et une heure de retour. Un VTC ne se prend pas dans la rue, et les accès sont souvent modifiés les jours d'événement.` },
-    { question: "Combien coûte un VTC vers une gare ou un aéroport ?", answer: "Chaque chauffeur fixe ses tarifs. Le prix dépend de la distance, de la durée et des options. Il s'affiche avant l'envoi de votre demande et ne change plus après la confirmation, sauf si vous modifiez la course ou si l'attente est facturée." },
   ];
 }
 

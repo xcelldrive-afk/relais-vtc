@@ -231,7 +231,7 @@ input[type="file"]::file-selector-button { min-height: 2.75rem; margin-right: .7
 .relais-temoin { offset-path: path("M60 70H190C300 70 300 230 410 230H540"); offset-distance: 100%; offset-rotate: 0deg; }
 @media (prefers-reduced-motion: no-preference) {
   .film-texte { transition: opacity 260ms ease; }
-  .film-texte:not([data-active]) { opacity: .5; }
+  .film-texte:not([data-active]) { opacity: .94; }
   .film-etat { animation: film-etat 260ms cubic-bezier(.16,1,.3,1) both; }
   [data-vue="attente"] .tableau-ligne { transform: rotateX(-88deg); opacity: 0; }
   [data-vue="lancee"] .tableau-ligne { animation: tableau-ligne 520ms calc(var(--i) * 70ms) cubic-bezier(.2,.9,.3,1.15) both; }

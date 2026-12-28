@@ -11,7 +11,7 @@ import { FILM_CHAUFFEUR } from "@/film/plans";
 import { DRIVER_FAQ, DRIVER_PILLARS, DRIVER_STEPS, EXAMPLE } from "@/lib/driver-home-content";
 import { hasFullApp } from "@/lib/pilot-config";
 import { isPrivateStage } from "@/lib/private-access";
-import { breadcrumbs, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { faqSchema, graph, organization, publicOrigin, publicPage } from "@/lib/seo";
 import { DRIVER_HOME } from "@/lib/site-space";
 
 export const metadata: Metadata = publicPage({ title: "Chauffeur VTC : gérer et partager tes courses", path: DRIVER_HOME, driver: true,
@@ -35,7 +35,7 @@ export default function DriverHome() {
   const rows = [["Ton collègue qui roule", EXAMPLE.driverCents, "bg-brand"], ["Toi, qui partages (15 %)", EXAMPLE.sharerCents, "bg-accent"], ["Frais de carte et de plateforme", EXAMPLE.stripeCents + EXAMPLE.platformCents, "bg-muted"]] as const;
   return (
     <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Chauffeurs VTC", path: DRIVER_HOME }]), faqSchema(DRIVER_FAQ)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(organization(origin), faqSchema(DRIVER_FAQ)) }} />
       <section className="relative isolate flex min-h-[78svh] flex-col justify-end overflow-hidden bg-deep text-surface [background-color:#04080a] md:min-h-[calc(100svh-4rem)]">
         <Film source={FILM_CHAUFFEUR} className="absolute inset-x-0 top-0 -z-10 h-[62%] md:h-full" />
         <div aria-hidden="true" className="film-ombre film-ombre-haute absolute inset-0 -z-10" />
