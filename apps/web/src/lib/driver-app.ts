@@ -1,5 +1,5 @@
 /** L'appli Android remise aux chauffeurs. Le fichier est une version publiée du dépôt : son adresse n'expire pas et son contenu ne change plus. */
-import release from "../../../driver/publication.json";
+import release from "./driver-app-release.json";
 import { DRIVER_HOME } from "./site-space";
 
 export const DRIVER_APP_PATH = `${DRIVER_HOME}/application`;

@@ -1,11 +1,11 @@
 # Prépare la version Android des chauffeurs : contrôle le fichier compilé par Expo, puis le range dans une version GitHub en brouillon.
-# Lancé quand `apps/driver/publication.json` change sur une branche « appli/… ». Rien n'est visible tant que la version n'est pas publiée à la main.
+# Lancé quand `apps/web/src/lib/driver-app-release.json` change sur une branche « appli/… ». Rien n'est visible tant que la version n'est pas publiée à la main.
 name: Appli chauffeurs
 
 on:
   push:
     branches: ["appli/**"]
-    paths: ["apps/driver/publication.json"]
+    paths: ["apps/web/src/lib/driver-app-release.json"]
 
 permissions:
   contents: write
@@ -19,7 +19,7 @@ jobs:
       - name: Télécharger et contrôler
         run: |
           set -euo pipefail
-          VERSION=$(jq -r .version apps/driver/publication.json); SOURCE=$(jq -r .source apps/driver/publication.json)
+          VERSION=$(jq -r .version apps/web/src/lib/driver-app-release.json); SOURCE=$(jq -r .source apps/web/src/lib/driver-app-release.json)
           [[ "$SOURCE" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9_-]+\.apk$ ]]
           FILE="relais-vtc-chauffeurs-$VERSION.apk"; curl -fsSL -o "$FILE" "$SOURCE"
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
