@@ -97,11 +97,11 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  const selectedHubSide=singleHub&&!!from&&from.label===singleHub.label&&!to?"from":singleHub&&!!to&&to.label===singleHub.label&&!from?"to":null;
  function switchHub(){setRead(null);if(selectedHubSide==="from"){setFrom(null);setTo(singleHub);}else if(selectedHubSide==="to"){setTo(null);setFrom(singleHub);}else return;setRevision(n=>n+1);}
  const index=selection||ordering?2:stage==="route"?0:1;
- return <main className="mx-auto grid w-full max-w-5xl min-w-0 grid-cols-1 gap-8 px-5 pb-12 pt-4 sm:pt-8">
-  <header className="grid gap-6"><div><h1 className="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.05]">{ordering?"Votre réservation":selection?"Votre demande":"Où allez-vous ?"}</h1>
+ return <main className="relais-reservation mx-auto grid w-full max-w-6xl min-w-0 grid-cols-1 gap-6 px-4 pb-12 pt-4 sm:gap-8 sm:px-6 sm:pt-8">
+  <header className="reservation-heading grid gap-5 rounded-[1.5rem] border border-line bg-raised p-5 sm:p-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-end"><div><p className="mb-2 text-sm font-medium text-brand">Votre réservation Relais VTC</p><h1 className="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.05]">{ordering?"Votre réservation":selection?"Votre demande":"Où allez-vous ?"}</h1>
     <p className="mt-2 text-muted">Le prix s’affiche avant de réserver.</p></div>
-  <ol aria-label="Étapes de la réservation" className="grid max-w-xl grid-cols-3 gap-2">
-   {["Trajet","Prix","Réservation"].map((label,i)=><li key={label} aria-current={i===index?"step":undefined} className="grid gap-2"><span className={`h-1 rounded-full ${i<=index?"bg-brand":"bg-line"}`} aria-hidden="true"/><span className={`text-sm ${i===index?"font-medium text-ink":"text-muted"}`}>{label}</span></li>)}
+  <ol aria-label="Étapes de la réservation" className="reservation-progress grid w-full max-w-xl grid-cols-3 gap-2">
+   {["Trajet","Prix","Réservation"].map((label,i)=><li key={label} aria-current={i===index?"step":undefined} className="grid gap-2"><span className={`reservation-progress-line h-1 rounded-full ${i<=index?"bg-brand":"bg-line"}`} aria-hidden="true"/><span className={`flex items-center gap-1.5 text-xs sm:text-sm ${i===index?"font-semibold text-ink":"text-muted"}`}><span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] ${i<=index?"bg-brand-soft text-brand":"bg-sunken"}`}>{i<index?"✓":i+1}</span>{label}</span></li>)}
   </ol></header>
   {account.kind==="unavailable"||choices===null?<section role="alert" className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Réservation indisponible</h2><p className="mt-2 text-sm text-muted">Nous n’avons pas pu vérifier votre compte ou l’annuaire. Réessayez plus tard, sans transmettre une deuxième demande.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Revenir à mon espace</Link></section>:
    account.kind==="unverified"?<section className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Confirmez votre compte</h2><p className="mt-2 text-sm text-muted">Vérifiez votre adresse e-mail ou téléphone avant de réserver depuis votre compte.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Vérifier mon compte</Link></section>:
@@ -110,7 +110,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
      <RequestForm embedded slug={selection.slug} seats={selection.seats} vehicle={selection.vehicle} options={selection.options} pilot={pilot} accountBooking={selection.accountBooking} historyBooking={selection.historyBooking} initialContact={selection.contact} initialFrom={from} initialTo={to} initialPickupAt={pickupAt} initialPassengers={passengers} initialLuggage={luggage} onChangeDriver={selection.accountBooking?undefined:changeDriver}/>
    </section>:
    <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
-    {ordering&&directQuote&&rideNow?<OrderForm ride={rideNow} quote={directQuote} onBack={()=>setOrdering(false)}/>:stage==="route"?<section aria-label="Votre trajet" className="grid min-w-0 grid-cols-1 gap-6">
+    {ordering&&directQuote&&rideNow?<OrderForm ride={rideNow} quote={directQuote} onBack={()=>setOrdering(false)}/>:stage==="route"?<section aria-label="Votre trajet" className="reservation-form grid min-w-0 grid-cols-1 gap-6 rounded-[1.5rem] border border-line bg-raised p-4 sm:p-7">
      {selectedHubSide&&<button type="button" onClick={switchHub} className={btn.secondary}>{selectedHubSide==="from"?"Je souhaite aller vers ce lieu":"Je souhaite partir de ce lieu"}</button>}
      <DescribeTrip onDraft={applyDraft}/>
      <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={revision} disabled={false} initialFromText={read?.from} initialToText={read?.to} draft={read?{fromWarning:!from&&!!read.from,toWarning:!to&&!!read.to}:undefined}/>
@@ -140,8 +140,8 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
       </li>)}</ul>}
       {filtered.length>limit&&<button type="button" disabled={busy} onClick={()=>setLimit(n=>n+12)} className={btn.secondary}>Afficher d’autres chauffeurs</button>}
     </section>}
-    <aside className="grid min-w-0 grid-cols-1 gap-8 lg:sticky lg:top-6">
-      <section aria-labelledby="recap" className={`rounded-2xl border border-line bg-raised p-5 sm:p-6 ${from||to?"":"max-lg:hidden"}`}><h2 id="recap" className="mb-5 text-lg">Votre réservation</h2>
+    <aside className="grid min-w-0 grid-cols-1 gap-6 lg:sticky lg:top-24">
+      <section aria-labelledby="recap" className={`reservation-recap rounded-[1.5rem] border border-line bg-raised p-5 sm:p-6 ${from||to?"":"max-lg:hidden"}`}><h2 id="recap" className="mb-5 text-lg">Votre réservation</h2>
        <RouteLine from={from?.label??"Départ à renseigner"} to={to?.label??"Arrivée à renseigner"}/>
        <p className="mt-5 border-t border-hairline pt-4 text-sm text-muted">{pickupAt?localDateLabel(pickupAt):"Date à définir"}, {passengers} passager{passengers>1?"s":""}, {luggage} bagage{luggage>1?"s":""}</p>
       </section>

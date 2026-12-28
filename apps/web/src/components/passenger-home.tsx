@@ -6,7 +6,7 @@ import { HOME_ANSWER, homeFaq, HOME_FILM } from "@/lib/home-content";
 import { EVENTS, regionPath, upcoming } from "@/lib/region-content";
 import { EventList } from "./event-list";
 import { FranceMap } from "./france-map";
-import { Chevron } from "./icons";
+import { Chevron, Icon } from "./icons";
 import { PlaceSearch } from "./place-search";
 import { RideFilm } from "./ride-film";
 import { SceneHero, Section } from "./scene-hero";
@@ -23,22 +23,30 @@ export function PassengerHome({ drivers, today, orders = false }: { /** Relais V
   const open = regions.filter((r) => r.drivers > 0).length;
   return (
     <main className="epure">
-      <SceneHero film={FILM_ACCUEIL} title={<>Votre VTC,<br />région par région.</>} lead={orders ? "Partout en France, en réservant à l’avance. Quand un prix ferme s’affiche, votre course est confirmée dès l’envoi." : open > 0 ? "Choisissez un lieu : vous voyez s’il est desservi, puis le prix avant votre demande." : "Les réservations ouvrent territoire par territoire. Choisissez un lieu pour préparer votre arrivée."}>
+      <SceneHero cinematic film={FILM_ACCUEIL} title={<>Votre VTC,<br />région par région.</>} lead={orders ? "Partout en France, en réservant à l’avance. Quand un prix ferme s’affiche, votre course est confirmée dès l’envoi." : open > 0 ? "Choisissez un lieu : vous voyez s’il est desservi, puis le prix avant votre demande." : "Les réservations ouvrent territoire par territoire. Choisissez un lieu pour préparer votre arrivée."}>
         <PlaceSearch />
-        {orders && <Link href="/reserver" className={btn.primary + " min-h-13 px-8"}>Réserver</Link>}
+        <div className="flex flex-wrap items-center gap-3">
+          {(open > 0 || orders) ? <Link href="/reserver" className={btn.primary + " min-h-13 px-6"}>Réserver un trajet<Chevron /></Link> : <Link href="#regions" className={btn.primary + " min-h-13 px-6"}>Explorer les régions<Chevron /></Link>}
+          <Link href="/chauffeurs" className={btn.quiet}>Tous les départements<Chevron /></Link>
+        </div>
+        <nav aria-label="Destinations populaires" className="cinematic-shortcuts flex flex-wrap gap-2">
+          <Link href="/chauffeurs/region/pays-de-la-loire#aeroport-nantes-atlantique" className="cinematic-pill"><Icon name="plane" className="size-4" /> Nantes Atlantique</Link>
+          <Link href="/chauffeurs/region/ile-de-france" className="cinematic-pill"><Icon name="pin" className="size-4" /> Paris</Link>
+          <Link href="#aeroports-gares" className="cinematic-pill"><Icon name="train" className="size-4" /> Gares et aéroports</Link>
+        </nav>
       </SceneHero>
       <Section id="regions" title={<>Treize régions.<br />Une page pour chacune.</>}
         lead={orders ? "En vert, des chauffeurs à choisir vous-même. Ailleurs, Relais VTC vous attribue le vôtre." : open > 0 ? `Les régions en vert ont un chauffeur réservable aujourd’hui. Les autres ouvrent à mesure que des chauffeurs vérifiés nous rejoignent.` : "Les réservations ouvrent région par région, à mesure que des chauffeurs vérifiés nous rejoignent."}>
         <FranceMap regions={regions} />
       </Section>
       <Section id="aeroports-gares" title={<>À l’heure du vol.<br />À l’heure du train.</>} lead="Une arrivée retardée s’annonce depuis votre page de suivi : l’attente repart de la nouvelle heure." tone="gris">
-        <div className="grid gap-12 md:grid-cols-2 md:gap-14">
+        <div className="grid gap-5 md:grid-cols-2 md:gap-6">
           {BIG.map(([title, slugs]) => (
-            <div key={title}>
-              <h3 className="text-xl">{title}</h3>
-              <ul className="mt-3 border-t border-line">
+            <div key={title} className="cinematic-hubs rounded-[1.5rem] border border-line bg-raised p-5 sm:p-7">
+              <h3 className="flex items-center gap-3 text-xl"><span className="grid size-11 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name={title === "Aéroports" ? "plane" : "train"} /></span>{title}</h3>
+              <ul className="mt-5 border-t border-line">
                 {slugs.map((s) => { const h = hubBySlug(s)!, r = regionOfDepartment(hubDepartment(h))!; return (
-                  <li key={s} className="border-b border-line"><Link href={`${regionPath(r.slug)}#${s}`} className="epure-ligne flex min-h-14 items-center justify-between gap-3 px-1 py-2"><span className="font-medium">{h.name}</span><Chevron /></Link></li>
+                  <li key={s} className="border-b border-line"><Link href={`${regionPath(r.slug)}#${s}`} className="epure-ligne flex min-h-14 items-center justify-between gap-3 rounded-lg px-2 py-2"><span className="font-medium">{h.name}</span><Chevron /></Link></li>
                 ); })}
               </ul>
             </div>

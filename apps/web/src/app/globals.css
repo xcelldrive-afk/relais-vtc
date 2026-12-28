@@ -280,3 +280,47 @@ a.epure-ligne:active { background-color: color-mix(in srgb, var(--ink) 9%, trans
   .epure-barre { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--border); }
   .epure-panneau { background: var(--surface-raised); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+/* Vitrine éditoriale : le trajet et le film se découvrent ensemble. */
+.cinematic-title { font-size: clamp(2.6rem, 5.2vw, 5.05rem); line-height: 1.02; letter-spacing: -.055em !important; text-wrap: balance; }
+.cinematic-eyebrow { letter-spacing: .025em; }
+.cinematic-frame { box-shadow: 0 24px 55px -35px rgb(15 40 37 / .45); }
+.cinematic-frame-shade { background: linear-gradient(0deg, rgb(5 18 20 / .82), transparent 38%); }
+.cinematic-pill { display: inline-flex; min-height: 44px; align-items: center; gap: .45rem; border: 1px solid var(--border); border-radius: 999px; padding: .5rem .85rem; font-size: .875rem; font-weight: 500; color: var(--ink); background: var(--surface-raised); }
+.cinematic-pill:hover { border-color: var(--brand); background: var(--brand-soft); }
+.cinematic-map .carte-region { stroke-width: 4; }
+.cinematic-step[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); }
+.cinematic-step[aria-pressed="true"] .cinematic-step-number { border-color: var(--brand); background: var(--brand); color: var(--brand-ink); }
+.cinematic-step:hover { border-color: var(--brand); }
+@media (min-width: 1024px) { .cinematic-hero + section { padding-top: 5rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cinematic-copy > :nth-child(1) { animation: cinematic-entry .42s cubic-bezier(.2,.8,.2,1) both; }
+  .cinematic-copy > :nth-child(2) { animation: cinematic-entry .55s .055s cubic-bezier(.2,.8,.2,1) both; }
+  .cinematic-copy > :nth-child(3) { animation: cinematic-entry .55s .11s cubic-bezier(.2,.8,.2,1) both; }
+  .cinematic-copy > :nth-child(4) { animation: cinematic-entry .55s .165s cubic-bezier(.2,.8,.2,1) both; }
+  .cinematic-image { animation: cinematic-image .7s .08s cubic-bezier(.2,.8,.2,1) both; }
+  .cinematic-chapter-image { animation: cinematic-image .4s ease-out both; }
+  .cinematic-pill, .cinematic-step, .cinematic-step-number { transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
+  .cinematic-pill:active, .cinematic-step:active { transform: scale(.985); }
+  @keyframes cinematic-entry { from { opacity: .8; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes cinematic-image { from { opacity: .75; transform: scale(.99); } to { opacity: 1; transform: scale(1); } }
+}
+@media (prefers-reduced-motion: reduce) { .cinematic-map .carte-region { transition: none; } }
+
+.cinematic-copy .cinematic-links { display: grid; }
+.reservation-heading, .reservation-form, .reservation-recap { box-shadow: 0 16px 38px -32px rgb(15 40 37 / .35); }
+@media (prefers-reduced-motion: no-preference) {
+  .reservation-heading, .driver-cinematic-copy { animation: cinematic-entry .5s ease-out both; }
+  .reservation-progress-line { transition: background-color .22s ease; }
+  .cinematic-driver-pillar { transition: border-color .2s ease, background-color .2s ease; }
+  .cinematic-driver-pillar:hover { border-color: var(--brand); }
+}
+
+/* Sur téléphone le chapitre choisi reste visible au-dessus de ses commandes. */
+@media (max-width: 1023px) {
+  .cinematic-story-stage { position: sticky; top: 3.5rem; z-index: 15; background: var(--surface-sunken); padding-bottom: .65rem; }
+  .cinematic-chapter { max-height: 34svh; }
+}
+@media (max-width: 400px) {
+  .reservation-progress li > span:last-child { flex-direction: column; align-items: flex-start; }
+}
