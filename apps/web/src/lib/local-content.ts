@@ -21,6 +21,9 @@ export const isApproved = (path: string): boolean => [...APPROVED].some((p) => p
 export type Faq = { question: string; answer: string };
 export type Fact = { term: string; text: string };
 
+/** Territoire sans chauffeur installé, quand Relais VTC confirme lui-même les courses (lib/orders). */
+export const ORDER_ANSWER = "Oui, en s'y prenant à l'avance : le délai dépend des chauffeurs proches, et le site vous l'indique. Votre course est confirmée dès la réservation, au prix affiché. Relais VTC la propose aux chauffeurs les plus proches et vous attribue le vôtre : son nom, son téléphone et sa voiture s'affichent sur votre page de suivi.";
+
 const waiting = (address: string) => {
   const free = waitingFreeMin(address);
   return `${free} minutes d'attente sont gratuites, puis ${formatEuros(WAITING_SLICE_CENTS)} par tranche de ${WAITING_SLICE_MIN} minutes entamée. Le chauffeur peut choisir de ne pas la facturer.`;
@@ -30,7 +33,7 @@ const absence = (address: string) => `Le chauffeur vous attend ${waitLabel(noSho
 /** VTC : réservation préalable obligatoire, prix fixé par le transporteur. Source : economie.gouv.fr, fiche « Taxis, VTC, motos-pro » (DGCCRF). */
 const COMMON: Faq[] = [
   { question: "Quelle différence entre un taxi et un VTC ?", answer: "Un VTC se réserve toujours à l'avance : il ne peut pas être pris dans la rue ni attendre à une station de taxis. Son prix est fixé librement et vous le connaissez avant de réserver." },
-  { question: "Quand ma course est-elle confirmée ?", answer: "Aussitôt, si le chauffeur choisi est libre à cette heure. Sinon, il vous répond, et vous pouvez en choisir un autre s'il tarde. Le formulaire vous dit dans quel cas vous êtes avant l'envoi. Vous suivez ensuite chaque étape avec un lien personnel." },
+  { question: "Quand ma course est-elle confirmée ?", answer: "Aussitôt, si le chauffeur choisi est libre à cette heure. Sinon, il vous répond, et vous pouvez en choisir un autre s'il tarde. Quand Relais VTC attribue lui-même le chauffeur, la course est confirmée dès la réservation. Le formulaire vous dit dans quel cas vous êtes avant l'envoi. Vous suivez ensuite chaque étape avec un lien personnel." },
 ];
 
 /** `example` : une phrase avec un vrai prix calculé, ou rien. */

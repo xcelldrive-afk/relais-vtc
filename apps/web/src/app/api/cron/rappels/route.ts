@@ -24,5 +24,6 @@ export async function GET(req: Request) {
     const e = (rows as { requests: number; clients: number }[])[0];
     return { demandes: Number(e?.requests ?? 0), clients: Number(e?.clients ?? 0) };
   }).catch((e: unknown) => { Sentry.captureException(e); return null; });
+  await sqlOwner()`SELECT app.erase_old_orders()`.catch((e: unknown) => { if ((e as { code?: string }).code !== "42883") Sentry.captureException(e); });
   return NextResponse.json({ ok: true, courses: Number(r?.rides_reminders ?? 0), pieces: Number(r?.document_reminders ?? 0), emails, effaces: erased });
 }

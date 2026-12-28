@@ -37,7 +37,7 @@ export type PublicDriver = {
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MIN_LEAD_MS = 60 * 60 * 1000;
-const MIN_FILL_MS = 3000;
+export const MIN_FILL_MS = 3000;
 
 export async function getPublicDriver(slug: string): Promise<PublicDriver | null> {
   const s = slug.toLowerCase();
@@ -81,6 +81,7 @@ const rideInput = z.object({
   options: z.record(z.string(), z.coerce.number().int().min(1).max(3)).default({}),
 });
 export type PublicRideInput = z.input<typeof rideInput>;
+export { rideInput as publicRideSchema };
 
 export type PublicEstimate = { totalCents: number; lines: QuoteLine[]; distanceM: number; durationS: number; routeSource: RouteSource; /** Le chauffeur est libre : la course sera confirmée dès l'envoi. */ instant?: boolean };
 
@@ -187,6 +188,7 @@ const contactInput = z.object({
   channel: z.string().optional(),
 });
 export type PublicContactInput = z.input<typeof contactInput>;
+export { contactInput as publicContactSchema };
 
 export const isPublicRequestId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
 

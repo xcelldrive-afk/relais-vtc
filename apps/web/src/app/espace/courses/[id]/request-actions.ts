@@ -6,6 +6,7 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field } from "@/lib/form-state";
 import { cancelRide, confirmRequest, RideError } from "@/lib/rides/progress";
 import { relayRide } from "@/lib/rides/relay";
+import { releaseOrder } from "@/lib/orders/driver";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -34,4 +35,9 @@ export async function refuseRequestAction(form: FormData): Promise<void> {
 /** Course confirmée que le chauffeur ne peut plus faire : proposée tout de suite à tout le réseau. */
 export async function relayRideAction(form: FormData): Promise<void> {
   await run(form, relayRide, "relais");
+}
+
+/** Course XCELL rendue : elle repart chez les autres chauffeurs proches et chez XCELL. */
+export async function releaseOrderAction(form: FormData): Promise<void> {
+  await run(form, releaseOrder, "passee");
 }

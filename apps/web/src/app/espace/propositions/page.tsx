@@ -11,7 +11,9 @@ import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { listMyOffers } from "@/lib/sharing/shares";
 import { group, PageHead, Row, Tabs } from "@/components/ui";
+import { listOrdersToTake } from "@/lib/orders/driver";
 import { OfferCard } from "./offer-card";
+import { OrderCard } from "./xcell/order-card";
 
 export const metadata: Metadata = { title: "Courses proposées" };
 const views = [["all","Toutes"],["targeted","Pour toi"],["clear","Sans conflit détecté"]] as const;
@@ -23,11 +25,13 @@ async function Offers({query}:{query:OfferFeedQuery}) {
   const driverId=await driverIdOrRedirect();
   const [rows]=await withUser(driverId,(sql)=>[sql`SELECT status FROM app.drivers WHERE id = ${driverId}`]);
   if ((rows as {status:string}[])[0]?.status!=="verified") return <p className="rounded-2xl bg-accent-soft p-4">{SHARE_MESSAGES.not_verified}</p>;
-  const [offers,vehicles]=await Promise.all([listMyOffers(driverId),listActiveVehicles(driverId)]);
+  const [offers,vehicles,orders]=await Promise.all([listMyOffers(driverId),listActiveVehicles(driverId),listOrdersToTake(driverId)]);
   const agenda=hasFullApp(process.env)?await checkOfferAgenda(driverId,offers):new Map();
   const now=new Date();
   const {counts,items}=offerFeed(offers,agenda,now,query);
   return <>
+    {orders.length>0&&<section aria-labelledby="xcell" className="grid gap-3"><h2 id="xcell" className="text-xl">Clients déjà confirmés</h2>{orders.map(o=><OrderCard key={o.id} order={o}/>)}</section>}
+    {orders.length>0&&<h2 className="mt-4 text-xl">Partagées par tes collègues</h2>}
     <Tabs label="Filtrer les offres" items={views.map(([key,name])=>({href:href(key,query.sort),name,count:counts[key],active:key===query.view}))}/>
     <form method="get" className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="vue" value={query.view}/>

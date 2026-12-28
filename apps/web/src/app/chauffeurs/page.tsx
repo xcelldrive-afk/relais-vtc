@@ -1,4 +1,5 @@
 import { REGIONS } from "@relais/shared";
+import { ordersOpen } from "@/lib/orders/orders";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -41,7 +42,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 
 export default async function DirectoryPage({ searchParams }: { searchParams: Search }) {
   const filters = read(await searchParams);
-  const [directory, facts] = await Promise.all([getDirectory(), publicFacts()]);
+  const [directory, facts, orders] = await Promise.all([getDirectory(), publicFacts(), ordersOpen()]);
   // Seulement les langues vraiment proposées par un chauffeur de l'annuaire.
   const languages = [...new Set(directory.flatMap((d) => facts.get(d.slug) ?? []))].filter((f) => f.startsWith("lang-") && f !== "lang-fr").sort((a, b) => factLabel(a).localeCompare(factLabel(b), "fr"));
   if (filters.language && !languages.includes(filters.language)) languages.push(filters.language);
@@ -59,8 +60,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
       <section className="grid gap-7 rounded-3xl bg-deep p-6 text-surface sm:p-10">
         <div>
           <h1 className="max-w-[16ch] text-[clamp(2.2rem,6vw,3.75rem)] leading-[1.04]">Trouver un chauffeur VTC</h1>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed text-mist">{directory.length > 0 ? "Des chauffeurs indépendants, vérifiés par Relais VTC. Réservez directement auprès de celui que vous choisissez." : "Les réservations ouvrent territoire par territoire, à mesure que des chauffeurs vérifiés nous rejoignent. Aucun n’est réservable pour le moment."}</p>
+          <p className="mt-4 max-w-xl text-lg leading-relaxed text-mist">{directory.length > 0 ? "Des chauffeurs indépendants, vérifiés par Relais VTC. Réservez directement auprès de celui que vous choisissez." : orders ? "Aucun chauffeur à choisir vous-même pour le moment. Relais VTC confirme votre course dès la réservation et vous attribue le vôtre." : "Les réservations ouvrent territoire par territoire, à mesure que des chauffeurs vérifiés nous rejoignent. Aucun n’est réservable pour le moment."}</p>
         </div>
+        {orders && <Link href="/reserver" className={btn.primary + " justify-self-start px-8"}>Réserver un trajet</Link>}
         {directory.length > 0 && <form action="/chauffeurs" role="search" className={`grid gap-3 rounded-2xl bg-raised p-4 text-ink sm:items-end ${languages.length ? "sm:grid-cols-3" : "sm:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_7rem_auto]"}`}>
           <label className={`grid gap-1.5 ${languages.length ? "sm:col-span-3" : ""}`}><span className="text-sm font-medium text-muted">Ville, département ou chauffeur</span><input name="q" type="search" defaultValue={filters.q} maxLength={60} placeholder="Nantes, 44…" className={input} /></label>
           <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Véhicule</span><select name="vehicule" defaultValue={filters.category} className={input}>{CATEGORIES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select></label>

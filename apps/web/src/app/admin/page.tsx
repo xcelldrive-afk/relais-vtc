@@ -8,6 +8,7 @@ import { group, PageHead, Row, MonthNav } from "@/components/ui";
 import { MonthBars } from "@/components/month-bars";
 import { getAdminOverview, getAdminTrend, getBusinessPending } from "@/lib/admin";
 import { listIntros } from "@/lib/drivers/intro";
+import { listOrders } from "@/lib/orders/admin";
 import { countAdminIssues } from "@/lib/rides/issues";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { hasFullApp } from "@/lib/pilot-config";
@@ -35,13 +36,14 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
   const adminId = await adminIdOrNotFound();
   const month = parseMonth((await searchParams).mois);
   const current = parseMonth(undefined);
-  const [o, trend, business, issues, intros] = await Promise.all([getAdminOverview(adminId, month), getAdminTrend(adminId), hasFullApp(process.env) ? getBusinessPending(adminId) : null, countAdminIssues(adminId), listIntros(adminId).then((l) => l.filter((i) => i.waiting).length).catch(() => null)]);
+  const [searching, o, trend, business, issues, intros] = await Promise.all([listOrders(adminId).then((l) => l && l.filter((x) => x.status === "searching").length).catch(() => null), getAdminOverview(adminId, month), getAdminTrend(adminId), hasFullApp(process.env) ? getBusinessPending(adminId) : null, countAdminIssues(adminId), listIntros(adminId).then((l) => l.filter((i) => i.waiting).length).catch(() => null)]);
   return (
     <>
       <section aria-labelledby="priorites" className="grid gap-3">
         <h2 id="priorites" className="text-xl">À traiter en priorité</h2>
         <div className={group}>
           <Row href="/admin/chauffeurs?statut=pending" detail="Contrôler la fiche et les pièces" end={<Count n={o.driversPending} />}>Chauffeurs à vérifier</Row>
+          {searching !== null && <Row href="/admin/courses" detail="Confirmées au client, sans chauffeur" end={<Count n={searching} />}>Courses à attribuer</Row>}
           <Row href="/admin/reservations" detail="De la demande à la course">Réservations web</Row>
           {hasFullApp(process.env) && <>
             <Row href="/admin/invitations" detail="Un lien à envoyer à tes collègues">Inviter des chauffeurs</Row>

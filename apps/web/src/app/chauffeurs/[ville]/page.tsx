@@ -7,6 +7,7 @@ import { DestinationTable, DriverList, Facts, FaqList, PriceTable, RelatedLinks 
 import { HeroLinks, SceneHero } from "@/components/scene-hero";
 import { FILM_NANTES } from "@/film/plans";
 import { cityBySlug, departmentByCode, hubsOfCity, regionOfDepartment } from "@relais/shared";
+import { ordersOpenIn } from "@/lib/orders/orders";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CITY_ALIASES, cityGuide } from "@/lib/city-guides";
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ville: st
   if (!city) {
     const slug = (await params).ville, known = slug === "nantes" || cityGuide(slug) ? cityBySlug(slug) : null;
     // Sans chauffeur : la page aide à arriver, elle n'est pas proposée aux moteurs, ses liens restent suivis.
-    return known ? publicPage({ exact: true, approved: false, path: `/chauffeurs/${slug}`, title: `Arriver à ${known.name} : gare, aéroport et VTC`, description: `Gare, aéroport et temps de route pour ${known.name}. Aucun chauffeur VTC n'y est encore réservable sur Relais VTC : la page l'indique et reste à jour.` }) : { title: "Ville introuvable", robots: { index: false } };
+    return known ? publicPage({ exact: true, approved: false, path: `/chauffeurs/${slug}`, title: `Arriver à ${known.name} : gare, aéroport et VTC`, description: `Gare, aéroport et temps de route pour ${known.name}. La page indique si un VTC y est réservable aujourd'hui.` }) : { title: "Ville introuvable", robots: { index: false } };
   }
   return publicPage({
     exact: true, title: fitTitle(`VTC ${city.name} : réserver un chauffeur, prix affiché`, `VTC ${city.name} : chauffeurs et prix`),
@@ -48,7 +49,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
   if (!city) {
     const slug = (await params).ville, guide = cityGuide(slug);
     if (CITY_ALIASES[slug]) permanentRedirect(`/chauffeurs/${CITY_ALIASES[slug]}`);
-    if (slug === "nantes" || guide) return <CityWaiting slug={slug} roads={await roadTimes(guide?.roads ?? [])} />;
+    if (slug === "nantes" || guide) return <CityWaiting slug={slug} roads={await roadTimes(guide?.roads ?? [])} orders={await ordersOpenIn(cityBySlug(slug)!.department)} />;
     notFound();
   }
   const guide = cityGuide(city.slug);

@@ -2,7 +2,7 @@ import { hubsOfRegion, REGIONS, hubBySlug, regionOfDepartment, hubDepartment } f
 import Link from "next/link";
 import { FILM_ACCUEIL } from "@/film/plans";
 import { driversOfRegion, type DirectoryEntry } from "@/lib/directory";
-import { HOME_ANSWER, HOME_FAQ, HOME_FILM } from "@/lib/home-content";
+import { HOME_ANSWER, homeFaq, HOME_FILM } from "@/lib/home-content";
 import { EVENTS, regionPath, upcoming } from "@/lib/region-content";
 import { EventList } from "./event-list";
 import { FranceMap } from "./france-map";
@@ -18,16 +18,17 @@ const BIG = [
 ] as const;
 
 /** Accueil national, côté client : une phrase, une recherche, la carte, les gares et aéroports, les événements, la course, les réponses. */
-export function PassengerHome({ drivers, today }: { drivers: DirectoryEntry[]; today: string }) {
+export function PassengerHome({ drivers, today, orders = false }: { /** Relais VTC confirme les courses au départ de toute la France. */ orders?: boolean; drivers: DirectoryEntry[]; today: string }) {
   const regions = REGIONS.map((r) => { const h = hubsOfRegion(r); return { code: r.code, name: r.name, href: regionPath(r.slug), airports: h.filter((x) => x.kind === "aeroport").length, stations: h.filter((x) => x.kind === "gare").length, drivers: driversOfRegion(drivers, r).length }; });
   const open = regions.filter((r) => r.drivers > 0).length;
   return (
     <main className="epure">
-      <SceneHero film={FILM_ACCUEIL} title={<>Votre VTC,<br />région par région.</>} lead={open > 0 ? "Choisissez un lieu : vous voyez s’il est desservi, puis le prix avant votre demande." : "Les réservations ouvrent territoire par territoire. Choisissez un lieu pour préparer votre arrivée."}>
+      <SceneHero film={FILM_ACCUEIL} title={<>Votre VTC,<br />région par région.</>} lead={orders ? "Partout en France, en réservant à l’avance. Quand un prix ferme s’affiche, votre course est confirmée dès l’envoi." : open > 0 ? "Choisissez un lieu : vous voyez s’il est desservi, puis le prix avant votre demande." : "Les réservations ouvrent territoire par territoire. Choisissez un lieu pour préparer votre arrivée."}>
         <PlaceSearch />
+        {orders && <Link href="/reserver" className={btn.primary + " min-h-13 px-8"}>Réserver</Link>}
       </SceneHero>
       <Section id="regions" title={<>Treize régions.<br />Une page pour chacune.</>}
-        lead={open > 0 ? `Les régions en vert ont un chauffeur réservable aujourd’hui. Les autres ouvrent à mesure que des chauffeurs vérifiés nous rejoignent.` : "Les réservations ouvrent région par région, à mesure que des chauffeurs vérifiés nous rejoignent."}>
+        lead={orders ? "En vert, des chauffeurs à choisir vous-même. Ailleurs, Relais VTC vous attribue le vôtre." : open > 0 ? `Les régions en vert ont un chauffeur réservable aujourd’hui. Les autres ouvrent à mesure que des chauffeurs vérifiés nous rejoignent.` : "Les réservations ouvrent région par région, à mesure que des chauffeurs vérifiés nous rejoignent."}>
         <FranceMap regions={regions} />
       </Section>
       <Section id="aeroports-gares" title={<>À l’heure du vol.<br />À l’heure du train.</>} lead="Une arrivée retardée s’annonce depuis votre page de suivi : l’attente repart de la nouvelle heure." tone="gris">
@@ -50,9 +51,9 @@ export function PassengerHome({ drivers, today }: { drivers: DirectoryEntry[]; t
       <Section id="film" title="Votre course, du premier clic à l’arrivée." tone="gris"><RideFilm steps={HOME_FILM} /></Section>
       <Section id="questions" title="Relais VTC, en clair." lead={HOME_ANSWER}>
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
-          {HOME_FAQ.map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
+          {homeFaq(orders).map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
         </dl>
-        <div className="mt-14 flex flex-wrap gap-3">{open > 0 && <Link href="/reserver" className={btn.primary}>Réserver</Link>}<Link href="/chauffeurs" className={btn.secondary}>Tous les départements</Link><Link href="/vtc-entreprise" className={btn.secondary}>Pour votre société</Link></div>
+        <div className="mt-14 flex flex-wrap gap-3">{(open > 0 || orders) && <Link href="/reserver" className={btn.primary}>Réserver</Link>}<Link href="/chauffeurs" className={btn.secondary}>Tous les départements</Link><Link href="/vtc-entreprise" className={btn.secondary}>Pour votre société</Link></div>
       </Section>
     </main>
   );
