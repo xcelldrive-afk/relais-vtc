@@ -17,7 +17,7 @@ describe("réserver en parlant", () => {
     d = found(said(d, "la première"));
     expect(d).toMatchObject({ from: { label: "Gare de Nantes" }, to: { label: "La Baule" }, pickupAt: "2026-12-29T14:30", passengers: 2, luggage: 3 });
     expect(stepOf(d).kind).toBe("recap");
-    expect(promptOf(d).say).toBe("De Gare de Nantes, à La Baule, mardi 29 décembre à 14 heures 30, 2 passagers. Vérifiez à l’écran, puis touchez Voir le prix.");
+    expect(promptOf(d).say).toBe("Départ : Gare de Nantes. Arrivée : La Baule. mardi 29 décembre à 14 heures 30, 2 passagers. Vérifiez à l’écran, puis touchez Voir le prix.");
   });
   it("départ écrit sans « de » : les deux lieux sont gardés", () => {
     expect(start("gare de Nantes à La Baule demain 9h pour 2 personnes")).toMatchObject({ heard: { from: "Gare de Nantes", to: "La Baule" }, pickupAt: "2026-12-29T09:00", passengers: 2 });

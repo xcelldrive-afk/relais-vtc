@@ -2,6 +2,8 @@ import { LocalTravelAdvice, LocalDataSources, LocalPageNav } from "@/components/
 import { CITY_TRAVEL_ADVICE, distinctFaqs, localCitations, localDescription, localSearchSummary } from "@/lib/local-editorial";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { BookingStart } from "@/components/booking-start";
+import { ContextualTransferLinks } from "@/components/contextual-transfer-links";
+import { cityAirportLinks } from "@/lib/internal-links";
 import { GuideLinks } from "@/components/guide-links";
 import { RoadTimes } from "@/components/road-times";
 import { Sources } from "@/components/sources";
@@ -111,6 +113,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
       <RoadTimes rows={roads} />
       {hasCityPage(city.slug) && <CityEvents slug={city.slug} today={today} />}
       <FaqList faq={faq} />
+      <ContextualTransferLinks links={cityAirportLinks(city.slug)} />
       <GuideLinks guides={guidesFor("ville")} />
       {towns.length > 0 && (
         <section aria-labelledby="communes" className="grid gap-3">

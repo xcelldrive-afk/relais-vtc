@@ -8,6 +8,7 @@ import { GuideLinks } from "@/components/guide-links";
 import { FaqList } from "@/components/local-page";
 import { Sources } from "@/components/sources";
 import { btn } from "@/components/ui";
+import { contextualGuides } from "@/lib/internal-links";
 import { guideBySlug, GUIDES, GUIDES_PATH, guidePath } from "@/lib/guides";
 import { isApproved } from "@/lib/local-content";
 import { breadcrumbs, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
@@ -29,7 +30,7 @@ export default async function GuidePage({ params }: { params: Params }) {
   const g = guideBySlug((await params).guide);
   if (!g) notFound();
   const origin = publicOrigin(), path = guidePath(g.slug), crumbs = [{ name: "France", path: "/" }, { name: "Guides", path: GUIDES_PATH }, { name: g.label, path }];
-  const at = GUIDES.indexOf(g), others = [1, 2, 3].map((n) => GUIDES[(at + n) % GUIDES.length]!);
+  const others = contextualGuides(g.slug);
   return (
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageGraph(origin,

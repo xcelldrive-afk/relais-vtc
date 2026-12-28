@@ -32,6 +32,16 @@ describe("tournures parlées", () => {
     ["on est deux adultes et un bébé de Nantes à Pornic demain à 14h", "Nantes | Pornic | demain 14:00 | 3"],
     ["on est deux et un bébé de Nantes à Pornic demain à 14h", "Nantes | Pornic | demain 14:00 | 3"],
     ["on est cinq dont deux enfants de Nantes à Pornic demain à 14h", "Nantes | Pornic | demain 14:00 | 5"],
+    ["demain à 7 heures du soir de Nantes à Vannes", "Nantes | Vannes | demain 19:00 | -"],
+    ["demain à 8h30 du soir de Nantes à Vannes", "Nantes | Vannes | demain 20:30 | -"],
+    ["demain à 5 heures du matin de Nantes à Vannes", "Nantes | Vannes | demain 05:00 | -"],
+    ["demain à 3 heures de l'après-midi de Nantes à Vannes", "Nantes | Vannes | demain 15:00 | -"],
+    ["il faut être à la gare de Nantes avant 8h demain départ de Vallet", "Vallet | Gare de Nantes | - | -"],
+    ["On atterrit à Nantes demain à 16h45 on voudrait aller à Pornichet", "Nantes | Pornichet | demain 16:45 | -"],
+    ["mon avion arrive demain à 21h10 à Nantes Atlantique et j'habite à Carquefou", "Nantes Atlantique | Carquefou | demain 21:10 | -"],
+    ["j'habite à Carquefou je vais à l'aéroport demain à 9h", "Carquefou | Aéroport | demain 09:00 | -"],
+    ["Nantes Angers aller-retour demain à 9h", "Nantes | Angers | demain 09:00 | -"],
+    ["des Sorinières à Nantes demain à 9h", "Sorinières | Nantes | demain 09:00 | -"],
     // Tout en minuscules, comme certains téléphones.
     ["de nantes à la baule demain à 14h30", "Nantes | La baule | demain 14:30 | -"],
     ["nantes la baule demain à 9h", "Nantes | La baule | demain 09:00 | -"],
@@ -45,7 +55,7 @@ describe("tournures parlées", () => {
 
 it("deux lieux à la suite : une ville connue au moins, et rien d'autre", () => {
   expect(["Nantes La Baule", "gare de Nantes Pornic", "Combien ça coûte Nantes Saint-Nazaire", "aéroport Nantes Atlantique La Baule"].map(twoPlaces)).toEqual([["Nantes", "La Baule"], ["Gare de Nantes", "Pornic"], ["Nantes", "Saint-Nazaire"], ["Aéroport Nantes Atlantique", "La Baule"]]);
-  for (const t of ["Jean Dupont", "Cordialement Claire Martin", "Nantes Atlantique", "Nantes", "", "je veux un taxi"]) expect(twoPlaces(t), t).toBeNull();
+  for (const t of ["Hôtel Oceania Nantes", "hôtel Oceania Nantes", "12 rue Crébillon Nantes", "place Royale Nantes", "Jean Dupont", "Cordialement Claire Martin", "Nantes Atlantique", "Nantes", "", "je veux un taxi"]) expect(twoPlaces(t), t).toBeNull();
 });
 it("le lieu d'une réponse, sans sa date ni ses passagers", () => {
   expect(placeWords("au 12 rue Exemple à Nantes demain à neuf heures pour deux personnes", NOW)).toBe("au 12 rue Exemple à Nantes");

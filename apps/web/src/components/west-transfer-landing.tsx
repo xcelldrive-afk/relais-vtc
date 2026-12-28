@@ -4,7 +4,7 @@ import { hubBySlug, hubPlace } from "@relais/shared";
 import { BookingStart } from "@/components/booking-start";
 import { SceneHero } from "@/components/scene-hero";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { Facts, FaqList } from "@/components/local-page";
+import { Facts, FaqList, RelatedLinks } from "@/components/local-page";
 import { Sources } from "@/components/sources";
 import { btn } from "@/components/ui";
 import { getCity } from "@/lib/directory";
@@ -39,6 +39,7 @@ export async function WestTransferLanding({route}:{route:WestTransferKey}){
       <Facts title="Bien organiser le transfert" facts={c.facts}/>
       <FaqList faq={c.faq}/>
       <WestRouteLinks current={path}/>
+      <RelatedLinks links={[{href:"/trajets/transfert-aeroport-hotel/nantes",label:"Arriver à Nantes Atlantique et rejoindre votre hôtel"},{href:"/chauffeurs/nantes",label:"Chauffeurs VTC à Nantes"},{href:"/chauffeurs/departement/loire-atlantique",label:"Transports en Loire-Atlantique"},{href:"/chauffeurs/region/pays-de-la-loire",label:"Préparer vos trajets en Pays de la Loire"}]}/>
       <Sources sources={c.sources} checked="2026-12-28"/>
    </div>
  </main>;

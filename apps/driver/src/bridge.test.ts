@@ -26,6 +26,9 @@ it("notifications : seule une page de notre site peut les demander", () => {
 it("micro : seulement depuis notre site, et texte à lire borné", () => {
   expect(parseMessage('{"type":"voice-start"}', `${SITE}/reserver`, SITE)).toEqual({ type: "voice-start" });
   expect(parseMessage('{"type":"voice-start"}', "https://pirate.test/", SITE)).toBeNull();
+  // Noms de lieux attendus : textes courts seulement, 120 au plus.
+  expect(parseMessage(JSON.stringify({ type: "voice-start", hints: ["Rezé", 3, "", "a".repeat(41), { x: 1 }] }), SITE, SITE)).toEqual({ type: "voice-start", hints: ["Rezé"] });
+  expect(parseMessage(JSON.stringify({ type: "voice-start", hints: Array(200).fill("Rezé") }), SITE, SITE)).toMatchObject({ hints: { length: 120 } });
   expect(parseMessage(JSON.stringify({ type: "voice-say", id: 1, text: "Où allez-vous ?" }), SITE, SITE)).toEqual({ type: "voice-say", id: 1, text: "Où allez-vous ?" });
   for (const m of [{ id: 1, text: "" }, { id: 1, text: "a".repeat(601) }, { id: "1", text: "a" }, { text: "a" }]) expect(parseMessage(JSON.stringify({ type: "voice-say", ...m }), SITE, SITE)).toBeNull();
 });

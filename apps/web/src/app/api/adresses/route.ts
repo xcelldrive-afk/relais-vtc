@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { byDistance, distanceMeters, validPoint, validSession, validPlaceId, type Point, type Place, type GoogleSuggestion } from "@/lib/address-search";
 import { createLimiter, clientKey } from "@/lib/rate-limit";
 import {approximateOrigin} from "@/lib/address-consent";
+import {knownPlaces} from "@/lib/known-places";
 export type { Place };
 type Feature = { geometry?: { coordinates?: [number, number] }; properties?: Record<string, unknown> };
 const limit = createLimiter({max:90,windowMs:600_000});
@@ -22,7 +23,8 @@ async function ign(q:string,origin?:Point){
   try {
     const res=await fetch(url,{headers:{accept:"application/json"},signal:AbortSignal.timeout(3500),cache:"no-store"});
     if(!res.ok)throw Error("ign");
-    const data=await res.json() as {features?:Feature[]};const seen=new Set<string>();const places:Place[]=[];
+    const data=await res.json() as {features?:Feature[]};// Une gare, un aéroport ou une destination courante écrits en entier passent devant : « La Baule » est aussi un hameau du Lot.
+    const top=origin?[]:knownPlaces(q);const seen=new Set<string>(top.map((p)=>p.label));const places:Place[]=[...top];
     for(const f of data.features??[]){
       const c=f.geometry?.coordinates,p=f.properties??{},label=labelOf(p),point={lon:c?.[0],lat:c?.[1]};
       if(!validPoint(point)||!label||seen.has(label))continue;

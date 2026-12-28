@@ -35,3 +35,13 @@ it("ancienne appli ou navigateur sans voix : la suite arrive, sans message à l'
   const next = vi.fn(); say("Où ?", next); hush(); vi.runAllTimers();
   expect(next).toHaveBeenCalledTimes(1); expect(sent).toEqual([]);
 });
+it("appli récente : noms de lieux envoyés, autres transcriptions reçues ; ancienne : message d'avant", () => {
+  const rec = new NativeRecognition(); rec.start();
+  expect(sent.at(-1)).toEqual({ type: "voice-start" });
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { RelaisNative: { version: 5 }, ReactNativeWebView: { postMessage: (m: string) => sent.push(JSON.parse(m)) } }));
+  const recent = new NativeRecognition(), got: string[][] = []; recent.onresult = (e) => got.push(Array.from(e.results[0]!, (a) => a.transcript));
+  recent.start(); event({ state: "heard", text: "vert tout", others: ["Vertou"] });
+  expect(sent.at(-1)).toMatchObject({ type: "voice-start", hints: expect.arrayContaining(["Rezé", "Vertou", "La Baule"]) });
+  expect(JSON.stringify(sent.at(-1)).length).toBeLessThan(4000);
+  expect(got).toEqual([["vert tout", "Vertou"]]);
+});
