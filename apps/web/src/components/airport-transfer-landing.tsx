@@ -16,11 +16,14 @@ import { isApproved } from "@/lib/local-content";
 import { ordersOpen, ordersOpenIn } from "@/lib/orders/orders";
 import { hasFullApp } from "@/lib/pilot-config";
 import { breadcrumbs, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
+import { TransferLanguages } from "@/components/international-transfer";
+import { TRANSFER_ALTERNATES } from "@/lib/transfer-languages";
 import { fitTitle } from "@/lib/seo-paths";
 
 export function transferMetadata(mode: TransferMode): Metadata {
   const c = TRANSFER_CONTENT[mode];
-  return publicPage({ exact: true, path: c.path, title: fitTitle(c.title), description: c.description, approved: isApproved(c.path) });
+  const base=publicPage({ exact: true, path: c.path, title: fitTitle(c.title), description: c.description, approved: isApproved(c.path) });
+  return mode === "airports" ? {...base, alternates:{canonical:c.path,languages:TRANSFER_ALTERNATES}} : base;
 }
 
 function AirportCard({ entry }: { entry: AirportEntry }) {
@@ -49,6 +52,7 @@ export async function AirportTransferLanding({ mode }: { mode: TransferMode }) {
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html:pageGraph(origin,webPage(origin,{path:c.path,name:c.title,description:c.description,cites:c.sources.map(s=>s.url),checked:"2026-12-28"}),breadcrumbs(origin,crumbs),faqSchema(c.faq))}} />
       <Breadcrumbs items={crumbs} />
+      {mode === "airports" && <div className="mx-auto w-full max-w-6xl px-5"><TransferLanguages/></div>}
       <SceneHero compact title={c.h1} lead={c.lead}>
         {bookable ? <BookingStart from={local ? hubPlace(nantes) : null} city={local ? "nantes" : undefined} account={hasFullApp(process.env)} /> : <div className="grid justify-items-center gap-3"><p className="text-muted">Vérifiez les zones où les réservations sont ouvertes.</p><Link href="/chauffeurs" className={btn.primary}>Voir les chauffeurs</Link></div>}
         {mode !== "airports" && <p className="max-w-2xl text-sm text-muted">Indiquez l&apos;adresse complète de l&apos;hôtel. Pour le retour, inversez le trajet. Le nombre de passagers et les bagages se renseignent ensuite.</p>}

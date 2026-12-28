@@ -44,8 +44,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { hub, city } = r;
   const at = place(hub);
   return publicPage({
-    title: `VTC ${hub.name} : réservation et prix`,
-    description: HUB_TRAVEL_ADVICE[hub.slug] ? localDescription(`VTC ${hub.name}`, localSearchSummary("hub", hub.slug, HUB_TRAVEL_ADVICE[hub.slug]!.text), true) : hub.kind === "aeroport"
+    title: `Taxi ou VTC ${hub.name} : prix et transfert`,
+    description: HUB_TRAVEL_ADVICE[hub.slug] ? localDescription(`Taxi ou VTC ${hub.name}`, localSearchSummary("hub", hub.slug, HUB_TRAVEL_ADVICE[hub.slug]!.text), true) : hub.kind === "aeroport"
       ? `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 60 minutes d'attente gratuites à l'arrivée.`
       : `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 15 minutes d'attente gratuites.`,
     path: `/chauffeurs/${city.slug}/${hub.slug}`,
@@ -116,6 +116,11 @@ export default async function HubPage({ params }: { params: Params }) {
       {prices && <PriceTable data={prices} />}
       <Facts title={isAirport ? "À savoir pour l'aéroport" : "À savoir pour la gare"} facts={placeFacts(hub.slug)} />
       {advice && <LocalTravelAdvice advice={advice} links={[{href:"#titre-chauffeurs",label:"Comparer les chauffeurs"},{href:cityPath,label:`Transferts à ${city.name}`},{href:"#questions",label:"Questions locales"}]} />}
+      <section className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-7">
+        <h2 className="text-xl">{isAirport ? "Taxi aéroport ou VTC sur réservation ?" : "Taxi gare ou VTC sur réservation ?"}</h2>
+        <p className="text-muted">Pour un départ immédiat, consultez la station de taxis. Pour un trajet planifié, comparez les offres des chauffeurs VTC. Relais VTC ne réserve pas de taxis.</p>
+        <Link className={btn.secondary + " w-fit"} href={isAirport ? "/guides/taxi-aeroport" : "/guides/taxi-gare"}>Comparer taxi et VTC</Link>
+      </section>
       <FaqList faq={faq} />
       <GuideLinks guides={guidesFor(isAirport ? "avion" : "train")} />
       <RelatedLinks links={[{ href: cityPath, label: `Tous les chauffeurs VTC à ${city.name}` }, ...hubsOfCity(city.slug).filter((h) => h.slug !== hub.slug).map((h) => ({ href: `${cityPath}/${h.slug}`, label: `VTC ${h.name}` })), ...TRIPS.filter((t) => t.from === hub.slug || t.to === hub.slug).map((t) => ({ href: tripPath(t.slug), label: t.title }))]} />

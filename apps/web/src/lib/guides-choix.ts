@@ -64,12 +64,13 @@ export const CHOICE_GUIDES: readonly Guide[] = [
     sources: [TAXI, STATE],
   },
   {
-    slug: "taxi-aeroport", title: "Taxi, VTC ou navette : que prendre pour l'aéroport ?", seoTitle: "Taxi aéroport, VTC ou navette : comment choisir", label: "Aller à l'aéroport", published: day, checked: day,
-    description: "Transfert vers un aéroport : taxi, VTC réservé, navette ou train. Le bon choix selon l'heure du vol, le nombre de passagers, les bagages et le budget.",
+    slug: "taxi-aeroport", title: "Taxi, VTC ou navette : que prendre pour l'aéroport ?", seoTitle: "Taxi aéroport, VTC ou navette : comment choisir", label: "Taxi ou VTC à l'aéroport", published: day, checked: day,
+    description: "Taxi aéroport ou VTC réservé : comparez les prix et les solutions pour votre transfert aéroport–hôtel, selon le vol, les bagages et le nombre de voyageurs.",
     answer: "Seul et léger, la navette ou le train. À plusieurs, tôt le matin ou chargé, une voiture : le taxi si vous partez sans prévenir, le VTC si vous voulez une heure et un prix fixés d'avance.",
     parts: [
       { title: "En un coup d'œil", table: { head: ["Votre situation", "Le plus simple"], rows: [["Vous atterrissez sans rien avoir réservé", "La station de taxis"], ["Votre vol part avant les premiers transports", "Un VTC ou un taxi réservé la veille"], ["Vous êtes trois ou plus", "Une voiture, à diviser entre vous"], ["Vous voyagez seul avec un sac", "La navette ou le train"], ["Vous êtes cinq à huit", "Un van avec chauffeur"]] } },
       { title: "Calculer son heure de départ", items: ["Partez de l'heure limite d'enregistrement, pas de l'heure du vol.", "Ajoutez la route aux heures de pointe, puis vingt minutes de marge.", "Au retour, donnez l'heure d'atterrissage et le numéro du vol."] },
+      { title: "Un transfert aéroport–hôtel sur réservation", text: "Relais VTC réserve des VTC, pas des taxis. Comparez une voiture réservée en donnant l'adresse de l'hôtel, le terminal, le numéro du vol et les besoins en bagages. À l'arrivée, suivez le point de rendez-vous confirmé." },
       { title: "Éviter les faux chauffeurs", text: "Dans les halls d'arrivée, refusez toute personne qui vous propose une voiture. Un taxi attend à sa station, un VTC attend quelqu'un qu'il connaît déjà : dans les deux cas, personne ne vous aborde." },
     ],
     faq: [
@@ -78,6 +79,23 @@ export const CHOICE_GUIDES: readonly Guide[] = [
       { question: "Que faire si l'avion atterrit en avance ?", answer: "Prévenez votre chauffeur dès que vous rallumez votre téléphone. Il est peut-être encore en route : convenez avec lui d'un point où patienter." },
     ],
     sources: [TAXI, RULES],
+  },
+  {
+    slug: "taxi-gare", title: "Taxi gare ou VTC : comment organiser votre arrivée en train ?", seoTitle: "Taxi gare : transfert en train, taxi ou VTC", label: "Taxi ou VTC à la gare", published: day, checked: day,
+    description: "Taxi gare, transfert SNCF ou VTC réservé : comparez les solutions à l'arrivée, les points de rendez-vous, les bagages et le prix avant votre départ.",
+    answer: "À la descente du train, la station de taxis est une option pour partir sans réservation. Pour un trajet planifié, comparez un VTC à l'avance. Relais VTC réserve des VTC, pas des taxis.",
+    parts: [
+      { title: "Taxi ou voiture réservée à la gare", table: { head: ["Votre besoin", "Le transport à envisager"], rows: [["Départ immédiat sans réservation", "Station de taxis de la gare, selon présence"], ["Arrivée tardive ou trajet professionnel", "Taxi ou VTC réservé avant le train"], ["Plusieurs passagers avec valises", "Véhicule adapté au groupe"], ["Hôtel proche et bagages légers", "Marche ou transports en commun"]] } },
+      { title: "À Nantes, bien choisir la sortie", text: "SNCF Gares & Connexions indique les taxis côté Sud, au niveau inférieur de la gare routière. Pour votre VTC, convenez d'un rendez-vous distinct, en précisant l'accès Nord ou Sud. Si votre destination est l'aéroport Nantes Atlantique, saisissez son nom exact." },
+      { title: "Préparer un transfert gare–hôtel ou gare–aéroport", items: ["Indiquez le numéro du train et l'heure prévue de son arrivée.", "Vérifiez la gare complète : Paris Gare de Lyon n'est pas Lyon Part-Dieu, et Tours-centre n'est pas Saint-Pierre-des-Corps.", "Renseignez l'adresse exacte, la date, les passagers, les bagages et les besoins en siège enfant.", "Comparez le prix du trajet puis vérifiez la confirmation avant le départ."] },
+    ],
+    faq: [
+      { question: "Faut-il réserver un taxi gare à l'avance ?", answer: "Un taxi peut être pris en station sans réservation si un véhicule est présent. Avant un train tardif, une correspondance courte ou un départ en groupe, il est prudent de prévoir une voiture." },
+      { question: "Où retrouver son chauffeur VTC à la gare ?", answer: "Au lieu de rendez-vous convenu avec le chauffeur, pas automatiquement dans la file des taxis. Précisez le hall, le numéro de sortie ou le point de dépose autorisé." },
+      { question: "Comment rejoindre mon hôtel ou l'aéroport depuis la gare ?", answer: "Vérifiez les transports locaux, comparez le trajet en voiture avec les adresses exactes, puis réservez si une offre convient. Le VTC ne constitue pas un service SNCF." },
+      { question: "Combien coûte un taxi ou un VTC à la gare ?", answer: "Un taxi applique les tarifs réglementaires de sa zone. Le VTC fixe librement son prix. Comparez les conditions et le tarif pour l'intégralité du trajet avant de confirmer." },
+    ],
+    sources: [TAXI, RULES, { label: "SNCF Gares & Connexions, accès aux gares", url: "https://www.garesetconnexions.sncf/fr/vos-gares-services/acceder-gare" }, { label: "SNCF Gares & Connexions, taxis à Nantes", url: "https://www.garesetconnexions.sncf/fr/gares-services/nantes/intermodalites/taxis" }],
   },
   {
     slug: "prix-uber", title: "Combien coûte un Uber ?", seoTitle: "Prix d'un Uber : comment il est calculé, pourquoi il varie", label: "Prix d'un Uber", published: day, checked: day,
