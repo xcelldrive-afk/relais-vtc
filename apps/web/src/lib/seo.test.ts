@@ -1,11 +1,15 @@
+import { TRIPS } from "./trips";
 import { describe, expect, it } from "vitest";
 import { PUBLISHER } from "./legal";
-import { breadcrumbs, faqSchema, graph, isIndexable, organization, publicPage, robotsRules, sitemapEntries, website } from "./seo";
+import { DEPARTMENTS } from "@relais/shared";
+import { fitDescription, fitTitle } from "./seo-paths";
+import { departmentIndexable, guideReasons } from "./territory";
+import { bookingService, breadcrumbs, faqSchema, graph, isIndexable, organization, pageGraph, publicPage, robotsRules, sitemapEntries, webPage, website } from "./seo";
 
 describe("robotsRules", () => {
   it("espaces privés interdits, plan du site déclaré", () => {
     const r = robotsRules("https://relais.example");
-    expect(r.rules).toEqual([{ userAgent: "*", allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi", "/partenaire/", "/entreprises"] }]);
+    expect(r.rules).toEqual([{ userAgent: ["*", "OAI-SearchBot"], allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi", "/partenaire/", "/entreprises"] }]);
     expect(r.sitemap).toBe("https://relais.example/sitemap.xml");
   });
 });
@@ -18,15 +22,22 @@ describe("sitemapEntries", () => {
     ]);
     const urls = entries.map((e) => e.url);
     expect(urls).toEqual(expect.arrayContaining([
-      "https://relais.example/", "https://relais.example/chauffeur", "https://relais.example/simulateur", "https://relais.example/chauffeurs",
+      "https://relais.example/", "https://relais.example/chauffeur", "https://relais.example/chauffeurs",
       "https://relais.example/chauffeurs/nantes", "https://relais.example/chauffeurs/departement/loire-atlantique",
       "https://relais.example/xcell-cars", "https://relais.example/r-vtc",
-      "https://relais.example/mentions-legales", "https://relais.example/confidentialite", "https://relais.example/cgu",
       "https://relais.example/chauffeurs/nantes/aeroport-nantes-atlantique", "https://relais.example/chauffeurs/nantes/gare-de-nantes",
     ]));
-    expect(urls.some((u) => u.includes("lyon"))).toBe(false);
+    // Jamais une page que le site interdit lui-même aux moteurs.
+    for (const p of ["/simulateur", "/mentions-legales", "/confidentialite", "/cgu", "/reserver", "/vtc-entreprise"]) expect(urls).not.toContain(`https://relais.example${p}`);
+    expect(new Set(urls).size).toBe(urls.length);
+
+    expect(urls.some((u) => u.includes("/chauffeurs/lyon"))).toBe(false);
     // Les treize pages régionales sont proposées aux moteurs, même sans chauffeur : elles le disent.
     expect(urls.filter((u) => u.includes("/chauffeurs/region/")).length).toBe(13);
+    // Guides et trajets toujours proposés ; une ville seulement si elle a un chauffeur.
+    expect(urls).toEqual(expect.arrayContaining(["https://relais.example/guides", "https://relais.example/guides/taxi-ou-vtc", "https://relais.example/trajets/gare-de-nantes-puy-du-fou"]));
+    expect(urls.filter((u) => u.includes("/trajets/")).length).toBe(TRIPS.length);
+    expect(sitemapEntries("https://relais.example", []).some((e) => /\/chauffeurs\/(angers|rennes|tours)/.test(e.url))).toBe(false);
     // Ville servie mais page pas encore relue : elle fonctionne, sans être proposée à Google.
     expect(urls).not.toContain("https://relais.example/chauffeurs/reze");
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);
@@ -53,6 +64,19 @@ describe("données structurées", () => {
   });
 });
 
+describe("identifiants reliés", () => {
+  it("la page cite le site, l'éditeur et son fil avec les mêmes identifiants", () => {
+    const o = "https://relais.example", g = JSON.parse(pageGraph(o, webPage(o, { path: "/guides/x", name: "X", checked: "2026-12-28" }), breadcrumbs(o, [{ name: "France", path: "/" }, { name: "X", path: "/guides/x" }])))["@graph"] as Record<string, unknown>[];
+    const ids = new Set(g.map((n) => n["@id"])), page = g.find((n) => n["@type"] === "WebPage")!;
+    expect(ids.size).toBe(g.length);
+    for (const k of ["isPartOf", "publisher", "breadcrumb"]) expect(ids.has((page[k] as { "@id": string })["@id"]), k).toBe(true);
+  });
+  it("le service n'annonce une zone que s'il y a des chauffeurs", () => {
+    expect(bookingService("https://relais.example", [])).not.toHaveProperty("areaServed");
+    expect(bookingService("https://relais.example", ["Loire-Atlantique"]).areaServed).toHaveLength(1);
+  });
+});
+
 describe("fiche de l'éditeur", () => {
   const o = organization("https://relais.example");
   it("reprend mot pour mot les mentions légales", () => {
@@ -64,5 +88,23 @@ describe("fiche de l'éditeur", () => {
     const page = { title: "t", description: "d", path: "/x" };
     expect(publicPage(page).manifest).toBe("/manifest-passager.webmanifest");
     expect(publicPage({ ...page, driver: true }).manifest).toBe("/manifest.webmanifest");
+  });
+});
+
+describe("territoires : desservis, guides utiles, pages mises de côté", () => {
+  it("un guide mince est hors du plan du site ; il y entre dès qu'un chauffeur y est réservable", () => {
+    const thin = DEPARTMENTS.filter((d) => !departmentIndexable(d.code, false)), url = (slug: string) => `https://relais.example/chauffeurs/departement/${slug}`;
+    expect(thin.length).toBeGreaterThan(15);
+    const urls = sitemapEntries("https://relais.example", []).map((e) => e.url);
+    for (const d of thin) { expect(urls, d.name).not.toContain(url(d.slug)); expect(guideReasons(d.code).length).toBeLessThan(2); }
+    const d = thin.find((x) => x.code === "79")!;
+    const served = sitemapEntries("https://relais.example", [{ slug: "x", company: "X", city: "Niort", vehicle: null, category: null, seats: null, minimumCents: 1, since: new Date(0), photoKey: null }]).map((e) => e.url);
+    expect(served).toContain(url(d.slug));
+  });
+  it("titres et descriptions tiennent dans un résultat de recherche", () => {
+    expect(fitTitle("Court")).toBe("Court · Relais VTC");
+    expect(fitTitle("Un titre beaucoup trop long pour garder le nom de la marque")).not.toContain("Relais VTC");
+    expect(fitTitle("x".repeat(80), "Plus court")).toBe("Plus court · Relais VTC");
+    expect(fitDescription("Début.", ["a".repeat(300), "Suite."], "Fin.")).toBe("Début. Suite. Fin.");
   });
 });

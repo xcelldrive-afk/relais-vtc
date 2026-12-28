@@ -7,6 +7,7 @@ import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVE
 import { z } from "zod";
 import { sqlOwner } from "@/lib/db";
 import {isAccountBookingEnabled} from "@/lib/pilot-config";
+import { instantAllowed, instantDrivers } from "@/lib/instant";
 import { normalizePartnerCode } from "@/lib/partners";
 import { computeRoute, inFrance, type RouteSource } from "@/lib/route";
 
@@ -81,7 +82,7 @@ const rideInput = z.object({
 });
 export type PublicRideInput = z.input<typeof rideInput>;
 
-export type PublicEstimate = { totalCents: number; lines: QuoteLine[]; distanceM: number; durationS: number; routeSource: RouteSource };
+export type PublicEstimate = { totalCents: number; lines: QuoteLine[]; distanceM: number; durationS: number; routeSource: RouteSource; /** Le chauffeur est libre : la course sera confirmée dès l'envoi. */ instant?: boolean };
 
 /** Le prix affiché est une condition d'accord, jamais le montant utilisé pour la facture. */
 export class PublicQuoteChanged extends Error {
@@ -134,12 +135,14 @@ export async function estimatePublicRide(slug: string, input: unknown, now: Date
   const driver = await driverOrThrow(slug);
   const ride = parseRide(input, driver, now);
   if (!networkRequested) await assertAvailable(driver.slug, ride.pickupAt);
-  return price(driver, ride);
+  const est = await price(driver, ride);
+  const free = !networkRequested && (await instantDrivers([driver], ride, { durationS: est.durationS, source: est.routeSource })).has(driver.slug);
+  return free ? { ...est, instant: true } : est;
 }
 
-export type ComparedPrice = { cents: number } | { unavailable: true };
+export type ComparedPrice = { cents: number; instant?: boolean } | { unavailable: true };
 export type Comparison = { prices: Record<string, ComparedPrice>; distanceM: number; durationS: number; routeSource: RouteSource };
-const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: true, passengers: true, options: true });
+const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: true, passengers: true, options: true }).extend({ luggage: rideInput.shape.luggage.default(0) });
 
 /**
  * Le prix du même trajet chez plusieurs chauffeurs, chacun avec sa grille. Un seul itinéraire est calculé.
@@ -159,12 +162,13 @@ export async function comparePublicRide(slugs: string[], input: unknown, now: Da
     sqlOwner()`SELECT s AS slug FROM unnest(${wanted}::text[]) AS s WHERE app.public_driver_unavailable(s, ${pickupAt.toISOString()}::timestamptz)`,
   ]);
   const absent = new Set((away as { slug: string }[]).map((r) => r.slug));
+  const instant = await instantDrivers(drivers.filter((d) => d !== null), { ...ride, pickupAt }, route);
   const prices: Record<string, ComparedPrice> = {};
   for (const d of drivers) {
     if (!d) continue;
     const missing = Object.keys(ride.options).some((k) => !(k in d.options));
     prices[d.slug] = missing || absent.has(d.slug) || (d.seats !== null && d.seats < ride.passengers) ? { unavailable: true }
-      : { cents: quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: d.tariff, pickupAt, options: ride.options as Partial<Record<OptionKind, number>>, optionPrices: d.options }).totalCents };
+      : { cents: quote({ distanceM: route.distanceM, durationS: route.durationS, tariff: d.tariff, pickupAt, options: ride.options as Partial<Record<OptionKind, number>>, optionPrices: d.options }).totalCents, ...(instant.has(d.slug) ? { instant: true } : {}) };
   }
   return { prices, distanceM: route.distanceM, durationS: route.durationS, routeSource: route.source };
 }
@@ -253,6 +257,8 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   }
   const payload = {
     slug: driver.slug,
+    // La base relit l'agenda sous verrou : deux clients ne peuvent pas prendre la même heure.
+    ...(!networkRequested && (await instantAllowed(driver, ride.pickup, est.routeSource)) ? { instantOk: true } : {}),
     ...(linkedAccountId ? { linkedAccountId } : {}),
     ...(networkRequested ? { networkRequested: true } : {}),
     clientName: c.data.clientName,

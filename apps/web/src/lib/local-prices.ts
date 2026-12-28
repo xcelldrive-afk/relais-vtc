@@ -71,3 +71,13 @@ export async function getDestinationPrices(citySlug: string, drivers: DirectoryE
   }).sort((a, b) => a.distanceM - b.distanceM);
   return rows.length ? { from, rows, surcharged: list.some((d) => hasSurcharge(d.tariff.surcharge)) } : null;
 }
+
+export type TripPrice = { distanceM: number; durationS: number; minCents: number; maxCents: number; drivers: number; surcharged: boolean };
+/** Prix réel d'un trajet précis, avec la grille des chauffeurs de la ville de départ. Rien sans chauffeur, ni sur une distance estimée. */
+export async function getTripPrice(from: Point, to: Point, drivers: DirectoryEntry[]): Promise<TripPrice | null> {
+  if (drivers.length === 0) return null;
+  const route = await routeBetween(from, to);
+  if (!route) return null;
+  const list = (await grids(drivers)).filter((d) => d !== null), all = list.map((d) => cents(d, route));
+  return all.length ? { distanceM: route.distanceM, durationS: route.durationS, minCents: Math.min(...all), maxCents: Math.max(...all), drivers: all.length, surcharged: list.some((d) => hasSurcharge(d.tariff.surcharge)) } : null;
+}

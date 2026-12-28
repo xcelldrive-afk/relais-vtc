@@ -6,11 +6,11 @@ import { PLANS } from "@/film/plans";
 import { PUBLISHER } from "@/lib/legal";
 
 /** La définition du service, en deux phrases qui se lisent seules. */
-export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, puis il confirme la course.`;
+export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, et la course est confirmée aussitôt s'il est libre.`;
 
 export const HOME_FILM: FilmStep[] = [
   { title: "Vous indiquez votre trajet", text: "Départ, arrivée, date et heure. Le prix s’affiche avant toute demande, avec les options que vous avez choisies.", state: "Prix affiché", icon: "pin", ...PLANS.ville },
-  { title: "Le chauffeur confirme", text: "Votre demande arrive au chauffeur que vous avez choisi. La course est réservée dès qu’il l’accepte.", state: "Course confirmée", icon: "check", ...PLANS.phares },
+  { title: "Votre course est confirmée", text: "Si le chauffeur choisi est libre, la confirmation est immédiate. Sinon, il vous répond, ou vous en choisissez un autre.", state: "Course confirmée", icon: "check", ...PLANS.phares },
   { title: "Vous suivez son arrivée", text: "Un lien personnel montre chaque étape : en route, sur place, à bord. Un vol ou un train en retard s’annonce au même endroit.", state: "Chauffeur en route", icon: "rides", ...PLANS.route },
   { title: "Vous êtes arrivé", text: "Vous réglez directement le chauffeur, qui vous remet la facture.", state: "Course terminée", icon: "route", ...PLANS.arrivee },
 ];
@@ -23,7 +23,7 @@ export const HOME_RULES: Fact[] = [
 
 export const HOME_FAQ: Faq[] = [
   { question: "Faut-il créer un compte pour réserver ?", answer: "Non. Vous envoyez votre demande avec votre nom et votre téléphone, et vous la suivez avec un lien personnel. Un compte sert seulement à retrouver vos trajets et votre chauffeur habituel." },
-  { question: "Qui sont les chauffeurs de Relais VTC ?", answer: "Des chauffeurs VTC indépendants. Relais VTC vérifie leur fiche avant de les rendre réservables. Chacun fixe ses propres tarifs et confirme lui-même ses courses." },
+  { question: "Qui sont les chauffeurs de Relais VTC ?", answer: "Des chauffeurs VTC indépendants. Relais VTC vérifie leur fiche avant de les rendre réservables. Chacun fixe ses propres tarifs et choisit les heures où il se rend réservable." },
   { question: "Comment se règle la course ?", answer: "Directement auprès du chauffeur. Aucun paiement en ligne n’est demandé pour le moment." },
   { question: "Peut-on réserver un VTC pour partir tout de suite ?", answer: "Non. Un VTC se réserve toujours à l’avance, au moins une heure avant le départ sur Relais VTC. Un taxi, lui, peut être pris dans la rue ou à une station." },
   { question: "Où trouver un chauffeur avec Relais VTC ?", answer: "Chaque région a sa page, avec ses aéroports, ses gares et ses événements. Elle indique le nombre de chauffeurs réservables aujourd’hui, même quand il n’y en a pas encore." },

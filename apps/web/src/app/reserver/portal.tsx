@@ -10,25 +10,29 @@ import {localDateLabel} from "@/lib/local-date-label";
 import type {Place} from "@/components/address-field";
 import {filterBookingDrivers,sortByPrice,type BookingAccountState,type BookingDriverCard} from "@/lib/booking-portal";
 import {RequestForm,type RetainedBookingJourney} from "@/app/[slug]/request-form";
+import {clearBookingDraft,peekBookingDraft} from "@/lib/booking-draft";
 import type {Comparison} from "@/lib/public-booking";
 import {DescribeTrip} from "./describe-trip";
 import {compareDrivers,selectBookingDriver,type BookingSelection} from "./actions";
 
 const labels:Record<string,string>={berline:"Berline",van:"Van",premium:"Premium",electrique:"Électrique"};
 /** Le prix du trajet quand il est connu ; sinon le minimum de course, nommé comme tel. */
-function PriceCell({price,comparing,estimated,minimumCents}:{price?:{cents:number}|{unavailable:true};comparing:boolean;estimated:boolean;minimumCents:number}){
+function PriceCell({price,comparing,estimated,minimumCents}:{price?:{cents:number;instant?:boolean}|{unavailable:true};comparing:boolean;estimated:boolean;minimumCents:number}){
  const known=price&&"cents" in price,away=price&&"unavailable" in price;
  const label=away?"À cette heure":known?(estimated?"Prix estimé":"Prix du trajet"):"Minimum de course";
- return <p className="sm:text-right" aria-busy={comparing}><span className="block text-xs text-muted">{label}</span><span className={`font-display text-lg font-medium tabular-nums ${comparing?"opacity-50":""}`}>{away?"Indisponible":known?formatEuros(price.cents):Number.isFinite(minimumCents)&&minimumCents>=0?formatEuros(minimumCents):"À confirmer"}</span></p>;
+ return <p className="sm:text-right" aria-busy={comparing}><span className="block text-xs text-muted">{label}</span><span className={`font-display text-lg font-medium tabular-nums ${comparing?"opacity-50":""}`}>{away?"Indisponible":known?formatEuros(price.cents):Number.isFinite(minimumCents)&&minimumCents>=0?formatEuros(minimumCents):"À confirmer"}</span>{known&&!comparing&&<span className="block text-sm text-muted">{price.instant?"Confirmation immédiate":"Réponse du chauffeur"}</span>}</p>;
 }
 export function ReservationPortal({account,choices,initialFrom,initialTo,initialCity="",pilot=true}:{account:BookingAccountState;choices:BookingDriverCard[]|null;initialFrom:Place|null;initialTo:Place|null;initialCity?:string;pilot?:boolean}){
- const [from,setFrom]=useState(initialFrom),[to,setTo]=useState(initialTo);
+ // Trajet commencé sur une page publique : il arrive déjà rempli. Repris une seule fois.
+ const [draft]=useState(peekBookingDraft);
+ useEffect(()=>clearBookingDraft(),[]);
+ const [from,setFrom]=useState(draft?.from??initialFrom),[to,setTo]=useState(draft?.to??initialTo);
  const [read,setRead]=useState<{from:string;to:string}|null>(null);
- const [revision,setRevision]=useState(0),[pickupAt,setPickupAt]=useState("");
+ const [revision,setRevision]=useState(0),[pickupAt,setPickupAt]=useState(draft?.pickupAt??"");
  const [passengers,setPassengers]=useState(1),[luggage,setLuggage]=useState(1);
  const [city,setCity]=useState(initialCity),[category,setCategory]=useState("");
  const linked=account.kind==="linked";
- const [stage,setStage]=useState<"route"|"choices">("route"),[limit,setLimit]=useState(12);
+ const [stage,setStage]=useState<"route"|"choices">(()=>draft?.from&&draft.to&&draft.pickupAt.length===16&&draft.pickupAt>=toParisLocal(new Date(Date.now()+65*60_000))?"choices":"route"),[limit,setLimit]=useState(12);
  const [selection,setSelection]=useState<BookingSelection|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const picking=useRef(false), heading=useRef<HTMLHeadingElement>(null);
  const minDate=useMemo(()=>toParisLocal(new Date(Date.now()+65*60_000)),[]);
@@ -37,12 +41,12 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  // Les prix du trajet pour les chauffeurs affichés : une seule demande par liste, l'ancienne réponse est ignorée.
  const [compared,setCompared]=useState<{key:string;result:Comparison|null;error:string}|null>(null);
  const visible=useMemo(()=>filtered.slice(0,12).map(d=>d.slug),[filtered]);
- const compareKey=stage==="choices"&&!linked&&from&&to&&visible.length?JSON.stringify([visible,from.lon,from.lat,to.lon,to.lat,pickupAt,passengers]):"";
+ const compareKey=stage==="choices"&&!linked&&from&&to&&visible.length?JSON.stringify([visible,from.lon,from.lat,to.lon,to.lat,pickupAt,passengers,luggage]):"";
  useEffect(()=>{
   if(!compareKey||!from||!to)return;
   let current=true;
   const timer=setTimeout(()=>{
-   void compareDrivers(visible,{pickup:{label:from.label,lon:from.lon,lat:from.lat},dropoff:{label:to.label,lon:to.lon,lat:to.lat},pickupAt,passengers})
+   void compareDrivers(visible,{pickup:{label:from.label,lon:from.lon,lat:from.lat},dropoff:{label:to.label,lon:to.lon,lat:to.lat},pickupAt,passengers,luggage})
     .then(r=>{if(current)setCompared("error" in r?{key:compareKey,result:null,error:r.error}:{key:compareKey,result:r.comparison,error:""});})
     .catch(()=>{if(current)setCompared({key:compareKey,result:null,error:"Les prix n’ont pas pu être calculés. Choisissez un chauffeur pour voir le sien."});});
   },300);
@@ -121,7 +125,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
        <p className="mt-5 border-t border-hairline pt-4 text-sm text-muted">{pickupAt?localDateLabel(pickupAt):"Date à définir"}, {passengers} passager{passengers>1?"s":""}, {luggage} bagage{luggage>1?"s":""}</p>
       </section>
       {!linked&&pilot&&<section aria-labelledby="compte"><h2 id="compte" className="text-lg">Votre compte passager</h2><p className="mt-1.5 text-sm text-muted">{account.kind==="account"?"Les demandes faites depuis votre compte restent dans votre historique privé. Vous pouvez aussi rattacher un chauffeur grâce à son invitation.":account.kind==="unlinked"?"Utilisez l’invitation de votre chauffeur pour garder l’historique de vos demandes. Sans rattachement, votre demande est envoyée en tant qu’invité.":"Vous pouvez réserver sans compte. Pour garder un historique, connectez-vous avec l’invitation de votre chauffeur."}</p><Link href="/passager" className={btn.quiet}>Accéder à mon compte</Link></section>}
-      <p className="text-sm text-muted">Le chauffeur confirme votre course après réception de la demande. Aucun paiement n’est demandé à cette étape.</p>
+      <p className="text-sm text-muted">Si le chauffeur est libre, votre course est confirmée dès l’envoi. Sinon, il vous répond. Aucun paiement n’est demandé à cette étape.</p>
       <SpaceSwitch label="Je suis chauffeur"/>
     </aside>
    </div>}

@@ -1,9 +1,11 @@
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { hasSurcharge, surchargeSummary } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { cache } from "react";
 import { hubPrefill } from "@/lib/hub-prefill";
 import { breadcrumbs, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { fitTitle } from "@/lib/seo-paths";
 import { RelatedLinks } from "@/components/local-page";
 import { publicIntro } from "@/lib/drivers/intro";
 import { publicFacts } from "@/lib/drivers/showcase";
@@ -30,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!d) return { title: "Chauffeur introuvable", robots: { index: false } };
   const where = d.city ? ` à ${d.city}` : "";
   return publicPage({
-    title: `${d.company} : chauffeur VTC${where}, réservation en ligne`,
+    exact: true, title: fitTitle(`${d.company} : chauffeur VTC${where}, réservation en ligne`, `${d.company} : chauffeur VTC${where}`, d.company),
     description: `Réservez votre course avec ${d.company}, chauffeur VTC${where}. Prix du trajet affiché avant l'envoi de votre demande. Confirmation par le chauffeur.`,
     path: `/${d.slug}`,
   });
@@ -77,8 +79,9 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   const [photo, reviews, found, intro, city] = await Promise.all([photoUrl(d.photoKey).catch(() => null), getPublicReviews(d.slug), publicFacts(d.slug), publicIntro(d.slug), d.city ? getCity(citySlug(d.city)).catch(() => null) : null]);
   const facts = found.get(d.slug) ?? [], sections = showcaseSections(facts), spoken = spokenLine(facts);
   const paid = sections.find((s) => s.key === "pay"), languages = languageCodes(facts), origin = publicOrigin();
+  const crumbs = [{ name: "France", path: "/" }, { name: "Chauffeurs", path: "/chauffeurs" }, ...(city ? [{ name: city.name, path: `/chauffeurs/${city.slug}` }] : []), { name: d.company, path: `/${d.slug}` }];
   const jsonLd = graph(
-    breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Annuaire des chauffeurs VTC", path: "/chauffeurs" }, ...(city ? [{ name: `VTC ${city.name}`, path: `/chauffeurs/${city.slug}` }] : []), { name: d.company, path: `/${d.slug}` }]),
+    breadcrumbs(origin, crumbs),
     {
     "@type": "TaxiService", url: `${origin}/${d.slug}`, ...(intro ? { description: intro } : {}),
     name: d.company,
@@ -87,7 +90,9 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
     ...(d.city ? { areaServed: d.city } : {}),
   });
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pb-12 pt-4">
+    <main>
+      <Breadcrumbs items={crumbs} className="max-w-xl px-4" />
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pb-12 pt-2">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <header className="flex flex-col gap-1 rounded-2xl bg-deep p-5 text-surface">
         <p className="text-xs font-semibold text-brand-soft">Chauffeur VTC{d.city ? ` · ${d.city}` : ""}</p>
@@ -155,6 +160,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
         </section>
       )}
       {city && <RelatedLinks links={[{ href: `/chauffeurs/${city.slug}`, label: `Tous les chauffeurs VTC à ${city.name}` }]} />}
+      </div>
     </main>
   );
 }

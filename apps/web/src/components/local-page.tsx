@@ -84,7 +84,7 @@ export function DestinationTable({ data }: { data: DestinationPrices }) {
           </tbody>
         </table>
       </OnView>
-      <p className="text-sm text-muted">Calculés avec les tarifs actuels des chauffeurs de cette page, jusqu&apos;au centre de la commune ou à l&apos;entrée du site. Le chauffeur confirme s&apos;il peut faire le trajet.{data.surcharged && ` ${DAY_PRICE}`}</p>
+      <p className="text-sm text-muted">Calculés avec les tarifs actuels des chauffeurs de cette page, jusqu&apos;au centre de la commune ou à l&apos;entrée du site. Si le chauffeur est libre, la course est confirmée aussitôt.{data.surcharged && ` ${DAY_PRICE}`}</p>
     </section>
   );
 }

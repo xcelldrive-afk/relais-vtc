@@ -16,7 +16,7 @@ Le site public est construit depuis `main`, en retard sur `release/pilote-chauff
 7. **Appli complète** : `RELAIS_APP_COMPLETE=1`, seulement une fois toutes les migrations appliquées. Sans ce réglage, la vraie version montre l'ancienne interface, sans espace passager.
 8. **Contrôle** : `node scripts/check-production.mjs` depuis `apps/web`, avec les réglages de production. Il affiche ce qui manque, sans montrer de valeur, et refuse une clé Stripe ou un réglage du pilote.
    Planifier aussi `/api/cron/relances` toutes les 5 minutes (voir [demande-sans-reponse.md](demande-sans-reponse.md)).
-9. **Premier compte** : Mehdi s'inscrit, passe administrateur, remplit sa fiche (véhicule, tarifs, ville).
+9. **Premier compte** : fait. Mehdi est inscrit, sa fiche est remplie (véhicule, tarifs, ville) et il est administrateur depuis le 28/12/2026. Reste à valider sa fiche depuis **Administration → Chauffeurs**.
 10. **Essai réel** : une réservation par Mehdi, avec e-mail reçu, confirmation, puis annulation.
 11. **Ouverture** : `RELAIS_SITE_OUVERT=1` retire le bandeau « Version de test ». Puis suivre [lancement-nantes.md](lancement-nantes.md).
 

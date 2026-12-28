@@ -3,6 +3,7 @@
 import type { QuoteLine } from "@relais/shared";
 import type {RouteSource} from "@/lib/route";
 import { scheduleAlerts } from "@/lib/alerts";
+import { noteBookingVisit } from "@/lib/acquisition";
 import { headers } from "next/headers";
 import { field, type FormState } from "@/lib/form-state";
 import { estimatePublicRide, isPublicRequestId, PublicBookingError, PublicQuoteChanged, submitPublicRequest, type PublicBookingReason } from "@/lib/public-booking";
@@ -34,7 +35,7 @@ const MESSAGES: Record<PublicBookingReason, string> = {
   unavailable: "Le chauffeur n'est pas disponible à cette date. Choisissez une autre date ou un autre chauffeur.",
 };
 
-export type EstimateState = { totalCents: number; lines: QuoteLine[]; routeSource: RouteSource } | { error: string };
+export type EstimateState = { totalCents: number; lines: QuoteLine[]; routeSource: RouteSource; instant?: boolean } | { error: string };
 
 export async function estimateAction(slug: string, ride: unknown,networkRequested=false): Promise<EstimateState> {
   if (!allowRouteEstimate(clientKey(await headers()))) return { error: "Trop de calculs en peu de temps. Réessayez dans quelques minutes." };
@@ -45,7 +46,7 @@ export async function estimateAction(slug: string, ride: unknown,networkRequeste
       if (!identity || (await passengerClientLink(identity.id))?.slug !== slug) return {error:MESSAGES.account_link};
     }
     const e = networkRequested ? await estimatePublicRide(slug,ride,undefined,true) : await estimatePublicRide(slug, ride);
-    return { totalCents: e.totalCents, lines: e.lines, routeSource: e.routeSource };
+    return { totalCents: e.totalCents, lines: e.lines, routeSource: e.routeSource, ...(e.instant ? { instant: true } : {}) };
   } catch (e) {
     if (e instanceof PublicBookingError) return { error: MESSAGES[e.reason] };
     throw e;
@@ -133,6 +134,8 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     throw e;
   }
   scheduleAlerts();
+  // Après l'enregistrement, et sans jamais le bloquer : famille de source et page d'arrivée, sans donnée du passager.
+  await noteBookingVisit(reference, field(form, "visitSource"), field(form, "visitPage"));
   const suivi = trackingToken ? `&suivi=${encodeURIComponent(trackingToken)}` : "";
   return { confirmationHref: `/${encodeURIComponent(slug)}/merci?ref=${encodeURIComponent(reference)}${suivi}` };
 }

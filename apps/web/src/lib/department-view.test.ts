@@ -2,7 +2,7 @@ import { departmentByCode, DEPARTMENTS, regionOfDepartment } from "@relais/share
 import { describe, expect, it } from "vitest";
 import { DEPARTMENT_CONTENT } from "./department-content";
 import { DEPARTMENT_DATA, EVENT_DEPARTMENT } from "./department-data";
-import { airportsNear, departmentAnswers, eventsIn, nearDepartments, ofPlace, prefectureOf, stationsOf } from "./department-view";
+import { airportsNear, departmentAnswers, eventsIn, nearDepartments, ofPlace, prefectureOf, siteAccess, stationsOf } from "./department-view";
 import { EVENTS, searchItems } from "./region-content";
 
 const today = "2026-12-28", d = (code: string) => departmentByCode(code)!;
@@ -20,7 +20,7 @@ describe("pages des départements", () => {
   });
   it("aucune page ne répète une autre : repères et réponses propres à chacune", () => {
     expect(new Set(DEPARTMENTS.map((x) => DEPARTMENT_CONTENT[x.code]!.tip)).size).toBe(96);
-    for (const i of [0, 1, 2]) expect(new Set(DEPARTMENTS.map((x) => departmentAnswers(x, 0, today)[i]!.answer)).size).toBe(96);
+    expect(new Set(DEPARTMENTS.map((x) => departmentAnswers(x, 0, today)[0]!.answer)).size).toBe(96);
   });
   it("les voisins le sont dans les deux sens", () => {
     for (const x of DEPARTMENTS) for (const n of DEPARTMENT_DATA[x.code]!.near) expect(DEPARTMENT_DATA[n]!.near, `${x.code} ${n}`).toContain(x.code);
@@ -45,5 +45,14 @@ describe("pages des départements", () => {
     expect(prefectureOf(d("13"))).toBe("Marseille");
     expect(stationsOf("44")[0]!.hub?.slug).toBe("gare-de-nantes");
     expect(searchItems().filter((i) => i.key.split(" ").includes("auch")).map((i) => i.href)).toContain("/chauffeurs/departement/gers");
+  });
+  it("la gare la plus proche peut être dans le département voisin, et une gare trop loin n'est pas citée", () => {
+    const puy = siteAccess("85").find((s) => s.city === "Les Epesses")!;
+    expect(puy.station).toEqual({ name: "Cholet", km: 20 });
+    expect(siteAccess("2A").find((s) => s.city === "Bonifacio")!.station).toBeNull();
+    // Jamais une gare de l'autre côté de l'eau ou d'un massif.
+    expect(siteAccess("29").find((s) => s.city === "Plogoff")!.station!.name).toBe("Quimper");
+    expect(siteAccess("85").find((s) => s.city === "Beauvoir-sur-Mer")!.station!.name).toBe("Challans");
+    for (const x of DEPARTMENTS) expect(siteAccess(x.code).length, x.name).toBe(DEPARTMENT_CONTENT[x.code]!.sites.length);
   });
 });

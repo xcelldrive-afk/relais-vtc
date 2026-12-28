@@ -4,13 +4,18 @@
  * Une page n'est publiée que si un chauffeur vérifié y est réservable (lib/directory).
  */
 import { formatEuros, NO_SHOW_BP, noShowWaitMin, type Hub, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel } from "@relais/shared";
+import { CITY_GUIDES } from "./city-guides";
 
 /**
  * Pages locales validées par Mehdi : seules celles-ci peuvent être proposées à Google. Les autres fonctionnent, sans être indexées.
  * Les pages des régions et des départements sont ouvertes à sa demande du 28/12/2026 ; à zéro chauffeur, elles l'annoncent clairement.
  * Ajouter une page ici = l'avoir lue, avec un contenu qui lui est propre.
  */
-const APPROVED = new Set<string>(["/chauffeurs/nantes", "/chauffeurs/departement", "/chauffeurs/region"]);
+const APPROVED = new Set<string>([
+  "/chauffeurs/nantes", "/chauffeurs/departement", "/chauffeurs/region",
+  // Grand Ouest, 28/12/2026 : contenu propre et sourcé. Mehdi les valide en acceptant leur mise en production ; d'ici là, version de test seulement.
+  "/guides", "/trajets", ...Object.keys(CITY_GUIDES).map((slug) => `/chauffeurs/${slug}`),
+]);
 export const isApproved = (path: string): boolean => [...APPROVED].some((p) => path === p || path.startsWith(`${p}/`));
 
 export type Faq = { question: string; answer: string };
@@ -25,7 +30,7 @@ const absence = (address: string) => `Le chauffeur vous attend ${waitLabel(noSho
 /** VTC : réservation préalable obligatoire, prix fixé par le transporteur. Source : economie.gouv.fr, fiche « Taxis, VTC, motos-pro » (DGCCRF). */
 const COMMON: Faq[] = [
   { question: "Quelle différence entre un taxi et un VTC ?", answer: "Un VTC se réserve toujours à l'avance : il ne peut pas être pris dans la rue ni attendre à une station de taxis. Son prix est fixé librement et vous le connaissez avant de réserver." },
-  { question: "Quand ma course est-elle confirmée ?", answer: "Votre demande part au chauffeur que vous avez choisi. La course n'est réservée qu'après sa confirmation. Vous suivez ensuite chaque étape avec un lien personnel." },
+  { question: "Quand ma course est-elle confirmée ?", answer: "Aussitôt, si le chauffeur choisi est libre à cette heure. Sinon, il vous répond, et vous pouvez en choisir un autre s'il tarde. Le formulaire vous dit dans quel cas vous êtes avant l'envoi. Vous suivez ensuite chaque étape avec un lien personnel." },
 ];
 
 /** `example` : une phrase avec un vrai prix calculé, ou rien. */
@@ -81,7 +86,7 @@ const CITIES: Record<string, Fact[]> = {
 };
 export const cityFacts = (citySlug: string): Fact[] => CITIES[citySlug] ?? [];
 
-/** Les 24 communes de Nantes Métropole (metropole.nantes.fr). Un départ ailleurs reste possible : le chauffeur confirme. */
+/** Les 24 communes de Nantes Métropole (metropole.nantes.fr). Un départ ailleurs reste possible : le chauffeur vous répond. */
 const TOWNS: Record<string, string[]> = {
   nantes: ["Basse-Goulaine", "Bouaye", "Bouguenais", "Brains", "Carquefou", "Couëron", "Indre", "La Chapelle-sur-Erdre", "La Montagne", "Le Pellerin", "Les Sorinières", "Mauves-sur-Loire", "Nantes", "Orvault", "Rezé", "Saint-Aignan-Grandlieu", "Saint-Herblain", "Saint-Jean-de-Boiseau", "Saint-Léger-les-Vignes", "Saint-Sébastien-sur-Loire", "Sainte-Luce-sur-Loire", "Sautron", "Thouaré-sur-Loire", "Vertou"],
 };

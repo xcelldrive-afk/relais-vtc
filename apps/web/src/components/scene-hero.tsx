@@ -18,10 +18,14 @@ export function FilmFrame({ film }: { film: FilmSource }) {
 }
 
 /** Ouverture des pages clients : une phrase, une action, puis l'image. Rien d'autre. */
-export function SceneHero({ film, title, lead, children }: { film?: FilmSource; title: ReactNode; lead: ReactNode; children?: ReactNode }) {
+export function SceneHero({ film, title, lead, compact = false, children }: { film?: FilmSource; /** Sous un fil d'Ariane : moins de vide au-dessus. */ compact?: boolean; title: ReactNode; lead: ReactNode; children?: ReactNode }) {
   return (
     <section aria-labelledby="titre-page">
-      <div className="mx-auto grid max-w-4xl justify-items-center gap-6 px-5 pb-14 pt-14 text-center sm:gap-7 sm:pb-20 sm:pt-24">
+      {film && <>
+        <link rel="preload" as="image" href={film.posterNarrow} media="(max-width: 767px)" fetchPriority="high" />
+        <link rel="preload" as="image" href={film.poster} media="(min-width: 768px)" fetchPriority="high" />
+      </>}
+      <div className={`mx-auto grid max-w-4xl justify-items-center gap-6 px-5 pb-14 text-center sm:gap-7 sm:pb-20 ${compact ? "pt-8 sm:pt-14" : "pt-14 sm:pt-24"}`}>
         <h1 id="titre-page" className="epure-titre">{title}</h1>
         <p className="max-w-xl text-balance text-lg leading-relaxed text-muted sm:text-xl">{lead}</p>
         {children}

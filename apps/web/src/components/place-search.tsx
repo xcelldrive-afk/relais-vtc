@@ -17,10 +17,16 @@ export function searchPlaces(items: PlaceItem[], query: string, max = 6): PlaceI
 }
 
 /** Un seul champ : une région, un aéroport, une gare ou un événement. Sans script, il cherche dans l'annuaire. */
-export function PlaceSearch({ items }: { items: PlaceItem[] }) {
+export function PlaceSearch() {
+  const [items, setItems] = useState<PlaceItem[] | null>(null), asked = useRef(false);
+  const prepare = () => {
+    if (asked.current) return;
+    asked.current = true;
+    void fetch("/lieux.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error("lieux")))).then((l: PlaceItem[]) => setItems(l)).catch(() => { asked.current = false; });
+  };
   const [q, setQ] = useState(""), [open, setOpen] = useState(false), [cur, setCur] = useState(0);
   const router = useRouter(), id = useId(), box = useRef<HTMLFormElement>(null);
-  const found = useMemo(() => searchPlaces(items, q), [items, q]), shown = open && clean(q).length > 0;
+  const found = useMemo(() => searchPlaces(items ?? [], q), [items, q]), shown = open && clean(q).length > 0;
   const go = (i: PlaceItem) => { setOpen(false); router.push(i.href); };
   return (
     <form ref={box} action="/chauffeurs" role="search" className="relative z-20 w-full max-w-xl"
@@ -30,7 +36,7 @@ export function PlaceSearch({ items }: { items: PlaceItem[] }) {
       <span className="pointer-events-none absolute inset-y-0 left-5 grid place-items-center text-muted"><Icon name="search" className="size-5" /></span>
       <input id={id} name="q" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" maxLength={60} value={q} placeholder="Région, aéroport ou gare"
         role="combobox" aria-expanded={shown} aria-controls={`${id}-liste`} aria-autocomplete="list" aria-activedescendant={shown && found[cur] ? `${id}-${cur}` : undefined}
-        onChange={(e) => { setQ(e.target.value); setCur(0); setOpen(true); }} onFocus={() => setOpen(true)}
+        onChange={(e) => { prepare(); setQ(e.target.value); setCur(0); setOpen(true); }} onFocus={() => { prepare(); setOpen(true); }} onPointerEnter={prepare}
         onKeyDown={(e) => {
           if (e.key === "Escape") setOpen(false);
           if (!shown || !found.length || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
@@ -46,7 +52,7 @@ export function PlaceSearch({ items }: { items: PlaceItem[] }) {
             </li>
           ))}
         </ul>
-        {shown && !found.length && <p className="px-4 py-3 text-muted">Aucun lieu trouvé. Essayez une région ou une grande ville.</p>}
+        {shown && !found.length && <p className="px-4 py-3 text-muted">{items ? "Aucun lieu trouvé. Essayez une région ou une grande ville." : "Recherche en cours…"}</p>}
       </div>
     </form>
   );
