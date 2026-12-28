@@ -1,3 +1,4 @@
+import { TRIPS } from "./trips";
 import { describe, expect, it } from "vitest";
 import { PUBLISHER } from "./legal";
 import { DEPARTMENTS } from "@relais/shared";
@@ -30,13 +31,13 @@ describe("sitemapEntries", () => {
     for (const p of ["/simulateur", "/mentions-legales", "/confidentialite", "/cgu", "/reserver", "/vtc-entreprise"]) expect(urls).not.toContain(`https://relais.example${p}`);
     expect(new Set(urls).size).toBe(urls.length);
 
-    expect(urls.some((u) => u.includes("lyon"))).toBe(false);
+    expect(urls.some((u) => u.includes("/chauffeurs/lyon"))).toBe(false);
     // Les treize pages régionales sont proposées aux moteurs, même sans chauffeur : elles le disent.
     expect(urls.filter((u) => u.includes("/chauffeurs/region/")).length).toBe(13);
-    // Guides toujours proposés ; un trajet seulement si sa ville de départ a un chauffeur.
+    // Guides et trajets toujours proposés ; une ville seulement si elle a un chauffeur.
     expect(urls).toEqual(expect.arrayContaining(["https://relais.example/guides", "https://relais.example/guides/taxi-ou-vtc", "https://relais.example/trajets/gare-de-nantes-puy-du-fou"]));
-    expect(urls.some((u) => u.includes("ile-de-re"))).toBe(false);
-    expect(sitemapEntries("https://relais.example", []).some((e) => e.url.includes("/trajets") || /\/chauffeurs\/(angers|rennes|tours)/.test(e.url))).toBe(false);
+    expect(urls.filter((u) => u.includes("/trajets/")).length).toBe(TRIPS.length);
+    expect(sitemapEntries("https://relais.example", []).some((e) => /\/chauffeurs\/(angers|rennes|tours)/.test(e.url))).toBe(false);
     // Ville servie mais page pas encore relue : elle fonctionne, sans être proposée à Google.
     expect(urls).not.toContain("https://relais.example/chauffeurs/reze");
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);

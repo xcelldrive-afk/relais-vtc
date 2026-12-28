@@ -40,7 +40,9 @@ export default function TermsPage() {
       <h2 className={h2}>Réserver</h2>
       <ul className={list}>
         <li>Le prix est calculé avec les tarifs du chauffeur, options et majorations comprises. Vous le voyez avant d&apos;envoyer votre demande.</li>
-        <li>Votre course n&apos;est réservée qu&apos;après la confirmation du chauffeur. Le prix accepté ne change plus, sauf si vous modifiez la course ou si l&apos;attente est facturée (voir plus bas).</li>
+        <li>Si le chauffeur est libre à cette heure, votre course est confirmée dès l&apos;envoi. Sinon, elle n&apos;est réservée qu&apos;après sa réponse. La page vous dit dans quel cas vous êtes avant l&apos;envoi.</li>
+        <li>Si le chauffeur ne peut plus faire une course confirmée, il la propose à ses collègues au même prix. Sans reprise dans l&apos;heure, ou dans les 15 minutes si le départ est proche, vous pouvez choisir un autre chauffeur, avec son propre prix.</li>
+        <li>Le prix accepté ne change plus, sauf si vous modifiez la course ou si l&apos;attente est facturée (voir plus bas).</li>
         <li>Aucun paiement en ligne pour le moment : vous réglez directement le chauffeur.</li>
         <li>Le chauffeur peut confier la course à un collègue. Il reste votre interlocuteur et vous remet la facture.</li>
       </ul>

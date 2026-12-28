@@ -50,6 +50,8 @@ import { cancelShareAction } from "./partager/actions";
 import { getNoShowFrom, getNoShowTerms } from "@/lib/rides/no-show";
 import { Withdraw } from "./withdraw";
 import { getDeadline } from "@/lib/unanswered";
+import { getRelay } from "@/lib/rides/relay";
+import { RelayPanel } from "./relay";
 import {DriverChangeRequestPanel} from "./change-request-panel";
 import { listBusy } from "@/lib/calendar/import";
 import { getRidePayment } from "@/lib/rides/payments";
@@ -77,6 +79,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   // Prévenir avant de confirmer : 45 min de trajet et 15 min de marge, comme pour les offres.
   const privateHours = ["draft", "quoted", "confirmed"].includes(b.status) && b.pickupAt > new Date() ? await listBusy(driverId, b.pickupAt, new Date(b.pickupAt.getTime() + 3600_000)) : [];
   const [issue, ridePayment] = await Promise.all([getDriverIssue(driverId, id).catch(() => null), b.isOwner && ["completed", "no_show"].includes(b.status) ? getRidePayment(driverId, id).catch(() => null) : null]);
+  const relay = b.isOwner && b.channel ? await getRelay(driverId, id).catch(() => null) : null;
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
   const noShowFrom = ["confirmed", "accepted", "en_route", "arrived"].includes(b.status) ? await getNoShowFrom(driverId, id, b.pickupAt) : null;
   const waiting = ["arrived", "on_board", "completed"].includes(b.status) ? await getRideWaiting(driverId, id) : null;
@@ -257,6 +260,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {relay && (relay.relayed || relay.canRelay) && <RelayPanel bookingId={id} instant={relay.instant} relayed={relay.relayed} />}
       {/* Répondre au client est l'action urgente : juste sous le trajet. */}
       {b.isOwner && b.status === "draft" && b.pickupAt > new Date() && (
         <ClientRequest networkRequested={networkRequested} bookingId={id} message={b.clientMessage} channel={b.channel} deadline={b.channel ? await getDeadline(driverId, id).catch(() => null) : null} />

@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
       "feature/suivi-acquisition": false,
+      "feature/confirmation-immediate": false,
       "feature/grand-ouest-guides": false,
       "feature/seo-audit-116": false,
       "feature/pages-departements": false,

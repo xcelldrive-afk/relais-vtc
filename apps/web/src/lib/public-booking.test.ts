@@ -4,6 +4,8 @@ const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner }));
 const computeRoute = vi.fn();
 vi.mock("@/lib/route", async (orig) => ({ ...(await orig<typeof import("@/lib/route")>()), computeRoute: (...a: unknown[]) => computeRoute(...a) }));
+const instant = vi.fn(async (): Promise<Set<string>> => new Set()), allowed = vi.fn(async () => false);
+vi.mock("@/lib/instant", () => ({ instantDrivers: () => instant(), instantAllowed: () => allowed() }));
 const { comparePublicRide, estimatePublicRide, getPublicDriver, getPublicPartner, getSlugRedirect, PublicBookingError, submitPublicRequest } = await import("./public-booking");
 
 const now = new Date("2026-12-17T12:00:00Z");
@@ -291,5 +293,20 @@ describe("comparePublicRide", () => {
       await expect(comparePublicRide(["goloire-cab"], bad, now)).rejects.toBeInstanceOf(PublicBookingError);
     }
     expect(computeRoute).not.toHaveBeenCalled();
+  });
+});
+
+describe("confirmation immédiate", () => {
+  it("annoncée seulement au chauffeur libre, transmise à la base avec la demande", async () => {
+    owner.mockResolvedValue([driverRow]);
+    expect(await estimatePublicRide("goloire-cab", ride, now)).not.toHaveProperty("instant");
+    instant.mockResolvedValueOnce(new Set(["goloire-cab"]));
+    expect(await estimatePublicRide("goloire-cab", ride, now)).toMatchObject({ instant: true });
+    owner.mockReset();
+    owner.mockResolvedValueOnce([driverRow]).mockResolvedValueOnce([{ unavailable: false }]).mockResolvedValueOnce([{ booking_id: "b", reference: "RV-2612-000021" }]).mockResolvedValue([]);
+    allowed.mockResolvedValueOnce(true);
+    await submitPublicRequest("goloire-cab", { ...ride, ...contact }, now);
+    const sent = owner.mock.calls.flat().find((v) => typeof v === "string" && v.includes("totalCents")) as string;
+    expect(JSON.parse(sent)).toMatchObject({ instantOk: true });
   });
 });

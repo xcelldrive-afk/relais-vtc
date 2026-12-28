@@ -20,7 +20,7 @@ const NEXT: Record<string, RideStep[]> = {
 /** Étapes suivantes possibles pour le chauffeur qui roule. */
 export const nextSteps = (status: string): RideStep[] => NEXT[status] ?? [];
 
-export type RideErrorReason = "not_allowed" | "not_found" | "share_open" | "payment_required" | "too_early";
+export type RideErrorReason = "not_allowed" | "not_found" | "share_open" | "payment_required" | "too_early" | "too_close";
 
 export class RideError extends Error {
   constructor(public readonly reason: RideErrorReason) {
@@ -29,10 +29,11 @@ export class RideError extends Error {
   }
 }
 
-function mapDbError(e: unknown): never {
+export function mapRideError(e: unknown): never {
   const code = (e as { code?: string }).code;
   if (code === "P0065") throw new RideError("payment_required");
   if (code === "P0086") throw new RideError("too_early");
+  if (code === "P0117") throw new RideError("too_close");
   if (code === "P0002") throw new RideError("not_found");
   if (code === "42501" || code === "P0001") throw new RideError("not_allowed");
   throw e;
@@ -44,7 +45,7 @@ export async function advanceRide(driverId: string, bookingId: string, to: strin
   try {
     await withUser(driverId, (sql) => [sql`SELECT 1 FROM app.set_booking_status(${bookingId}, ${to}::app.booking_status)`]);
   } catch (e) {
-    mapDbError(e);
+    mapRideError(e);
   }
 }
 
@@ -58,7 +59,7 @@ export async function takeRideMyself(driverId: string, bookingId: string): Promi
   try {
     await withUser(driverId, (sql) => [sql`SELECT 1 FROM app.set_booking_status(${bookingId}, ${"accepted"}::app.booking_status)`]);
   } catch (e) {
-    mapDbError(e);
+    mapRideError(e);
   }
 }
 
@@ -68,7 +69,7 @@ export async function confirmRequest(driverId: string, bookingId: string): Promi
   try {
     await withUser(driverId, (sql) => [sql`SELECT 1 FROM app.set_booking_status(${bookingId}, ${"confirmed"}::app.booking_status)`]);
   } catch (e) {
-    mapDbError(e);
+    mapRideError(e);
   }
 }
 
@@ -81,7 +82,7 @@ export async function cancelRide(driverId: string, bookingId: string): Promise<v
       sql`SELECT 1 FROM app.set_booking_status(${bookingId}, ${"cancelled"}::app.booking_status)`,
     ]);
   } catch (e) {
-    mapDbError(e);
+    mapRideError(e);
   }
 }
 

@@ -1,11 +1,10 @@
 import "server-only";
 import { inMetropolitanFrance } from "@relais/shared";
-import {isDriverPilot} from "./pilot-config";
 import {fetchIgnRoute} from "./ign-route";
 /**
  * Distance et durée d'un trajet en voiture.
  * - Avec GOOGLE_ROUTES_API_KEY (ou GOOGLE_MAPS_API_KEY existante) : Google Routes.
- * - Pilote : IGN BD TOPO OSRM, sans trafic en temps réel, si Google indisponible.
+ * - Si Google est absent ou en panne : IGN BD TOPO OSRM, service public gratuit et sans clé, sans trafic en temps réel.
  * - Dernier repli : estimation à vol d’oiseau, signalée comme telle.
  */
 export type Point = { lon: number; lat: number };
@@ -65,7 +64,7 @@ export async function computeRoute(from: Point, to: Point, fetchFn: typeof fetch
       console.error("[routes] estimation utilisée", error instanceof RoutesError ? error.reason : "provider_unavailable");
     }
   }
-  if(isDriverPilot(process.env)&&process.env.VERCEL_ENV==="preview"&&process.env.RELAIS_PILOT_IGN_ROUTES==="1"&&inFrance(from)&&inFrance(to)){
+  if(inFrance(from)&&inFrance(to)){
     try{return await fetchIgnRoute(from,to,fetchFn);}catch{console.error("[routes] IGN indisponible, estimation utilisée");}
   }
   const distanceM = Math.round(haversineM(from, to) * 1.3);

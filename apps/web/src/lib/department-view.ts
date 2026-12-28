@@ -46,7 +46,7 @@ export function siteAccess(code: string): SiteAccess[] {
 const station = (n: string) => (/gare|aéroport/i.test(n) ? n : `la gare ${ofPlace(n)}`);
 
 const bookable = (drivers: number) => drivers > 0
-  ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande, puis le chauffeur confirme.`
+  ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande. Si le chauffeur est libre, la course est confirmée aussitôt.`
   : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié s'y installe.";
 
 /** Seulement des réponses propres au département : aucune question générique recopiée d'une page à l'autre. */

@@ -1,3 +1,5 @@
+import { TripLinks } from "@/components/trip-links";
+import { tripsFrom } from "@/lib/trips";
 import { regionBySlug, REGIONS, toParisLocal } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -59,6 +61,7 @@ export default async function RegionPage({ params }: { params: Params }) {
     faqSchema(faq),
   );
   const others = neighbours(r);
+  const trips = tripsFrom(r.departments);
   return (
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
@@ -80,6 +83,7 @@ export default async function RegionPage({ params }: { params: Params }) {
           {departments.map((d) => <li key={d.code} className="border-b border-line"><Link href={departmentPath(d.slug)} className="epure-ligne flex min-h-16 items-center gap-3 rounded-xl px-3 py-2"><span className="w-8 shrink-0 text-sm tabular-nums text-muted">{d.code}</span><span className="min-w-0 flex-1"><span className="block font-medium">{d.name}</span>{prefectureOf(d) !== d.name && <span className="block text-sm text-muted">{prefectureOf(d)}</span>}</span>{served.has(d.code) && <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">Desservi</span>}<Chevron /></Link></li>)}
         </ul>
       </Section>
+      {trips.length > 0 && <Section id="trajets" title="Trajets expliqués." lead="Le lieu de prise en charge, la durée de route et les autres solutions."><TripLinks trips={trips} /></Section>}
       <Section id="evenements" title={`Les rendez‑vous ${r.inName}.`} lead="Le jour précis quand il est publié, sinon la période habituelle. Vérifiez toujours auprès de l’organisateur." tone="gris"><EventList events={events} today={today} /></Section>
       <Section id="questions" title="Vos questions.">
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">

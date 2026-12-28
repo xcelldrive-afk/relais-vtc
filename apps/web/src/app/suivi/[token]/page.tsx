@@ -41,7 +41,6 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   if (!t) notFound();
   const pending=t.networkState==="pending";
   const waiting=["confirmed","accepted"].includes(t.status)&&t.payment!==undefined&&paymentBlocksDeparture(t.payment);
-  const text = clientStatusText(t.status,pending,t.payment);
   const { step, refresh } = trackingStage(pending||waiting?"draft":t.status);
   const shared = t.driverCompany !== t.ownerCompany;
   const showDriver = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
@@ -59,8 +58,12 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     settled ? getClientEvent(token).catch(() => null) : null,
     settled || t.status === "completed" ? getRebook(token, false).catch(() => null) : null,
   ]);
-  const request = ["draft", "cancelled"].includes(t.status) ? await getRequestState(token).catch(() => null) : null;
+  const request = ["draft", "confirmed", "cancelled"].includes(t.status) ? await getRequestState(token).catch(() => null) : null;
   if (request?.waiting) scheduleFollowups();
+  const relay = request?.relay === true;
+  const text = relay
+    ? { title: "Nous cherchons votre chauffeur", detail: `${t.ownerCompany} ne peut plus faire cette course et l’a proposée à ses collègues. Votre réservation et votre prix ne changent pas.` }
+    : clientStatusText(t.status, pending, t.payment);
   const invoice = ["completed", "no_show"].includes(t.status) && (await invoicesReady([token])).has(token);
   const google = event && googleEventUrl(event, trackingUrl(await siteOrigin(), token));
   const late = !!request?.waiting && request.answerBy <= new Date();
@@ -94,8 +97,8 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
       </section>
 
       {request?.replacedToken && <section className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6"><p>Vous avez choisi un autre chauffeur pour ce trajet.</p><Link href={`/suivi/${request.replacedToken}`} prefetch={false} className={btn.primary}>Suivre ma nouvelle demande</Link></section>}
-      {request?.waiting && !late && <p className="rounded-xl bg-brand-soft p-3 text-sm">Sans réponse avant {timeLabel(request.answerBy)}, {request.switchableLater ? "vous pourrez choisir un autre chauffeur ici" : "vous pourrez l’appeler ici"}.</p>}
-      {late && <Unanswered token={token} company={t.ownerCompany} phone={t.driverPhone} switchable={request!.switchable} />}
+      {request?.waiting && !late && <p className="rounded-xl bg-brand-soft p-3 text-sm">{relay ? "Sans chauffeur trouvé avant" : "Sans réponse avant"} {timeLabel(request.answerBy)}, {request.switchableLater ? "vous pourrez choisir un autre chauffeur ici" : "vous pourrez l’appeler ici"}.</p>}
+      {late && <Unanswered token={token} company={t.ownerCompany} phone={t.driverPhone} switchable={request!.switchable} relay={relay} />}
 
       {live && <LiveTripPanel token={token} initial={live} />}
 
@@ -111,7 +114,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
 
       {showDriver && (
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
-          <h2 className="text-lg">Votre chauffeur</h2>
+          <h2 className="text-lg">{relay ? "Votre contact" : "Votre chauffeur"}</h2>
           <p>
             <strong className="font-medium">{t.driverCompany}</strong>
             {shared && <span className="text-sm text-muted">, partenaire de {t.ownerCompany}</span>}

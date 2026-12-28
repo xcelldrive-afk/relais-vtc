@@ -30,7 +30,7 @@ const absence = (address: string) => `Le chauffeur vous attend ${waitLabel(noSho
 /** VTC : réservation préalable obligatoire, prix fixé par le transporteur. Source : economie.gouv.fr, fiche « Taxis, VTC, motos-pro » (DGCCRF). */
 const COMMON: Faq[] = [
   { question: "Quelle différence entre un taxi et un VTC ?", answer: "Un VTC se réserve toujours à l'avance : il ne peut pas être pris dans la rue ni attendre à une station de taxis. Son prix est fixé librement et vous le connaissez avant de réserver." },
-  { question: "Quand ma course est-elle confirmée ?", answer: "Votre demande part au chauffeur que vous avez choisi. La course n'est réservée qu'après sa confirmation. Vous suivez ensuite chaque étape avec un lien personnel." },
+  { question: "Quand ma course est-elle confirmée ?", answer: "Aussitôt, si le chauffeur choisi est libre à cette heure. Sinon, il vous répond, et vous pouvez en choisir un autre s'il tarde. Le formulaire vous dit dans quel cas vous êtes avant l'envoi. Vous suivez ensuite chaque étape avec un lien personnel." },
 ];
 
 /** `example` : une phrase avec un vrai prix calculé, ou rien. */
@@ -86,7 +86,7 @@ const CITIES: Record<string, Fact[]> = {
 };
 export const cityFacts = (citySlug: string): Fact[] => CITIES[citySlug] ?? [];
 
-/** Les 24 communes de Nantes Métropole (metropole.nantes.fr). Un départ ailleurs reste possible : le chauffeur confirme. */
+/** Les 24 communes de Nantes Métropole (metropole.nantes.fr). Un départ ailleurs reste possible : le chauffeur vous répond. */
 const TOWNS: Record<string, string[]> = {
   nantes: ["Basse-Goulaine", "Bouaye", "Bouguenais", "Brains", "Carquefou", "Couëron", "Indre", "La Chapelle-sur-Erdre", "La Montagne", "Le Pellerin", "Les Sorinières", "Mauves-sur-Loire", "Nantes", "Orvault", "Rezé", "Saint-Aignan-Grandlieu", "Saint-Herblain", "Saint-Jean-de-Boiseau", "Saint-Léger-les-Vignes", "Saint-Sébastien-sur-Loire", "Sainte-Luce-sur-Loire", "Sautron", "Thouaré-sur-Loire", "Vertou"],
 };

@@ -1,3 +1,5 @@
+import { TripLinks } from "@/components/trip-links";
+import { tripsFrom } from "@/lib/trips";
 import { departmentBySlug, DEPARTMENTS, regionOfDepartment, toParisLocal } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -68,6 +70,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
     ...(open ? [{ "@type": "ItemList", name: `Chauffeurs VTC ${inName}`, numberOfItems: drivers.length, itemListElement: drivers.map((x, i) => ({ "@type": "ListItem", position: i + 1, item: driverService(origin, x, { "@type": "AdministrativeArea", name }) })) }] : []),
     faqSchema(faq),
   );
+  const trips = tripsFrom([code]);
   return (
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
@@ -97,6 +100,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
         </table>
         {data.towns.length > 1 && <p className="mt-8 max-w-3xl leading-relaxed text-muted">Villes les plus peuplées (INSEE) : {data.towns.map(([town, people]) => `${town} (${people.toLocaleString("fr-FR")} habitants)`).join(", ")}.</p>}
       </Section>
+      {trips.length > 0 && <Section id="trajets" title="Trajets expliqués." lead="Le lieu de prise en charge, la durée de route et les autres solutions."><TripLinks trips={trips} /></Section>}
       {events.length > 0 && <Section id="evenements" title={`Les rendez‑vous ${inName}.`} lead="Le jour précis quand il est publié, sinon la période habituelle. Vérifiez toujours auprès de l’organisateur."><EventList events={events} today={today} /></Section>}
       <Section id="questions" title="Vos questions." tone={events.length > 0 ? "gris" : "clair"}>
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">

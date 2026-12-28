@@ -76,7 +76,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
     },
     faqSchema(faq),
   );
-  const lead = "Comparez les prix de votre trajet, puis envoyez votre demande. Le chauffeur vous confirme la course.";
+  const lead = "Comparez les prix de votre trajet, puis réservez. Si le chauffeur est libre, la course est confirmée aussitôt.";
   const nantes = city.slug === "nantes", region = department && regionOfDepartment(department.code);
   return (
     <main className="epure">
@@ -103,7 +103,7 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
       {towns.length > 0 && (
         <section aria-labelledby="communes" className="grid gap-3">
           <h2 id="communes" className="text-2xl">Dans toute la métropole</h2>
-          <p className="max-w-prose text-muted">Le départ ou l&apos;arrivée peut être à {towns.slice(0, -1).join(", ")} ou {towns.at(-1)}. Pour un trajet plus long, saisissez l&apos;adresse : le chauffeur confirme s&apos;il peut le faire.</p>
+          <p className="max-w-prose text-muted">Le départ ou l&apos;arrivée peut être à {towns.slice(0, -1).join(", ")} ou {towns.at(-1)}. Pour un trajet plus long, saisissez l&apos;adresse : vous verrez le prix, et si la course est confirmée aussitôt.</p>
         </section>
       )}
       <RelatedLinks links={[...tripsOf(city.slug).map((t) => ({ href: tripPath(t.slug), label: t.title })), ...(parent && department ? [{ href: parent.path, label: `Tous les chauffeurs VTC ${department.inName}` }] : []), ...(region ? [{ href: regionPath(region.slug), label: `VTC ${region.name} : aéroports, gares et événements` }] : []), { href: "/chauffeurs", label: "Annuaire des chauffeurs VTC en France" }]} />

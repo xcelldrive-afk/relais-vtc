@@ -1,4 +1,4 @@
-import { cityBySlug, departmentByCode, formatEuros } from "@relais/shared";
+import { cityBySlug, departmentByCode, formatEuros, regionOfDepartment } from "@relais/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookingStart } from "@/components/booking-start";
@@ -9,6 +9,7 @@ import { SceneHero } from "@/components/scene-hero";
 import { Sources } from "@/components/sources";
 import { TerritoryStatus } from "@/components/territory-status";
 import { getCity } from "@/lib/directory";
+import { cityGuide } from "@/lib/city-guides";
 import { guidesFor } from "@/lib/guides";
 import { isApproved } from "@/lib/local-content";
 import { getTripPrice } from "@/lib/local-prices";
@@ -16,9 +17,10 @@ import { hasFullApp } from "@/lib/pilot-config";
 import { roadDuration, roadKm } from "@/lib/road-format";
 import { roadTimes } from "@/lib/road-times";
 import { breadcrumbs, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
-import { fitTitle } from "@/lib/seo-paths";
+import { fitDescription, fitTitle } from "@/lib/seo-paths";
 import { cityCrumbs } from "@/lib/territory";
-import { tripBySlug, tripPath, tripPlaces, TRIPS, TRIPS_PATH } from "@/lib/trips";
+import { tripBySlug, tripDepartment, tripPath, tripPlaces, tripsFrom, TRIPS_PATH } from "@/lib/trips";
+import { regionPath } from "@/lib/region-content";
 
 // Lu à chaque demande : le prix et les chauffeurs suivent la réalité.
 export const dynamic = "force-dynamic";
@@ -29,9 +31,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!t) return { title: "Trajet introuvable", robots: { index: false } };
   const open = !!(await getCity(t.city)), path = tripPath(t.slug);
   return publicPage({
-    exact: true, path, approved: isApproved(path) && open,
+    exact: true, path, approved: isApproved(path),
     title: open ? fitTitle(`VTC ${t.name} : prix et réservation`, `VTC ${t.name}`) : fitTitle(`${t.title} : durée et conseils`, t.title),
-    description: open ? `${t.title} en VTC : temps de route, prix des chauffeurs avant votre demande, prise en charge, bagages et enfants.` : `${t.title} : temps de route, prise en charge et autres solutions. Aucun chauffeur VTC n'y est encore réservable sur Relais VTC.`,
+    description: open ? `${t.title} en VTC : temps de route, prix des chauffeurs avant votre demande, prise en charge, bagages et enfants.` : fitDescription(`${t.title} : temps de route, lieu de prise en charge et autres solutions.`, [t.lead.split(". ")[0]!.replace(/\.?$/, ".")], ""),
   });
 }
 
@@ -40,7 +42,10 @@ export default async function TripPage({ params }: { params: Params }) {
   if (!t) notFound();
   const { from, to } = tripPlaces(t), known = cityBySlug(t.city)!, city = await getCity(t.city), open = !!city;
   const [price, [road]] = await Promise.all([getTripPrice(from, to, city?.drivers ?? []).catch(() => null), roadTimes([[t.from, t.to]])]);
-  const origin = publicOrigin(), path = tripPath(t.slug), crumbs = [...cityCrumbs(departmentByCode(known.department), known), { name: t.name, path }];
+  const origin = publicOrigin(), path = tripPath(t.slug), places = cityCrumbs(departmentByCode(known.department), known);
+  // Une ville sans chauffeur n'a pas de page ouverte aux moteurs : le fil s'arrête alors au département.
+  const crumbs = [...(open ? places : places.slice(0, -1)), { name: t.name, path }], cityPage = open || known.slug === "nantes" || !!cityGuide(known.slug);
+  const region = regionOfDepartment(tripDepartment(t))!;
   const range = price && (price.minCents === price.maxCents ? formatEuros(price.minCents) : `de ${formatEuros(price.minCents)} à ${formatEuros(price.maxCents)}`);
   const jsonLd = pageGraph(origin, webPage(origin, { path, name: t.title, checked: t.checked, cites: t.sources.map((s) => s.url) }), breadcrumbs(origin, crumbs), faqSchema(t.faq));
   return (
@@ -62,7 +67,7 @@ export default async function TripPage({ params }: { params: Params }) {
         <Facts title="Bien préparer ce trajet" facts={t.facts} />
         <FaqList faq={t.faq} />
         <GuideLinks guides={guidesFor(t.from.startsWith("aeroport") ? "avion" : "train")} />
-        <RelatedLinks links={[{ href: `/chauffeurs/${known.slug}`, label: open ? `Chauffeurs VTC à ${known.name}` : `Arriver à ${known.name}` }, ...TRIPS.filter((o) => o.city === t.city && o.slug !== t.slug).map((o) => ({ href: tripPath(o.slug), label: o.title })), { href: TRIPS_PATH, label: "Tous les trajets" }]} />
+        <RelatedLinks links={[...(cityPage ? [{ href: `/chauffeurs/${known.slug}`, label: open ? `Chauffeurs VTC à ${known.name}` : `Arriver à ${known.name}` }] : []), ...tripsFrom(region.departments).filter((o) => o.slug !== t.slug).slice(0, 5).map((o) => ({ href: tripPath(o.slug), label: o.title })), { href: regionPath(region.slug), label: region.name }, { href: TRIPS_PATH, label: "Tous les trajets" }]} />
         <Sources sources={t.sources} checked={t.checked} />
       </div>
     </main>
