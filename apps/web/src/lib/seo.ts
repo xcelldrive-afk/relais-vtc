@@ -1,3 +1,4 @@
+import { TRANSFER_LANGUAGE_PATHS } from "@/lib/transfer-languages";
 import { TRANSFER_PATHS } from "@/lib/airport-transfers";
 /** Plan du site et robots.txt : adresses absolues, et seulement des pages que les moteurs ont le droit de retenir. */
 import { REGIONAL_AIRPORT_PATHS } from "@/lib/regional-airport-content";
@@ -133,6 +134,7 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
   // Guides de trajet : proposés aussi sans chauffeur (décision du 28/12/2026). La page dit alors qu'on ne peut pas encore y réserver.
   const trips = TRIPS.filter((t) => isApproved(tripPath(t.slug))).map((t) => ({ url: `${o}${tripPath(t.slug)}`, lastModified: t.checked, changeFrequency: "weekly" as const, priority: 0.7 }));
   for (const path of [...TRANSFER_PATHS,...WEST_TRANSFER_PATHS,...REGIONAL_AIRPORT_PATHS]) if (isApproved(path)) fixed.push({ url: `${o}${path}`, lastModified: "2026-12-28", changeFrequency: "weekly", priority: 0.8 });
+  for (const path of [TRANSFER_LANGUAGE_PATHS.en,TRANSFER_LANGUAGE_PATHS.es]) if (isApproved(path)) fixed.push({url:`${o}${path}`,lastModified:"2026-12-28",changeFrequency:"weekly",priority:0.8});
   if (trips.length) fixed.push({ url: `${o}${TRIPS_PATH}`, changeFrequency: "weekly", priority: 0.6 });
   const pages = drivers
     .filter((d) => citySlug(d.city))

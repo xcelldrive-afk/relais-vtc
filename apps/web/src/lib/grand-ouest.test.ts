@@ -70,7 +70,7 @@ describe("contenus du Grand Ouest et guides", () => {
   });
   it("taxi et Uber : on compare, on ne se fait pas passer pour eux", () => {
     const text = (slug: string) => guideText(GUIDES.find((g) => g.slug === slug)!).join(" ");
-    for (const s of ["prix-taxi", "taxi-pres-de-moi"]) expect(text(s), s).toMatch(/réserve des VTC, pas des taxis/);
+    for (const s of ["prix-taxi", "taxi-pres-de-moi", "taxi-aeroport", "taxi-gare"]) expect(text(s), s).toMatch(/réserve des VTC, pas des taxis/);
     expect(text("prix-uber")).toContain("sans lien avec Uber"); expect(text("alternative-uber")).toContain("marques de leurs propriétaires");
     expect(choiceGuides().every(Boolean)).toBe(true); expect(choiceGuides(3)).toHaveLength(3);
   });
