@@ -315,3 +315,12 @@ a.epure-ligne:active { background-color: color-mix(in srgb, var(--ink) 9%, trans
   .cinematic-driver-pillar { transition: border-color .2s ease, background-color .2s ease; }
   .cinematic-driver-pillar:hover { border-color: var(--brand); }
 }
+
+/* Sur téléphone le chapitre choisi reste visible au-dessus de ses commandes. */
+@media (max-width: 1023px) {
+  .cinematic-story-stage { position: sticky; top: 3.5rem; z-index: 15; background: var(--surface-sunken); padding-bottom: .65rem; }
+  .cinematic-chapter { max-height: 34svh; }
+}
+@media (max-width: 400px) {
+  .reservation-progress li > span:last-child { flex-direction: column; align-items: flex-start; }
+}

@@ -37,8 +37,8 @@ export function RideFilm({ steps }: { steps: readonly FilmStep[] }) {
     return () => { seen.disconnect(); document.removeEventListener("visibilitychange", sync); v.pause(); };
   }, [step, moving, paused]);
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-8">
-      <figure className="min-w-0">
+    <div className="cinematic-story lg:grid lg:items-start lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-8">
+      <figure className="cinematic-story-stage min-w-0">
         <div ref={stage} id={id} className="cinematic-chapter relative isolate aspect-[16/10] min-h-48 overflow-hidden rounded-[1.5rem] bg-deep text-sand sm:aspect-video lg:aspect-[5/4]">
           {/* eslint-disable-next-line @next/next/no-img-element -- image déjà dimensionnée */}
           <img key={now.poster} src={now.poster} alt="" loading="lazy" className="cinematic-chapter-image absolute inset-0 -z-10 size-full object-cover" />
@@ -56,7 +56,7 @@ export function RideFilm({ steps }: { steps: readonly FilmStep[] }) {
         </div>
         <figcaption className="mt-2 text-xs text-muted">Parcours illustré, images de synthèse. Sélectionnez une étape pour la découvrir.</figcaption>
       </figure>
-      <ol aria-label="Étapes du parcours" className="grid gap-2.5">
+      <ol aria-label="Étapes du parcours" className="mt-4 grid gap-2.5 lg:mt-0">
         {steps.map((s, i) => <li key={s.title}>
           <button type="button" aria-controls={id} aria-pressed={i === step} onClick={() => { if (i !== step) { setStep(i); setReadyClip(null); } }} className="cinematic-step grid w-full grid-cols-[2.4rem_minmax(0,1fr)] items-start gap-3 rounded-2xl border border-line bg-raised p-4 text-left sm:p-5">
             <span aria-hidden="true" className="cinematic-step-number grid size-9 place-items-center rounded-full border border-line font-medium tabular-nums text-muted">{String(i + 1).padStart(2, "0")}</span>
