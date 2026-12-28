@@ -3,7 +3,8 @@
  * Règle : un jour précis seulement s'il est publié par l'organisateur, un office de tourisme ou la presse (relevé le 27/12/2026) ; sinon le mois habituel.
  * Aucun lien avec les organisateurs. Une date passée disparaît d'elle-même.
  */
-import { crowKm, hubsOfRegion, REGIONS, type Hub, type Region } from "@relais/shared";
+import { crowKm, departmentByCode, hubsOfRegion, REGIONS, type Hub, type Region } from "@relais/shared";
+import { DEPARTMENT_DATA } from "./department-data";
 import type { Faq } from "@/lib/local-content";
 
 export type RegionEvent = {
@@ -140,7 +141,13 @@ export function regionHubs(r: Region): { airports: RegionHub[]; stations: Region
   const all = hubsOfRegion(r), stations = all.filter((h) => h.kind === "gare");
   const near = (h: Hub) => [...stations].sort((a, b) => crowKm(h, a) - crowKm(h, b))[0];
   return {
-    airports: all.filter((h) => h.kind === "aeroport").map((h) => { const s = near(h); return { ...h, note: [IATA[h.slug], s ? `à ${crowKm(h, s)} km de la ${lower(s)}, à vol d'oiseau` : h.cityName].filter(Boolean).join(", ") }; }),
+    airports: all.filter((h) => h.kind === "aeroport").map((h) => {
+      const s = near(h), km = s ? crowKm(h, s) : Infinity;
+      // Grande gare trop loin : la gare du département la plus proche parle davantage (Pau, Bergerac…).
+      const local = km > 25 ? r.departments.flatMap((c) => DEPARTMENT_DATA[c]!.stations.map(([name, lat, lon]) => ({ name, km: crowKm(h, { lat, lon }) }))).sort((a, b) => a.km - b.km)[0] : null;
+      const where = local && local.km < km ? `à ${local.km} km de la gare de ${local.name}` : s ? `à ${km} km de la ${lower(s)}` : null;
+      return { ...h, note: [IATA[h.slug], where ? `${where}, à vol d'oiseau` : h.cityName].filter(Boolean).join(", ") };
+    }),
     stations: stations.map((h) => ({ ...h, note: h.name.includes(h.cityName) || h.name.includes(h.cityName.replace(/^Le /, "")) ? "" : h.cityName })),
   };
 }
@@ -148,7 +155,7 @@ export function regionHubs(r: Region): { airports: RegionHub[]; stations: Region
 export function regionFaq(r: Region, drivers: number, today: string): Faq[] {
   const { airports, stations } = regionHubs(r), top = eventsOf(r.slug, today).find((x) => hasDates(x, today)) ?? eventsOf(r.slug, today)[0]!;
   return [
-    { question: `Quels sont les principaux aéroports ${r.inName} ?`, answer: `${airports.length > 1 ? `Il y en a ${airports.length} avec des vols réguliers : ` : "Un seul a des vols réguliers : "}${join(airports.map((h) => `${lower(h)} (${h.note})`))}.` },
+    { question: `Quels sont les principaux aéroports ${r.inName} ?`, answer: `${airports.length > 1 ? "Les principaux : " : "Le principal : "}${join(airports.map((h) => `${lower(h)} (${h.note})`))}.` },
     { question: `Quelles sont les principales gares ${r.inName} ?`, answer: `${join(stations.map(short))}. Indiquez le nom complet de la gare dans votre demande, et l'heure d'arrivée du train.` },
     { question: `Peut-on réserver un chauffeur VTC ${r.inName} avec Relais VTC ?`, answer: drivers > 0 ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande, puis le chauffeur confirme.` : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié rejoint la région." },
     { question: `Comment prévoir un VTC pour « ${top.name} » (${top.city}) ?`, answer: `${eventWhen(top, today)}${hasDates(top, today) ? "" : " en général"}. Réservez l'aller et le retour à l'avance, avec l'adresse exacte et une heure de retour. Un VTC ne se prend pas dans la rue, et les accès sont souvent modifiés les jours d'événement.` },
@@ -163,6 +170,7 @@ export function searchItems(): PlaceItem[] {
   return REGIONS.flatMap((r) => [
     { label: r.name, detail: "Région", href: regionPath(r.slug), key: clean(r.name) },
     ...hubsOfRegion(r).map((h) => ({ label: h.name, detail: r.name, href: `${regionPath(r.slug)}#${h.slug}`, key: clean(`${h.name} ${h.cityName} ${IATA[h.slug] ?? ""}`) })),
+    ...r.departments.map((c) => departmentByCode(c)!).map((d) => ({ label: d.name, detail: `Département, ${d.code}`, href: `/chauffeurs/departement/${d.slug}`, key: clean(`${d.name} ${d.code} ${DEPARTMENT_DATA[d.code]!.towns.map(([t]) => t).join(" ")}`) })),
     ...EVENTS.filter((x) => x.region === r.slug).map((x) => ({ label: x.name, detail: `Événement, ${x.city}`, href: `${regionPath(r.slug)}#evenements`, key: clean(`${x.name} ${x.city}`) })),
   ]);
 }

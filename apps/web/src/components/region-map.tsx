@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { project, SHAPES } from "@/lib/france-map";
+import { project, type RegionShape } from "@/lib/france-map";
 
-export type MapPlace = { id: string; name: string; note: string; lat: number; lon: number; kind: "aeroport" | "gare" | "evenement"; /** Réservation préremplie, seulement si un chauffeur travaille dans la région. */ to?: string; from?: string };
+export type MapPlace = { id: string; name: string; note: string; lat: number; lon: number; kind: "aeroport" | "gare" | "evenement"; /** Réservation préremplie, seulement si un chauffeur travaille dans la région. */ to?: string; from?: string; /** Hors du contour : dans la liste, pas sur la carte. */ off?: boolean };
 type Section = { title: string; id: string; places: MapPlace[] };
 
 const GLYPH = { aeroport: "m-6 1.500 5 1.200 2 4 1.500-.600-.700-4.500 3.300-2.600c1-1.100 1-2.300 0-2.800-.700-.500-1.800 0-2.500.700l-3 2.800-4.600-.700z", gare: "M-3.500-5.500h7A1.500 1.500 0 0 1 5-4v6a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1-5 2v-6a1.500 1.500 0 0 1 1.500-1.500zM-5-1H5M-3 6l1-2.500M3 6 2 3.500" };
@@ -22,17 +22,18 @@ export function spread(points: { x: number; y: number }[], gap: number): { x: nu
 }
 
 /** Une région, ses aéroports et ses gares. Chaque point répond à sa ligne, et inversement. */
-export function RegionMap({ code, sections, events }: { code: string; sections: Section[]; events: MapPlace[] }) {
+export function RegionMap({ shape, sections, events }: { shape: RegionShape; sections: Section[]; events: MapPlace[] }) {
   const [on, setOn] = useState<string | null>(null);
-  const [x, y, w, h] = SHAPES[code]!.box, side = Math.max(w, h) * 1.16, unit = side / 400;
+  const [x, y, w, h] = shape.box, side = Math.max(w, h) * 1.16, unit = side / 400;
   const at = (id: string) => ({ onPointerEnter: () => setOn(id), onPointerLeave: () => setOn(null) });
-  const places = useMemo(() => sections.flatMap((s) => s.places), [sections]), spots = useMemo(() => spread(places.map(project), unit * 23), [places, unit]);
+  const places = useMemo(() => sections.flatMap((s) => s.places).filter((p) => !p.off), [sections]), spots = useMemo(() => spread(places.map(project), unit * 23), [places, unit]);
   const shown = [...places, ...events].find((p) => p.id === on);
+  const kinds = new Set(places.map((p) => p.kind));
   return (
     <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-20">
       <div className="lg:sticky lg:top-24">
         <svg aria-hidden="true" focusable="false" viewBox={`${x + w / 2 - side / 2} ${y + h / 2 - side / 2} ${side} ${side}`} className="mx-auto w-full max-w-sm overflow-visible lg:max-w-none">
-          <path d={SHAPES[code]!.d} className="carte-fond" style={{ strokeWidth: unit }} />
+          <path d={shape.d} className="carte-fond" style={{ strokeWidth: unit }} />
           {[...events, ...places].map((p, i) => {
             const c = i < events.length ? project(p) : spots[i - events.length]!, hot = on === p.id;
             return (
@@ -46,7 +47,7 @@ export function RegionMap({ code, sections, events }: { code: string; sections: 
             );
           })}
         </svg>
-        <p aria-hidden="true" className="mt-4 min-h-6 text-center text-sm text-muted">{shown ? shown.name : <><span className="carte-legende bg-brand" />aéroports et gares <span className="carte-legende ml-4 bg-accent" />événements</>}</p>
+        <p aria-hidden="true" className="mt-4 min-h-6 text-center text-sm text-muted">{shown ? shown.name : <><span className="carte-legende bg-brand" />{kinds.size > 1 ? "aéroports et gares" : kinds.has("gare") ? "gares" : "aéroports"}{events.length > 0 && <><span className="carte-legende ml-4 bg-accent" />événements</>}</>}</p>
       </div>
       <div className="grid gap-14">
         {sections.map((s) => (

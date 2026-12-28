@@ -1,7 +1,7 @@
 /** Plan du site et robots.txt : pages publiques seulement, adresses absolues. */
-import { hubsOfCity, REGIONS } from "@relais/shared";
+import { DEPARTMENTS, hubsOfCity, REGIONS } from "@relais/shared";
 import type { Metadata, MetadataRoute } from "next";
-import { citySlug, groupByCity, groupByDepartment, type DirectoryEntry } from "@/lib/directory";
+import { citySlug, groupByCity, type DirectoryEntry } from "@/lib/directory";
 import { BUSINESS_PATH } from "@/lib/business-content";
 import { isApproved, type Faq } from "@/lib/local-content";
 import { PUBLISHER } from "@/lib/legal";
@@ -84,9 +84,7 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
   ];
   if (isApproved(BUSINESS_PATH)) fixed.push({ url: `${o}${BUSINESS_PATH}`, changeFrequency: "monthly", priority: 0.7 });
   for (const r of REGIONS) if (isApproved(regionPath(r.slug))) fixed.push({ url: `${o}${regionPath(r.slug)}`, changeFrequency: "weekly", priority: 0.8 });
-  const departments = groupByDepartment(drivers)
-    .filter((d) => isApproved(departmentPath(d.department.slug)))
-    .map((d) => ({ url: `${o}${departmentPath(d.department.slug)}`, changeFrequency: "weekly" as const, priority: 0.8 }));
+  const departments = DEPARTMENTS.filter((d) => isApproved(departmentPath(d.slug))).map((d) => ({ url: `${o}${departmentPath(d.slug)}`, changeFrequency: "weekly" as const, priority: 0.7 }));
   const cities = groupByCity(drivers).filter((c) => isApproved(`/chauffeurs/${c.slug}`)).flatMap((c) => [
     { url: `${o}/chauffeurs/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8 },
     ...hubsOfCity(c.slug).map((h) => ({ url: `${o}/chauffeurs/${c.slug}/${h.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
