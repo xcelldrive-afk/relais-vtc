@@ -37,6 +37,13 @@ Il faut une version compilée : Expo Go ne permet pas la position en arrière-pl
 Ne jamais intégrer de secret global Vercel dans `EXPO_PUBLIC_*` : la compilation refuse explicitement `EXPO_PUBLIC_VERCEL_BYPASS`.
 Le profil `pilote` utilise uniquement l’environnement EAS `preview` et `pilote-dev` l’environnement `development`. Ne pas publier sur les stores ni utiliser les secrets de production.
 
+## Remettre une version aux chauffeurs
+Le profil `chauffeurs` compile un APK qui ouvre `https://relais-vtc.fr` ; `app.config.ts` refuse toute autre adresse.
+1. Augmenter `version` dans `app.config.ts` et `package.json`, puis lancer la compilation Expo avec le profil `chauffeurs`.
+2. Reporter l'adresse du fichier Expo dans `publication.json` (`source`), pousser, puis poser le repère `chauffeurs-vX.Y.Z`.
+3. Le travail GitHub « Appli chauffeurs » contrôle le fichier (nom, version, signature, adresse du site, pas de position permanente) et prépare une version en brouillon.
+4. Reporter l'empreinte et la taille dans `publication.json`. Après accord de Mehdi : publier la version GitHub, puis mettre le site en ligne. Dans cet ordre, sinon le lien est cassé.
+
 ## Pas encore là
 - Notifications : le code est prêt, les clés manquent (voir ci-dessous).
 - Écrans natifs et encaissement sans contact.

@@ -1,0 +1,46 @@
+# Prépare la version Android des chauffeurs : contrôle le fichier compilé par Expo, puis le range dans une version GitHub en brouillon.
+# Lancé par un repère « chauffeurs-vX.Y.Z ». Rien n'est visible tant que la version n'est pas publiée à la main.
+name: Appli chauffeurs
+
+on:
+  push:
+    tags: ["chauffeurs-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  preparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger et contrôler
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION=$(jq -r .version apps/driver/publication.json); SOURCE=$(jq -r .source apps/driver/publication.json)
+          [ "$TAG" = "chauffeurs-v$VERSION" ]
+          [[ "$SOURCE" =~ ^https://expo\.dev/artifacts/eas/[A-Za-z0-9_-]+\.apk$ ]]
+          FILE="relais-vtc-chauffeurs-$VERSION.apk"; curl -fsSL -o "$FILE" "$SOURCE"
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/aapt2" dump badging "$FILE" > infos.txt
+          grep -E "^package|sdkVersion|targetSdk|uses-permission|application-debuggable" infos.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -q "^package: name='fr.xcell.relaisvtc'.*versionName='$VERSION'" infos.txt
+          ! grep -q "application-debuggable" infos.txt
+          ! grep -q "ACCESS_BACKGROUND_LOCATION" infos.txt
+          "$TOOLS/apksigner" verify --print-certs "$FILE" | tee signature.txt
+          unzip -p "$FILE" assets/index.android.bundle > bundle
+          grep -aq "https://relais-vtc.fr" bundle
+          ! grep -aq "relais-vtc-mobile-pilote" bundle
+          sha256sum "$FILE" | tee empreinte.txt; stat -c %s "$FILE"
+          echo "FILE=$FILE" >> "$GITHUB_ENV"; echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Ranger en brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          SHA=$(cut -d' ' -f1 empreinte.txt); SIZE=$(stat -c %s "$FILE")
+          printf 'Appli Android des chauffeurs Relais VTC, version d’essai.\n\nInstallation : https://relais-vtc.fr/chauffeur/application\n\nSHA-256 : `%s`\nTaille : %s octets\n%s\n' "$SHA" "$SIZE" "$(grep -m1 'SHA-256' signature.txt)" > notes.md
+          gh release create "$TAG" "$FILE" --draft --title "Appli chauffeurs $VERSION" --notes-file notes.md
