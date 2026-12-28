@@ -67,6 +67,7 @@ async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string 
         {gps && <a href={gps.href} target="_blank" rel="noopener noreferrer" className={secondary}>Ouvrir le GPS</a>}
         {phone && <a href={`tel:${phone}`} className={secondary}>Appeler le client</a>}
       </div>
+      <Link href={`/espace/courses/${b.id}/bon`} className={secondary}>Bon de commande</Link>
       {waiting && <Waiting bookingId={b.id} status={b.status} waiting={waiting} assignedToMe prepaid={payment === "paid"} from="conduite" />}
       {b.status !== "accepted" && <PositionShare bookingId={b.id} />}
       <div className="mt-auto grid gap-2 pt-2">

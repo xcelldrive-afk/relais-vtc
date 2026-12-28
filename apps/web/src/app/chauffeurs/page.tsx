@@ -32,8 +32,8 @@ function read(sp: Awaited<Search>): DirectoryFilters & { language: string; activ
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
   return publicPage({
-    exact: true, title: "Chauffeurs VTC en France : régions et départements",
-    description: "Les 13 régions et 96 départements de France métropolitaine, avec le nombre réel de chauffeurs VTC réservables aujourd’hui et les guides d’arrivée.",
+    exact: true, title: "Chauffeur privé et VTC en France, par département",
+    description: "Les 13 régions et 96 départements de France métropolitaine, avec le nombre réel de chauffeurs privés (VTC) réservables aujourd’hui.",
     path: "/chauffeurs",
     // Un résultat de recherche n'est pas une page à référencer.
     approved: !read(await searchParams).active,

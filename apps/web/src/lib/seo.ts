@@ -5,14 +5,18 @@ import { citySlug, groupByCity, type DirectoryEntry } from "@/lib/directory";
 import { BUSINESS_PATH } from "@/lib/business-content";
 import { isApproved, type Faq } from "@/lib/local-content";
 import { PUBLISHER } from "@/lib/legal";
-import { SHARE_IMAGE } from "@/film/plans";
+import partage from "@/images/partage.jpg";
 import { regionPath } from "@/lib/region-content";
 import { departmentPath, type Crumb } from "@/lib/seo-paths";
 import { departmentIndexable, servedDepartments } from "@/lib/territory";
+import { CITY_PROFILES } from "@/lib/city-profiles";
 import { GUIDES, GUIDES_PATH, guidePath } from "@/lib/guides";
 import { TRIPS, TRIPS_PATH, tripPath } from "@/lib/trips";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { DRIVER_HOME } from "@/lib/site-space";
+
+/** Image des liens partagés : en JPEG, lu par toutes les messageries. Vitest rend une adresse, Next un objet. */
+const SHARE_IMAGE = typeof partage === "string" ? partage : partage.src;
 
 /** Adresse publique du site (production : NEXT_PUBLIC_SITE_URL). */
 export function publicOrigin(): string {
@@ -37,7 +41,7 @@ export function publicPage(page: { title: string; description: string; path: str
   return {
     title: page.exact ? { absolute: page.title } : page.title, description: page.description, alternates: { canonical: page.path },
     manifest: page.driver ? "/manifest.webmanifest" : "/manifest-passager.webmanifest",
-    openGraph: { title: page.title, description: page.description, url: page.path, siteName: "Relais VTC", locale: "fr_FR", type: "website", images: [{ url: SHARE_IMAGE, alt: "Une berline de nuit, image de synthèse" }] },
+    openGraph: { title: page.title, description: page.description, url: page.path, siteName: "Relais VTC", locale: "fr_FR", type: "website", images: [{ url: SHARE_IMAGE, alt: "Relais VTC : la carte des gares et des aéroports de France" }] },
     // Une page mise de côté garde ses liens : les moteurs continuent vers celles qui comptent.
     robots: { index: open, follow: live },
   };
@@ -62,7 +66,7 @@ export const faqSchema = (faq: Faq[]) => ({
 export const organizationId = (origin: string) => `${origin}/#organisation`;
 export const organization = (origin: string) => ({
   "@type": "Organization", "@id": organizationId(origin), name: "Relais VTC", legalName: PUBLISHER.name, url: `${origin}/`, logo: `${origin}/icon/512`,
-  description: "Réservation de chauffeurs VTC indépendants, en France, région par région.",
+  description: "Réservation de chauffeurs privés (VTC indépendants) en France, région par région.",
   email: PUBLISHER.email, telephone: PUBLISHER.phones[0][1], vatID: PUBLISHER.vat, identifier: { "@type": "PropertyValue", propertyID: "SIREN", value: PUBLISHER.siren.replace(/ /g, "") },
   address: { "@type": "PostalAddress", streetAddress: "2 place Jean V, bureau 3", postalCode: "44100", addressLocality: "Nantes", addressCountry: "FR" },
   areaServed: { "@type": "Country", name: "France" },
@@ -83,7 +87,7 @@ export const webPage = (origin: string, page: { path: string; name: string; type
 
 /** Le service rendu par le site. La zone est celle des chauffeurs réservables aujourd'hui, ou rien : pas de couverture nationale annoncée sans offre. */
 export const bookingService = (origin: string, served: string[]) => ({
-  "@type": "Service", "@id": `${origin}/#reservation`, name: "Réservation de VTC", serviceType: "Transport avec chauffeur, sur réservation", url: `${origin}/`, provider: { "@id": organizationId(origin) },
+  "@type": "Service", "@id": `${origin}/#reservation`, name: "Réservation de VTC", serviceType: "Transport avec chauffeur privé (VTC), sur réservation", url: `${origin}/`, provider: { "@id": organizationId(origin) },
   ...(served.length ? { areaServed: served.map((name) => ({ "@type": "AdministrativeArea", name })) } : {}),
 });
 
@@ -120,11 +124,14 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/chauffeurs/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8 },
     ...hubsOfCity(c.slug).map((h) => ({ url: `${o}/chauffeurs/${c.slug}/${h.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
   ]);
+  // Grandes villes sans chauffeur : proposées aussi, avec leur contenu propre (demande du 28/12/2026).
+  const listed = new Set(cities.map((c) => c.url));
+  const guides = Object.keys(CITY_PROFILES).map((slug) => `${o}/chauffeurs/${slug}`).filter((url) => !listed.has(url)).map((url) => ({ url, changeFrequency: "weekly" as const, priority: 0.7 }));
   // Guides de trajet : proposés aussi sans chauffeur (décision du 28/12/2026). La page dit alors qu'on ne peut pas encore y réserver.
   const trips = TRIPS.filter((t) => isApproved(tripPath(t.slug))).map((t) => ({ url: `${o}${tripPath(t.slug)}`, lastModified: t.checked, changeFrequency: "weekly" as const, priority: 0.7 }));
   if (trips.length) fixed.push({ url: `${o}${TRIPS_PATH}`, changeFrequency: "weekly", priority: 0.6 });
   const pages = drivers
     .filter((d) => citySlug(d.city))
     .map((d) => ({ url: `${o}/${d.slug}`, lastModified: d.since, changeFrequency: "weekly" as const, priority: 0.7 }));
-  return [...fixed, ...departments, ...cities, ...trips, ...pages];
+  return [...fixed, ...departments, ...cities, ...guides, ...trips, ...pages];
 }

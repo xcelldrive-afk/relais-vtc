@@ -10,9 +10,9 @@ import { bookingService, faqSchema, pageGraph, publicOrigin, publicPage, webPage
 // Le nombre de chauffeurs et les dates suivent la réalité, à dix minutes près, sans interroger la base à chaque visite.
 export const revalidate = 600;
 
-const title = "Relais VTC : chauffeurs VTC en France, région par région";
+const title = "VTC et chauffeur privé en France : réserver · Relais VTC";
 export const metadata: Metadata = {
-  ...publicPage({ title, path: "/", description: "Gares, aéroports et événements de 13 régions et 96 départements : voyez où un chauffeur VTC indépendant est réservable, et le prix avant votre demande." }),
+  ...publicPage({ title, path: "/", description: "Un chauffeur privé réservé à l’avance, plutôt qu’un taxi ou un Uber à la dernière minute. Gares, aéroports, 96 départements : voyez où réserver un VTC." }),
   title: { absolute: title },
 };
 

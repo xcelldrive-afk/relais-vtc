@@ -1,4 +1,4 @@
-import { cityBySlug, departmentByCode, hubBySlug, hubPlace, hubsOfCity, regionOfDepartment } from "@relais/shared";
+import { cityBySlug, departmentByCode, hubBySlug, hubPlace, hubsOfCity, regionOfDepartment, toParisLocal } from "@relais/shared";
 import { BookingStart } from "@/components/booking-start";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { GuideLinks } from "@/components/guide-links";
@@ -7,23 +7,31 @@ import { RoadTimes } from "@/components/road-times";
 import { HeroLinks, SceneHero } from "@/components/scene-hero";
 import { Sources } from "@/components/sources";
 import { TerritoryStatus } from "@/components/territory-status";
-import { FILM_NANTES } from "@/film/plans";
 import { cityGuide } from "@/lib/city-guides";
-import { guidesFor } from "@/lib/guides";
+import { cityProfile } from "@/lib/city-profiles";
+import { cityGeo, cityPath, cityQuestions, nearCities } from "@/lib/city-view";
+import { CityBrief, CityEvents } from "@/components/city-brief";
+import { breadcrumbs, faqSchema, pageGraph, publicOrigin, webPage } from "@/lib/seo";
+import { choiceGuides, guidesFor } from "@/lib/guides";
 import { cityFacts, cityFaq, placeFacts } from "@/lib/local-content";
 import { regionPath } from "@/lib/region-content";
 import type { RoadTime } from "@/lib/road-times";
-import { departmentPath } from "@/lib/seo-paths";
+import { atPlace, departmentPath } from "@/lib/seo-paths";
 import { cityCrumbs } from "@/lib/territory";
 import { tripPath, tripsOf } from "@/lib/trips";
 
-/** Ville ou lieu sans chauffeur réservable : on le dit, et la page reste utile. Jamais proposée aux moteurs dans cet état. */
+/** Ville ou lieu sans chauffeur réservable : on le dit, et la page reste utile. Une ville est proposée aux moteurs avec son contenu propre ; un lieu, non. */
 export function CityWaiting({ slug, place, roads = [], orders = false }: { slug: string; /** Relais VTC confirme les courses au départ d'ici. */ orders?: boolean; place?: { name: string; slug: string }; roads?: RoadTime[] }) {
-  const city = cityBySlug(slug)!, d = departmentByCode(city.department)!, guide = cityGuide(slug), nantes = slug === "nantes", region = regionOfDepartment(d.code), hub = place && hubBySlug(place.slug);
+  const city = cityBySlug(slug)!, d = departmentByCode(city.department)!, guide = cityGuide(slug), nantes = slug === "nantes", region = regionOfDepartment(d.code), hub = place && hubBySlug(place.slug), today = toParisLocal(new Date()).slice(0, 10);
+  const crumbs = [...cityCrumbs(d, city), ...(place ? [{ name: place.name, path: `/chauffeurs/${slug}/${place.slug}` }] : [])], origin = publicOrigin();
+  const faq = place ? guide?.faq ?? cityFaq(city.name) : [...(guide?.faq ?? []), ...cityQuestions(slug, 0, today, orders)];
+  const area = { "@type": "AdministrativeArea", name: d.name, ...(region ? { containedInPlace: { "@type": "AdministrativeArea", name: region.name } } : {}) }, geo = cityGeo(slug);
+  const jsonLd = place ? null : pageGraph(origin, webPage(origin, { path: cityPath(slug), name: `Arriver ${atPlace(city.name)}`, about: { "@type": "City", name: city.name, geo: { "@type": "GeoCoordinates", latitude: geo.lat, longitude: geo.lon }, containedInPlace: area }, checked: guide?.checked, cites: guide?.sources.map((x) => x.url) }), breadcrumbs(origin, crumbs), faqSchema(faq));
   return (
     <main className="epure">
-      <Breadcrumbs items={[...cityCrumbs(d, city), ...(place ? [{ name: place.name, path: `/chauffeurs/${slug}/${place.slug}` }] : [])]} />
-      <SceneHero compact film={nantes ? FILM_NANTES : undefined} title={place ? `VTC ${place.name}` : `Arriver à ${city.name}`} lead={guide?.lead ?? (orders ? "Réservez votre trajet : la course est confirmée aussitôt, au prix affiché." : "Les réservations ouvrent bientôt. Aucun chauffeur n’est affiché pour le moment.")}>
+      {jsonLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
+      <Breadcrumbs items={crumbs} />
+      <SceneHero compact title={place ? `VTC ${place.name}` : `Arriver ${atPlace(city.name)}`} lead={guide?.lead ?? (place ? null : cityProfile(slug)?.arrive) ?? (orders ? "Réservez votre trajet : la course est confirmée aussitôt, au prix affiché." : "Les réservations ouvrent bientôt. Aucun chauffeur n’est affiché pour le moment.")}>
         <TerritoryStatus drivers={0} orders={orders} />
         {orders && <BookingStart from={hub ? hubPlace(hub) : null} />}
         <HeroLinks label={orders ? "Pour en savoir plus" : "En attendant"} links={[
@@ -31,13 +39,15 @@ export function CityWaiting({ slug, place, roads = [], orders = false }: { slug:
           { icon: "route", label: "Comment se passe une course", detail: "De la demande à l’arrivée", href: "/guides/reserver-un-vtc" },
         ]} />
       </SceneHero>
-      <div className={`mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16 ${nantes ? "pt-12 sm:pt-16" : ""}`}>
-        <Facts title={place ? "À savoir sur ce lieu" : `Se repérer à ${city.name}`} facts={place ? placeFacts(place.slug) : guide?.facts ?? cityFacts(slug)} />
+      <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
+        <Facts title={place ? "À savoir sur ce lieu" : `Se repérer ${atPlace(city.name)}`} facts={place ? placeFacts(place.slug) : guide?.facts ?? cityFacts(slug)} />
         <RoadTimes rows={roads} />
-        <FaqList faq={guide?.faq ?? cityFaq(city.name)} />
-        <GuideLinks guides={guidesFor("ville")} />
+        {!place && <><CityBrief slug={slug} /><CityEvents slug={slug} today={today} /></>}
+        <FaqList faq={faq} />
+        <GuideLinks guides={place ? guidesFor("ville") : choiceGuides(3)} title={place ? undefined : "Taxi, Uber ou chauffeur privé ?"} />
         <RelatedLinks links={[
           ...hubsOfCity(slug).filter((h) => nantes && h.slug !== place?.slug).map((h) => ({ href: `/chauffeurs/${slug}/${h.slug}`, label: h.name })),
+          ...(place ? [] : nearCities(slug).map((c) => ({ href: cityPath(c.slug), label: `Arriver ${atPlace(c.name)}` }))),
           ...tripsOf(slug).map((t) => ({ href: tripPath(t.slug), label: t.title })),
           { href: departmentPath(d.slug), label: `Arriver ${d.inName} : gares et aéroports` },
           ...(region ? [{ href: regionPath(region.slug), label: `${region.name} : toutes les arrivées` }] : []),

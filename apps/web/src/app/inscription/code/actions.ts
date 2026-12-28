@@ -1,6 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
+import { clientKey, createLimiter } from "@/lib/rate-limit";
 import { redirect } from "next/navigation";
+import { accountsOpen } from "@/lib/private-access";
 import { getCurrentUser } from "@/lib/auth";
 import { authSpace, isClientSpace, spaceHome, spaceQuery } from "@/lib/auth-space";
 import { hasFullApp } from "@/lib/pilot-config";
@@ -27,8 +30,12 @@ export async function verifyCodeAction(_prev: FormState, form: FormData): Promis
   redirect(spaceHome(space, "/bienvenue"));
 }
 
+/** Comptes ouverts à tous : on ne peut pas remplir la boîte de quelqu'un avec nos codes. */
+const resends = createLimiter({ max: 4, windowMs: 10 * 60_000 }), resendsTo = createLimiter({ max: 3, windowMs: 10 * 60_000 });
+
 export async function resendCodeAction(_prev: FormState, form: FormData): Promise<FormState> {
   const email = field(form, "email").toLowerCase();
+  if (accountsOpen(process.env) && (!resends(clientKey(await headers())) || !resendsTo(email))) return { error: "Trop de demandes de code. Attends dix minutes, puis réessaie." };
   const code = await sendVerificationCode(email);
   if (code) return { error: authErrorMessage(code, isClientSpace(authSpace(field(form, "espace"), hasFullApp(process.env)))) };
   return { info: `Nouveau code envoyé à ${email}.` };

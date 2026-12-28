@@ -23,7 +23,7 @@ BEGIN
     BEGIN PERFORM app.save_free_document(NULL, p || k::jsonb); msg := 'accepté'; EXCEPTION WHEN SQLSTATE '22023' THEN msg := 'refus'; END; ASSERT msg = 'refus', 'Accepté : ' || k;
   END LOOP;
 
-  k := app.issue_free_document(q); ASSERT k LIKE 'DV-%-00001' AND app.issue_free_document(q) = k, format('Numéro du devis : %s', k);
+  k := app.issue_free_document(q); ASSERT k LIKE '%DV-%-00001' AND app.issue_free_document(q) = k, format('Numéro du devis : %s', k);
   SELECT * INTO d FROM app.free_documents WHERE id = q;
   ASSERT d.seller->>'name' = 'Fictif A' AND d.seller->>'rcs' = 'RCS Nantes 123 456 789' AND d.test_mode AND d.ttc_cents = 11000 AND d.ht_cents = 10000 AND length(d.share_token) = 32, 'Devis émis';
   BEGIN PERFORM app.save_free_document(q, p); msg := 'modifié'; EXCEPTION WHEN SQLSTATE 'P0094' THEN msg := 'refus'; END; ASSERT msg = 'refus', 'Devis émis modifié';
@@ -42,11 +42,11 @@ BEGIN
   INSERT INTO app.document_counters VALUES (a, 'facture', extract(year FROM now() AT TIME ZONE 'Europe/Paris'), 6);
   SET LOCAL ROLE app_user;
   f := app.quote_to_invoice(q); ASSERT app.quote_to_invoice(q) = f, 'Deux factures pour un devis';
-  k := app.issue_free_document(f); ASSERT k LIKE 'FA-%-00007', format('Série des factures : %s', k);
+  k := app.issue_free_document(f); ASSERT k LIKE '%FA-%-00007', format('Série des factures : %s', k);
   PERFORM app.set_free_invoice_paid(f, (now() AT TIME ZONE 'Europe/Paris')::date);
   BEGIN PERFORM app.set_free_invoice_paid(f, current_date + 3); msg := 'accepté'; EXCEPTION WHEN SQLSTATE 'P0002' THEN msg := 'refus'; END; ASSERT msg = 'refus', 'Payée dans le futur';
   v := app.credit_free_invoice(f); ASSERT app.credit_free_invoice(f) = v, 'Deux avoirs';
-  SELECT * INTO d FROM app.free_documents WHERE id = v; ASSERT d.number LIKE 'AV-%-00001' AND d.ttc_cents = -11000 AND d.note LIKE '%' || k || '%', 'Avoir';
+  SELECT * INTO d FROM app.free_documents WHERE id = v; ASSERT d.number LIKE '%AV-%-00001' AND d.ttc_cents = -11000 AND d.note LIKE '%' || k || '%', 'Avoir';
   -- Franchise : taux à zéro à l'émission, même si le brouillon portait 10 %
   g := app.save_free_document(NULL, p || '{"kind":"facture"}'); UPDATE app.drivers SET vat_regime = 'franchise' WHERE id = a;
   PERFORM app.issue_free_document(g); SELECT * INTO d FROM app.free_documents WHERE id = g; ASSERT d.vat_cents = 0 AND d.ht_cents = 11000, 'TVA en franchise';

@@ -22,7 +22,7 @@ Fond #F7F7F4 (au lieu de #F4F3EF), séparations #E2E1DB, contour des champs #8B9
 - Fiche course et cartes de visite : débordement sur téléphone.
 - Lien « Agenda du réseau » du menu admin : 404 sans course précise, retiré.
 - Tutoiement dans l'espace passager.
-- Test SQL 0080 : à lancer avant 0083, qui remplace les fonctions testées (`rehearse-0080-0118.pglite.mjs`).
+- Test SQL 0080 : à lancer avant 0083, qui remplace les fonctions testées (`rehearse-0080-0119.pglite.mjs`).
 
 ## Finitions (`amelioration/pilote-finitions`)
 - Hôte mobile : les fichiers `/_next/static/` gardent leur cache ; pages et API restent `private, no-store`.
@@ -56,7 +56,7 @@ React vide un formulaire après chaque envoi, même refusé. `FormGuard`, posé 
 
 Une seule adresse, deux sites (`lib/site-space.ts`). **Client** (vouvoiement, fond clair) : `/`, `/reserver`, `/chauffeurs`, `/passager`, `/vtc-entreprise`. **Chauffeur** (tutoiement, bandeau vert profond) : `/chauffeur`, `/simulateur`, `/connexion`, `/inscription`. Un seul lien discret mène de l'un à l'autre, en bas de page. Les pages de connexion suivent `?espace=`. L'appli installable suit aussi : passager depuis une page client, chauffeur ailleurs.
 
-- **Film** (`film.tsx`, `ride-film.tsx`) : voir `film.md`. Il ouvre l'accueil, Nantes et la page chauffeur ; dans « Votre course », un plan démarre à chaque étape.
+- **Accueil** (`home-hero.tsx`, `lib/fibres.ts`) : la carte des gares et aéroports, chacun à sa position réelle, dans le panneau vert profond. Des fibres de lumière partent de la recherche vers chaque lieu ; taper un lieu ou survoler une région allume son chemin. Dessin en code (canvas), arrêté dès que rien ne bouge. **Votre course** (`ride-story.tsx`) : la lumière avance sur le ruban du logo avec le défilement ; avec le mouvement réduit ou sans script, une simple liste. Page chauffeur : le relais entre deux chauffeurs ouvre la page, avec le même faisceau. Idée de départ : le modèle « Energy Fibres » de MotionSites, réécrit pour Relais VTC. Les films en images de synthèse ont été retirés le 28 décembre 2026 à la demande de Mehdi (qualité insuffisante) ; ne pas en remettre. Une vraie photo ou vidéo d'un véhicule pourra compléter.
 - **Tableau des départs** : prix calculés avec les tarifs réels des chauffeurs ; les lignes se retournent une fois à l'arrivée à l'écran.
-- Mouvement réduit ou script absent : tout le texte est affiché et les films deviennent des images fixes.
+- Mouvement réduit ou script absent : tout le texte et les dessins sont affichés dans leur état final.
 - Référencement : une définition du service, un prix réel en une phrase, des questions visibles reprises dans les données structurées, une seule fiche éditeur identique aux mentions légales. Nantes sans chauffeur réservable reste utile, sans être proposée à Google.

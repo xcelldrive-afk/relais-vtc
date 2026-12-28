@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { PlaceItem } from "@/lib/region-content";
 import { Icon } from "./icons";
 
@@ -17,7 +17,7 @@ export function searchPlaces(items: PlaceItem[], query: string, max = 6): PlaceI
 }
 
 /** Un seul champ : une région, un aéroport, une gare ou un événement. Sans script, il cherche dans l'annuaire. */
-export function PlaceSearch() {
+export function PlaceSearch({ onFound }: { /** Prévient la page des lieux trouvés, pour les montrer sur la carte. */ onFound?: (items: PlaceItem[]) => void } = {}) {
   const [items, setItems] = useState<PlaceItem[] | null>(null), asked = useRef(false);
   const prepare = () => {
     if (asked.current) return;
@@ -27,9 +27,10 @@ export function PlaceSearch() {
   const [q, setQ] = useState(""), [open, setOpen] = useState(false), [cur, setCur] = useState(0);
   const router = useRouter(), id = useId(), box = useRef<HTMLFormElement>(null);
   const found = useMemo(() => searchPlaces(items ?? [], q), [items, q]), shown = open && clean(q).length > 0;
+  useEffect(() => { onFound?.(shown ? found : []); }, [onFound, shown, found]);
   const go = (i: PlaceItem) => { setOpen(false); router.push(i.href); };
   return (
-    <form ref={box} action="/chauffeurs" role="search" className="relative z-20 w-full max-w-xl"
+    <form ref={box} action="/chauffeurs" role="search" className="relative z-20 w-full max-w-xl text-ink"
       onSubmit={(e) => { const hit = shown && found[cur]; if (hit) { e.preventDefault(); go(hit); } }}
       onBlur={(e) => { if (!box.current?.contains(e.relatedTarget)) setOpen(false); }}>
       <label htmlFor={id} className="sr-only">Région, aéroport, gare ou événement</label>

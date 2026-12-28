@@ -3,7 +3,7 @@
  * La base décide : facture du chauffeur qui détient le client, société complète. Sinon, rien n'est proposé.
  */
 import { sqlOwner, withUser } from "@/lib/db";
-import type { DocumentPdfData } from "./layout";
+import type { DocumentPdfData, InvoiceDetails } from "./layout";
 import { decodeLogo, type Logo, type Seller } from "./letterhead";
 
 const TOKEN = /^[A-Za-z0-9_-]{24}$/;
@@ -18,9 +18,11 @@ export async function getClientInvoice(token: string): Promise<{ data: DocumentP
   if (!TOKEN.test(token)) return null;
   const [r] = (await sqlOwner()`SELECT * FROM app.public_ride_invoice(${token})`) as Row[];
   if (!r) return null;
+  const [x] = (await sqlOwner()`SELECT app.public_invoice_details(${token}) AS d`) as { d: InvoiceDetails | null }[];
   const { name, address, siret, vatRegime, vatNumber, vtcRegistry } = r.seller;
   return {
     data: {
+      details: x?.d ?? null,
       kind: r.kind, title: r.title, number: r.number, issuedAt: new Date(r.issued_at), amountCents: Number(r.amount_cents), vatBp: r.vat_bp, testMode: r.test_mode !== false, recipient: r.recipient,
       seller: { name, address, siret, vatRegime, vatNumber, vtcRegistry },
       booking: { reference: r.booking_reference, bookedAt: new Date(r.booked_at), pickupAddress: r.pickup_address, dropoffAddress: r.dropoff_address, pickupAt: new Date(r.pickup_at), passengers: Number(r.passengers) },

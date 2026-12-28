@@ -6,6 +6,7 @@ import { withUser } from "@/lib/db";
 import { getAuth } from "@/lib/neon-auth";
 import { hasFullApp } from "@/lib/pilot-config";
 import { mayEnter } from "@/lib/driver-invites";
+import { accountsOpen } from "@/lib/private-access";
 import { confirmedAbsentSession, sdkAuthDiagnostic } from "@/lib/auth-diagnostics";
 
 export type CurrentUser = { id: string; name: string; email: string; emailVerified: boolean; verifiedPhone?: string };
@@ -67,6 +68,8 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   }
   // Phase privée : un compte créé sans invitation, même directement chez le fournisseur, n'ouvre rien.
   if (!(await mayEnter(typeof u.email === "string" ? u.email : null).catch((e: unknown) => sessionFailure(e, "exception")))) return null;
+  // Comptes ouverts à tous : sans adresse confirmée, on n'est personne. Sinon il suffirait d'écrire l'adresse d'un autre.
+  if (accountsOpen(process.env) && u.emailVerified !== true) return null;
   const extra = u as {phoneNumber?: unknown; phoneNumberVerified?: unknown};
   const verifiedPhone = extra.phoneNumberVerified === true && typeof extra.phoneNumber === "string" ? normalizePhone(extra.phoneNumber) : null;
   return {

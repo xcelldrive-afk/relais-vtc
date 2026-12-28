@@ -13,7 +13,7 @@ import { RenderNudge } from "@/components/render-nudge";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { hasFullApp, isDriverPilot, isSiteOpen } from "@/lib/pilot-config";
-import { isPrivateStage } from "@/lib/private-access";
+import { accountsOpen, isPrivateStage } from "@/lib/private-access";
 import { publicOrigin } from "@/lib/seo";
 
 /** Trois graisses du texte, annoncées dès l'en-tête de la page : le navigateur n'attend plus la feuille de style pour les demander. */
@@ -51,7 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="min-h-dvh bg-surface text-ink">
         {!isSiteOpen(process.env) && <aside aria-label="État du site" className="bg-accent-soft text-center text-xs text-ink py-1.5 px-4 print:hidden">
-          {pilot ? <>Pilote chauffeurs : trajets fictifs, aucun paiement réel{revision && <span className="max-sm:hidden"> (version {revision})</span>}</> : isPrivateStage(process.env) ? "Essai privé. Aucun paiement en ligne : la course se règle directement au chauffeur." : "Version de test : aucun paiement réel, aucune course réelle."}
+          {pilot ? <>Pilote chauffeurs : trajets fictifs, aucun paiement réel{revision && <span className="max-sm:hidden"> (version {revision})</span>}</> : accountsOpen(process.env) ? "Version d’essai. Aucun paiement en ligne : la course se règle directement au chauffeur." : isPrivateStage(process.env) ? "Essai privé. Aucun paiement en ligne : la course se règle directement au chauffeur." : "Version de test : aucun paiement réel, aucune course réelle."}
         </aside>}
         <SiteHeader pilot={hasFullApp(process.env)} />
         {children}

@@ -1,3 +1,5 @@
+import { GuideLinks } from "@/components/guide-links";
+import { choiceGuides } from "@/lib/guides";
 import { TripLinks } from "@/components/trip-links";
 import { tripsFrom } from "@/lib/trips";
 import { regionBySlug, REGIONS, toParisLocal } from "@relais/shared";
@@ -12,6 +14,7 @@ import { RegionMap, type MapPlace } from "@/components/region-map";
 import { SceneHero, Section } from "@/components/scene-hero";
 import { TerritoryStatus } from "@/components/territory-status";
 import { btn } from "@/components/ui";
+import { citiesOf, cityPath, hasCityPage } from "@/lib/city-view";
 import { driversOfRegion, getStaticDirectory, groupByDepartment } from "@/lib/directory";
 import { departmentsOfRegion, prefectureOf } from "@/lib/department-view";
 import { SHAPES } from "@/lib/france-map";
@@ -37,7 +40,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const count = `${airports.length} aéroport${airports.length > 1 ? "s" : ""}, ${stations.length} gare${stations.length > 1 ? "s" : ""}`;
   return publicPage({
     path, exact: true, approved: isApproved(path),
-    title: drivers > 0 ? fitTitle(`VTC ${r.name} : chauffeurs, aéroports, gares`) : fitTitle(`Arriver ${r.inName} : aéroports, gares, VTC`, `${r.name} : aéroports, gares et VTC`),
+    title: drivers > 0 ? fitTitle(`VTC ${r.name} : chauffeur privé, aéroports, gares`, `VTC ${r.name} : chauffeur privé et gares`) : fitTitle(`Arriver ${r.inName} : aéroports, gares, VTC`, `${r.name} : aéroports, gares et VTC`),
     description: drivers > 0
       ? fitDescription(`${drivers > 1 ? `${drivers} chauffeurs VTC réservables` : "Un chauffeur VTC réservable"} ${r.inName}.`, [`${count}, les grands événements.`], "Prix affiché avant votre demande.")
       : fitDescription(`Bien arriver ${r.inName} : ${count} et ${r.departments.length} départements.`, [`${events.slice(0, 2).join(", ")}.`], orders ? "Réservez un VTC, prix affiché." : "Réservations VTC en cours d’ouverture."),
@@ -79,9 +82,12 @@ export default async function RegionPage({ params }: { params: Params }) {
         <DriverList drivers={drivers} photos={drivers.map(() => null)} facts={facts} showCity />
         {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}
       </Section>}
-      <Section id="departements" title="Département par département." lead="Les gares, les aéroports les plus proches et les lieux à connaître, pour chacun.">
+      <Section id="departements" title="Départements et grandes villes." lead="Ouvrez un département pour ses gares et ses lieux connus, ou allez droit à une ville.">
         <ul className="grid gap-x-14 border-t border-line sm:grid-cols-2">
-          {departments.map((d) => <li key={d.code} className="border-b border-line"><Link href={departmentPath(d.slug)} className="epure-ligne flex min-h-16 items-center gap-3 rounded-xl px-3 py-2"><span className="w-8 shrink-0 text-sm tabular-nums text-muted">{d.code}</span><span className="min-w-0 flex-1"><span className="block font-medium">{d.name}</span>{prefectureOf(d) !== d.name && <span className="block text-sm text-muted">{prefectureOf(d)}</span>}</span>{served.has(d.code) && <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">Desservi</span>}<Chevron /></Link></li>)}
+          {departments.map((d) => { const towns = citiesOf(d.code).filter((c) => hasCityPage(c.slug) && c.name !== d.name);
+            return <li key={d.code} className="border-b border-line pb-3"><Link href={departmentPath(d.slug)} className="epure-ligne flex min-h-16 items-center gap-3 rounded-xl px-3 py-2"><span className="w-8 shrink-0 text-sm tabular-nums text-muted">{d.code}</span><span className="min-w-0 flex-1 text-lg font-medium">{d.name}</span>{served.has(d.code) && <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">Desservi</span>}<Chevron /></Link>
+              {towns.length > 0 ? <ul aria-label={`Villes : ${d.name}`} className="flex flex-wrap gap-x-5 pl-14 pr-3">{towns.map((c) => <li key={c.slug}><Link href={cityPath(c.slug)} className="inline-flex min-h-11 items-center text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-current">{c.name}</Link></li>)}</ul>
+                : prefectureOf(d) !== d.name && <p className="flex min-h-11 items-center pl-14 text-muted">{prefectureOf(d)}</p>}</li>; })}
         </ul>
       </Section>
       {trips.length > 0 && <Section id="trajets" title="Trajets expliqués." lead="Le lieu de prise en charge, la durée de route et les autres solutions."><TripLinks trips={trips} /></Section>}
@@ -90,6 +96,7 @@ export default async function RegionPage({ params }: { params: Params }) {
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
           {faq.map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
         </dl>
+        <div className="mt-16"><GuideLinks title="Taxi, Uber ou chauffeur privé ?" guides={choiceGuides(3)} /></div>
         <nav aria-label="Régions voisines" className="mt-16 flex flex-wrap items-center gap-x-7 border-t border-line pt-6">
           {others.map((o) => <Link key={o.slug} href={regionPath(o.slug)} className={btn.quiet}>{o.name}<Chevron /></Link>)}
           {!open && <Link href={DRIVER_HOME} className={btn.quiet}>Vous êtes chauffeur {r.inName} ?<Chevron /></Link>}

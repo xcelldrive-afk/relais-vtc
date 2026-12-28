@@ -13,8 +13,13 @@ beforeEach(() => db.reset());
 describe("parseClient", () => {
   it("nettoie le téléphone et l'e-mail ; champs vides → null", () => {
     expect(parseClient({ fullName: "  Jeanne   Martin ", phone: "06 12.34.56.78", email: " Jeanne@Exemple.FR ", company: "", notes: "" })).toEqual({
-      fullName: "Jeanne Martin", phone: "0612345678", email: "jeanne@exemple.fr", company: null, notes: null,
+      fullName: "Jeanne Martin", phone: "0612345678", email: "jeanne@exemple.fr", company: null, notes: null, billingAddress: null, billingSiret: null,
     });
+  });
+
+  it("adresse et SIREN de facturation : nettoyés, clé contrôlée", () => {
+    expect(parseClient({ fullName: "Jeanne Martin", billingAddress: " 9 rue  Exemple ", billingSiret: "732 829 320" })).toMatchObject({ billingAddress: "9 rue Exemple", billingSiret: "732829320" });
+    expect(() => parseClient({ fullName: "Jeanne Martin", billingSiret: "123456789" })).toThrow();
   });
 
   it("garde le + international", () => {
@@ -91,7 +96,7 @@ describe("updateClient", () => {
     db.replies.push([[]]);
     expect(await updateClient(D, C, { fullName: "Jeanne Martin", phone: "0612345678" })).toBe(false);
     expect(db.calls[0]!.queries[0]!.text).toContain("UPDATE app.clients");
-    expect(db.calls[0]!.queries[0]!.values).toEqual(["Jeanne Martin", "0612345678", null, null, null, C]);
+    expect(db.calls[0]!.queries[0]!.values).toEqual(["Jeanne Martin", "0612345678", null, null, null, null, null, C]);
   });
 
   it("ligne mise à jour → true", async () => {
