@@ -18,6 +18,8 @@ const REAL: Record<string, Place[]> = {
   "15 bd guisthau nantes": [a("15 Boulevard Gabriel Guist'Hau 44000 Nantes", -1.566103, 47.216168), a("15 Boulevard Auguste Péneau 44300 Nantes", -1.516678, 47.227637)],
   "hotel oceania nantes": [p("Hôtel-Dieu, Nantes", -1.553297, 47.211874), a("Avenue de l'Hôtel Dieu 44000 Nantes", -1.550623, 47.211605)],
   "cité des congrès": [p("Cité des Congrès, Nantes", -1.543093, 47.212696), a("Cité de Nantes 33300 Bordeaux", -0.553543, 44.876604)],
+  "guerrande": [p("Guerrande, Ploudiry", -4.166696, 48.470288), p("Guérande", -2.414631, 47.327594), a("guérande 44430 Le Loroux-Bottereau", -1.363406, 47.210825)],
+  "atlantis": [p("Atlantis, Saint-Herblain", -1.629344, 47.220956), p("Atlantis, Massy", 2.267585, 48.724633)],
   "Aéroport": [p("Aéroport", -56.179073, 46.766483)],
 };
 const ign = async (q: string) => REAL[q] ?? [];
@@ -64,7 +66,11 @@ describe("la bonne adresse, une seule fois", () => {
     expect(await labels("15 bd guisthau nantes")).toEqual(["15 Boulevard Gabriel Guist'Hau 44000 Nantes"]);
   });
   it("nom mal écrit : la ville proche est proposée", async () => {
-    for (const [q, town] of [["guerrande", "Guérande (44), centre"], ["carkefou", "Carquefou (44), centre"], ["pornike", "Pornic (44), centre"], ["marseile", "Marseille (13), centre"]] as const) expect(await labels(q), q).toContain(town);
+    for (const [q, town] of [["guerrande", "Guérande (44), centre"], ["carkefou", "Carquefou (44), centre"], ["pornike", "Pornic (44), centre"], ["marseile", "Marseille (13), centre"]] as const) expect((await labels(q))[0], q).toBe(town);
+    expect((await labels("guerrande")).filter((l) => /^Guérande/.test(l))).toHaveLength(1);
+    // Un lieu bien écrit n'est pas pris pour une ville.
+    expect((await labels("atlantis"))[0]).toBe("Atlantis, Saint-Herblain");
+    expect((await labels("cité des congrès"))[0]).toBe("Cité des Congrès, Nantes");
   });
   it("lieu : celui qui porte ce nom", async () => { expect(await labels("cité des congrès")).toEqual(["Cité des Congrès, Nantes"]); });
 });

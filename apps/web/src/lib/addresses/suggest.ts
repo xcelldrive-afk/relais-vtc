@@ -66,7 +66,8 @@ export async function suggest(text: string, near: Point | null, ign: Ign): Promi
     const hubs = hubsLike(q, near), typed = /^(?:gare|aero)/.test(norm(q)), towns = townsLike(q, near), sites = [...knownPlaces(q), ...destinationsLike(q)];
     const ours = typed ? [...knownPlaces(q), ...hubs] : [...sites, ...towns, ...hubs];
     const guess = ours.length ? [] : townsNear(q, near);
-    places = [...ours, ...found.slice(0, guess.length ? 3 : MAX), ...guess];
+    // Une vraie ville à une lettre près passe devant un hameau : « guerrande » en est un, à Ploudiry.
+    places = [...ours, ...guess, ...found];
   }
   const list = unique(places).slice(0, MAX);
   if (list.length) return { places: list, approx: false };
