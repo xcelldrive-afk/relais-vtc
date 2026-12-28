@@ -1,7 +1,7 @@
 "use client";
 
 import { formatEuros } from "@relais/shared";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { btn } from "@/components/ui";
 import type { Alternative } from "@/lib/unanswered";
@@ -48,7 +48,10 @@ export function Unanswered({ token, company, phone, switchable, relay = false }:
 
 function Confirm({ token, company, driver, back }: { token: string; company: string; driver: Alternative; back: () => void }) {
   const [state, action, sending] = useActionState(switchDriverAction.bind(null, token), null);
-  const cents = state?.cents ?? driver.cents;
+  const cents = state?.cents ?? driver.cents, sent = useRef(false);
+  // Le nouveau suivi remplace celui-ci sur le même écran : on remonte pour montrer son état.
+  useEffect(() => { sent.current = sending; }, [sending]);
+  useEffect(() => () => { if (sent.current) window.scrollTo(0, 0); }, []);
   return (
     <form action={action} className="grid gap-3 rounded-xl bg-sunken p-4">
       <input type="hidden" name="slug" value={driver.slug} />

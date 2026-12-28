@@ -154,11 +154,36 @@ export const DESTINATIONS: readonly Destination[] = [
   { slug: "les-sables-d-olonne", name: "Les Sables-d'Olonne", label: "Les Sables-d'Olonne, centre", citySlug: "nantes", lat: 46.4967, lon: -1.7831 },
   { slug: "saint-martin-de-re", name: "Saint-Martin-de-Ré", label: "Saint-Martin-de-Ré, centre", citySlug: "la-rochelle", lat: 46.2027, lon: -1.3672 },
 ];
+/**
+ * Autres lieux des pages de trajets : gares et arrivées sans page à elles. Gares : Trainline Stations (ODbL). Communes : GeoNames (CC BY 4.0).
+ * Stations, parkings et sites : entrée ou centre, à quelques centaines de mètres près.
+ */
+const PLACES: readonly { slug: string; label: string; lat: number; lon: number }[] = [
+  { slug: "paris-centre", label: "Paris, centre", lat: 48.8534, lon: 2.3488 },
+  { slug: "courchevel-1850", label: "Courchevel 1850", lat: 45.4154, lon: 6.6364 },
+  { slug: "val-thorens", label: "Val Thorens, Les Belleville", lat: 45.298, lon: 6.58 },
+  { slug: "gare-de-bourg-saint-maurice", label: "Gare de Bourg-Saint-Maurice", lat: 45.619, lon: 6.771 },
+  { slug: "val-d-isere", label: "Val-d'Isère, centre", lat: 45.4485, lon: 6.9797 },
+  { slug: "gare-de-saint-raphael", label: "Gare de Saint-Raphaël-Valescure", lat: 43.424, lon: 6.769 },
+  { slug: "saint-tropez", label: "Saint-Tropez, centre", lat: 43.2676, lon: 6.6405 },
+  { slug: "aix-en-provence-centre", label: "Aix-en-Provence, gare du centre", lat: 43.523, lon: 5.445 },
+  { slug: "avignon-centre", label: "Avignon, gare du centre", lat: 43.942, lon: 4.805 },
+  { slug: "gare-lorraine-tgv", label: "Gare Lorraine TGV, Louvigny", lat: 48.948, lon: 6.17 },
+  { slug: "reims-centre", label: "Reims, gare du centre", lat: 49.25, lon: 4.033 },
+  { slug: "gare-meuse-tgv", label: "Gare Meuse TGV, Les Trois-Domaines", lat: 48.979, lon: 5.271 },
+  { slug: "verdun", label: "Verdun, centre", lat: 49.1596, lon: 5.3829 },
+  { slug: "mont-saint-michel-parking", label: "Mont-Saint-Michel, parkings et navettes", lat: 48.6085, lon: -1.5075 },
+  { slug: "gare-d-auray", label: "Gare d'Auray", lat: 47.68, lon: -3.0 },
+  { slug: "quiberon-gare-maritime", label: "Quiberon, gare maritime de Port-Maria", lat: 47.4766, lon: -3.1245 },
+  { slug: "gare-de-vernon-giverny", label: "Gare de Vernon-Giverny", lat: 49.091, lon: 1.479 },
+  { slug: "giverny", label: "Giverny, maison de Claude Monet", lat: 49.0755, lon: 1.5337 },
+  { slug: "porto-vecchio", label: "Porto-Vecchio, centre", lat: 41.591, lon: 9.2795 },
+];
 export const destinationsOf = (citySlug: string): Destination[] => DESTINATIONS.filter((d) => d.citySlug === citySlug);
 /** Gare, aéroport ou destination, prêt pour le champ d'adresse. */
 export function bookingPlace(slug: string | undefined | null) {
   const hub = hubBySlug(slug);
   if (hub) return hubPlace(hub);
-  const d = DESTINATIONS.find((x) => x.slug === slug);
+  const d = DESTINATIONS.find((x) => x.slug === slug) ?? PLACES.find((x) => x.slug === slug);
   return d ? { label: d.label, lat: d.lat, lon: d.lon, kind: "poi" as const } : null;
 }

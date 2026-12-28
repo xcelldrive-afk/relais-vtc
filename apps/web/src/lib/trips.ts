@@ -1,9 +1,10 @@
 /**
- * Trajets : une liste courte, chacun avec une vraie difficulté à expliquer (correspondance, péage, mauvaise gare). Jamais une page par couple de villes.
+ * Trajets : une liste choisie (Grand Ouest ici, reste de la France dans trips-france.ts), chacun avec une vraie difficulté à expliquer (correspondance, péage, mauvaise gare). Jamais une page par couple de villes.
  * Le volume de recherche de ces trajets est faible (10 à 70 par mois, OpenSEO, 28/12/2026) : ils servent la réservation, pas la quantité.
  * Prix : seulement ceux des chauffeurs vérifiés de la ville de départ. Durée : IGN, hors circulation.
  */
-import { bookingPlace } from "@relais/shared";
+import { bookingPlace, cityBySlug, REGIONS, type Region } from "@relais/shared";
+import { FRANCE_TRIPS } from "./trips-france";
 import type { Source } from "./city-guides";
 import type { Fact, Faq } from "./local-content";
 
@@ -19,7 +20,7 @@ const NAVETTE: Source = { label: "Aéroport Nantes Atlantique, navette", url: "h
 const PARKING: Source = { label: "Aéroport Nantes Atlantique, tarifs 2026 du dépose-minute (PDF)", url: "https://www.nantes.aeroport.fr/sites/default/files/2026-01/Brochure%20tarifs%20parkings%202026.pdf" };
 const checked = "2026-12-28";
 
-export const TRIPS: readonly Trip[] = [
+const GRAND_OUEST: readonly Trip[] = [
   {
     slug: "aeroport-nantes-atlantique-la-baule", from: "aeroport-nantes-atlantique", to: "gare-de-la-baule-escoublac", city: "nantes", checked,
     name: "Aéroport de Nantes, La Baule", title: "De l'aéroport de Nantes à La Baule",
@@ -96,6 +97,18 @@ export const TRIPS: readonly Trip[] = [
     sources: [{ label: "Pont de Ré, règlement et saisons 2025 (PDF)", url: "https://pont-iledere.fr/wp-content/uploads/2024/12/Reglement-2025-passage-du-pont-de-Re.pdf" }, { label: "OUIGO, gare de La Rochelle", url: "https://www.ouigo.com/gares/la-rochelle" }],
   },
 ];
+/** Demande de Mehdi (28/12/2026) : ces pages s'ouvrent aux moteurs sans attendre un chauffeur. Sans chauffeur, elles le disent et n'affichent ni prix ni réservation. */
+export const TRIPS: readonly Trip[] = [...GRAND_OUEST, ...FRANCE_TRIPS];
 export const tripBySlug = (slug: string): Trip | null => TRIPS.find((t) => t.slug === slug) ?? null;
 export const tripsOf = (city: string): Trip[] => TRIPS.filter((t) => t.city === city || t.to.includes(city));
 export const tripPlaces = (t: Trip) => ({ from: bookingPlace(t.from)!, to: bookingPlace(t.to)! });
+
+export const tripDepartment = (t: Trip): string => cityBySlug(t.city)!.department;
+/** Trajets qui partent d'un de ces départements. */
+export const tripsFrom = (departments: readonly string[]): Trip[] => TRIPS.filter((t) => departments.includes(tripDepartment(t)));
+/** Pour la page qui les réunit : par région de départ, dans l'ordre des trajets. */
+export const tripsByRegion = (): { region: Region; trips: Trip[] }[] => {
+  const groups = new Map<Region, Trip[]>();
+  for (const t of TRIPS) { const r = REGIONS.find((x) => x.departments.includes(tripDepartment(t)))!; groups.set(r, [...(groups.get(r) ?? []), t]); }
+  return [...groups].map(([region, trips]) => ({ region, trips }));
+};

@@ -5,7 +5,7 @@ import { GUIDES } from "./guides";
 import { PARTNER_FAQ, PARTNER_PROFILES, PARTNER_STEPS } from "./partners-content";
 import { roadDuration, roadKm } from "./road-format";
 import { fitTitle } from "./seo-paths";
-import { tripPlaces, TRIPS } from "./trips";
+import { tripPlaces, TRIPS, tripsByRegion } from "./trips";
 
 const cityText = (g: (typeof CITY_GUIDES)[string]) => [g.lead, ...g.facts.map((f) => f.text), ...g.faq.map((f) => f.answer)];
 const tripText = (t: (typeof TRIPS)[number]) => [t.lead, ...t.facts.map((f) => f.text), ...t.faq.map((f) => f.answer)];
@@ -35,11 +35,19 @@ describe("contenus du Grand Ouest et guides", () => {
     }
   });
   it("toutes les sources sont en https, sur le site d'origine", () => {
-    for (const s of [...Object.values(CITY_GUIDES), ...TRIPS, ...GUIDES].flatMap((x) => x.sources)) expect(s.url).toMatch(/^https:\/\/([a-z0-9-]+\.)*(sncf|sncf\.com|sncf-connect\.com|ouigo\.com|aeroport\.fr|aeroport\.bzh|labaule\.fr|gouv\.fr|justice\.fr|pont-iledere\.fr)\//);
+    for (const s of [...Object.values(CITY_GUIDES), ...TRIPS, ...GUIDES].flatMap((x) => x.sources)) expect(s.url).toMatch(/^https:\/\/([a-z0-9-]+\.)*(sncf|sncf\.com|sncf-connect\.com|ouigo\.com|aeroport\.fr|aeroport\.bzh|labaule\.fr|gouv\.fr|justice\.fr|pont-iledere\.fr|parisjetaime\.com|visitparisregion\.com|aeroportparisbeauvais\.com|lyonaeroports\.com|lyon\.fr|eurostar\.com|altibus\.com|sainttropeztourisme\.com|toulouse-tourisme\.com|ot-montsaintmichel\.com|bretagne\.bzh|claudemonetgiverny\.fr|cci\.corsica|portovecchio-tourisme\.corsica)\//);
   });
-  it("cinq trajets, deux lieux différents chacun, au départ d'une ville connue", () => {
-    expect(TRIPS.length).toBeLessThanOrEqual(12);
-    for (const t of TRIPS) { const p = tripPlaces(t); expect(p.from.label).not.toBe(p.to.label); expect(cityBySlug(t.city), t.slug).toBeTruthy(); }
+  it("trajets : deux lieux différents, une ville de départ connue, une région, des textes qui tiennent", () => {
+    // Liste choisie : au-delà, on ferait des pages par couple de villes.
+    expect(TRIPS.length).toBeLessThanOrEqual(35);
+    expect(new Set(TRIPS.map((t) => t.slug)).size).toBe(TRIPS.length);
+    expect(tripsByRegion().flatMap((g) => g.trips).length).toBe(TRIPS.length);
+    for (const t of TRIPS) {
+      expect(t.facts.length, t.slug).toBeGreaterThanOrEqual(3); expect(t.faq.length, t.slug).toBeGreaterThanOrEqual(2); expect(t.sources.length, t.slug).toBeGreaterThan(0);
+      expect(t.lead.length, t.slug).toBeLessThanOrEqual(170); expect(t.slug.length, t.slug).toBeLessThanOrEqual(60);
+      expect(fitTitle(`${t.title} : durée et conseils`, t.title).length, t.slug).toBeLessThanOrEqual(62); expect(`VTC ${t.name}`.length, t.slug).toBeLessThanOrEqual(62);
+      // Ni prix ni promesse écrits à la main.
+      expect(tripText(t).join(" "), t.slug).not.toMatch(/\d\s?€|euros|garanti(?! l)|toujours disponible/); const p = tripPlaces(t); expect(p.from.label).not.toBe(p.to.label); expect(cityBySlug(t.city), t.slug).toBeTruthy(); }
     expect(RESERVED_SLUGS.has("guides") && RESERVED_SLUGS.has("trajets") && RESERVED_SLUGS.has("partenaires")).toBe(true);
   });
   it("guides : réponse courte, titre et description qui tiennent dans un résultat", () => {

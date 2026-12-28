@@ -120,8 +120,8 @@ export function sitemapEntries(origin: string, drivers: DirectoryEntry[]): Metad
     { url: `${o}/chauffeurs/${c.slug}`, changeFrequency: "daily" as const, priority: 0.8 },
     ...hubsOfCity(c.slug).map((h) => ({ url: `${o}/chauffeurs/${c.slug}/${h.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
   ]);
-  // Un trajet n'est proposé que si un chauffeur vérifié peut en faire le départ.
-  const departures = new Set(groupByCity(drivers).map((c) => c.slug)), trips = TRIPS.filter((t) => departures.has(t.city) && isApproved(tripPath(t.slug))).map((t) => ({ url: `${o}${tripPath(t.slug)}`, lastModified: t.checked, changeFrequency: "weekly" as const, priority: 0.7 }));
+  // Guides de trajet : proposés aussi sans chauffeur (décision du 28/12/2026). La page dit alors qu'on ne peut pas encore y réserver.
+  const trips = TRIPS.filter((t) => isApproved(tripPath(t.slug))).map((t) => ({ url: `${o}${tripPath(t.slug)}`, lastModified: t.checked, changeFrequency: "weekly" as const, priority: 0.7 }));
   if (trips.length) fixed.push({ url: `${o}${TRIPS_PATH}`, changeFrequency: "weekly", priority: 0.6 });
   const pages = drivers
     .filter((d) => citySlug(d.city))
