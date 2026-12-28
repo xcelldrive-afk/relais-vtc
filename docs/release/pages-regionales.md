@@ -10,7 +10,7 @@
 - Le nombre de chauffeurs vient de l'annuaire réel. À zéro, la page le dit et ne propose ni réservation ni prix.
 - Une date d'événement n'apparaît que si elle est publiée (relevé du 27/12/2026). Passée, elle laisse la place au mois habituel. À revoir chaque année dans `src/lib/region-content.ts`.
 - Les distances sont calculées à vol d'oiseau et annoncées comme telles. Aucune durée ni aucun prix inventé.
-- Google ne reçoit une page régionale (index, plan du site) qu'après relecture : ajouter son chemin à `APPROVED` dans `src/lib/local-content.ts`.
+- Les treize pages sont ouvertes aux moteurs depuis le 28/12/2026, à la demande de Mehdi (`APPROVED` dans `src/lib/local-content.ts`). Pour en retirer : remplacer `/chauffeurs/region` par la liste des pages à garder.
 
 ## Données structurées
 `BreadcrumbList`, `CollectionPage`, `ItemList` (aéroports avec code IATA, gares, coordonnées), `FAQPage`, et `Event` seulement pour les dates publiées à venir. Aucun `LocalBusiness` pour une région sans chauffeur.
