@@ -21,11 +21,14 @@ describe("accueil national", () => {
     for (const slug of ["bretagne", "corse", "ile-de-france", "pays-de-la-loire"]) expect(html).toContain(`href="/chauffeurs/region/${slug}"`);
     expect(html).toContain("Les réservations ouvrent région par région");
     expect(html).not.toMatch(/\d+ chauffeurs?</);
-    expect(html).toContain('href="/reserver"');
+    // Personne à réserver : pas de bouton qui le laisse croire.
+    expect(html).not.toContain('href="/reserver"');
+    expect(html).not.toContain("partout en France");
   });
   it("compte les vrais chauffeurs de la région", () => {
     const html = render([driver("Nantes"), driver("Angers")]);
     expect(html).toContain("2 chauffeurs<");
+    expect(html).toContain('href="/reserver"');
     expect(html).toContain("Les régions en vert ont un chauffeur réservable");
   });
   it("les événements portent leur date publiée", () => expect(render([])).toContain("Du 27 au 31 janvier 2027"));

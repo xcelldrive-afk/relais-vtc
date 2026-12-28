@@ -1,38 +1,46 @@
-import { departmentBySlug, regionOfDepartment, toParisLocal } from "@relais/shared";
+import { departmentBySlug, DEPARTMENTS, regionOfDepartment, toParisLocal } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { EventList } from "@/components/event-list";
 import { Chevron } from "@/components/icons";
 import { DriverList } from "@/components/local-page";
 import { RegionMap, type MapPlace } from "@/components/region-map";
 import { SceneHero, Section } from "@/components/scene-hero";
+import { TerritoryStatus } from "@/components/territory-status";
 import { btn } from "@/components/ui";
 import { DEPARTMENT_CONTENT } from "@/lib/department-content";
 import { DEPARTMENT_DATA } from "@/lib/department-data";
-import { airportsNear, departmentAnswers, eventsIn, nearDepartments, ofPlace, prefectureOf, stationsOf } from "@/lib/department-view";
-import { getDepartment } from "@/lib/directory";
+import { airportsNear, departmentAnswers, eventsIn, nearDepartments, ofPlace, prefectureOf, siteAccess, stationsOf } from "@/lib/department-view";
+import { getDepartment, getStaticDirectory } from "@/lib/directory";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { isApproved } from "@/lib/local-content";
-import { hasDates, IATA, regionPath } from "@/lib/region-content";
-import { breadcrumbs, departmentPath, faqSchema, graph, organization, organizationId, publicOrigin, publicPage } from "@/lib/seo";
+import { IATA, regionPath } from "@/lib/region-content";
+import { breadcrumbs, departmentPath, driverService, faqSchema, graph, organization, organizationId, publicOrigin, publicPage } from "@/lib/seo";
+import { fitDescription, fitTitle } from "@/lib/seo-paths";
 import { DRIVER_HOME } from "@/lib/site-space";
-import { photoUrl } from "@/lib/vehicles/photos";
+import { departmentCrumbs, departmentIndexable } from "@/lib/territory";
 
-// Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
-export const dynamic = "force-dynamic";
+// Gardée cinq minutes, et refaite aussitôt quand XCELL valide ou suspend un chauffeur. La base n'est pas interrogée à chaque visite.
+export const revalidate = 300;
+export const generateStaticParams = () => DEPARTMENTS.map((d) => ({ departement: d.slug }));
 
 type Params = Promise<{ departement: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const d = departmentBySlug((await params).departement);
   if (!d) return { title: "Département introuvable", robots: { index: false } };
-  const path = departmentPath(d.slug), pref = prefectureOf(d), towns = DEPARTMENT_DATA[d.code]!.towns.map(([n]) => n).filter((n) => n !== pref).slice(0, 2);
+  const drivers = (await getDepartment(d.slug, getStaticDirectory))?.drivers.length ?? 0, path = departmentPath(d.slug), pref = prefectureOf(d);
+  const towns = DEPARTMENT_DATA[d.code]!.towns.map(([n]) => n).filter((n) => n !== pref), places = DEPARTMENT_CONTENT[d.code]!.sites.map((s) => s.city).filter((c) => c !== pref && !towns.includes(c));
   return publicPage({
-    title: `VTC ${d.name} (${d.code}) : gares, aéroports et villes`, path, approved: isApproved(path),
-    description: d.code === "75"
-      ? "VTC à Paris : toutes les grandes gares, Roissy et Orly, les grands événements. Chauffeurs réservables et prix affiché avant votre demande."
-      : `VTC ${d.inName} : ${[pref, ...towns].join(", ")}. Gares, aéroports les plus proches, lieux à visiter et événements. Prix affiché avant votre demande.`,
+    path, exact: true, approved: isApproved(path) && departmentIndexable(d.code, drivers > 0),
+    title: drivers > 0
+      ? fitTitle(`VTC ${d.name} (${d.code}) : chauffeurs, gares, aéroports`, `VTC ${d.name} (${d.code}) : chauffeurs et gares`)
+      : fitTitle(`Arriver ${d.inName} (${d.code}) : gares, aéroports, VTC`, `${d.name} (${d.code}) : gares, aéroports et VTC`),
+    description: drivers > 0
+      ? fitDescription(`${drivers > 1 ? `${drivers} chauffeurs VTC réservables` : "Un chauffeur VTC réservable"} ${d.inName}.`, ["Gares, aéroports et lieux à rejoindre."], "Prix affiché avant votre demande.")
+      : fitDescription(`Quelle gare ou quel aéroport choisir ${d.inName} ?`, [...places, ...towns].slice(0, 3).map((x, i, l) => (i === l.length - 1 ? `${x}.` : `${x},`)), "Réservations VTC en cours d’ouverture."),
   });
 }
 
@@ -40,53 +48,55 @@ export default async function DepartmentPage({ params }: { params: Params }) {
   const department = departmentBySlug((await params).departement);
   if (!department) notFound();
   const { code, name, inName, slug } = department, region = regionOfDepartment(code)!, today = toParisLocal(new Date()).slice(0, 10);
-  const found = await getDepartment(slug), drivers = found?.drivers ?? [], cities = found?.cities ?? [], open = drivers.length > 0;
-  const { tip, sites } = DEPARTMENT_CONTENT[code]!, data = DEPARTMENT_DATA[code]!, pref = prefectureOf(department);
+  const found = await getDepartment(slug, getStaticDirectory), drivers = found?.drivers ?? [], cities = found?.cities ?? [], open = drivers.length > 0;
+  const { tip } = DEPARTMENT_CONTENT[code]!, data = DEPARTMENT_DATA[code]!, pref = prefectureOf(department), access = siteAccess(code), idf = region.slug === "ile-de-france";
   const airports = airportsNear(code), stations = stationsOf(code), events = eventsIn(code, today), faq = departmentAnswers(department, drivers.length, today), near = nearDepartments(code);
-  const [facts, photos] = await Promise.all([publicFacts(), Promise.all(drivers.map((x) => photoUrl(x.photoKey).catch(() => null)))]);
-  const origin = publicOrigin(), path = departmentPath(slug);
-  const book = (hub: string | undefined) => (open && hub ? { to: `/reserver?vers=${hub}`, from: `/reserver?depuis=${hub}` } : {});
-  const airportPlaces: MapPlace[] = airports.map((h) => ({ id: h.slug, name: h.name, note: `${IATA[h.slug]}, à ${h.km} km ${ofPlace(pref)}, à vol d'oiseau`, lat: h.lat, lon: h.lon, kind: "aeroport", off: !h.inside, ...book(h.slug) }));
-  const stationPlaces: MapPlace[] = stations.map((s) => ({ id: s.id, name: s.name, note: "", lat: s.lat, lon: s.lon, kind: "gare", ...book(s.hub?.slug) }));
-  const area = { "@type": "AdministrativeArea", name, containedInPlace: { "@type": "AdministrativeArea", name: region.name } };
+  const facts = open ? await publicFacts() : new Map<string, string[]>();
+  const origin = publicOrigin(), path = departmentPath(slug), crumbs = departmentCrumbs(department);
+  const book = (hub: { slug: string; citySlug: string } | null) => (open && hub ? { to: `/reserver?vers=${hub.slug}`, from: `/reserver?depuis=${hub.slug}`, ...(cities.some((c) => c.slug === hub.citySlug) ? { page: `/chauffeurs/${hub.citySlug}/${hub.slug}` } : {}) } : {});
+  const airportPlaces: MapPlace[] = airports.map((h) => ({ id: h.slug, name: h.name, note: `${IATA[h.slug]}, à ${h.km} km ${ofPlace(pref)}, à vol d'oiseau`, lat: h.lat, lon: h.lon, kind: "aeroport", off: !h.inside, ...book(h) }));
+  const stationPlaces: MapPlace[] = stations.map((s) => ({ id: s.id, name: s.name, note: "", lat: s.lat, lon: s.lon, kind: "gare", ...book(s.hub) }));
+  const area = { "@type": "AdministrativeArea", name, containedInPlace: { "@type": "AdministrativeArea", name: region.name } }, heading = open ? `VTC ${name}` : `Arriver ${inName}`;
   const jsonLd = graph(
     organization(origin),
-    breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: `VTC ${region.name}`, path: regionPath(region.slug) }, { name: `VTC ${name}`, path }]),
-    { "@type": "CollectionPage", name: `VTC ${name} (${code})`, url: `${origin}${path}`, inLanguage: "fr-FR", about: area, publisher: { "@id": organizationId(origin) } },
-    { "@type": "ItemList", name: `Gares et aéroports pour ${inName.startsWith("à") ? name : `aller ${inName}`}`, numberOfItems: airports.length + stations.length,
+    breadcrumbs(origin, crumbs),
+    { "@type": "WebPage", name: heading, url: `${origin}${path}`, inLanguage: "fr-FR", about: area, publisher: { "@id": organizationId(origin) } },
+    { "@type": "ItemList", name: inName.startsWith("à") ? `Gares et aéroports de ${name}` : `Gares et aéroports pour aller ${inName}`, numberOfItems: airports.length + stations.length,
       itemListElement: [
         ...airports.map((h) => ({ "@type": "Airport", name: h.name, iataCode: IATA[h.slug], geo: { "@type": "GeoCoordinates", latitude: h.lat, longitude: h.lon } })),
         ...stations.map((s) => ({ "@type": "TrainStation", name: s.name, geo: { "@type": "GeoCoordinates", latitude: s.lat, longitude: s.lon }, containedInPlace: area })),
       ].map((item, i) => ({ "@type": "ListItem", position: i + 1, item })) },
-    ...(open ? [{ "@type": "ItemList", name: `Chauffeurs VTC ${inName}`, numberOfItems: drivers.length,
-      itemListElement: drivers.map((x, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "TaxiService", name: x.company, url: `${origin}/${x.slug}`, areaServed: { "@type": "AdministrativeArea", name }, provider: { "@type": "LocalBusiness", name: x.company } } })) }] : []),
-    ...events.filter((x) => hasDates(x, today)).map((x) => ({ "@type": "Event", name: x.name, startDate: x.start, endDate: x.end, description: x.text, ...(x.url ? { url: x.url } : {}), location: { "@type": "Place", name: x.city, address: { "@type": "PostalAddress", addressLocality: x.city, addressRegion: region.name, addressCountry: "FR" } } })),
+    ...(open ? [{ "@type": "ItemList", name: `Chauffeurs VTC ${inName}`, numberOfItems: drivers.length, itemListElement: drivers.map((x, i) => ({ "@type": "ListItem", position: i + 1, item: driverService(origin, x, { "@type": "AdministrativeArea", name }) })) }] : []),
     faqSchema(faq),
   );
   return (
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <SceneHero title={<>VTC {name}</>} lead={tip}>
-        <p className="inline-flex items-center gap-2.5 text-[0.9375rem] font-medium"><span aria-hidden="true" className={`size-2.5 rounded-full ${open ? "bg-brand" : "border-2 border-field"}`} />{open ? `${drivers.length} chauffeur${drivers.length > 1 ? "s" : ""} réservable${drivers.length > 1 ? "s" : ""} aujourd’hui` : "Aucun chauffeur réservable pour le moment"}</p>
+      <Breadcrumbs items={crumbs} />
+      <SceneHero compact title={heading} lead={tip}>
+        <TerritoryStatus drivers={drivers.length} />
         {open ? <Link href="/reserver" className={btn.primary + " min-h-13 px-8"}>Réserver</Link> : <Link href={regionPath(region.slug)} className={btn.secondary + " min-h-13 px-8"}>Voir la région {region.name}</Link>}
       </SceneHero>
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-4 sm:pb-32">
-        <RegionMap shape={data} sections={[...(stationPlaces.length ? [{ id: "gares", title: "Gares", places: stationPlaces }] : []), { id: "aeroports", title: airports.every((h) => h.inside) ? "Aéroports" : "Aéroports les plus proches", places: airportPlaces }]}
+        <RegionMap shape={{ box: data.box, d: data.d }} sections={[...(stationPlaces.length ? [{ id: "gares", title: "Gares", places: stationPlaces }] : []), { id: "aeroports", title: airports.every((h) => h.inside) ? "Aéroports" : "Aéroports les plus proches", places: airportPlaces }]}
           events={events.map((x) => ({ id: x.name, name: `${x.name}, ${x.city}`, note: "", lat: x.lat, lon: x.lon, kind: "evenement" as const }))} />
       </div>
       {open && <Section id="chauffeurs" title={drivers.length > 1 ? "Vos chauffeurs." : "Votre chauffeur."} lead="Indépendants, vérifiés par Relais VTC. Chacun fixe ses tarifs.">
-        <DriverList drivers={drivers} photos={photos} facts={facts} showCity />
+        <DriverList drivers={drivers} photos={drivers.map(() => null)} facts={facts} showCity />
         {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}
       </Section>}
-      <Section id="lieux" title="Où aller." lead={code === "75" ? "Quelques grands lieux parisiens où l’on se donne rendez-vous." : `Quelques lieux connus, puis les plus grandes villes ${inName}.`} tone="gris">
-        <div className="grid gap-12 md:grid-cols-2 md:gap-14">
-          <ul className="border-t border-line">{sites.map((s) => <li key={s.name + s.city} className="border-b border-line py-4"><h3 className="text-xl">{s.name}</h3>{s.city !== name && <p className="mt-0.5 text-muted">{s.city}</p>}</li>)}</ul>
-          {data.towns.length > 1 && <table className="w-full self-start text-left">
-            <caption className="sr-only">Les villes les plus peuplées {inName}, population INSEE</caption>
-            <thead><tr className="border-y border-line text-sm text-muted"><th scope="col" className="py-2.5 font-normal">Ville</th><th scope="col" className="py-2.5 text-right font-normal">Habitants (INSEE)</th></tr></thead>
-            <tbody>{data.towns.map(([town, people]) => <tr key={town} className="border-b border-line"><th scope="row" className="py-3.5 font-medium">{town}</th><td className="py-3.5 text-right tabular-nums text-muted">{people.toLocaleString("fr-FR")}</td></tr>)}</tbody>
-          </table>}
-        </div>
+      <Section id="lieux" title="Quelle arrivée choisir ?" lead={`Pour chaque lieu, la gare ${idf ? "de grandes lignes" : "principale"} et l’aéroport les plus proches, même hors du département. Distances à vol d’oiseau depuis le milieu de la commune.`} tone="gris">
+        <table className="w-full text-left max-sm:block">
+          <thead className="max-sm:sr-only"><tr className="border-y border-line text-sm text-muted"><th scope="col" className="py-2.5 font-normal">Lieu</th><th scope="col" className="py-2.5 font-normal">Gare la plus proche</th><th scope="col" className="py-2.5 font-normal">Aéroport le plus proche</th></tr></thead>
+          <tbody className="max-sm:block max-sm:border-t max-sm:border-line">
+            {access.map((s) => <tr key={s.name + s.city} className="border-b border-line align-top max-sm:grid max-sm:gap-1.5 max-sm:py-4">
+              <th scope="row" className="font-medium sm:py-4 sm:pr-6"><span className="block text-lg leading-snug">{s.name}</span>{s.city !== name && <span className="block font-normal text-muted">{s.city}</span>}</th>
+              <td className="sm:py-4 sm:pr-6"><span className="text-muted sm:hidden">Gare : </span>{s.station ? <>{s.station.name}<span className="text-muted">{s.station.km === 0 ? ", dans la commune" : `, ${s.station.km} km`}</span></> : <span className="text-muted">aucune à moins de 50 km</span>}</td>
+              <td className="sm:py-4"><span className="text-muted sm:hidden">Aéroport : </span>{s.airport.name.replace(/^Aéroport (de l'|de la |d'|du |des |de )?/, "").replace(/^./, (c) => c.toUpperCase())}<span className="text-muted">, {s.airport.km} km</span></td>
+            </tr>)}
+          </tbody>
+        </table>
+        {data.towns.length > 1 && <p className="mt-8 max-w-3xl leading-relaxed text-muted">Villes les plus peuplées (INSEE) : {data.towns.map(([town, people]) => `${town} (${people.toLocaleString("fr-FR")} habitants)`).join(", ")}.</p>}
       </Section>
       {events.length > 0 && <Section id="evenements" title={`Les rendez‑vous ${inName}.`} lead="Le jour précis quand il est publié, sinon la période habituelle. Vérifiez toujours auprès de l’organisateur."><EventList events={events} today={today} /></Section>}
       <Section id="questions" title="Vos questions." tone={events.length > 0 ? "gris" : "clair"}>
@@ -94,8 +104,9 @@ export default async function DepartmentPage({ params }: { params: Params }) {
           {faq.map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
         </dl>
         <nav aria-label="Autour" className="mt-16 flex flex-wrap items-center gap-x-7 border-t border-line pt-6">
-          <Link href={regionPath(region.slug)} className={btn.quiet}>VTC {region.name}<Chevron /></Link>
-          {near.map((o) => <Link key={o.code} href={departmentPath(o.slug)} className={btn.quiet}>VTC {o.name}<Chevron /></Link>)}
+          <Link href={regionPath(region.slug)} className={btn.quiet}>{region.name}<Chevron /></Link>
+          {code === "44" && !open && <Link href="/chauffeurs/nantes" className={btn.quiet}>Préparer un trajet à Nantes<Chevron /></Link>}
+          {near.map((o) => <Link key={o.code} href={departmentPath(o.slug)} className={btn.quiet}>{o.name}<Chevron /></Link>)}
           {!open && <Link href={DRIVER_HOME} className={btn.quiet}>Vous êtes chauffeur {inName} ?<Chevron /></Link>}
         </nav>
       </Section>

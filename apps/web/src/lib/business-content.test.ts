@@ -13,6 +13,6 @@ it("vouvoie, sans avis, note ni promesse chiffrée inventée", () => {
 it("reste hors de Google et du plan du site tant que Mehdi ne l'a pas relue", () => {
   for (const [k, v] of Object.entries({ VERCEL_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://exemple.fr", RELAIS_INDEXATION: "1", VERCEL_GIT_COMMIT_REF: "main" })) vi.stubEnv(k, v);
   expect(isApproved(BUSINESS_PATH)).toBe(false);
-  expect(publicPage({ title: "t", description: "d", path: BUSINESS_PATH, approved: isApproved(BUSINESS_PATH) }).robots).toEqual({ index: false, follow: false });
+  expect(publicPage({ title: "t", description: "d", path: BUSINESS_PATH, approved: isApproved(BUSINESS_PATH) }).robots).toEqual({ index: false, follow: true });
   expect(sitemapEntries("https://exemple.fr", []).some((u) => u.url.endsWith(BUSINESS_PATH))).toBe(false);
 });

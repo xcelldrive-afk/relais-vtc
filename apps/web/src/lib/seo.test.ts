@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PUBLISHER } from "./legal";
+import { DEPARTMENTS } from "@relais/shared";
+import { fitDescription, fitTitle } from "./seo-paths";
+import { departmentIndexable, guideReasons } from "./territory";
 import { breadcrumbs, faqSchema, graph, isIndexable, organization, publicPage, robotsRules, sitemapEntries, website } from "./seo";
 
 describe("robotsRules", () => {
@@ -18,12 +21,15 @@ describe("sitemapEntries", () => {
     ]);
     const urls = entries.map((e) => e.url);
     expect(urls).toEqual(expect.arrayContaining([
-      "https://relais.example/", "https://relais.example/chauffeur", "https://relais.example/simulateur", "https://relais.example/chauffeurs",
+      "https://relais.example/", "https://relais.example/chauffeur", "https://relais.example/chauffeurs",
       "https://relais.example/chauffeurs/nantes", "https://relais.example/chauffeurs/departement/loire-atlantique",
       "https://relais.example/xcell-cars", "https://relais.example/r-vtc",
-      "https://relais.example/mentions-legales", "https://relais.example/confidentialite", "https://relais.example/cgu",
       "https://relais.example/chauffeurs/nantes/aeroport-nantes-atlantique", "https://relais.example/chauffeurs/nantes/gare-de-nantes",
     ]));
+    // Jamais une page que le site interdit lui-même aux moteurs.
+    for (const p of ["/simulateur", "/mentions-legales", "/confidentialite", "/cgu", "/reserver", "/vtc-entreprise"]) expect(urls).not.toContain(`https://relais.example${p}`);
+    expect(new Set(urls).size).toBe(urls.length);
+
     expect(urls.some((u) => u.includes("lyon"))).toBe(false);
     // Les treize pages régionales sont proposées aux moteurs, même sans chauffeur : elles le disent.
     expect(urls.filter((u) => u.includes("/chauffeurs/region/")).length).toBe(13);
@@ -64,5 +70,23 @@ describe("fiche de l'éditeur", () => {
     const page = { title: "t", description: "d", path: "/x" };
     expect(publicPage(page).manifest).toBe("/manifest-passager.webmanifest");
     expect(publicPage({ ...page, driver: true }).manifest).toBe("/manifest.webmanifest");
+  });
+});
+
+describe("territoires : desservis, guides utiles, pages mises de côté", () => {
+  it("un guide mince est hors du plan du site ; il y entre dès qu'un chauffeur y est réservable", () => {
+    const thin = DEPARTMENTS.filter((d) => !departmentIndexable(d.code, false)), url = (slug: string) => `https://relais.example/chauffeurs/departement/${slug}`;
+    expect(thin.length).toBeGreaterThan(15);
+    const urls = sitemapEntries("https://relais.example", []).map((e) => e.url);
+    for (const d of thin) { expect(urls, d.name).not.toContain(url(d.slug)); expect(guideReasons(d.code).length).toBeLessThan(2); }
+    const d = thin.find((x) => x.code === "79")!;
+    const served = sitemapEntries("https://relais.example", [{ slug: "x", company: "X", city: "Niort", vehicle: null, category: null, seats: null, minimumCents: 1, since: new Date(0), photoKey: null }]).map((e) => e.url);
+    expect(served).toContain(url(d.slug));
+  });
+  it("titres et descriptions tiennent dans un résultat de recherche", () => {
+    expect(fitTitle("Court")).toBe("Court · Relais VTC");
+    expect(fitTitle("Un titre beaucoup trop long pour garder le nom de la marque")).not.toContain("Relais VTC");
+    expect(fitTitle("x".repeat(80), "Plus court")).toBe("Plus court · Relais VTC");
+    expect(fitDescription("Début.", ["a".repeat(300), "Suite."], "Fin.")).toBe("Début. Suite. Fin.");
   });
 });

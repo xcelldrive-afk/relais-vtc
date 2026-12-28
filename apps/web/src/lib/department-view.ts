@@ -31,20 +31,35 @@ export const stationsOf = (code: string): Station[] => DEPARTMENT_DATA[code]!.st
 export const eventsIn = (code: string, today: string): RegionEvent[] => upcoming(EVENTS.filter((x) => EVENT_DEPARTMENT[x.name] === code), today);
 export const nearDepartments = (code: string): Department[] => DEPARTMENT_DATA[code]!.near.map((c) => departmentByCode(c)!).slice(0, 6);
 
-const bookable = (d: Department, drivers: number) => drivers > 0
+export const MAX_STATION_KM = 50;
+export type SiteAccess = { name: string; city: string; station: { name: string; km: number } | null; airport: NearAirport };
+/** Pour chaque lieu connu : la gare principale et l'aéroport les plus proches, même dans le département voisin. */
+export function siteAccess(code: string): SiteAccess[] {
+  const airports = TRANSPORT_HUBS.filter((h) => h.kind === "aeroport");
+  return DEPARTMENT_CONTENT[code]!.sites.map((s, i) => {
+    const [lat, lon, name, km] = DEPARTMENT_DATA[code]!.sites[i]!;
+    const airport = airports.map((h) => ({ ...h, km: crowKm({ lat, lon }, h), inside: hubDepartment(h) === code })).sort((a, b) => a.km - b.km)[0]!;
+    return { ...s, station: km <= MAX_STATION_KM ? { name, km } : null, airport };
+  });
+}
+/** « Gare de », ou « Paris Gare de Lyon » tel quel. */
+const station = (n: string) => (/gare|aéroport/i.test(n) ? n : `la gare ${ofPlace(n)}`);
+
+const bookable = (drivers: number) => drivers > 0
   ? `Oui : ${drivers > 1 ? `${drivers} chauffeurs y sont réservables` : "un chauffeur y est réservable"} aujourd'hui. Vous voyez le prix avant d'envoyer votre demande, puis le chauffeur confirme.`
   : "Pas encore : aucun chauffeur n'y est réservable aujourd'hui. Cette page change dès qu'un chauffeur vérifié s'y installe.";
 
+/** Seulement des réponses propres au département : aucune question générique recopiée d'une page à l'autre. */
 export function departmentAnswers(d: Department, drivers: number, today: string): Faq[] {
-  const { tip, sites } = DEPARTMENT_CONTENT[d.code]!, near = airportsNear(d.code), pref = prefectureOf(d), stations = stationsOf(d.code), event = eventsIn(d.code, today)[0];
+  const near = airportsNear(d.code), pref = prefectureOf(d), event = eventsIn(d.code, today)[0];
   const [first, ...rest] = near as [NearAirport, ...NearAirport[]];
+  // Le lieu le plus parlant : celui dont la gare la plus proche n'est pas sur place.
+  const far = siteAccess(d.code).filter((s) => s.station && s.station.km > 0 && s.city !== d.name).sort((a, b) => a.station!.km - b.station!.km).at(-1);
   return [
     { question: `Quel est l'aéroport le plus proche ${ofPlace(pref)} ?`, answer: `Parmi les principaux aéroports français, c'est l'${lower(first)} (${IATA[first.slug]}), à ${first.km} km à vol d'oiseau. Viennent ensuite ${join(rest.map((h) => `l'${lower(h)} (${h.km} km)`))}. La distance par la route est plus longue.` },
-    { question: `Quelles sont les principales gares ${d.inName} ?`, answer: stations.length > 0 ? `${stations.length > 1 ? "Notamment" : "C'est"} ${join(stations.map((s) => s.name))}. Indiquez le nom complet de la gare dans votre demande, et l'heure d'arrivée du train.` : tip },
-    { question: `Où aller en VTC ${d.inName} ?`, answer: `Par exemple : ${join(sites.map((s) => (s.city === d.name ? s.name : `${s.name} (${s.city})`)))}. Pour un aller-retour, donnez aussi l'heure de retour souhaitée.` },
-    { question: `Peut-on réserver un chauffeur VTC ${d.inName} avec Relais VTC ?`, answer: bookable(d, drivers) },
-    ...(event ? [{ question: `Comment prévoir un VTC pour « ${event.name} » (${event.city}) ?`, answer: `${eventWhen(event, today)}${hasDates(event, today) ? "" : " en général"}. Réservez l'aller et le retour à l'avance : un VTC ne se prend pas dans la rue, et les accès changent souvent les jours d'événement.` }] : []),
-    { question: `Combien coûte un VTC ${d.inName} ?`, answer: `Chaque chauffeur fixe ses tarifs. Le prix dépend de la distance, de la durée et des options. Il s'affiche avant l'envoi de votre demande et ne change plus après la confirmation, sauf si vous modifiez la course ou si l'attente est facturée.` },
+    ...(far ? [{ question: `Quelle gare choisir pour ${far.city} ?`, answer: `La gare principale la plus proche est ${station(far.station!.name)}, à ${far.station!.km} km à vol d'oiseau. Côté avion, l'${lower(far.airport)} est à ${far.airport.km} km. Il faut finir en voiture : prévoyez-la avant d'arriver.` }] : []),
+    { question: `Peut-on réserver un chauffeur VTC ${d.inName} avec Relais VTC ?`, answer: bookable(drivers) },
+    ...(event ? [{ question: `Quand a lieu « ${event.name} » (${event.city}) ?`, answer: `${eventWhen(event, today)}${hasDates(event, today) ? "" : " en général"}. ${event.text} Les accès changent souvent ces jours-là : fixez le point de rendez-vous à l'avance.` }] : []),
   ];
 }
 

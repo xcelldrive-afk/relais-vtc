@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { project, type RegionShape } from "@/lib/france-map";
 
-export type MapPlace = { id: string; name: string; note: string; lat: number; lon: number; kind: "aeroport" | "gare" | "evenement"; /** Réservation préremplie, seulement si un chauffeur travaille dans la région. */ to?: string; from?: string; /** Hors du contour : dans la liste, pas sur la carte. */ off?: boolean };
+export type MapPlace = { id: string; name: string; note: string; lat: number; lon: number; kind: "aeroport" | "gare" | "evenement"; /** Réservation préremplie, seulement si un chauffeur travaille dans la région. */ to?: string; from?: string; /** Page du lieu, quand une ville desservie en a une. */ page?: string; /** Hors du contour : dans la liste, pas sur la carte. */ off?: boolean };
 type Section = { title: string; id: string; places: MapPlace[] };
 
 const GLYPH = { aeroport: "m-6 1.500 5 1.200 2 4 1.500-.600-.700-4.500 3.300-2.600c1-1.100 1-2.300 0-2.800-.700-.500-1.800 0-2.500.700l-3 2.800-4.600-.700z", gare: "M-3.500-5.500h7A1.500 1.500 0 0 1 5-4v6a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1-5 2v-6a1.500 1.500 0 0 1 1.500-1.500zM-5-1H5M-3 6l1-2.500M3 6 2 3.500" };
@@ -56,7 +56,7 @@ export function RegionMap({ shape, sections, events }: { shape: RegionShape; sec
             <ul className="mt-5 border-t border-hairline">
               {s.places.map((p) => (
                 <li key={p.id} id={p.id} data-on={on === p.id || undefined} {...at(p.id)} className="epure-ligne scroll-mt-28 border-b border-hairline px-3 py-3.5">
-                  <h3 className="font-medium">{p.name}</h3>
+                  <h3 className="font-medium">{p.page ? <Link href={p.page} className="hover:underline">{p.name}</Link> : p.name}</h3>
                   {p.note && <p className="text-sm text-muted">{p.note}</p>}
                   {p.to && p.from && <p className="mt-1 flex flex-wrap gap-x-6">
                     <Link href={p.to} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Y aller<span className="sr-only"> : {p.name}</span></Link>

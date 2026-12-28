@@ -14,7 +14,16 @@ export function Film({ source, className = "", button = "right-3 top-20 sm:right
   const [src, setSrc] = useState<string | null>(null), [ready, setReady] = useState(false), [paused, setPaused] = useState(false);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator as Saver).connection?.saveData) return;
-    setSrc(matchMedia("(max-width: 767px)").matches ? source.narrow : source.wide);
+    const start = () => setSrc(matchMedia("(max-width: 767px)").matches ? source.narrow : source.wide);
+    // La page d'abord : le film se charge au premier geste, sinon trois secondes après l'affichage complet.
+    let timer = 0;
+    const gestures = ["pointerdown", "scroll", "keydown"] as const;
+    const stop = () => { window.clearTimeout(timer); window.removeEventListener("load", later); for (const g of gestures) window.removeEventListener(g, now); };
+    const now = () => { stop(); start(); };
+    const later = () => { timer = window.setTimeout(now, 3000); };
+    for (const g of gestures) window.addEventListener(g, now, { passive: true });
+    if (document.readyState === "complete") later(); else window.addEventListener("load", later, { once: true });
+    return stop;
   }, [source]);
   useEffect(() => {
     const v = video.current;

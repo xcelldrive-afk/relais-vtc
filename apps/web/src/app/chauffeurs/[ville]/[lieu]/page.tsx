@@ -1,14 +1,15 @@
-import { formatEuros, hubBySlug, hubsOfCity, type Hub } from "@relais/shared";
+import { cityBySlug, departmentByCode, formatEuros, hubBySlug, hubsOfCity, type Hub } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Icon } from "@/components/icons";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Facts, FaqList, PriceTable, RelatedLinks } from "@/components/local-page";
 import { btn, group } from "@/components/ui";
 import { getCity } from "@/lib/directory";
 import { hubFaq, isApproved, placeFacts } from "@/lib/local-content";
 import { getLocalPrices } from "@/lib/local-prices";
-import { breadcrumbs, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { breadcrumbs, driverService, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { cityCrumbs } from "@/lib/territory";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { NantesEmpty } from "../../nantes-empty";
 
@@ -57,26 +58,25 @@ export default async function HubPage({ params }: { params: Params }) {
     Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null))),
     getLocalPrices(city.slug, city.drivers).catch(() => null),
   ]);
+  const crumbs = [...cityCrumbs(departmentByCode(cityBySlug(city.slug)?.department), city), { name: hub.name, path: `${cityPath}/${hub.slug}` }];
   const jsonLd = graph(
-    breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: `VTC ${city.name}`, path: cityPath }, { name: `VTC ${hub.name}`, path: `${cityPath}/${hub.slug}` }]),
+    breadcrumbs(origin, crumbs),
     {
       "@type": "ItemList", name: `VTC ${hub.name}`, numberOfItems: city.drivers.length,
       itemListElement: city.drivers.map((d, i) => ({
         "@type": "ListItem", position: i + 1,
-        item: {
-          "@type": "TaxiService", name: d.company, url: `${origin}/${d.slug}`, provider: { "@type": "LocalBusiness", name: d.company },
-          areaServed: [{ "@type": "City", name: city.name }, { "@type": isAirport ? "Airport" : "TrainStation", name: hub.name, geo: { "@type": "GeoCoordinates", latitude: hub.lat, longitude: hub.lon } }],
-        },
+        item: driverService(origin, d, [{ "@type": "City", name: city.name }, { "@type": isAirport ? "Airport" : "TrainStation", name: hub.name, geo: { "@type": "GeoCoordinates", latitude: hub.lat, longitude: hub.lon } }]),
       })),
     },
     faqSchema(faq),
   );
   return (
-    <main className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-3 sm:gap-16">
+    <main>
+      <Breadcrumbs items={crumbs} className="max-w-4xl" />
+      <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-3 sm:gap-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <header className="rounded-3xl bg-deep p-6 text-surface sm:p-10">
-        <Link href={cityPath} className="-mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-mint hover:underline"><Icon name="back" className="size-4" />VTC à {city.name}</Link>
-        <h1 className="mt-1 max-w-[16ch] text-[clamp(2.2rem,6vw,3.75rem)] leading-[1.04]">VTC {hub.name}</h1>
+        <h1 className="max-w-[16ch] text-[clamp(2.2rem,6vw,3.75rem)] leading-[1.04]">VTC {hub.name}</h1>
         <p className="mt-4 max-w-xl text-lg leading-relaxed text-mist">
           Réservez votre chauffeur pour aller {at.to} ou en revenir. Le prix s&apos;affiche avant votre demande{isAirport ? ", et l'attente est gratuite pendant 60 minutes" : ", et l'attente est gratuite pendant 15 minutes"}.
         </p>
@@ -108,6 +108,7 @@ export default async function HubPage({ params }: { params: Params }) {
       <Facts title={isAirport ? "À savoir pour l'aéroport" : "À savoir pour la gare"} facts={placeFacts(hub.slug)} />
       <FaqList faq={faq} />
       <RelatedLinks links={[{ href: cityPath, label: `Tous les chauffeurs VTC à ${city.name}` }, ...hubsOfCity(city.slug).filter((h) => h.slug !== hub.slug).map((h) => ({ href: `${cityPath}/${h.slug}`, label: `VTC ${h.name}` }))]} />
+      </div>
     </main>
   );
 }

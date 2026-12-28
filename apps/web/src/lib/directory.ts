@@ -2,6 +2,7 @@
  * Annuaire public : chauffeurs vérifiés, listés, réservables en ligne, regroupés par ville et par département.
  * Aucune note ni avis, ni téléphone ni adresse : la page de chaque chauffeur sert à réserver.
  */
+import { cache } from "react";
 import { cityBySlug, departmentByCode, departmentBySlug, placeSlug, type Department, type Region } from "@relais/shared";
 import { sqlOwner } from "@/lib/db";
 
@@ -41,14 +42,18 @@ type Row = {
   department?: string | null; cities?: string[] | null;
 };
 
-export async function getDirectory(): Promise<DirectoryEntry[]> {
+/** Une seule lecture par page, même si les métadonnées et le contenu la demandent chacun. */
+export const getDirectory = cache(async (): Promise<DirectoryEntry[]> => {
   const rows = (await sqlOwner()`SELECT * FROM app.public_directory()`) as Row[];
   return rows.map((r) => ({
     slug: r.slug, company: r.company_name, city: r.city.trim(), vehicle: r.vehicle_label, category: r.vehicle_category,
     seats: r.seats === null ? null : Number(r.seats), minimumCents: Number(r.minimum_cents), since: new Date(r.since),
     photoKey: r.vehicle_photo ?? null, department: departmentByCode(r.department)?.code ?? null, cities: (r.cities ?? []).filter((c) => cityBySlug(c)),
   }));
-}
+});
+
+/** Pour les pages gardées en mémoire. Sans base à la construction (tests), elles naissent sans chauffeur ; en ligne, une panne garde la dernière page juste au lieu d'annoncer zéro. */
+export const getStaticDirectory = (): Promise<DirectoryEntry[]> => getDirectory().catch((error: unknown) => { if (process.env.NEXT_PHASE === "phase-production-build") return []; throw error; });
 
 /** Un chauffeur figure dans sa ville, puis dans les villes qu'il a choisies. Ceux de la ville passent en premier. */
 export function groupByCity(entries: DirectoryEntry[]): DirectoryCity[] {
@@ -88,9 +93,9 @@ export function groupByDepartment(entries: DirectoryEntry[]): DirectoryDepartmen
     .sort((a, b) => a.department.name.localeCompare(b.department.name, "fr"));
 }
 
-export async function getDepartment(slug: string): Promise<DirectoryDepartment | null> {
+export async function getDepartment(slug: string, read: () => Promise<DirectoryEntry[]> = getDirectory): Promise<DirectoryDepartment | null> {
   const d = departmentBySlug(slug);
-  return d ? groupByDepartment(await getDirectory()).find((x) => x.department.code === d.code) ?? null : null;
+  return d ? groupByDepartment(await read()).find((x) => x.department.code === d.code) ?? null : null;
 }
 
 export type DirectoryFilters = { q: string; category: string; passengers: number };

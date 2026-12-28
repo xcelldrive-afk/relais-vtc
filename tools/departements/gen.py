@@ -22,7 +22,7 @@ def dep_of(lat,lon):
     # bord de mer simplifié : le contour le plus proche, à 3 km au plus
     b=min(((min(((a[0]-lon)*.68)**2+(a[1]-lat)**2 for p in polys(g) for a in p[0])),k) for k,g in geo.items()); return b[1] if b[0]**.5*111<4 else None
 S=[s for s in csv.DictReader(open(D+'stations.csv'),delimiter=';') if s['country']=='FR' and s['latitude']]
-C=[l.rstrip('\n').split('#') for l in open(D+'dep/contenu.txt')]; bad=0; out={}
+C=[l.rstrip('\n').split('#') for l in open("contenu.txt")]; bad=0; out={}
 for code,st,tip,sites in C:
     names={f(x['nom']) for x in P[code]}
     for s in sites.split(';'):
@@ -73,6 +73,31 @@ for code,st,tip,sites in C:
 ev=re.findall(r'^  e\("[^"]+", "([^"]+)", "[^"]+", ([\d.]+), (-?[\d.]+)',open(R+'apps/web/src/lib/region-content.ts').read(),re.M)
 evd={n:dep_of(float(a),float(b)) for n,a,b in ev}
 print('préfectures sans position',miss,'événements',len(evd),[k for k,v in evd.items() if not v]); print({r[0]:r[1]['near'] for r in rows if len(r[1]['near'])<2})
+# Lieux : gare principale la plus proche, tous départements confondus. Position : milieu de la commune.
+import math
+CG={}
+for x in json.load(open(D+'communes.geojson'))['features']: CG.setdefault(x['properties']['code'],x['geometry'])
+def centre(g):
+    r=max((p[0] for p in polys(g)),key=len); a=sum(r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1] for i in range(len(r)-1))/2
+    return (sum((r[i][1]+r[i+1][1])*(r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1]) for i in range(len(r)-1))/(6*a),sum((r[i][0]+r[i+1][0])*(r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1]) for i in range(len(r)-1))/(6*a))
+def km(a,b): k=math.pi/180; return 6371*math.hypot((b[1]-a[1])*k*math.cos((a[0]+b[0])*k/2),(b[0]-a[0])*k)
+ST=[(n,a,b,c) for c in out for n,a,b in out[c]]
+# Île-de-France : seules les gares de grandes lignes comptent. Ailleurs, quelques corrections là où la ligne droite traverse la mer ou un massif.
+IDF={'75','77','78','91','92','93','94','95'}
+GRANDES=[t for t in ST if t[3]=='75' or t[0] in('Massy TGV','Marne-la-Vallée Chessy')]+[('Aéroport Charles de Gaulle 2 TGV',49.004,2.571,'95')]
+VRAIE={('29','Plogoff'):'Quimper',('22','Plévenon'):'Lamballe',('04','Uvernet-Fours'):'Gap',('64','Eaux-Bonnes'):'Pau',('56','Arzon'):'Vannes',('65','Saint-Lary-Soulan'):'Lannemezan'}
+def commune(code,c): return next(x for x in P[code] if f(x['nom'])==f(c))
+manque=[]
+for (code,st,tip,sites),(c2,v) in zip(C,rows):
+    v['sites']=[]
+    for z in sites.split(';'):
+        co=commune(code,z.split('|')[1]); g0=CG.get(co['code'])
+        at=centre(g0) if g0 else {'Conques-en-Rouergue':(44.6,2.397)}[co['nom']]; near=GRANDES if code in IDF else ST; inside=[t for t in near if g0 and any(inr(t[2],t[1],p[0]) for p in polys(g0))]
+        vrai=VRAIE.get((code,co['nom']))
+        t=next(t for t in ST if t[0]==vrai) if vrai else inside[0] if inside else min(near,key=lambda t:km(at,(t[1],t[2])))
+        v['sites'].append([round(at[0],3),round(at[1],3),t[0].replace(' - ',' – '),0 if inside else max(1,round(km(at,(t[1],t[2])))),t[3]])
+print('communes sans contour',manque)
+AMBIGU='04 06 07 11 13 14 18 19 2A 23 24 25 26 27 30 34 35 37 38 41 44 45 46 49 50 51 52 54 55 56 57 59 60 61 62 64 67 68 69 70 71 74 75 78 80 83 84 85 86 89 90 91 92 93 94 95'.split()
 j=lambda v:json.dumps(v,ensure_ascii=False,separators=(', ',': '))
 o='''/**
  * Données des départements. Fichier généré : ne pas modifier à la main.
@@ -86,11 +111,12 @@ export type DepartmentData = RegionShape & {
   /** Communes les plus peuplées. */ towns: readonly (readonly [string, number])[];
   population: number;
   /** Départements limitrophes, la plus longue limite d'abord. */ near: readonly string[];
+  /** Lieux connus, dans l'ordre de `department-content.ts` : milieu de la commune, puis gare principale la plus proche, kilomètres à vol d'oiseau (0 : dans la commune) et son département. */ sites: readonly (readonly [number, number, string, number, string])[];
   /** Gares principales : nom, latitude, longitude. */ stations: readonly (readonly [string, number, number])[];
 };
 export const DEPARTMENT_DATA: Record<string, DepartmentData> = {
 '''
-for c,v in rows: o+='  "%s": { '%c+', '.join('%s: %s'%(k,j(v[k])) for k in ('at','population','towns','near','stations','box','d'))+' },\n'
+for c,v in rows: o+='  "%s": { '%c+', '.join('%s: %s'%(k,j(v[k])) for k in ('at','population','towns','near','stations','sites','box','d'))+' },\n'
 o+='};\n\n/** Département de chaque événement, d\'après sa position. */\nexport const EVENT_DEPARTMENT: Record<string, string> = '+j(evd)+';\n'
 open(R+'apps/web/src/lib/department-data.ts','w').write(o)
 c='''/**
@@ -100,7 +126,7 @@ c='''/**
 export type Site = { name: string; city: string };
 const s = (list: string): Site[] => list.split(";").map((x) => { const [name, city] = x.split("|") as [string, string]; return { name, city }; });
 
-export const DEPARTMENT_CONTENT: Record<string, { tip: string; sites: Site[] }> = {
+export const DEPARTMENT_CONTENT: Record<string, { tip: string; /** Le repère évite une vraie erreur : deux gares, gare hors de la ville, aéroport trompeur. */ choice: boolean; sites: Site[] }> = {
 '''
-for code,st,tip,sites in C: c+='  "%s": { tip: %s, sites: s(%s) },\n'%(code,j(tip),j(sites))
+for code,st,tip,sites in C: c+='  "%s": { tip: %s, choice: %s, sites: s(%s) },\n'%(code,j(tip),'true' if code in AMBIGU else 'false',j(sites))
 open(R+'apps/web/src/lib/department-content.ts','w').write(c+'};\n')

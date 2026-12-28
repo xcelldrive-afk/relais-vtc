@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/breadcrumbs";
 import { DestinationTable, DriverList, Facts, FaqList, LocalHero, PriceTable, RelatedLinks } from "@/components/local-page";
 import { HeroLinks, SceneHero } from "@/components/scene-hero";
 import { FILM_NANTES } from "@/film/plans";
@@ -8,7 +9,8 @@ import { getCity } from "@/lib/directory";
 import { cityFacts, cityFaq, isApproved, townsAround } from "@/lib/local-content";
 import { regionPath } from "@/lib/region-content";
 import { getDestinationPrices, getLocalPrices, priceAnswer, priceShort } from "@/lib/local-prices";
-import { breadcrumbs, departmentPath, faqSchema, graph, organization, publicOrigin, publicPage } from "@/lib/seo";
+import { breadcrumbs, departmentPath, driverService, faqSchema, graph, organization, publicOrigin, publicPage } from "@/lib/seo";
+import { cityCrumbs } from "@/lib/territory";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { photoUrl } from "@/lib/vehicles/photos";
 import { NantesEmpty } from "../nantes-empty";
@@ -42,14 +44,15 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
   const origin = publicOrigin(), path = `/chauffeurs/${city.slug}`, hubs = hubsOfCity(city.slug), towns = townsAround(city.slug), reperes = cityFacts(city.slug), faq = cityFaq(city.name, prices ? priceAnswer(prices) : "");
   const department = departmentByCode(cityBySlug(city.slug)?.department ?? city.drivers.find((d) => d.department)?.department);
   const parent = department && department.code !== "75" ? { name: `VTC ${department.name}`, path: departmentPath(department.slug) } : null;
+  const crumbs = cityCrumbs(department, city);
   const jsonLd = graph(
     organization(origin),
-    breadcrumbs(origin, [{ name: "Accueil", path: "/" }, { name: "Annuaire des chauffeurs VTC", path: "/chauffeurs" }, ...(parent ? [parent] : []), { name: `VTC ${city.name}`, path }]),
+    breadcrumbs(origin, crumbs),
     {
       "@type": "ItemList", name: `Chauffeurs VTC à ${city.name}`, numberOfItems: city.drivers.length,
       itemListElement: city.drivers.map((d, i) => ({
         "@type": "ListItem", position: i + 1,
-        item: { "@type": "TaxiService", name: d.company, url: `${origin}/${d.slug}`, areaServed: { "@type": "City", name: city.name }, provider: { "@type": "LocalBusiness", name: d.company } },
+        item: driverService(origin, d, { "@type": "City", name: city.name }),
       })),
     },
     faqSchema(faq),
@@ -63,7 +66,8 @@ export default async function CityPage({ params }: { params: Promise<{ ville: st
   return (
     <main className={nantes ? "epure" : undefined}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      {nantes && <SceneHero film={FILM_NANTES} title="Réserver un VTC à Nantes" lead={prices ? priceShort(prices) : lead} ><HeroLinks label="Votre trajet" links={links} /></SceneHero>}
+      <Breadcrumbs items={crumbs} className={nantes ? "" : "max-w-4xl"} />
+      {nantes && <SceneHero compact film={FILM_NANTES} title="Réserver un VTC à Nantes" lead={prices ? priceShort(prices) : lead} ><HeroLinks label="Votre trajet" links={links} /></SceneHero>}
       <div className={`mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16 ${nantes ? "pt-12 sm:pt-16" : "pt-3"}`}>
       {!nantes && <LocalHero title={`Réserver un VTC à ${city.name}`} lead={lead} links={links} />}
       <section id="chauffeurs" aria-labelledby="titre-chauffeurs" className="grid scroll-mt-6 gap-4">

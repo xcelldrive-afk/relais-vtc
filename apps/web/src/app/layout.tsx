@@ -4,6 +4,7 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/space-grotesk/500.css";
 import "@fontsource/space-grotesk/700.css";
+import "@/fonts/francais.css";
 import "./globals.css";
 import { FormGuard } from "@/components/form-guard";
 import { RenderNudge } from "@/components/render-nudge";

@@ -1,3 +1,5 @@
+import { vi as faux } from "vitest";
+faux.mock("next/cache", () => ({ revalidatePath: () => {} }));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({

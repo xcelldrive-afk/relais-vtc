@@ -3,7 +3,7 @@ import Link from "next/link";
 import { FILM_ACCUEIL } from "@/film/plans";
 import { driversOfRegion, type DirectoryEntry } from "@/lib/directory";
 import { HOME_ANSWER, HOME_FAQ, HOME_FILM } from "@/lib/home-content";
-import { EVENTS, regionPath, searchItems, upcoming } from "@/lib/region-content";
+import { EVENTS, regionPath, upcoming } from "@/lib/region-content";
 import { EventList } from "./event-list";
 import { FranceMap } from "./france-map";
 import { Chevron } from "./icons";
@@ -23,8 +23,8 @@ export function PassengerHome({ drivers, today }: { drivers: DirectoryEntry[]; t
   const open = regions.filter((r) => r.drivers > 0).length;
   return (
     <main className="epure">
-      <SceneHero film={FILM_ACCUEIL} title={<>Votre VTC,<br />partout en France.</>} lead="Choisissez un lieu, puis votre chauffeur. Le prix s’affiche avant votre demande.">
-        <PlaceSearch items={searchItems()} />
+      <SceneHero film={FILM_ACCUEIL} title={<>Votre VTC,<br />région par région.</>} lead={open > 0 ? "Choisissez un lieu : vous voyez s’il est desservi, puis le prix avant votre demande." : "Les réservations ouvrent territoire par territoire. Choisissez un lieu pour préparer votre arrivée."}>
+        <PlaceSearch />
       </SceneHero>
       <Section id="regions" title={<>Treize régions.<br />Une page pour chacune.</>}
         lead={open > 0 ? `Les régions en vert ont un chauffeur réservable aujourd’hui. Les autres ouvrent à mesure que des chauffeurs vérifiés nous rejoignent.` : "Les réservations ouvrent région par région, à mesure que des chauffeurs vérifiés nous rejoignent."}>
@@ -52,7 +52,7 @@ export function PassengerHome({ drivers, today }: { drivers: DirectoryEntry[]; t
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
           {HOME_FAQ.map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
         </dl>
-        <div className="mt-14 flex flex-wrap gap-3"><Link href="/reserver" className={btn.primary}>Réserver</Link><Link href="/vtc-entreprise" className={btn.secondary}>Pour votre société</Link></div>
+        <div className="mt-14 flex flex-wrap gap-3">{open > 0 && <Link href="/reserver" className={btn.primary}>Réserver</Link>}<Link href="/chauffeurs" className={btn.secondary}>Tous les départements</Link><Link href="/vtc-entreprise" className={btn.secondary}>Pour votre société</Link></div>
       </Section>
     </main>
   );
