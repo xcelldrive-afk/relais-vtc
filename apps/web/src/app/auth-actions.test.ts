@@ -42,20 +42,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllEnvs());
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.7" }) }));
+let visitor = 0;
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": `203.0.113.${visitor}` }) }));
 
 describe("comptes ouverts à tous", () => {
   const f = () => form({ name: "Autre Test", email: "inconnu@b.fr", password: "motdepasse12" });
-  beforeEach(() => { vi.stubEnv("RELAIS_PILOT", ""); vi.stubEnv("VERCEL_ENV", "production"); vi.stubEnv("RELAIS_APP_COMPLETE", "1"); vi.stubEnv("RELAIS_COMPTES_OUVERTS", "1"); auth.signUp.email.mockResolvedValue({}); auth.emailOtp.sendVerificationOtp.mockResolvedValue({}); });
+  beforeEach(() => { visitor++; vi.stubEnv("RELAIS_PILOT", ""); vi.stubEnv("VERCEL_ENV", "production"); vi.stubEnv("RELAIS_APP_COMPLETE", "1"); vi.stubEnv("RELAIS_COMPTES_OUVERTS", "1"); auth.signUp.email.mockResolvedValue({}); auth.emailOtp.sendVerificationOtp.mockResolvedValue({}); });
   it("sans invitation : compte créé et code envoyé, sans lire la base ; au sixième essai, refus", async () => {
     for (let i = 0; i < 5; i++) await expect(signUpAction(null, f())).rejects.toThrow("REDIRECT:/inscription/code");
     expect(auth.emailOtp.sendVerificationOtp).toHaveBeenCalledTimes(5); expect(owner).not.toHaveBeenCalled();
     expect((await signUpAction(null, f()))?.error).toMatch(/Trop de demandes/); expect(auth.signUp.email).toHaveBeenCalledTimes(5);
   });
-  it("passager et entreprise : toujours sur invitation", async () => {
-    owner.mockResolvedValue([{ ok: false }]);
-    for (const espace of ["passager", "entreprise"]) expect((await signUpAction(null, form({ name: "Autre Test", email: "inconnu@b.fr", password: "motdepasse12", espace })))?.error).toMatch(/sur invitation/);
-    expect(auth.signUp.email).not.toHaveBeenCalled();
+  it("passager et entreprise : ouverts aussi", async () => {
+    for (const espace of ["passager", "entreprise"]) await expect(signUpAction(null, form({ name: "Autre Test", email: "inconnu@b.fr", password: "motdepasse12", espace }))).rejects.toThrow(`REDIRECT:/inscription/code?email=inconnu%40b.fr&espace=${espace}`);
+    expect(owner).not.toHaveBeenCalled();
   });
   it("connexion : adresse non confirmée, retour au code ; confirmée, espace ouvert", async () => {
     auth.signIn.email.mockResolvedValue({ data: { user: { emailVerified: false } }, error: null });

@@ -12,13 +12,13 @@ export const isPrivateStage = (env: Env): boolean => env.VERCEL_ENV === "product
 export const accountsOpen = (env: Env): boolean => isPrivateStage(env) && env.RELAIS_COMPTES_OUVERTS === "1";
 
 /** RELAIS_INVITES : adresses e-mail séparées par des virgules. Liste vide pendant la phase privée : personne n'entre. */
-/** driver=false : parcours passager ou entreprise, qui restent sur invitation même quand les comptes chauffeurs sont ouverts. */
-export function isInvited(email: string | null | undefined, env: Env, driver = true): boolean {
+export function isInvited(email: string | null | undefined, env: Env): boolean {
   if (!isPrivateStage(env)) return true;
   const wanted = email?.trim().toLowerCase();
-  if (driver && accountsOpen(env)) return !!wanted;
+  if (accountsOpen(env)) return !!wanted;
   return !!wanted && (env.RELAIS_INVITES ?? "").toLowerCase().split(/[\s,;]+/).includes(wanted);
 }
 
 export const OPEN_NOTICE = "Compte ouvert à tous les chauffeurs VTC. Ta fiche, ta carte VTC et ton assurance sont vérifiées avant ta première course.";
+export const OPEN_CLIENT_NOTICE = "Inscription ouverte à tous. Un code envoyé par e-mail confirme votre adresse.";
 export const PRIVATE_NOTICE = "Relais VTC est en essai privé. Les comptes sont ouverts sur invitation.";

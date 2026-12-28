@@ -28,7 +28,7 @@ export async function signUpAction(_prev: FormState, form: FormData): Promise<Fo
   // La place est prise en dernier : un formulaire incomplet n'en consomme pas.
   const invitation = field(form, "invitation");
   const claimed = invitation !== "" && hasFullApp(process.env) && (await claimInvite(invitation, email));
-  if (!claimed && !(await mayEnter(email, !client))) return { error: invitation ? "Ce lien d’invitation est expiré, coupé ou complet. Demande un nouveau lien." : PRIVATE_NOTICE };
+  if (!claimed && !(await mayEnter(email))) return { error: invitation ? "Ce lien d’invitation est expiré, coupé ou complet. Demande un nouveau lien." : PRIVATE_NOTICE };
 
   if (accountsOpen(process.env) && !newAccounts(clientKey(await headers()))) return { error: client ? "Trop de demandes. Réessayez dans quelques minutes." : "Trop de demandes. Réessaie dans quelques minutes." };
 
