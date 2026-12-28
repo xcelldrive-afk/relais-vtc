@@ -9,7 +9,7 @@ import { btn } from "@/components/ui";
 import { DRIVER_FAQ, DRIVER_PILLARS, DRIVER_STEPS, EXAMPLE } from "@/lib/driver-home-content";
 import { seeded } from "@/lib/fibres";
 import { hasFullApp } from "@/lib/pilot-config";
-import { isPrivateStage } from "@/lib/private-access";
+import { accountsOpen, isPrivateStage, OPEN_NOTICE } from "@/lib/private-access";
 import { faqSchema, graph, organization, publicOrigin, publicPage } from "@/lib/seo";
 import { DRIVER_HOME } from "@/lib/site-space";
 
@@ -49,7 +49,7 @@ export default function DriverHome() {
               {full && <Link href="/inscription" className="relais-action inline-flex min-h-13 items-center rounded-xl bg-mint px-5 font-semibold text-ink hover:bg-sand">Créer mon espace</Link>}
               <Link href="/connexion" className="relais-action inline-flex min-h-13 items-center rounded-xl border border-white/35 px-5 font-semibold hover:bg-white/10">Me connecter</Link>
             </div>
-            {invited && <p className="mt-4 max-w-md text-sm text-mist">Essai privé : la création de compte se fait sur invitation.</p>}
+            {invited && <p className="mt-4 max-w-md text-sm text-mist">{accountsOpen(process.env) ? OPEN_NOTICE : "Essai privé : la création de compte se fait sur invitation."}</p>}
           </div>
           <Relay />
         </div>
