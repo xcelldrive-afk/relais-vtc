@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { GuideLinks } from "@/components/guide-links";
+import { FaqList } from "@/components/local-page";
+import { Sources } from "@/components/sources";
+import { btn } from "@/components/ui";
+import { guideBySlug, GUIDES, GUIDES_PATH, guidePath } from "@/lib/guides";
+import { isApproved } from "@/lib/local-content";
+import { breadcrumbs, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
+import { fitTitle } from "@/lib/seo-paths";
+
+type Params = Promise<{ guide: string }>;
+export const generateStaticParams = () => GUIDES.map((g) => ({ guide: g.slug }));
+export const dynamicParams = false;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const g = guideBySlug((await params).guide);
+  if (!g) return { title: "Guide introuvable", robots: { index: false } };
+  const path = guidePath(g.slug);
+  return publicPage({ exact: true, title: fitTitle(g.title), description: g.description, path, approved: isApproved(path) });
+}
+
+/** La réponse en premier, en grand : une personne pressée peut s'arrêter là. */
+export default async function GuidePage({ params }: { params: Params }) {
+  const g = guideBySlug((await params).guide);
+  if (!g) notFound();
+  const origin = publicOrigin(), path = guidePath(g.slug), crumbs = [{ name: "France", path: "/" }, { name: "Guides", path: GUIDES_PATH }, { name: g.label, path }];
+  const at = GUIDES.indexOf(g), others = [1, 2, 3].map((n) => GUIDES[(at + n) % GUIDES.length]!);
+  return (
+    <main className="epure">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageGraph(origin,
+        webPage(origin, { path, name: g.title, description: g.description, published: g.published, checked: g.checked, cites: g.sources.map((s) => s.url) }),
+        breadcrumbs(origin, crumbs), faqSchema([{ question: g.title, answer: g.answer }, ...g.faq])) }} />
+      <Breadcrumbs items={crumbs} />
+      <article className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-6 sm:gap-16 sm:pt-12">
+        <header>
+          <h1 className="max-w-[20ch] text-balance text-[clamp(2.25rem,6vw,4rem)] leading-[1.03]">{g.title}</h1>
+          <p className="mt-6 max-w-2xl text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">{g.answer}</p>
+          <p className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2"><Link href="/chauffeurs" className={btn.primary}>Voir les villes ouvertes</Link></p>
+        </header>
+        {g.parts.map((p) => (
+          <section key={p.title} className="grid gap-3 border-t border-line pt-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] sm:gap-8">
+            <h2 className="text-2xl leading-tight">{p.title}</h2>
+            <div className="grid gap-3 leading-relaxed text-muted">
+              {p.text && <p>{p.text}</p>}
+              {p.items && <ul className="grid list-disc gap-2 pl-5 marker:text-brand">{p.items.map((x) => <li key={x}>{x}</li>)}</ul>}
+            </div>
+          </section>
+        ))}
+        <FaqList faq={g.faq} />
+        <GuideLinks guides={others} title="À lire aussi" />
+        <Sources sources={g.sources} checked={g.checked} />
+      </article>
+    </main>
+  );
+}

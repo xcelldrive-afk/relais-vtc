@@ -1,17 +1,23 @@
-import { cityBySlug, departmentByCode, formatEuros, hubBySlug, hubsOfCity, type Hub } from "@relais/shared";
+import { cityBySlug, departmentByCode, formatEuros, hubBySlug, hubPlace, hubsOfCity, type Hub } from "@relais/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { BookingStart } from "@/components/booking-start";
+import { GuideLinks } from "@/components/guide-links";
+import { SceneHero } from "@/components/scene-hero";
 import { Facts, FaqList, PriceTable, RelatedLinks } from "@/components/local-page";
 import { btn, group } from "@/components/ui";
 import { getCity } from "@/lib/directory";
+import { guidesFor } from "@/lib/guides";
+import { hasFullApp } from "@/lib/pilot-config";
+import { tripPath, TRIPS } from "@/lib/trips";
 import { hubFaq, isApproved, placeFacts } from "@/lib/local-content";
 import { getLocalPrices } from "@/lib/local-prices";
-import { breadcrumbs, driverService, faqSchema, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { breadcrumbs, driverService, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
 import { cityCrumbs } from "@/lib/territory";
 import { photoUrl } from "@/lib/vehicles/photos";
-import { NantesEmpty } from "../../nantes-empty";
+import { CityWaiting } from "../../city-waiting";
 
 // Lu à chaque demande : l'annuaire suit les validations et les retraits sans attendre.
 export const dynamic = "force-dynamic";
@@ -49,17 +55,18 @@ export default async function HubPage({ params }: { params: Params }) {
   if (!r) {
     const { ville, lieu } = await params;
     const hub = hubBySlug(lieu);
-    if (ville === "nantes" && hub?.citySlug === ville) return <NantesEmpty place={hub.name} slug={hub.slug} />;
+    if (ville === "nantes" && hub?.citySlug === ville) return <CityWaiting slug={ville} place={hub} />;
     notFound();
   }
   const { hub, city } = r;
-  const origin = publicOrigin(), cityPath = `/chauffeurs/${city.slug}`, isAirport = hub.kind === "aeroport", at = place(hub), faq = hubFaq(hub);
+  const origin = publicOrigin(), cityPath = `/chauffeurs/${city.slug}`, isAirport = hub.kind === "aeroport", faq = hubFaq(hub);
   const [photos, prices] = await Promise.all([
     Promise.all(city.drivers.map((d) => photoUrl(d.photoKey).catch(() => null))),
     getLocalPrices(city.slug, city.drivers).catch(() => null),
   ]);
   const crumbs = [...cityCrumbs(departmentByCode(cityBySlug(city.slug)?.department), city), { name: hub.name, path: `${cityPath}/${hub.slug}` }];
-  const jsonLd = graph(
+  const jsonLd = pageGraph(origin,
+    webPage(origin, { path: `${cityPath}/${hub.slug}`, name: `VTC ${hub.name}`, about: { "@type": isAirport ? "Airport" : "TrainStation", name: hub.name } }),
     breadcrumbs(origin, crumbs),
     {
       "@type": "ItemList", name: `VTC ${hub.name}`, numberOfItems: city.drivers.length,
@@ -71,16 +78,13 @@ export default async function HubPage({ params }: { params: Params }) {
     faqSchema(faq),
   );
   return (
-    <main>
-      <Breadcrumbs items={crumbs} className="max-w-4xl" />
-      <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-3 sm:gap-16">
+    <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <header className="rounded-3xl bg-deep p-6 text-surface sm:p-10">
-        <h1 className="max-w-[16ch] text-[clamp(2.2rem,6vw,3.75rem)] leading-[1.04]">VTC {hub.name}</h1>
-        <p className="mt-4 max-w-xl text-lg leading-relaxed text-mist">
-          Réservez votre chauffeur pour aller {at.to} ou en revenir. Le prix s&apos;affiche avant votre demande{isAirport ? ", et l'attente est gratuite pendant 60 minutes" : ", et l'attente est gratuite pendant 15 minutes"}.
-        </p>
-      </header>
+      <Breadcrumbs items={crumbs} />
+      <SceneHero compact title={`VTC ${hub.name}`} lead={`Le prix s’affiche avant votre demande. ${isAirport ? "60" : "15"} minutes d’attente gratuites.`}>
+        <BookingStart from={hubPlace(hub)} city={city.slug} account={hasFullApp(process.env)} />
+      </SceneHero>
+      <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
       <section aria-labelledby="titre-chauffeurs" className="grid gap-4">
         <div>
           <h2 id="titre-chauffeurs" className="text-2xl">Choisissez votre chauffeur</h2>
@@ -107,7 +111,8 @@ export default async function HubPage({ params }: { params: Params }) {
       {prices && <PriceTable data={prices} />}
       <Facts title={isAirport ? "À savoir pour l'aéroport" : "À savoir pour la gare"} facts={placeFacts(hub.slug)} />
       <FaqList faq={faq} />
-      <RelatedLinks links={[{ href: cityPath, label: `Tous les chauffeurs VTC à ${city.name}` }, ...hubsOfCity(city.slug).filter((h) => h.slug !== hub.slug).map((h) => ({ href: `${cityPath}/${h.slug}`, label: `VTC ${h.name}` }))]} />
+      <GuideLinks guides={guidesFor(isAirport ? "avion" : "train")} />
+      <RelatedLinks links={[{ href: cityPath, label: `Tous les chauffeurs VTC à ${city.name}` }, ...hubsOfCity(city.slug).filter((h) => h.slug !== hub.slug).map((h) => ({ href: `${cityPath}/${h.slug}`, label: `VTC ${h.name}` })), ...TRIPS.filter((t) => t.from === hub.slug || t.to === hub.slug).map((t) => ({ href: tripPath(t.slug), label: t.title }))]} />
       </div>
     </main>
   );

@@ -3,12 +3,12 @@ import { PUBLISHER } from "./legal";
 import { DEPARTMENTS } from "@relais/shared";
 import { fitDescription, fitTitle } from "./seo-paths";
 import { departmentIndexable, guideReasons } from "./territory";
-import { breadcrumbs, faqSchema, graph, isIndexable, organization, publicPage, robotsRules, sitemapEntries, website } from "./seo";
+import { bookingService, breadcrumbs, faqSchema, graph, isIndexable, organization, pageGraph, publicPage, robotsRules, sitemapEntries, webPage, website } from "./seo";
 
 describe("robotsRules", () => {
   it("espaces privés interdits, plan du site déclaré", () => {
     const r = robotsRules("https://relais.example");
-    expect(r.rules).toEqual([{ userAgent: "*", allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi", "/partenaire/", "/entreprises"] }]);
+    expect(r.rules).toEqual([{ userAgent: ["*", "OAI-SearchBot"], allow: "/", disallow: ["/espace", "/admin", "/api", "/devis", "/bienvenue", "/suivi", "/partenaire/", "/entreprises"] }]);
     expect(r.sitemap).toBe("https://relais.example/sitemap.xml");
   });
 });
@@ -33,6 +33,10 @@ describe("sitemapEntries", () => {
     expect(urls.some((u) => u.includes("lyon"))).toBe(false);
     // Les treize pages régionales sont proposées aux moteurs, même sans chauffeur : elles le disent.
     expect(urls.filter((u) => u.includes("/chauffeurs/region/")).length).toBe(13);
+    // Guides toujours proposés ; un trajet seulement si sa ville de départ a un chauffeur.
+    expect(urls).toEqual(expect.arrayContaining(["https://relais.example/guides", "https://relais.example/guides/taxi-ou-vtc", "https://relais.example/trajets/gare-de-nantes-puy-du-fou"]));
+    expect(urls.some((u) => u.includes("ile-de-re"))).toBe(false);
+    expect(sitemapEntries("https://relais.example", []).some((e) => e.url.includes("/trajets") || /\/chauffeurs\/(angers|rennes|tours)/.test(e.url))).toBe(false);
     // Ville servie mais page pas encore relue : elle fonctionne, sans être proposée à Google.
     expect(urls).not.toContain("https://relais.example/chauffeurs/reze");
     expect(urls.some((u) => u.includes("/espace") || u.includes("/admin") || u.includes("/entreprises"))).toBe(false);
@@ -56,6 +60,19 @@ describe("données structurées", () => {
     const g = JSON.parse(json)["@graph"];
     expect(g[0].itemListElement[1]).toEqual({ "@type": "ListItem", position: 2, name: "</script>", item: "https://relais.example/x" });
     expect(g[1].mainEntity[0].acceptedAnswer.text).toBe("R");
+  });
+});
+
+describe("identifiants reliés", () => {
+  it("la page cite le site, l'éditeur et son fil avec les mêmes identifiants", () => {
+    const o = "https://relais.example", g = JSON.parse(pageGraph(o, webPage(o, { path: "/guides/x", name: "X", checked: "2026-12-28" }), breadcrumbs(o, [{ name: "France", path: "/" }, { name: "X", path: "/guides/x" }])))["@graph"] as Record<string, unknown>[];
+    const ids = new Set(g.map((n) => n["@id"])), page = g.find((n) => n["@type"] === "WebPage")!;
+    expect(ids.size).toBe(g.length);
+    for (const k of ["isPartOf", "publisher", "breadcrumb"]) expect(ids.has((page[k] as { "@id": string })["@id"]), k).toBe(true);
+  });
+  it("le service n'annonce une zone que s'il y a des chauffeurs", () => {
+    expect(bookingService("https://relais.example", [])).not.toHaveProperty("areaServed");
+    expect(bookingService("https://relais.example", ["Loire-Atlantique"]).areaServed).toHaveLength(1);
   });
 });
 

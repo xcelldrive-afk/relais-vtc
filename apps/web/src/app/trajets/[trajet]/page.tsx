@@ -1,0 +1,70 @@
+import { cityBySlug, departmentByCode, formatEuros } from "@relais/shared";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { BookingStart } from "@/components/booking-start";
+import { Breadcrumbs } from "@/components/breadcrumbs";
+import { GuideLinks } from "@/components/guide-links";
+import { Facts, FaqList, RelatedLinks } from "@/components/local-page";
+import { SceneHero } from "@/components/scene-hero";
+import { Sources } from "@/components/sources";
+import { TerritoryStatus } from "@/components/territory-status";
+import { getCity } from "@/lib/directory";
+import { guidesFor } from "@/lib/guides";
+import { isApproved } from "@/lib/local-content";
+import { getTripPrice } from "@/lib/local-prices";
+import { hasFullApp } from "@/lib/pilot-config";
+import { roadDuration, roadKm } from "@/lib/road-format";
+import { roadTimes } from "@/lib/road-times";
+import { breadcrumbs, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
+import { fitTitle } from "@/lib/seo-paths";
+import { cityCrumbs } from "@/lib/territory";
+import { tripBySlug, tripPath, tripPlaces, TRIPS, TRIPS_PATH } from "@/lib/trips";
+
+// Lu à chaque demande : le prix et les chauffeurs suivent la réalité.
+export const dynamic = "force-dynamic";
+type Params = Promise<{ trajet: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const t = tripBySlug((await params).trajet);
+  if (!t) return { title: "Trajet introuvable", robots: { index: false } };
+  const open = !!(await getCity(t.city)), path = tripPath(t.slug);
+  return publicPage({
+    exact: true, path, approved: isApproved(path) && open,
+    title: open ? fitTitle(`VTC ${t.name} : prix et réservation`, `VTC ${t.name}`) : fitTitle(`${t.title} : durée et conseils`, t.title),
+    description: open ? `${t.title} en VTC : temps de route, prix des chauffeurs avant votre demande, prise en charge, bagages et enfants.` : `${t.title} : temps de route, prise en charge et autres solutions. Aucun chauffeur VTC n'y est encore réservable sur Relais VTC.`,
+  });
+}
+
+export default async function TripPage({ params }: { params: Params }) {
+  const t = tripBySlug((await params).trajet);
+  if (!t) notFound();
+  const { from, to } = tripPlaces(t), known = cityBySlug(t.city)!, city = await getCity(t.city), open = !!city;
+  const [price, [road]] = await Promise.all([getTripPrice(from, to, city?.drivers ?? []).catch(() => null), roadTimes([[t.from, t.to]])]);
+  const origin = publicOrigin(), path = tripPath(t.slug), crumbs = [...cityCrumbs(departmentByCode(known.department), known), { name: t.name, path }];
+  const range = price && (price.minCents === price.maxCents ? formatEuros(price.minCents) : `de ${formatEuros(price.minCents)} à ${formatEuros(price.maxCents)}`);
+  const jsonLd = pageGraph(origin, webPage(origin, { path, name: t.title, checked: t.checked, cites: t.sources.map((s) => s.url) }), breadcrumbs(origin, crumbs), faqSchema(t.faq));
+  return (
+    <main className="epure">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <Breadcrumbs items={crumbs} />
+      <SceneHero compact title={t.title} lead={t.lead}>
+        {open ? <BookingStart from={from} to={to} city={t.city} account={hasFullApp(process.env)} /> : <TerritoryStatus drivers={0} />}
+      </SceneHero>
+      <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
+        {(road || price) && <section aria-labelledby="chiffres" className="grid gap-4">
+          <h2 id="chiffres" className="text-2xl">En chiffres</h2>
+          <dl className="grid gap-y-6 border-y border-line py-6 sm:grid-cols-3">
+            {road && <><div><dt className="text-sm text-muted">Temps de route</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{roadDuration(road.durationS)}</dd></div><div><dt className="text-sm text-muted">Distance</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{roadKm(road.distanceM)}</dd></div></>}
+            {range && <div><dt className="text-sm text-muted">Prix en journée, toute la voiture</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{range}</dd></div>}
+          </dl>
+          <p className="text-sm text-muted">{road && "Durée calculée par l’IGN, hors circulation. "}{price ? `Prix TTC calculé avec les tarifs actuels de ${price.drivers > 1 ? `${price.drivers} chauffeurs` : "votre chauffeur"}, sans option.${price.surcharged ? " La nuit, le dimanche et les jours fériés peuvent être majorés." : ""} Celui affiché avant votre demande fait foi.` : "Aucun prix n’est affiché tant qu’aucun chauffeur vérifié ne fait ce trajet."}</p>
+        </section>}
+        <Facts title="Bien préparer ce trajet" facts={t.facts} />
+        <FaqList faq={t.faq} />
+        <GuideLinks guides={guidesFor(t.from.startsWith("aeroport") ? "avion" : "train")} />
+        <RelatedLinks links={[{ href: `/chauffeurs/${known.slug}`, label: open ? `Chauffeurs VTC à ${known.name}` : `Arriver à ${known.name}` }, ...TRIPS.filter((o) => o.city === t.city && o.slug !== t.slug).map((o) => ({ href: tripPath(o.slug), label: o.title })), { href: TRIPS_PATH, label: "Tous les trajets" }]} />
+        <Sources sources={t.sources} checked={t.checked} />
+      </div>
+    </main>
+  );
+}

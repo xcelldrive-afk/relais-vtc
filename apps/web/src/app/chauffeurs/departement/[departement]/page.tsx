@@ -17,7 +17,7 @@ import { getDepartment, getStaticDirectory } from "@/lib/directory";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { isApproved } from "@/lib/local-content";
 import { IATA, regionPath } from "@/lib/region-content";
-import { breadcrumbs, departmentPath, driverService, faqSchema, graph, organization, organizationId, publicOrigin, publicPage } from "@/lib/seo";
+import { breadcrumbs, departmentPath, driverService, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
 import { fitDescription, fitTitle } from "@/lib/seo-paths";
 import { DRIVER_HOME } from "@/lib/site-space";
 import { departmentCrumbs, departmentIndexable } from "@/lib/territory";
@@ -57,10 +57,9 @@ export default async function DepartmentPage({ params }: { params: Params }) {
   const airportPlaces: MapPlace[] = airports.map((h) => ({ id: h.slug, name: h.name, note: `${IATA[h.slug]}, à ${h.km} km ${ofPlace(pref)}, à vol d'oiseau`, lat: h.lat, lon: h.lon, kind: "aeroport", off: !h.inside, ...book(h) }));
   const stationPlaces: MapPlace[] = stations.map((s) => ({ id: s.id, name: s.name, note: "", lat: s.lat, lon: s.lon, kind: "gare", ...book(s.hub) }));
   const area = { "@type": "AdministrativeArea", name, containedInPlace: { "@type": "AdministrativeArea", name: region.name } }, heading = open ? `VTC ${name}` : `Arriver ${inName}`;
-  const jsonLd = graph(
-    organization(origin),
+  const jsonLd = pageGraph(origin,
     breadcrumbs(origin, crumbs),
-    { "@type": "WebPage", name: heading, url: `${origin}${path}`, inLanguage: "fr-FR", about: area, publisher: { "@id": organizationId(origin) } },
+    webPage(origin, { path, name: heading, type: "WebPage", about: area }),
     { "@type": "ItemList", name: inName.startsWith("à") ? `Gares et aéroports de ${name}` : `Gares et aéroports pour aller ${inName}`, numberOfItems: airports.length + stations.length,
       itemListElement: [
         ...airports.map((h) => ({ "@type": "Airport", name: h.name, iataCode: IATA[h.slug], geo: { "@type": "GeoCoordinates", latitude: h.lat, longitude: h.lon } })),

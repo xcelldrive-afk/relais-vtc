@@ -1,10 +1,8 @@
 /*
+ * Titres de l'espace chauffeur. Le texte (Inter) est réduit de la même façon et déclaré dans app/layout.tsx, pour être demandé dès l'en-tête.
  * Les mêmes polices, réduites aux lettres du français : moitié moins lourdes, donc un texte affiché plus tôt sur mobile.
  * À importer après @fontsource : la dernière déclaration gagne. Un caractère absent d'ici (nom étranger, flèche) prend le fichier complet.
  * Pour les refaire : python3 src/fonts/reduire.py
  */
-@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 400; src: url(./inter-400.woff2) format('woff2'); unicode-range: U+0020-007E,U+00A0-00FF,U+0152,U+0153,U+2011,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+202F,U+2039,U+203A,U+20AC,U+2212; }
-@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 500; src: url(./inter-500.woff2) format('woff2'); unicode-range: U+0020-007E,U+00A0-00FF,U+0152,U+0153,U+2011,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+202F,U+2039,U+203A,U+20AC,U+2212; }
-@font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 600; src: url(./inter-600.woff2) format('woff2'); unicode-range: U+0020-007E,U+00A0-00FF,U+0152,U+0153,U+2011,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+202F,U+2039,U+203A,U+20AC,U+2212; }
 @font-face { font-family: 'Space Grotesk'; font-style: normal; font-display: swap; font-weight: 500; src: url(./space-grotesk-500.woff2) format('woff2'); unicode-range: U+0020-007E,U+00A0-00FF,U+0152,U+0153,U+2011,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+202F,U+2039,U+203A,U+20AC,U+2212; }
 @font-face { font-family: 'Space Grotesk'; font-style: normal; font-display: swap; font-weight: 700; src: url(./space-grotesk-700.woff2) format('woff2'); unicode-range: U+0020-007E,U+00A0-00FF,U+0152,U+0153,U+2011,U+2013,U+2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+202F,U+2039,U+203A,U+20AC,U+2212; }

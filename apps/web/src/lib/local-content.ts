@@ -4,13 +4,18 @@
  * Une page n'est publiée que si un chauffeur vérifié y est réservable (lib/directory).
  */
 import { formatEuros, NO_SHOW_BP, noShowWaitMin, type Hub, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel } from "@relais/shared";
+import { CITY_GUIDES } from "./city-guides";
 
 /**
  * Pages locales validées par Mehdi : seules celles-ci peuvent être proposées à Google. Les autres fonctionnent, sans être indexées.
  * Les pages des régions et des départements sont ouvertes à sa demande du 28/12/2026 ; à zéro chauffeur, elles l'annoncent clairement.
  * Ajouter une page ici = l'avoir lue, avec un contenu qui lui est propre.
  */
-const APPROVED = new Set<string>(["/chauffeurs/nantes", "/chauffeurs/departement", "/chauffeurs/region"]);
+const APPROVED = new Set<string>([
+  "/chauffeurs/nantes", "/chauffeurs/departement", "/chauffeurs/region",
+  // Grand Ouest, 28/12/2026 : contenu propre et sourcé. Mehdi les valide en acceptant leur mise en production ; d'ici là, version de test seulement.
+  "/guides", "/trajets", ...Object.keys(CITY_GUIDES).map((slug) => `/chauffeurs/${slug}`),
+]);
 export const isApproved = (path: string): boolean => [...APPROVED].some((p) => path === p || path.startsWith(`${p}/`));
 
 export type Faq = { question: string; answer: string };

@@ -8,7 +8,7 @@ import { btn, group } from "@/components/ui";
 import { getDirectory, groupByCity, groupByDepartment, searchDirectory, type DirectoryFilters } from "@/lib/directory";
 import { departmentsOfRegion } from "@/lib/department-view";
 import { regionPath } from "@/lib/region-content";
-import { breadcrumbs, departmentPath, graph, publicOrigin, publicPage } from "@/lib/seo";
+import { breadcrumbs, departmentPath, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { factLabel, isFact } from "@/lib/drivers/showcase-kinds";
 import { photoUrl } from "@/lib/vehicles/photos";
@@ -55,7 +55,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Se
     <main>
       <Breadcrumbs items={CRUMBS} className="max-w-4xl" />
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-3 sm:gap-14">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: graph(breadcrumbs(publicOrigin(), CRUMBS)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: pageGraph(publicOrigin(), webPage(publicOrigin(), { path: "/chauffeurs", name: "Trouver un chauffeur VTC", type: "CollectionPage" }), breadcrumbs(publicOrigin(), CRUMBS)) }} />
       <section className="grid gap-7 rounded-3xl bg-deep p-6 text-surface sm:p-10">
         <div>
           <h1 className="max-w-[16ch] text-[clamp(2.2rem,6vw,3.75rem)] leading-[1.04]">Trouver un chauffeur VTC</h1>

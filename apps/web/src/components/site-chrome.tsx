@@ -68,7 +68,10 @@ export function SiteFooter({ pilot = false }: { pilot?: boolean } = {}) {
       {!compact && <p>Relais VTC est édité par {PUBLISHER.name}, Nantes.</p>}
       <nav aria-label="Informations légales" className="mt-2 flex flex-wrap items-center gap-x-4">
         {other && space === "client" && <Link href="/chauffeurs" className={small}>Trouver un chauffeur VTC</Link>}
+        {other && space === "client" && <Link href="/guides" className={small}>Guides</Link>}
+        {other && space === "client" && <Link href="/trajets" className={small}>Trajets</Link>}
         {other && space === "client" && pilot && <Link href="/vtc-entreprise" className={small}>Entreprises</Link>}
+        {other && space === "client" && pilot && <Link href="/partenaires" className={small}>Hôtels et agences</Link>}
         <Link href="/mentions-legales" className={small}>Mentions légales</Link>
         <Link href="/cgu" className={small}>Conditions</Link>
         <Link href="/confidentialite" className={small}>Confidentialité</Link>

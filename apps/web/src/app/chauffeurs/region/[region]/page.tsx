@@ -17,7 +17,7 @@ import { neighbours } from "@/lib/france-map-neighbours";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { isApproved } from "@/lib/local-content";
 import { eventsOf, IATA, regionFaq, regionHubs, regionPath, TIPS, type RegionHub } from "@/lib/region-content";
-import { breadcrumbs, departmentPath, driverService, faqSchema, graph, organization, organizationId, publicOrigin, publicPage } from "@/lib/seo";
+import { breadcrumbs, departmentPath, driverService, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
 import { DRIVER_HOME } from "@/lib/site-space";
 import { fitDescription, fitTitle } from "@/lib/seo-paths";
 import { regionCrumbs, servedDepartments } from "@/lib/territory";
@@ -50,10 +50,9 @@ export default async function RegionPage({ params }: { params: Params }) {
   const cities = groupByDepartment(drivers).filter((d) => r.departments.includes(d.department.code)).flatMap((d) => d.cities), departments = departmentsOfRegion(r.departments);
   const origin = publicOrigin(), path = regionPath(r.slug);
   const place = (h: RegionHub): MapPlace => ({ id: h.slug, name: h.name, note: h.note, lat: h.lat, lon: h.lon, kind: h.kind, ...(open ? { to: `/reserver?vers=${h.slug}`, from: `/reserver?depuis=${h.slug}` } : {}) });
-  const jsonLd = graph(
-    organization(origin),
+  const jsonLd = pageGraph(origin,
     breadcrumbs(origin, crumbs),
-    { "@type": "CollectionPage", name: heading, url: `${origin}${path}`, inLanguage: "fr-FR", about: { "@type": "AdministrativeArea", name: r.name }, publisher: { "@id": organizationId(origin) } },
+    webPage(origin, { path, name: heading, type: "CollectionPage", about: { "@type": "AdministrativeArea", name: r.name } }),
     { "@type": "ItemList", name: `Aéroports et gares ${r.inName}`, numberOfItems: airports.length + stations.length,
       itemListElement: [...airports, ...stations].map((h, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": h.kind === "aeroport" ? "Airport" : "TrainStation", name: h.name, ...(IATA[h.slug] ? { iataCode: IATA[h.slug] } : {}), geo: { "@type": "GeoCoordinates", latitude: h.lat, longitude: h.lon }, address: { "@type": "PostalAddress", addressLocality: h.cityName, addressRegion: r.name, addressCountry: "FR" } } })) },
     ...(open ? [{ "@type": "ItemList", name: `Chauffeurs VTC ${r.inName}`, numberOfItems: drivers.length, itemListElement: drivers.map((x, i) => ({ "@type": "ListItem", position: i + 1, item: driverService(origin, x, { "@type": "AdministrativeArea", name: r.name }) })) }] : []),
