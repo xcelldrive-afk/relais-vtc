@@ -7,10 +7,10 @@ import { formatEuros, NO_SHOW_BP, noShowWaitMin, type Hub, WAITING_SLICE_CENTS, 
 
 /**
  * Pages locales validées par Mehdi : seules celles-ci peuvent être proposées à Google. Les autres fonctionnent, sans être indexées.
- * Les treize pages régionales sont ouvertes à sa demande du 28/12/2026 ; à zéro chauffeur, elles l'annoncent clairement.
+ * Les pages des régions et des départements sont ouvertes à sa demande du 28/12/2026 ; à zéro chauffeur, elles l'annoncent clairement.
  * Ajouter une page ici = l'avoir lue, avec un contenu qui lui est propre.
  */
-const APPROVED = new Set<string>(["/chauffeurs/nantes", "/chauffeurs/departement/loire-atlantique", "/chauffeurs/region"]);
+const APPROVED = new Set<string>(["/chauffeurs/nantes", "/chauffeurs/departement", "/chauffeurs/region"]);
 export const isApproved = (path: string): boolean => [...APPROVED].some((p) => path === p || path.startsWith(`${p}/`));
 
 export type Faq = { question: string; answer: string };
@@ -39,13 +39,6 @@ export const cityFaq = (city: string, example = ""): Faq[] => [
 ];
 
 /** Réponses construites avec les vraies données du département : jamais une liste de villes sans chauffeur. */
-export const departmentFaq = (inName: string, cities: string[], drivers: number): Faq[] => [
-  { question: `Où trouver un chauffeur VTC ${inName} ?`, answer: `${drivers > 1 ? `${drivers} chauffeurs sont réservables` : "Un chauffeur est réservable"} ${inName}${cities.length ? `, à ${cities.length > 1 ? `${cities.slice(0, -1).join(", ")} et ${cities.at(-1)}` : cities[0]}` : ""}. Choisissez une ville ou réservez directement auprès d'un chauffeur.` },
-  { question: "Peut-on réserver directement auprès d'un chauffeur ?", answer: "Oui. Chaque chauffeur a sa page, avec ses tarifs et ses options. Votre demande lui arrive directement et c'est lui qui la confirme." },
-  { question: "Peut-on comparer les prix ?", answer: "Oui. Indiquez votre trajet et l'heure : le prix de chaque chauffeur est calculé avec sa propre grille, avant toute demande." },
-  ...COMMON,
-];
-
 export const hubFaq = (hub: Hub): Faq[] => {
   const airport = hub.kind === "aeroport";
   return [
