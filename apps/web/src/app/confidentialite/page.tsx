@@ -33,6 +33,7 @@ export default function PrivacyPage() {
         <li>Établir et conserver les factures et bons de commande (obligation légale).</li>
         <li>Protéger le service contre les abus, par exemple limiter les envois répétés (intérêt légitime).</li>
       </ul>
+      <p>Vous pouvez réserver à la voix. Votre voix est alors transcrite par le service de votre navigateur ou de votre téléphone (par exemple Google ou Apple), selon ses propres règles. Relais VTC ne reçoit pas l&apos;enregistrement et ne garde pas la transcription : le texte est lu sur votre appareil, et seules les adresses à chercher nous sont envoyées. Vous pouvez toujours écrire à la place.</p>
       <p>La recherche par proximité est facultative. Si vous choisissez de l&apos;utiliser, la position approximative de votre appareil est envoyée au fournisseur de recherche d&apos;adresses pour classer les suggestions. Relais VTC ne conserve pas cette position de recherche ; vous pouvez désactiver la proximité à tout moment. Les adresses sélectionnées pour organiser votre course restent nécessaires à la réservation.</p>
       <p>Vos données ne servent ni à la publicité ni à la prospection, et ne sont jamais vendues.</p>
 

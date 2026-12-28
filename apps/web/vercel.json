@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/reservation-voix": false,
       "feature/societe-complete": false,
       "publication/bon-de-commande": false,
       "feature/bon-de-commande": false,
