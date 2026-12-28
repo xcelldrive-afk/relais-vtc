@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { PUBLISHER } from "@/lib/legal";
 import { isFullScreen } from "@/lib/full-screen";
-import { DRIVER_HOME, hasFilm, isAuthPath, siteSpace, type SiteSpace } from "@/lib/site-space";
+import { DRIVER_HOME, isAuthPath, siteSpace, type SiteSpace } from "@/lib/site-space";
 import { RelaisMark } from "./relais-mark";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -15,12 +15,12 @@ const link = "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-
 const bar = "mx-auto flex max-w-6xl items-center justify-between gap-x-3 px-5 py-3";
 
 /** Côté client : fond clair, réserver et retrouver ses trajets. Côté chauffeur : bandeau sombre, ses outils. */
-function Bar({ space, full, film = false }: { space: SiteSpace; full: boolean; /** Posé sur le film. */ film?: boolean }) {
+function Bar({ space, full }: { space: SiteSpace; full: boolean }) {
   if (space === "chauffeur") return (
-    <header className={`text-white print:hidden ${film ? "absolute inset-x-0 z-20" : "bg-deep"}`}>
+    <header className="bg-deep text-white print:hidden">
       <div className={bar}>
         <Link href={DRIVER_HOME} className="flex min-h-11 shrink-0 items-center gap-2.5 font-display text-lg font-medium">
-          <RelaisMark /><span>Relais VTC <span className="font-normal text-mist max-[430px]:block max-[430px]:text-sm max-[430px]:leading-none">chauffeurs</span></span>
+          <RelaisMark /><span className="max-[374px]:sr-only">Relais VTC <span className="font-normal text-mist max-[430px]:block max-[430px]:text-sm max-[430px]:leading-none">chauffeurs</span></span>
         </Link>
         <nav aria-label="Navigation chauffeur" className="-mr-2 flex items-center text-sm font-medium">
           <Link href="/simulateur" className={`${link} hover:bg-white/10`}>Simulateur</Link>
@@ -53,7 +53,7 @@ export function SiteHeader({ pilot = false }: { pilot?: boolean } = {}) {
   const path = usePathname() ?? "";
   if (workspace(path)) return null;
   if (isAuthPath(path)) return <Suspense fallback={<Bar space="neutre" full={pilot} />}><AuthBar path={path} full={pilot} /></Suspense>;
-  return <Bar space={siteSpace(path)} full={pilot} film={hasFilm(path)} />;
+  return <Bar space={siteSpace(path)} full={pilot} />;
 }
 
 const small = "inline-flex min-h-11 items-center hover:text-ink";

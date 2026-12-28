@@ -1,8 +1,7 @@
 /** Textes de l'accueil client. Uniquement ce que l'appli fait vraiment ; les chiffres viennent des règles communes. */
 import { formatEuros, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin } from "@relais/shared";
-import type { FilmStep } from "@/components/ride-film";
+import type { IconName } from "@/components/icons";
 import { ORDER_ANSWER, type Fact, type Faq } from "@/lib/local-content";
-import { PLANS } from "@/film/plans";
 import { PUBLISHER } from "@/lib/legal";
 
 /** Quand le service est ouvert partout : la question que tout le monde pose. */
@@ -11,11 +10,12 @@ export const homeFaq = (orders: boolean): Faq[] => orders ? [{ question: "Peut-o
 /** La définition du service, en deux phrases qui se lisent seules. */
 export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, et la course est confirmée aussitôt s'il est libre.`;
 
-export const HOME_FILM: FilmStep[] = [
-  { title: "Vous indiquez votre trajet", text: "Départ, arrivée, date et heure. Le prix s’affiche avant toute demande, avec les options que vous avez choisies.", state: "Prix affiché", icon: "pin", ...PLANS.ville },
-  { title: "Votre course est confirmée", text: "Si le chauffeur choisi est libre, la confirmation est immédiate. Sinon, il vous répond, ou vous en choisissez un autre.", state: "Course confirmée", icon: "check", ...PLANS.phares },
-  { title: "Vous suivez son arrivée", text: "Un lien personnel montre chaque étape : en route, sur place, à bord. Un vol ou un train en retard s’annonce au même endroit.", state: "Chauffeur en route", icon: "rides", ...PLANS.route },
-  { title: "Vous êtes arrivé", text: "Vous réglez directement le chauffeur, qui vous remet la facture.", state: "Course terminée", icon: "route", ...PLANS.arrivee },
+export type RideStep = { title: string; text: string; icon: IconName };
+export const HOME_STEPS: RideStep[] = [
+  { title: "Vous indiquez votre trajet", text: "Départ, arrivée, date et heure. Le prix s’affiche avant toute demande, avec les options que vous avez choisies.", icon: "pin" },
+  { title: "Votre course est confirmée", text: "Si le chauffeur choisi est libre, la confirmation est immédiate. Sinon, il vous répond, ou vous en choisissez un autre.", icon: "check" },
+  { title: "Vous suivez son arrivée", text: "Un lien personnel montre chaque étape : en route, sur place, à bord. Un vol ou un train en retard s’annonce au même endroit.", icon: "rides" },
+  { title: "Vous êtes arrivé", text: "Vous réglez directement le chauffeur, qui vous remet la facture.", icon: "route" },
 ];
 
 export const HOME_RULES: Fact[] = [

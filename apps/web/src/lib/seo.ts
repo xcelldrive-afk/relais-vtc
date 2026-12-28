@@ -5,7 +5,7 @@ import { citySlug, groupByCity, type DirectoryEntry } from "@/lib/directory";
 import { BUSINESS_PATH } from "@/lib/business-content";
 import { isApproved, type Faq } from "@/lib/local-content";
 import { PUBLISHER } from "@/lib/legal";
-import { SHARE_IMAGE } from "@/film/plans";
+import partage from "@/images/partage.jpg";
 import { regionPath } from "@/lib/region-content";
 import { departmentPath, type Crumb } from "@/lib/seo-paths";
 import { departmentIndexable, servedDepartments } from "@/lib/territory";
@@ -13,6 +13,9 @@ import { GUIDES, GUIDES_PATH, guidePath } from "@/lib/guides";
 import { TRIPS, TRIPS_PATH, tripPath } from "@/lib/trips";
 import { isDriverPilot } from "@/lib/pilot-config";
 import { DRIVER_HOME } from "@/lib/site-space";
+
+/** Image des liens partagés : en JPEG, lu par toutes les messageries. Vitest rend une adresse, Next un objet. */
+const SHARE_IMAGE = typeof partage === "string" ? partage : partage.src;
 
 /** Adresse publique du site (production : NEXT_PUBLIC_SITE_URL). */
 export function publicOrigin(): string {
@@ -37,7 +40,7 @@ export function publicPage(page: { title: string; description: string; path: str
   return {
     title: page.exact ? { absolute: page.title } : page.title, description: page.description, alternates: { canonical: page.path },
     manifest: page.driver ? "/manifest.webmanifest" : "/manifest-passager.webmanifest",
-    openGraph: { title: page.title, description: page.description, url: page.path, siteName: "Relais VTC", locale: "fr_FR", type: "website", images: [{ url: SHARE_IMAGE, alt: "Une berline de nuit, image de synthèse" }] },
+    openGraph: { title: page.title, description: page.description, url: page.path, siteName: "Relais VTC", locale: "fr_FR", type: "website", images: [{ url: SHARE_IMAGE, alt: "Relais VTC : la carte des gares et des aéroports de France" }] },
     // Une page mise de côté garde ses liens : les moteurs continuent vers celles qui comptent.
     robots: { index: open, follow: live },
   };
