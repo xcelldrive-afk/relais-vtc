@@ -1,6 +1,8 @@
 /** Dialogue avec l'appli mobile (apps/driver). Sur le web, rien de tout cela n'existe. */
 export type NativePosition = { bookingId: string | null; state: "off" | "on" | "denied" | "error" | "stop-error" };
-type ToNative = { type: "position-start"; bookingId: string; token: string } | { type: "position-stop" } | { type: "position-status" } | { type: "push-start" } | { type: "push-status" } | { type: "space-choose" };
+type ToNative = { type: "position-start"; bookingId: string; token: string } | { type: "position-stop" } | { type: "position-status" } | { type: "push-start" } | { type: "push-status" } | { type: "space-choose" }
+  | { type: "voice-start" } | { type: "voice-end" } | { type: "voice-abort" } | { type: "voice-say"; id: number; text: string } | { type: "voice-hush" };
+export type NativeVoice = { state: "heard"; text: string } | { state: "error"; error: string } | { state: "end" } | { state: "said"; id: number };
 export type NativePush = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
 
 declare global {
@@ -20,6 +22,14 @@ export function onNativePosition(listener: (s: NativePosition) => void): () => v
 
 /** Espaces client et chauffeur dans la même appli : à partir de la version 3. */
 export const nativeSpacesReady = (): boolean => (window.RelaisNative?.version ?? 0) >= 3;
+
+/** Micro et voix de l'appli : à partir de la version 4. Avant, la page n'a pas de micro et propose d'écrire. */
+export const nativeVoiceReady = (): boolean => (window.RelaisNative?.version ?? 0) >= 4 && !!window.ReactNativeWebView;
+export function onNativeVoice(listener: (e: NativeVoice) => void): () => void {
+  const handle = (e: Event) => listener((e as CustomEvent<NativeVoice>).detail);
+  window.addEventListener("relais-voice", handle);
+  return () => window.removeEventListener("relais-voice", handle);
+}
 
 /** Notifications natives : à partir de la version 2 de l'appli. */
 export const nativePushReady = (): boolean => (window.RelaisNative?.version ?? 0) >= 2;

@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/micro-appli": false,
       "publication/arrivees-partenaires": false,
       "feature/arrivees-partenaires": false,
       "publication/reservation-voix": false,

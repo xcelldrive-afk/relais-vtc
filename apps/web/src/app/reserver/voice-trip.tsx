@@ -6,7 +6,7 @@ import type { Place } from "@/lib/address-search";
 import { decodeAddressResponse } from "@/lib/address-consent";
 import { localDateLabel } from "@/lib/local-date-label";
 import type { Dialog, Side, Slot } from "@/lib/voice/dialog";
-import { say, useSpeech } from "@/lib/voice/speech";
+import { hush, say, useSpeech } from "@/lib/voice/speech";
 
 type Talk = typeof import("@/lib/voice/dialog");
 export type VoiceRide = { from: Place; to: Place; pickupAt: string; passengers: number; luggage: number | null };
@@ -106,7 +106,7 @@ export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => v
 
       {recap && <div className="grid gap-3">
         {(d.options || d.back) && <p className="text-mist">{[d.options && "Vous choisirez les options, comme un siège enfant, à la dernière étape.", d.back && "Faites une deuxième demande pour le retour."].filter(Boolean).join(" ")}</p>}
-        <button type="button" onClick={() => { stop(); window.speechSynthesis?.cancel(); onReady({ from: d.from!, to: d.to!, pickupAt: d.pickupAt, passengers: d.passengers!, luggage: d.luggage }); }} className="min-h-14 rounded-xl bg-mint px-5 text-lg font-semibold text-deep">Voir le prix</button>
+        <button type="button" onClick={() => { stop(); hush(); onReady({ from: d.from!, to: d.to!, pickupAt: d.pickupAt, passengers: d.passengers!, luggage: d.luggage }); }} className="min-h-14 rounded-xl bg-mint px-5 text-lg font-semibold text-deep">Voir le prix</button>
       </div>}
       <p className="text-xs text-mist">{spoken && mic.supported ? "Votre voix est transcrite par le service de votre navigateur, par exemple Google ou Apple. Relais VTC reçoit seulement les adresses à chercher." : "Votre texte est lu sur votre appareil. Seules les adresses à chercher sont envoyées."}</p>
     </section>

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { canOpenOutside, openInside, originOf, parseMessage, pushPath } from "./bridge";
+import { canOpenOutside, openInside, originOf, parseMessage, pushPath, voiceScript } from "./bridge";
 
 const SITE = "https://relais.example.test", ID = "22222222-2222-2222-2222-222222222222";
 const start = JSON.stringify({ type: "position-start", bookingId: ID, token: "abc.def" });
@@ -22,6 +22,19 @@ it("lit l'origine sans se laisser tromper", () => { expect(originOf("https://a.t
 it("notifications : seule une page de notre site peut les demander", () => {
   expect(parseMessage('{"type":"push-start"}', `${SITE}/espace/notifications`, SITE)).toEqual({ type: "push-start" });
   expect(parseMessage('{"type":"push-status"}', "https://pirate.test/", SITE)).toBeNull();
+});
+it("micro : seulement depuis notre site, et texte à lire borné", () => {
+  expect(parseMessage('{"type":"voice-start"}', `${SITE}/reserver`, SITE)).toEqual({ type: "voice-start" });
+  expect(parseMessage('{"type":"voice-start"}', "https://pirate.test/", SITE)).toBeNull();
+  expect(parseMessage(JSON.stringify({ type: "voice-say", id: 1, text: "Où allez-vous ?" }), SITE, SITE)).toEqual({ type: "voice-say", id: 1, text: "Où allez-vous ?" });
+  for (const m of [{ id: 1, text: "" }, { id: 1, text: "a".repeat(601) }, { id: "1", text: "a" }, { text: "a" }]) expect(parseMessage(JSON.stringify({ type: "voice-say", ...m }), SITE, SITE)).toBeNull();
+});
+it("ce qui est entendu arrive en donnée, jamais en code", () => {
+  let got: unknown;
+  const window = { dispatchEvent: (e: { detail: unknown }) => { got = e.detail; } }, text = `"});alert(1);//</script>\u2028\n'`;
+  class CustomEvent { detail: unknown; constructor(_: string, o: { detail: unknown }) { this.detail = o.detail; } }
+  new Function("window", "CustomEvent", voiceScript({ state: "heard", text }))(window, CustomEvent);
+  expect(got).toEqual({ state: "heard", text: text.replace("\u2028", " ") });
 });
 it("une notification n'ouvre que l'espace chauffeur", () => {
   for (const url of ["/espace", `/espace/propositions/offre/${ID}`, "/espace/courses?vue=a-traiter"]) expect(pushPath({ url })).toBe(url);

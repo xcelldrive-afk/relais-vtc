@@ -23,7 +23,7 @@ const config: ExpoConfig = {
   name: "Relais VTC",
   slug: "relais-vtc",
   owner: "xcell-carsandservices",
-  version: "0.3.0",
+  version: "0.4.0",
   platforms: ["ios", "android"],
   orientation: "portrait",
   userInterfaceStyle: "automatic",
@@ -56,6 +56,12 @@ const config: ExpoConfig = {
       androidForegroundServiceIcon: "./assets/notification.png",
     }],
     ["expo-notifications", { icon: "./assets/notification.png", color: "#0E6B66", defaultChannel: "courses" }],
+    // Micro : demandé seulement quand le client touche « Parler », ou le chauffeur « Dicter la course ».
+    ["expo-speech-recognition", {
+      microphonePermission: "Le micro sert à dire un trajet, seulement après un appui sur « Parler » ou « Dicter ».",
+      speechRecognitionPermission: "La phrase dite est transcrite pour remplir le trajet.",
+      androidSpeechServicePackages: ["com.google.android.googlequicksearchbox", "com.google.android.as"],
+    }],
     ["expo-secure-store", { faceIDPermission: false }],
   ],
   extra: projectId ? { eas: { projectId } } : {},
