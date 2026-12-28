@@ -164,13 +164,29 @@ const TRAVEL_GUIDES: readonly Guide[] = [
     ],
     sources: [DGCCRF],
   },
+  {
+    slug: "transfert-aeroport-booking", title: "Hôtel réservé sur Booking.com : comment organiser le transfert ?", seoTitle: "Transfert aéroport après hôtel Booking.com : guide", label: "Transfert après réservation d'hôtel", published: day, checked: day,
+    description: "Hôtel réservé sur Booking.com ? Vérifiez si un transfert est déjà réservé, puis comparez un trajet indépendant de l'aéroport à l'adresse de votre hébergement.",
+    answer: "Une réservation d'hôtel et une réservation de transport sont deux prestations distinctes. Vérifiez d'abord le récapitulatif de votre réservation. Si aucun transfert n'est inclus ou réservé, vous pouvez comparer un VTC indépendant pour rejoindre l'établissement.",
+    parts: [
+      { title: "Vérifier la réservation existante", items: ["Consultez la confirmation d'hébergement et les services inclus.", "Si un transfert aéroport a déjà été commandé, vérifiez son prestataire, le point de rencontre et ses conditions avant de réserver une deuxième voiture.", "Pour un changement ou une annulation de transport déjà réservé sur Booking.com, contactez le service indiqué dans cette réservation."] },
+      { title: "Préparer un transport séparé", text: "Le nom de l'établissement ne suffit pas toujours : copiez son adresse complète, le code de l'aéroport et la date du trajet. Renseignez le nombre de passagers et les bagages. Pour l'arrivée, gardez le numéro de votre vol. Pour le départ, choisissez votre heure de prise en charge à l'hôtel." },
+      { title: "Relais VTC est un service indépendant", text: "Nous ne sommes pas Booking.com et ne gérons ni ses réservations ni ses paiements. Si vous choisissez Relais VTC, vous concluez une réservation distincte selon les disponibilités et les conditions du trajet indiqué. Aucun identifiant de compte Booking.com ni numéro de carte n'est nécessaire pour obtenir le prix d'un VTC." },
+    ],
+    faq: [
+      { question: "Mon hôtel propose-t-il forcément un transfert aéroport ?", answer: "Non. L'offre dépend de l'établissement et des conditions de votre réservation. Certains hôtels proposent une navette ; demandez à la réception les horaires et le prix éventuel avant de choisir une voiture privée." },
+      { question: "Puis-je utiliser Relais VTC après avoir réservé mon hôtel sur Booking.com ?", answer: "Oui, vous pouvez demander un trajet séparé en saisissant l'adresse exacte de votre hôtel. Le transport n'est pas ajouté à votre dossier Booking.com ; vous devez vérifier la confirmation de la course sur Relais VTC." },
+      { question: "Relais VTC peut-il modifier une course déjà réservée sur Booking.com ?", answer: "Non. Pour modifier ce transport, suivez les coordonnées et instructions indiquées par le prestataire de la réservation initiale." },
+    ],
+    sources: [DGCCRF, { label: "Booking.com, service de transferts aéroport", url: "https://www.booking.com/taxi/index.fr.html" }],
+  },
 ];
 /** D'abord choisir son transport, puis préparer sa course. */
 export const GUIDES: readonly Guide[] = [...CHOICE_GUIDES, ...TRAVEL_GUIDES];
 export const guideBySlug = (slug: string): Guide | null => GUIDES.find((g) => g.slug === slug) ?? null;
 /** Trois lectures utiles avant de partir, selon l'arrivée. */
 export const guidesFor = (kind: "avion" | "train" | "ville"): Guide[] =>
-  (kind === "ville" ? ["reserver-un-vtc", "prix-vtc-frais", "taxi-ou-vtc"] : ["retrouver-son-chauffeur-aeroport", "retard-vol-train", kind === "avion" ? "bagages-vtc" : "prix-vtc-frais"]).map((s) => guideBySlug(s)!);
+  (kind === "ville" ? ["reserver-un-vtc", "prix-vtc-frais", "taxi-ou-vtc"] : ["retrouver-son-chauffeur-aeroport", "retard-vol-train", kind === "avion" ? "transfert-aeroport-booking" : "prix-vtc-frais"]).map((s) => guideBySlug(s)!);
 
 /** Pour qui hésite encore entre taxi, Uber et chauffeur privé. */
 export const choiceGuides = (n = CHOICE_GUIDES.length): Guide[] => ["chauffeur-prive", "taxi-ou-vtc", "alternative-uber", "prix-taxi", "taxi-aeroport", "taxi-pres-de-moi"].slice(0, n).map((s) => guideBySlug(s)!);
