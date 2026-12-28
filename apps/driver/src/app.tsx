@@ -4,10 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Linking, Platform, Pressable, StyleSheet, Text, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
-import { canOpenOutside, goScript, HELLO, openInside, originOf, parseMessage, pushScript, stateScript, type PositionState } from "./bridge";
+import { canOpenOutside, goScript, HELLO, openInside, originOf, parseMessage, pushScript, stateScript, voiceScript, type PositionState, type VoiceEvent } from "./bridge";
 import { SITE } from "./config";
 import { onPosition, positionStatus, startPosition, stopPosition } from "./position-task";
 import { onPushOpened, openedFrom, pushState } from "./push";
+import { onVoice, voiceHush, voiceSay, voiceStart, voiceStop } from "./voice";
 import { FIRST_PAGE, type SpaceName, startOf } from "./space";
 
 const SPACE_KEY = "relais-espace";
@@ -45,7 +46,10 @@ function Space({ site, first, space, onLeave }: { site: string; first: string; s
   const [canGoBack, setCanGoBack] = useState(false);
   const send = useCallback((s: PositionState) => web.current?.injectJavaScript(stateScript(s)), []);
 
+  const tell = useCallback((e: VoiceEvent) => web.current?.injectJavaScript(voiceScript(e)), []);
+
   useEffect(() => onPosition(send), [send]);
+  useEffect(() => onVoice(tell), [tell]);
   useEffect(() => onPushOpened((path) => web.current?.injectJavaScript(goScript(path))), []);
   useEffect(() => {
     if (Platform.OS !== "android") return;
@@ -59,6 +63,10 @@ function Space({ site, first, space, onLeave }: { site: string; first: string; s
     else if (m?.type === "position-stop") await stopPosition();
     else if (m?.type === "space-choose") { await stopPosition(); onLeave(); }
     else if (m?.type === "position-status") send(await positionStatus());
+    else if (m?.type === "voice-start") await voiceStart(tell);
+    else if (m?.type === "voice-end" || m?.type === "voice-abort") voiceStop(m.type === "voice-abort");
+    else if (m?.type === "voice-say") voiceSay(m.text, () => tell({ state: "said", id: m.id }));
+    else if (m?.type === "voice-hush") voiceHush();
     else if (m) web.current?.injectJavaScript(pushScript(await pushState(m.type === "push-start")));
   };
 

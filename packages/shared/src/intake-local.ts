@@ -5,13 +5,14 @@
  */
 import { normalizeDraft, type DraftField, type RawDraft, type RideDraft } from "./intake";
 import { toParisLocal } from "./paris-time";
+import { twoPlaces, writeSpoken } from "./spoken";
 
 const CUT = "¦"; // remplace ce qui est déjà lu : arrête un nom de lieu
 const NUMBERS: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10 };
 const NUM = "(\\d{1,2}|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)";
 const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const MONTHS: [string, number][] = [["janvier", 1], ["janv", 1], ["fevrier", 2], ["fevr", 2], ["mars", 3], ["avril", 4], ["avr", 4], ["mai", 5], ["juin", 6], ["juillet", 7], ["juil", 7], ["aout", 8], ["septembre", 9], ["sept", 9], ["octobre", 10], ["oct", 10], ["novembre", 11], ["nov", 11], ["decembre", 12], ["dec", 12]];
-const PLACE = "(?:aeroport|gare|hotel|rue|avenue|av|boulevard|bd|place|quai|chemin|allee|route|impasse|square|cours|zenith|chateau|centre|parking|cite|clinique|hopital|chu|restaurant|camping|parc|port|stade|mairie|residence|domaine|zone|zac|musee|theatre|palais|universite|lycee|terminal|embarcadere|eglise|basilique|cathedrale|casino|hangar|cinema|salle|college|ecole|marche|maison|mas|abbaye|manoir|golf|plage)";
+const PLACE = "(?:aeroport|gare|hotel|rue|avenue|av|boulevard|bd|place|quai|chemin|allee|route|impasse|square|cours|zenith|chateau|centre|parking|cite|clinique|hopital|chu|restaurant|camping|parc|port|stade|mairie|residence|domaine|zone|zac|musee|theatre|palais|universite|lycee|terminal|embarcadere|eglise|basilique|cathedrale|casino|hangar|cinema|salle|college|ecole|marche|maison|mas|abbaye|manoir|golf|plage|ile)";
 const AIRLINES = "AF|U2|V7|TO|FR|BA|LH|KL|IB|VY|HV|EK|QR|TK|LX|SN|TP|AZ|EI|W6|AT|TU|AH|BJ|OS|SK|DY|WF|A5|T7|XK|SS|TX|BF|DL|UA|AA|AC|TS";
 
 const count = (s: string) => NUMBERS[s] ?? Number(s);
@@ -21,6 +22,8 @@ const plain = (s: string) => Array.from({ length: s.length }, (_, i) => { const 
 class Reader {
   raw: string;
   low: string;
+  /** Texte tout en minuscules : les noms de ville n'ont pas leur majuscule. */
+  loose = false;
   constructor(text: string) {
     this.raw = text.replace(/\r/g, "").replace(/[\t\u00a0\u202f]/g, " ").replace(/¦/g, " ");
     this.low = plain(this.raw);
@@ -46,7 +49,15 @@ const iso = (t: Day) => `${t.y}-${pad(t.m)}-${pad(t.d)}`;
 function readDay(r: Reader, today: Day): Day | null {
   const future = (d: number, m: number): Day => (iso({ y: today.y, m, d }) < iso(today) ? { y: today.y + 1, m, d } : { y: today.y, m, d });
   const lead = `(?:pour |le |du |ce |${DAYS.join(" |")} |,\\s*)*`;
+  const weekday = (t: Day) => new Date(Date.UTC(t.y, t.m - 1, t.d)).getUTCDay();
   let day: Day | null = null;
+  // « mardi de la semaine prochaine », « mardi en huit », « dans 3 jours » : jamais le mardi le plus proche.
+  const next = /\bsemaine prochaine\b/.test(r.low) ? r.take(new RegExp(`\\b(?:pour |le )*(${DAYS.join("|")})\\b`)) : null;
+  if (next) { r.take(/\b(?:de )?(?:la )?semaine prochaine\b/); return addDays(today, 7 - ((weekday(today) + 6) % 7) + ((DAYS.indexOf(next[1]!) + 6) % 7)); }
+  const eight = r.take(new RegExp(`\\b(?:pour |le )*(${DAYS.join("|")}) en huit\\b`));
+  if (eight) return addDays(today, ((DAYS.indexOf(eight[1]!) - weekday(today) + 7) % 7 || 7) + 7);
+  const later = r.take(/\bdans (\d{1,2}) jours?\b/);
+  if (later) return addDays(today, later[1] === "15" ? 14 : +later[1]!);
   let m = r.take(new RegExp(`\\b${lead}(\\d{1,2})(?:er)? (${MONTHS.map(([n]) => n).join("|")})\\b\\.?(?: (20\\d{2}))?`));
   if (m) { const month = MONTHS.find(([n]) => n === m![2])![1]; day = m[3] ? { y: +m[3], m: month, d: +m[1]! } : future(+m[1]!, month); }
   if (!day && (m = r.take(new RegExp(`\\b${lead}(\\d{1,2})[/.](\\d{1,2})(?:[/.](20\\d{2}|\\d{2}))?\\b(?!\\s?(?:€|euros?))`))) && +m[1]! <= 31 && +m[2]! >= 1 && +m[2]! <= 12)
@@ -54,11 +65,12 @@ function readDay(r: Reader, today: Day): Day | null {
   if (!day && r.take(/\b(?:pour )?apres[- ]demain\b/)) day = addDays(today, 2);
   if (!day && r.take(/\b(?:pour |des )?demain\b/)) day = addDays(today, 1);
   if (!day && r.take(/\b(?:pour )?aujourd'?hui\b/)) day = today;
-  if (!day && (m = r.take(new RegExp(`\\b(?:pour |le |ce )*(${DAYS.join("|")})(?: prochain)?(?: (\\d{1,2})\\b(?!\\s*(?:h|:|heure)))?`)))) {
+  if (!day && (m = r.take(new RegExp(`\\b(?:pour |le |ce )*(${DAYS.join("|")})(?: (prochain))?(?: (\\d{1,2})\\b(?!\\s*(?:h|:|heure)))?`)))) {
     const ahead = (DAYS.indexOf(m[1]!) - new Date(Date.UTC(today.y, today.m - 1, today.d)).getUTCDay() + 7) % 7;
-    day = addDays(today, ahead || 7);
+    // « mardi prochain » dit un lundi : sinon on dirait « demain ».
+    day = addDays(today, m[2] && ahead === 1 ? 8 : ahead || 7);
     // « samedi 9 » : le quantième prime, au premier mois où il tombe ce jour-là.
-    if (m[2]) for (let i = ahead; i < 370; i += 7) { const t = addDays(today, i); if (t.d === +m[2]) { day = t; break; } }
+    if (m[3]) for (let i = ahead; i < 370; i += 7) { const t = addDays(today, i); if (t.d === +m[3]) { day = t; break; } }
   }
   if (!day && (m = r.take(/\b(?:pour )?le (\d{1,2})\b(?!\s*(?:h|:|heure|rue|avenue|boulevard|bis|place|quai))/)) && +m[1]! >= 1 && +m[1]! <= 31)
     for (let i = 0; i < 62; i++) { const t = addDays(today, i); if (t.d === +m[1]!) { day = t; break; } }
@@ -87,9 +99,11 @@ function readClocks(r: Reader): Clock[] {
   return found;
 }
 
+const NOT_A_PLACE = /^(?:bonjour|bonsoir|salut|merci|je|j'|il|elle|on|est|pour|besoin|et|une?|deux|trois|quatre|cinq|six|sept|huit|mon|ma|mes|notre|nos|votre|chez|moi|nous|vous|ce|cette|cet|ces|partir|aller|faire|reserver|prendre|avoir|etre|taxi|vtc|voiture|chauffeur|course|trajet|preference|bonne|temps|peu|pres|cote|plus|bord|l'avance|l'heure|l'aide|la suite|tout|personnes?|passagers?|bagages?|valises?|le matin|le soir|demain|matin|soir|que|quoi|quelle?|lui|elle|eux|midi|minuit|\d)\b/;
+
 /** Nom de lieu depuis `at` : s'arrête à la ponctuation, à ce qui est déjà lu, ou à une suite de phrase. */
 function placeAt(r: Reader, at: number): { text: string; end: number } | null {
-  const stop = /^(?:¦|\n|[;!?()]|\.(?=\s|$)|,(?!\s*(?:\d{5}\b|[A-ZÀ-Ý]))|\s(?:->|=>|→|-|–|\/)\s|\s(?:a|au|aux|vers|jusqu'?a?u?|pour|direction|avec|nous|on|je|j'ai|il|elle|est-ce|svp|s'il|merci|et|puis|dans|en|possible|depuis|c'est|cela|combien|quel|sans|car|mon|ma|mes|notre|chercher)(?=[\s,.!?']|$))/;
+  const stop = /^(?:¦|\n|[;!?()]|\.(?=\s|$)|,(?!\s*(?:\d{5}\b|[A-ZÀ-Ý]))|\s(?:->|=>|→|-|–|\/)\s|\s(?:a|au|aux|vers|jusqu'?a?u?|pour|direction|avec|nous|on|je|j'ai|il|elle|est-ce|svp|s'il|merci|et|puis|dans|en|possible|depuis|c'est|cela|combien|quel|sans|car|mon|ma|mes|notre|chercher|arrivee|destination|pars|partons|rejoindre|aller|jusque|entre|s'il vous plait)(?=[\s,.!?']|$))/;
   const tail = r.raw.slice(at, at + 200), low = r.low.slice(at, at + 200);
   let end = tail.length;
   // La majuscule après une virgule se lit dans le texte d'origine, les mots de liaison dans le texte sans accents.
@@ -98,11 +112,13 @@ function placeAt(r: Reader, at: number): { text: string; end: number } | null {
     if (i > 0 && stop.test(rest)) { end = i; break; }
     if (i === 0 && /[¦\n;!?]/.test(tail[0]!)) return null;
   }
-  const text = tail.slice(0, end).replace(/^\s*(?:(?:la|le|les)\s+|l['’]\s*)/, "").replace(/[\s,.:]+$/, "").trim();
+  const article = /^\s*(?:(?:la|le|les)\s+|l['’]\s*)/;
+  const text = tail.slice(0, end).replace(r.loose && !new RegExp(`${article.source}${PLACE}\\b`).test(low) ? /^\s+/ : article, "").replace(/[\s,.:]+$/, "").trim();
   if (text.length < 3 || text.length > 160) return null;
   const p = plain(text);
   const looks = /^\d{1,4}\s?(?:bis|ter|[a-d])?,?\s+[a-z]/.test(p) && !/^\d+\s+(?:personnes?|passagers?|adultes?|enfants?|valises?|bagages?|pers|pax|jours?|minutes?|euros?|ans)\b/.test(p)
-    || new RegExp(`^(?:${PLACE}|st|ste|saint|sainte)\\b`).test(p) || (/^[A-ZÀ-Ý]/.test(text) && !/^(?:Bonjour|Bonsoir|Merci|Monsieur|Madame|Je|Nous|Vous|Mr|Mme|Salut|Cordialement|SVP)\b/.test(text));
+    || new RegExp(`^(?:${PLACE}|st|ste|saint|sainte)\\b`).test(p) || (/^[A-ZÀ-Ý]/.test(text) && !/^(?:Bonjour|Bonsoir|Merci|Monsieur|Madame|Je|Nous|Vous|Mr|Mme|Salut|Cordialement|SVP)\b/.test(text))
+    || (r.loose && /^[a-z]/.test(p) && !NOT_A_PLACE.test(p));
   return looks ? { text: text[0]!.toUpperCase() + text.slice(1), end: at + end } : null;
 }
 
@@ -138,19 +154,43 @@ function readPlaces(r: Reader): { from: string | null; to: string | null } {
       return { from: a?.text ?? null, to: b?.text ?? null };
     }
   }
+  const between = firstPlace(r, /\bentre\s+/g), and = between && /^\s+et\s+/.exec(r.low.slice(between.end));
+  if (between && and) { const b = placeAt(r, between.end + and[0].length); if (b) return { from: between.text, to: b.text }; }
   // « l'aéroport de Nantes », « rue de Strasbourg » : ce « de » appartient au nom du lieu, pas au départ.
   const insidePlace = (i: number) => new RegExp(`\\b${PLACE}\\b[^¦,.;\\n]*$`).test(r.low.slice(Math.max(0, i - 40), i).split(/\s(?:a|au|aux|vers|pour|depuis|jusqu'a)\s/).at(-1)!);
-  from ??= firstPlace(r, /\b(?:au depart de|en partant de|partant de|depart de|depart du|depart|depuis|de chez)\s+(?:du |de )?/g);
-  from ??= firstPlace(r, /\b(?:cherche[rz]|prendre|prenez|recuper\w*|prise en charge|rendez-vous|rdv)\b[^.;\n]{0,45}?[\s¦](?:a|au|aux|devant)\s+/g);
-  from ??= firstPlace(r, /(?:^|[\s¦])(?:de|du|d')\s*(?=\S)/g, (i) => !insidePlace(i));
-  const free = (i: number) => !from || i < from.start || i >= from.end;
-  to ??= firstPlace(r, /\b(?:a destination de|destination|direction|jusqu'a|jusqu'au|jusqu'aux|(?:aller|rendre|emmen\w*|amen\w*|condui\w*|depos\w*|retourner|rentrer?)\b[^¦.;\n]{0,15}?\s(?:a|au|aux|sur|vers))\s+/g, free);
-  to ??= firstPlace(r, /(?:^|[\s¦])vers\s+/g, free);
+  // « 12 rue de Strasbourg à Nantes » : la ville fait partie de l'adresse. Une gare ou un aéroport la porte déjà dans son nom.
+  const withCity = (p: P): P => {
+    if (!p || !new RegExp(`^(?:\\d|(?!gare|aeroport)${PLACE}\\b)`).test(plain(p.text))) return null;
+    const link = /^,?\s+a\s+/.exec(r.low.slice(p.end)), city = link && placeAt(r, p.end + link[0].length);
+    return city && !new RegExp(`^(?:\\d|${PLACE}\\b)`).test(plain(city.text)) ? { text: `${p.text} à ${city.text}`, start: p.start, end: city.end } : null;
+  };
+  from ??= firstPlace(r, /\b(?:au depart de|en partant de|partant de|depart de|depart du|depart|depuis|de chez)\s+(?:(?:moi|nous),?\s+)?(?:du |de |au )?/g);
+  let said: P = null; // départ annoncé par un verbe : la ville qui suit n'est jamais l'arrivée
+  if (!from) said = firstPlace(r, /\b(?:cherche[rz]|prendre|prenez|recuper\w*|prise en charge|rendez-vous|rdv)\b[^.;\n]{0,45}?[\s¦](?:a|au|aux|devant)\s+/g)
+    ?? firstPlace(r, /\b(?:pars|part|partons|partir|partirai|partira|partirons|viens|venons)\s+(?:de chez (?:moi|nous),?\s+(?:au |a )?|de |du |d')/g)
+    ?? firstPlace(r, /\b(?:suis|sommes|serai|serons|habite|habitons|on est|on sera)\s+(?:actuellement |deja )?(?:a|au|aux)\s+/g);
+  from ??= said;
+  from ??= firstPlace(r, /(?:^|[\s¦])(?:(?:de|du)\s+|d'\s*)(?=\S)/g, (i) => !insidePlace(i));
+  const findTo = (start: P): P => {
+    const free = (i: number) => !start || i < start.start || i >= start.end;
+    return firstPlace(r, /\b(?:a destination de|destination|direction|jusqu'a|jusqu'au|jusqu'aux|(?:vais|va|allons|aller|rendre|emmen\w*|amen\w*|condui\w*|depos\w*|retourner|rentrer?)\b[^¦.;\n]{0,15}?\s(?:a|au|aux|sur|vers))\s+/g, free)
+      ?? firstPlace(r, /\b(?:rejoindre|arrivee)\s+(?:a |au |aux )?/g, free)
+      ?? firstPlace(r, /(?:^|[\s¦])vers\s+/g, free);
+  };
+  const lastTo = (start: P): P => {
+    const free = (i: number) => !start || i < start.start || i >= start.end;
+    return firstPlace(r, /(?:^|[\s¦])(?:pour|a|au|aux)\s+/g, (i) => free(i) && (!start || i >= start.end)) ?? firstPlace(r, /(?:^|[\s¦])(?:pour|a|au|aux)\s+/g, free);
+  };
+  const wide = withCity(from), wideTo = wide && !to ? findTo(wide) ?? lastTo(wide) : null;
+  if (wide && (to || wideTo || said)) { from = wide; to ??= wideTo; }
+  else to ??= findTo(from);
   // Départ sans mot de liaison : « Aéroport de Nantes vers… », « lundi 14h gare sud Nantes, direction… », « chez moi 8 allée… ».
-  const dest = to;
+  const dest = withCity(to) ?? to;
   if (!from && dest) from = firstPlace(r, new RegExp(`(?:^|\\n|¦|chez moi|transfert|trajet|course|[\\s¦](?:a|au|aux))\\s*(?=(?:la |l'|le )?${PLACE}\\b|\\d{1,4}\\s?(?:bis|ter)?,? ${PLACE}\\b)`, "g"), (i) => i < dest.start || i >= dest.end);
-  to ??= firstPlace(r, /(?:^|[\s¦])(?:pour|a|au|aux)\s+/g, (i) => free(i) && (!from || i >= from.end));
-  to ??= firstPlace(r, /(?:^|[\s¦])(?:pour|a|au|aux)\s+/g, free);
+  // « … quatre valises, gare de Nantes à Pornichet » : gardé seulement si une arrivée suit.
+  if (!from && !to) { const bare = firstPlace(r, new RegExp(`(?:^|\\n|¦)\\s*(?=${PLACE}\\b)`, "g")), then = bare && lastTo(bare); if (then && then.start >= bare!.end) { from = bare; to = then; } }
+  if (!to && !(wide && said)) to = lastTo(from);
+  to = withCity(to) ?? to;
   return { from: from?.text ?? null, to: to?.text ?? null };
 }
 
@@ -166,7 +206,7 @@ function readName(r: Reader): string | undefined {
 
 /** Brouillon tiré d'un message écrit. `isRideRequest` est faux si rien n'évoque une course. */
 export function readRideText(text: string, now: Date): RideDraft {
-  const r = new Reader(text.slice(0, 4000));
+  const r = new Reader(writeSpoken(text.slice(0, 4000)));
   const local = toParisLocal(now), today: Day = { y: +local.slice(0, 4), m: +local.slice(5, 7), d: +local.slice(8, 10) };
   const asked = /\b(?:chauffeur|taxi|vtc|course|transfert|trajet|chercher|recuperer|reserv\w+|emmener|amener|deposer|conduire|aeroport|gare|prise en charge|depart|navette)\b/.test(r.low);
   const raw: RawDraft = { isRideRequest: true };
@@ -196,11 +236,16 @@ export function readRideText(text: string, now: Date): RideDraft {
   const sum = (words: string) => { let n = 0, seen = false; for (let m; (m = r.take(new RegExp(`\\b(?:pour |avec |a |et |dont )?${NUM}\\s+(?:${words})\\b`))); ) { n += count(m[1]!); seen = true; } return seen ? n : null; };
   const bags = sum("(?:(?:grosses?|grandes?|petites?|gros|grands?|petits?) )?(?:valises?|bagages?|sacs?)(?: (?:cabine|soute))?");
   if (bags !== null) raw.luggage = bags; else if (r.take(/\b(?:sans|pas de|aucun) (?:bagages?|valises?)\b/)) raw.luggage = 0;
+  // « on est deux et un bébé » : le bébé s'ajoute ; « cinq dont deux enfants » : non.
+  const plus = new RegExp(`\\b(?:(?:on|nous) \\S+(?: a)? ${NUM}|${NUM} (?:personnes?|passagers?|pers|pax))(?: et| plus| avec|,) ${NUM} (?:petite?s? )?(?:enfants?|bebes?)\\b`).test(r.low);
   const people = sum("(?:personnes?|passagers?|pers|pax)");
   const adults = sum("adultes?"), kids = sum("(?:enfants?|bebes?)");
   const group = people === null && adults === null ? r.take(new RegExp(`\\b(?:nous (?:sommes|serons)|on (?:est|sera))(?: a)? ${NUM}\\b(?!\\s*(?:h|:|minutes))`)) : null;
-  const total = people ?? (adults !== null ? adults + (kids ?? 0) : group ? count(group[1]!) : null);
+  const base = people ?? (group ? count(group[1]!) : null);
+  const total = adults !== null && people === null ? adults + (kids ?? 0) : base === null ? null : base + (plus ? kids ?? 0 : 0);
   if (total !== null) raw.passengers = total;
+  else if (r.take(/\b(?:je (?:suis|serai|voyage) (?:tout |toute )?seule?|toute? seule?)\b/)) raw.passengers = 1;
+  else { const few = r.take(new RegExp(`\\bpour ${NUM}(?=\\s*(?:[¦,.;]|$))`)); if (few && count(few[1]!) <= 8) raw.passengers = count(few[1]!); }
 
   const options = new Set<NonNullable<RawDraft["options"]>[number]>();
   if (ages.length) raw.childAges = ages;
@@ -241,7 +286,9 @@ export function readRideText(text: string, now: Date): RideDraft {
   }
 
   raw.clientName = readName(r) ?? signed;
-  const { from, to } = readPlaces(r);
+  r.loose = !/[A-ZÀ-Ý]/.test(text.replace(/^course /, "").trim().slice(1));
+  let { from, to } = readPlaces(r);
+  if (!from && !to && (asked || raw.pickupAt)) for (const part of r.raw.split(/[¦.!?\n]+/)) { const pair = twoPlaces(part); if (pair) { [from, to] = pair; break; } }
   if (from) raw.pickupAddress = from;
   if (to) raw.dropoffAddress = to;
   if (notes.length) raw.notes = notes.join(" ");
@@ -252,4 +299,14 @@ export function readRideText(text: string, now: Date): RideDraft {
   const check = new Set<DraftField>([...draft.uncertain, "pickupAt", "pickupAddress", "dropoffAddress"]);
   if (draft.clientName) check.add("clientName");
   return { ...draft, uncertain: [...check] };
+}
+
+/** Une réponse courte sans sa date, son heure ni ses passagers : « au 12 rue Exemple à Nantes demain à 9h » → « au 12 rue Exemple à Nantes ». */
+export function placeWords(text: string, now: Date): string {
+  const r = new Reader(writeSpoken(text)), local = toParisLocal(now);
+  readDay(r, { y: +local.slice(0, 4), m: +local.slice(5, 7), d: +local.slice(8, 10) }); readClocks(r);
+  r.take(new RegExp(`\\b(?:(?:pour|avec|a|et|nous sommes|nous serons|on est|on sera) )?${NUM} (?:personnes?|passagers?|adultes?)\\b`));
+  r.take(/\b(?:demain |ce |cet |cette |le )?(?:matin|soir|apres[- ]midi|nuit)\b/);
+  r.take(/\bje (?:suis|serai|voyage) (?:tout |toute )?seule?\b/);
+  return r.raw.split(/¦+/).map((t) => t.replace(/^[\s,.]+|[\s,.]+$/g, "")).sort((a, b) => b.length - a.length)[0] ?? "";
 }
