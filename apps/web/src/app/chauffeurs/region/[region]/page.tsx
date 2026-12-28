@@ -9,6 +9,8 @@ import { RegionMap, type MapPlace } from "@/components/region-map";
 import { SceneHero, Section } from "@/components/scene-hero";
 import { btn } from "@/components/ui";
 import { driversOfRegion, getDirectory, groupByDepartment } from "@/lib/directory";
+import { departmentsOfRegion, prefectureOf } from "@/lib/department-view";
+import { SHAPES } from "@/lib/france-map";
 import { neighbours } from "@/lib/france-map-neighbours";
 import { publicFacts } from "@/lib/drivers/showcase";
 import { isApproved } from "@/lib/local-content";
@@ -37,7 +39,7 @@ export default async function RegionPage({ params }: { params: Params }) {
   const today = toParisLocal(new Date()).slice(0, 10), drivers = driversOfRegion(await getDirectory(), r), open = drivers.length > 0;
   const { airports, stations } = regionHubs(r), events = eventsOf(r.slug, today), faq = regionFaq(r, drivers.length, today);
   const [facts, photos] = await Promise.all([publicFacts(), Promise.all(drivers.map((d) => photoUrl(d.photoKey).catch(() => null)))]);
-  const departments = groupByDepartment(drivers).filter((d) => r.departments.includes(d.department.code));
+  const cities = groupByDepartment(drivers).filter((d) => r.departments.includes(d.department.code)).flatMap((d) => d.cities), departments = departmentsOfRegion(r.departments);
   const origin = publicOrigin(), path = regionPath(r.slug);
   const place = (h: RegionHub): MapPlace => ({ id: h.slug, name: h.name, note: h.note, lat: h.lat, lon: h.lon, kind: h.kind, ...(open ? { to: `/reserver?vers=${h.slug}`, from: `/reserver?depuis=${h.slug}` } : {}) });
   const jsonLd = graph(
@@ -59,13 +61,18 @@ export default async function RegionPage({ params }: { params: Params }) {
         {open ? <Link href="/reserver" className={btn.primary + " min-h-13 rounded-full px-8"}>Réserver</Link> : <Link href="/#regions" className={btn.secondary + " min-h-13 rounded-full px-8"}>Voir les autres régions</Link>}
       </SceneHero>
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-4 sm:pb-32">
-        <RegionMap code={r.code} sections={[{ id: "aeroports", title: "Aéroports", places: airports.map(place) }, { id: "gares", title: "Gares", places: stations.map(place) }]}
+        <RegionMap shape={{ box: SHAPES[r.code]!.box, d: SHAPES[r.code]!.d }} sections={[{ id: "aeroports", title: "Aéroports", places: airports.map(place) }, { id: "gares", title: "Gares", places: stations.map(place) }]}
           events={events.map((x) => ({ id: x.name, name: `${x.name}, ${x.city}`, note: "", lat: x.lat, lon: x.lon, kind: "evenement" as const }))} />
       </div>
       {open && <Section id="chauffeurs" title={drivers.length > 1 ? "Vos chauffeurs." : "Votre chauffeur."} lead="Indépendants, vérifiés par Relais VTC. Chacun fixe ses tarifs.">
         <DriverList drivers={drivers} photos={photos} facts={facts} showCity />
-        {departments.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{departments.flatMap((d) => [{ href: d.department.code === "75" ? "/chauffeurs/paris" : departmentPath(d.department.slug), label: `VTC ${d.department.name}` }, ...d.cities.filter((c) => d.department.code !== "75" || c.slug !== "paris").map((c) => ({ href: `/chauffeurs/${c.slug}`, label: `VTC ${c.name}` }))]).map((l) => <li key={l.href}><Link href={l.href} className={btn.quiet}>{l.label}<Chevron /></Link></li>)}</ul>}
+        {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}
       </Section>}
+      <Section id="departements" title="Département par département." lead="Les gares, les aéroports les plus proches et les lieux à connaître, pour chacun.">
+        <ul className="grid gap-x-14 border-t border-line sm:grid-cols-2">
+          {departments.map((d) => <li key={d.code} className="border-b border-line"><Link href={departmentPath(d.slug)} className="epure-ligne flex min-h-16 items-center gap-3 rounded-xl px-3 py-2"><span className="w-8 shrink-0 text-sm tabular-nums text-muted">{d.code}</span><span className="min-w-0 flex-1"><span className="block font-medium">{d.name}</span>{prefectureOf(d) !== d.name && <span className="block text-sm text-muted">{prefectureOf(d)}</span>}</span><Chevron /></Link></li>)}
+        </ul>
+      </Section>
       <Section id="evenements" title={`Les rendez‑vous ${r.inName}.`} lead="Le jour précis quand il est publié, sinon la période habituelle. Vérifiez toujours auprès de l’organisateur." tone="gris"><EventList events={events} today={today} /></Section>
       <Section id="questions" title="Vos questions.">
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
