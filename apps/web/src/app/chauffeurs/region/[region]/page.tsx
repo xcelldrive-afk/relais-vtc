@@ -1,3 +1,5 @@
+import { LocalTravelAdvice, LocalDataSources } from "@/components/local-editorial";
+import { REGION_TRAVEL_ADVICE, localCitations, localDescription } from "@/lib/local-editorial";
 import { GuideLinks } from "@/components/guide-links";
 import { choiceGuides } from "@/lib/guides";
 import { TripLinks } from "@/components/trip-links";
@@ -24,7 +26,7 @@ import { isApproved } from "@/lib/local-content";
 import { eventsOf, IATA, regionFaq, regionHubs, regionPath, TIPS, type RegionHub } from "@/lib/region-content";
 import { breadcrumbs, departmentPath, driverService, faqSchema, pageGraph, publicOrigin, publicPage, webPage } from "@/lib/seo";
 import { DRIVER_HOME } from "@/lib/site-space";
-import { fitDescription, fitTitle } from "@/lib/seo-paths";
+import { fitTitle } from "@/lib/seo-paths";
 import { ordersOpen } from "@/lib/orders/orders";
 import { regionCrumbs, servedDepartments } from "@/lib/territory";
 
@@ -36,14 +38,12 @@ type Params = Promise<{ region: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const r = regionBySlug((await params).region);
   if (!r) return { title: "Région introuvable", robots: { index: false } };
-  const drivers = driversOfRegion(await getStaticDirectory(), r).length, orders = drivers === 0 && await ordersOpen([`region:${r.slug}`, "france"]), { airports, stations } = regionHubs(r), path = regionPath(r.slug), events = eventsOf(r.slug, toParisLocal(new Date()).slice(0, 10)).map((x) => x.name);
-  const count = `${airports.length} aéroport${airports.length > 1 ? "s" : ""}, ${stations.length} gare${stations.length > 1 ? "s" : ""}`;
+  const drivers = driversOfRegion(await getStaticDirectory(), r).length, orders = drivers === 0 && await ordersOpen([`region:${r.slug}`, "france"]), path = regionPath(r.slug);
+  const advice = REGION_TRAVEL_ADVICE[r.slug]!;
   return publicPage({
     path, exact: true, approved: isApproved(path),
     title: drivers > 0 ? fitTitle(`VTC ${r.name} : chauffeur privé, aéroports, gares`, `VTC ${r.name} : chauffeur privé et gares`) : fitTitle(`Arriver ${r.inName} : aéroports, gares, VTC`, `${r.name} : aéroports, gares et VTC`),
-    description: drivers > 0
-      ? fitDescription(`${drivers > 1 ? `${drivers} chauffeurs VTC réservables` : "Un chauffeur VTC réservable"} ${r.inName}.`, [`${count}, les grands événements.`], "Prix affiché avant votre demande.")
-      : fitDescription(`Bien arriver ${r.inName} : ${count} et ${r.departments.length} départements.`, [`${events.slice(0, 2).join(", ")}.`], orders ? "Réservez un VTC, prix affiché." : "Réservations VTC en cours d’ouverture."),
+    description: localDescription(drivers > 0 ? `VTC ${r.name}` : `Arriver ${r.inName}`, advice.title, drivers > 0 || orders),
   });
 }
 
@@ -52,13 +52,14 @@ export default async function RegionPage({ params }: { params: Params }) {
   if (!r) notFound();
   const today = toParisLocal(new Date()).slice(0, 10), drivers = driversOfRegion(await getStaticDirectory(), r), open = drivers.length > 0, orders = !open && await ordersOpen([`region:${r.slug}`, "france"]), bookable = open || orders;
   const { airports, stations } = regionHubs(r), events = eventsOf(r.slug, today), faq = regionFaq(r, drivers.length, today, orders);
+  const advice = REGION_TRAVEL_ADVICE[r.slug]!;
   const facts = open ? await publicFacts() : new Map<string, string[]>(), served = servedDepartments(drivers), crumbs = regionCrumbs(r), heading = open ? `VTC ${r.name}` : `Arriver ${r.inName}`;
   const cities = groupByDepartment(drivers).filter((d) => r.departments.includes(d.department.code)).flatMap((d) => d.cities), departments = departmentsOfRegion(r.departments);
   const origin = publicOrigin(), path = regionPath(r.slug);
   const place = (h: RegionHub): MapPlace => ({ id: h.slug, name: h.name, note: h.note, lat: h.lat, lon: h.lon, kind: h.kind, ...(bookable ? { to: `/reserver?vers=${h.slug}`, from: `/reserver?depuis=${h.slug}` } : {}) });
   const jsonLd = pageGraph(origin,
     breadcrumbs(origin, crumbs),
-    webPage(origin, { path, name: heading, type: "CollectionPage", about: { "@type": "AdministrativeArea", name: r.name } }),
+    webPage(origin, { path, name: heading, type: "CollectionPage", about: { "@type": "AdministrativeArea", name: r.name }, description: advice.text, cites: localCitations() }),
     { "@type": "ItemList", name: `Aéroports et gares ${r.inName}`, numberOfItems: airports.length + stations.length,
       itemListElement: [...airports, ...stations].map((h, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": h.kind === "aeroport" ? "Airport" : "TrainStation", name: h.name, ...(IATA[h.slug] ? { iataCode: IATA[h.slug] } : {}), geo: { "@type": "GeoCoordinates", latitude: h.lat, longitude: h.lon }, address: { "@type": "PostalAddress", addressLocality: h.cityName, addressRegion: r.name, addressCountry: "FR" } } })) },
     ...(open ? [{ "@type": "ItemList", name: `Chauffeurs VTC ${r.inName}`, numberOfItems: drivers.length, itemListElement: drivers.map((x, i) => ({ "@type": "ListItem", position: i + 1, item: driverService(origin, x, { "@type": "AdministrativeArea", name: r.name }) })) }] : []),
@@ -82,6 +83,7 @@ export default async function RegionPage({ params }: { params: Params }) {
         <DriverList drivers={drivers} photos={drivers.map(() => null)} facts={facts} showCity />
         {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}
       </Section>}
+      <div className="mx-auto max-w-6xl px-5 pb-10"><LocalTravelAdvice advice={advice} /></div>
       <Section id="departements" title="Départements et grandes villes." lead="Ouvrez un département pour ses gares et ses lieux connus, ou allez droit à une ville.">
         <ul className="grid gap-x-14 border-t border-line sm:grid-cols-2">
           {departments.map((d) => { const towns = citiesOf(d.code).filter((c) => hasCityPage(c.slug) && c.name !== d.name);
@@ -102,6 +104,7 @@ export default async function RegionPage({ params }: { params: Params }) {
           {!open && <Link href={DRIVER_HOME} className={btn.quiet}>Vous êtes chauffeur {r.inName} ?<Chevron /></Link>}
         </nav>
       </Section>
+      <div className="mx-auto max-w-6xl px-5 pb-12"><LocalDataSources /></div>
     </main>
   );
 }
