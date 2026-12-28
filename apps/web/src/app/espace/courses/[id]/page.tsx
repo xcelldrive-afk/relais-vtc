@@ -55,6 +55,8 @@ import { RelayPanel } from "./relay";
 import { getOrderOfRide } from "@/lib/orders/driver";
 import { OrderPanel } from "./order-panel";
 import { ORDER_FORM_LIVE } from "@/lib/documents/order-form";
+import { getCompliance } from "@/lib/drivers/compliance";
+import { OrderFormAlert } from "@/components/order-form-alert";
 import {DriverChangeRequestPanel} from "./change-request-panel";
 import { listBusy } from "@/lib/calendar/import";
 import { getRidePayment } from "@/lib/rides/payments";
@@ -95,6 +97,9 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const [networkQuote, publication] = networkRequested && b.isOwner ? await Promise.all([getNetworkQuoteComparison(driverId,b.reference).catch(()=>null), getOwnerPublication(driverId,b.reference).catch(()=>null)]) : [null,null];
   const review = publication?.selected_id ? await getNetworkQuoteReview(driverId,b.reference,"private").catch(()=>null) : null;
   const commissionChoice = hasFullApp(process.env) && b.isOwner && b.channel ? await getDispatchCommissionChoice(driverId,id).catch(()=>null) : null;
+  // Le bon est au nom de celui qui conduit : on ne prévient que lui.
+  const drives = b.assignedToMe || (b.isOwner && b.status === "confirmed");
+  const incomplete = drives && ORDER_FORM_LIVE.has(b.status) ? (await getCompliance(driverId).catch(() => null))?.missing ?? [] : [];
   const shareWindow=shareWindowStatus(b.pickupAt,new Date());
   const shareCandidate = !order && b.isOwner && b.status === "confirmed" && b.source !== "share" && !share && !(publication?.selected_id && publication.state==="open") && !review?.consented_at && !networkQuote?.has_final_consent && networkQuote?.state!=="open";
   const canShare=shareCandidate&&shareWindow==="available";
@@ -198,6 +203,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
       {noShowFrom?.delayUntil && <p role="status" className="rounded-2xl bg-accent-soft p-4"><strong>Client en retard</strong> : arrivée annoncée le {formatParis(noShowFrom.delayUntil)}.</p>}
       {privateHours.length > 0 && <p role="status" className="rounded-2xl bg-accent-soft p-4"><strong>Rendez-vous privé à la même heure</strong> : {privateHours.map((h) => `${timeLabel(h.start)} à ${timeLabel(h.end)}`).join(", ")} dans ton agenda personnel.</p>}
+      <OrderFormAlert missing={incomplete} courseId={id} />
       {issue && <DriverIssuePanel bookingId={id} issue={issue} />}
       {hasFullApp(process.env)&&b.isOwner&&<DriverChangeRequestPanel driver={driverId} booking={id}/>}
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
