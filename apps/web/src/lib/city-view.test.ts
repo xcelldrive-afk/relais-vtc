@@ -26,6 +26,8 @@ describe("région, département, ville", () => {
     expect(cityAirports("annecy")[0]!.slug).toBe("aeroport-de-chambery");
     expect(cityStations("saint-tropez")[0]?.name ?? "aucune").not.toContain("Nice");
     expect(cityStations("porto-vecchio")).toEqual([]);
+    // Une petite gare reste une gare.
+    for (const slug of ["pornic", "chateaubriant", "reze", "tourcoing"]) expect(cityStations(slug)[0]!.km, slug).toBeLessThanOrEqual(2);
     for (const slug of Object.keys(CITY_PROFILES)) {
       const q = cityQuestions(slug, 0, today), all = q.map((x) => x.answer).join(" ");
       expect(new Set(q.map((x) => x.question)).size).toBe(q.length);

@@ -18,8 +18,16 @@ export const cityGeo = (slug: string) => at(slug);
 
 const STATIONS = Object.values(DEPARTMENT_DATA).flatMap((d) => d.stations.map(([name, lat, lon]) => ({ name, lat, lon })));
 export type Near = { name: string; km: number };
-/** La gare principale la plus proche, à 30 km au plus, puis celles qui sont vraiment à côté (12 km). */
-export const cityStations = (slug: string): Near[] => STATIONS.map((s) => ({ name: s.name, km: crowKm(at(slug), s) })).sort((a, b) => a.km - b.km).filter((s, i) => s.km <= (i ? 12 : 30)).slice(0, 3);
+/** Villes dont la gare n'est pas une grande gare : elle existe, on la cite en premier. Vérifié avec Trainline Stations le 28/12/2026. */
+const LOCAL: Record<string, Near> = {
+  "chateaubriant": { name: "Châteaubriant (tram-train de Nantes, TER de Rennes)", km: 0 }, "pornic": { name: "Pornic", km: 1 }, "reze": { name: "Rezé – Pont-Rousseau", km: 1 }, "saint-herblain": { name: "Basse-Indre – Saint-Herblain", km: 2 },
+  "tourcoing": { name: "Tourcoing", km: 1 }, "le-creusot": { name: "Le Creusot", km: 1 }, "digne-les-bains": { name: "Digne-les-Bains (train des Pignes)", km: 1 }, "roissy-en-france": { name: "Aéroport Charles de Gaulle 2 TGV", km: 4 },
+};
+/** La gare de la ville, sinon la gare principale la plus proche à 30 km au plus, puis celles qui sont vraiment à côté (12 km). */
+export const cityStations = (slug: string): Near[] => {
+  const own = LOCAL[slug], main = STATIONS.map((s) => ({ name: s.name, km: crowKm(at(slug), s) })).sort((a, b) => a.km - b.km).filter((s, i) => s.km <= (i || own ? 12 : 30));
+  return [...(own ? [own] : []), ...main].slice(0, 3);
+};
 export const cityAirports = (slug: string): (Hub & { km: number })[] => TRANSPORT_HUBS.filter((h) => h.kind === "aeroport").map((h) => ({ ...h, km: crowKm(at(slug), h) })).sort((a, b) => a.km - b.km).slice(0, 2);
 /** Événements dans la ville ou juste à côté. */
 export const cityEvents = (slug: string, today: string): RegionEvent[] => upcoming(EVENTS.filter((x) => crowKm(at(slug), x) <= 12), today).slice(0, 4);
