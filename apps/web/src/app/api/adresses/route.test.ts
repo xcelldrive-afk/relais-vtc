@@ -22,7 +22,7 @@ it("utilise l'IGN sans mise en cache des adresses ni attente indéfinie", async 
 it("n'inclut pas le détail privé du fournisseur dans les journaux ou la réponse", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("requête avec adresse privée")));
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const res = await GET(request());
+  const res = await GET(new NextRequest("https://exemple.invalid/api/adresses?q=12%20rue%20Exemple"));
   expect(res.status).toBe(502);
   expect(log.mock.calls.flat().map(String).join(" ")).not.toContain("adresse privée");
   expect(await res.text()).not.toContain("adresse privée");
@@ -40,7 +40,7 @@ it("ordonne les résultats IGN parmi ceux retournés du plus proche au plus élo
   const res=await POST(new NextRequest("https://exemple.invalid/api/adresses",{method:"POST",body:JSON.stringify({q:"Rue de",origin:{lat:47.21,lon:-1.54}})}));
   const data=await res.json();
   expect(data.places.map((p:{label:string})=>p.label)).toEqual(["Rue de Nantes","Rue de Paris"]);
-  expect(fetcher.mock.calls[0]![0].searchParams.get("lat")).toBe("47.21");
+  expect(fetcher.mock.calls.map((c)=>c[0].searchParams.get("lat"))).toEqual([null,"47.21"]);
   expect(res.headers.get("cache-control")).toContain("no-store");
 });
 
@@ -63,7 +63,7 @@ it("ignore une position invalide sans la transmettre et retombe sur IGN si Googl
   vi.stubEnv("GOOGLE_PLACES_API_KEY","cle-test");vi.stubEnv("RELAIS_GOOGLE_PLACES_ENABLED","1");
   const fetcher=vi.fn().mockResolvedValueOnce(new Response("erreur privée",{status:403})).mockResolvedValueOnce(Response.json({features:[]}));vi.stubGlobal("fetch",fetcher);
   const {POST}=await import("./route");
-  const res=await POST(new NextRequest("https://exemple.invalid/api/adresses",{method:"POST",body:JSON.stringify({q:"Gare",origin:{lat:999,lon:123},sessionToken:"d2f0bf78-c32b-4d19-90fe-7c7b4ccb6704"})}));
+  const res=await POST(new NextRequest("https://exemple.invalid/api/adresses",{method:"POST",body:JSON.stringify({q:"Rue Exemple",origin:{lat:999,lon:123},sessionToken:"d2f0bf78-c32b-4d19-90fe-7c7b4ccb6704"})}));
   expect(res.status).toBe(200);
   expect(JSON.parse(fetcher.mock.calls[0]![1].body).origin).toBeUndefined();
   expect(fetcher.mock.calls[1]![0].searchParams.has("lat")).toBe(false);
@@ -81,7 +81,7 @@ it("clé seule ne déclenche pas d'appel Places; sélection non autorisée rejet
   vi.stubEnv("GOOGLE_PLACES_API_KEY","cle-test");vi.stubEnv("RELAIS_GOOGLE_PLACES_ENABLED","0");
   const fetcher=vi.fn().mockResolvedValue(Response.json({features:[]}));vi.stubGlobal("fetch",fetcher);
   const {POST,PUT}=await import("./route");
-  await POST(new NextRequest("https://exemple.invalid/api/adresses",{method:"POST",body:JSON.stringify({q:"Gare",sessionToken:"abc"})}));
+  await POST(new NextRequest("https://exemple.invalid/api/adresses",{method:"POST",body:JSON.stringify({q:"Rue Exemple",sessionToken:"abc"})}));
   expect(fetcher.mock.calls[0]![0].hostname).toBe("data.geopf.fr");
   expect((await PUT(new NextRequest("https://exemple.invalid/api/adresses",{method:"PUT",body:JSON.stringify({placeId:"ChIJ_test",sessionToken:"abc"})}))).status).toBe(400);
   expect(fetcher).toHaveBeenCalledTimes(1);

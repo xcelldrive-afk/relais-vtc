@@ -2,36 +2,15 @@
  * Du lieu entendu aux adresses proposées. La recherche publique (IGN) renvoie toujours quelque chose : « La Baule » donne d'abord un hameau du Lot,
  * « Hôtel Oceania » donne l'Hôtel-Dieu. Ici, un résultat qui ne contient pas les mots dits n'est jamais proposé.
  */
-import { crowKm, inMetropolitanFrance } from "@relais/shared";
 import type { Place, Point } from "@/lib/address-search";
-import { knownPlaces, norm, vagueKind, words } from "@/lib/known-places";
+import { knownPlaces, norm, vagueKind, words } from "@/lib/addresses/known";
+import { ALIAS, COMMON, distance, rank, sound, STREET } from "@/lib/addresses/match";
 import { SPOKEN_NAMES } from "./names";
 
 export type Lookup = (query: string, near: Point | null) => Promise<Place[] | null>;
 /** `sure` : un seul lieu possible (gare nommée, numéro et rue). Il est repris sans question, et reste modifiable au récapitulatif. */
 export type Found = { places: Place[]; sure: boolean };
 
-const STREET = new Set(["rue", "avenue", "boulevard", "place", "quai", "chemin", "allee", "route", "impasse", "square", "cours", "passage"]);
-/** Mots qui ne suffisent pas à reconnaître un lieu. */
-const COMMON = new Set([...STREET, "hotel", "restaurant", "gare", "aeroport", "parc", "centre", "ville", "stade", "salle", "parking", "chateau", "cafe", "residence", "clinique", "hopital", "ecole", "lycee", "bis", "ter"]);
-/** Nom d'usage → nom dans la base publique. */
-const ALIAS: [RegExp, string][] = [
-  [/^(?:chu|hopital)(?: hotel dieu)?(?: nantes)$|^chu hotel dieu$/, "Hôtel-Dieu Nantes"],
-  [/^zenith nantes(?: metropole)?$/, "Boulevard du Zénith Saint-Herblain"],
-];
-
-function distance(a: string, b: string): number {
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1]! + 1, row[j]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
-  return row[b.length]!;
-}
-const like = (a: string, b: string) => a === b || (!/\d/.test(a + b) && distance(a, b) <= (a.length >= 8 ? 2 : a.length >= 5 ? 1 : 0));
-
-/** Ce qu'on entend, écrit simplement : « vert tout » et « Vertou » donnent la même suite. */
-export function sound(name: string): string {
-  return norm(name.toLowerCase().replace(/œ/g, "e").replace(/(?:ée?s?|er|ez)(?!\p{L})/gu, "ei")).split(" ").map((w) => w.replace(/(?<=.{2})(?:es|[tdszxe]|lt)$/, "")).join("")
-    .replace(/ph/g, "f").replace(/eaux?|aux?/g, "o").replace(/ou/g, "u").replace(/ai|ei|er$|ez$/g, "e").replace(/qu?|c(?![eiyh])|ck/g, "k").replace(/c(?=[eiy])/g, "s").replace(/y/g, "i").replace(/(?<![cs])h/g, "").replace(/an|en|am|em/g, "an").replace(/(.)\1+/g, "$1");
-}
 const SOUNDS = SPOKEN_NAMES.map((name) => ({ name, key: sound(name) }));
 /** Nom proche à l'oreille, ou `null`. Sert de proposition, jamais de réponse. */
 export function soundsLike(q: string): string | null {
@@ -39,16 +18,6 @@ export function soundsLike(q: string): string | null {
   if (key.length < 4 || /\d/.test(q) || words(q).some((w) => COMMON.has(w))) return null;
   const best = SOUNDS.map((s) => ({ name: s.name, d: distance(key, s.key) })).sort((a, b) => a.d - b.d)[0]!;
   return best.d <= (key.length >= 9 ? 2 : 1) ? best.name : null;
-}
-
-function rank(q: string, places: Place[], near: Point | null): { place: Place; missing: number; exact: boolean }[] {
-  const said = words(q).filter((w) => !/^\d+$/.test(w)), own = said.filter((w) => !COMMON.has(w)), need = own.length ? own : said;
-  const rows = places.filter(inMetropolitanFrance).map((place) => {
-    const label = words(place.label), lacks = (list: string[]) => list.filter((w) => !label.some((l) => like(w, l))).length;
-    return { place, missing: lacks(said), ok: !lacks(need), exact: words(place.label).join(" ") === words(q).join(" ") };
-  }).filter((r) => r.ok);
-  const far = (r: { place: Place }) => (near ? crowKm(r.place, near) : 0);
-  return rows.sort((a, b) => Number(b.exact) - Number(a.exact) || a.missing - b.missing || far(a) - far(b));
 }
 
 /** `null` : service en panne. Liste vide : rien de sûr, il faut redemander. */

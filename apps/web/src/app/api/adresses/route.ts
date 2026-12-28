@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { byDistance, distanceMeters, validPoint, validSession, validPlaceId, type Point, type Place, type GoogleSuggestion } from "@/lib/address-search";
 import { createLimiter, clientKey } from "@/lib/rate-limit";
 import {approximateOrigin} from "@/lib/address-consent";
-import {knownPlaces} from "@/lib/known-places";
+import {suggest} from "@/lib/addresses/suggest";
 export type { Place };
 type Feature = { geometry?: { coordinates?: [number, number] }; properties?: Record<string, unknown> };
 const limit = createLimiter({max:90,windowMs:600_000});
@@ -16,22 +16,27 @@ function labelOf(p:Record<string,unknown>):string|null {
   if(typeof name!=="string")return null;
   return typeof city==="string"&&!name.includes(city)?`${name}, ${city}`:name;
 }
-async function ign(q:string,origin?:Point){
+async function ign(q:string,near:Point|null):Promise<Place[]|null>{
   const url=new URL("https://data.geopf.fr/geocodage/search");
-  url.searchParams.set("q",q);url.searchParams.set("limit",origin?"12":"6");url.searchParams.set("index","address,poi");
-  if(origin){url.searchParams.set("lat",String(origin.lat));url.searchParams.set("lon",String(origin.lon));}
+  url.searchParams.set("q",q);url.searchParams.set("limit","12");url.searchParams.set("index","address,poi");
+  if(near){url.searchParams.set("lat",String(near.lat));url.searchParams.set("lon",String(near.lon));}
   try {
     const res=await fetch(url,{headers:{accept:"application/json"},signal:AbortSignal.timeout(3500),cache:"no-store"});
     if(!res.ok)throw Error("ign");
-    const data=await res.json() as {features?:Feature[]};// Une gare, un aéroport ou une destination courante écrits en entier passent devant : « La Baule » est aussi un hameau du Lot.
-    const top=origin?[]:knownPlaces(q);const seen=new Set<string>(top.map((p)=>p.label));const places:Place[]=[...top];
+    const data=await res.json() as {features?:Feature[]};const seen=new Set<string>();const places:Place[]=[];
     for(const f of data.features??[]){
       const c=f.geometry?.coordinates,p=f.properties??{},label=labelOf(p),point={lon:c?.[0],lat:c?.[1]};
       if(!validPoint(point)||!label||seen.has(label))continue;
-      seen.add(label);places.push({...point,label,kind:p._type==="poi"?"poi":"address",...(origin?{distanceMeters:distanceMeters(origin,point)}:{})});
+      seen.add(label);places.push({...point,label,kind:p._type==="poi"?"poi":"address"});
     }
-    return response({places:(origin?byDistance(places):places).slice(0,5),provider:"ign"});
-  }catch{console.error("[adresses] géocodage IGN indisponible");return response({places:[],erreur:"Recherche d'adresses momentanément indisponible"},502);}
+    return places;
+  }catch{console.error("[adresses] géocodage IGN indisponible");return null;}
+}
+/** `origin` : position donnée par la personne, la distance s'affiche. `near` : l'autre lieu du trajet, pour classer seulement. */
+async function search(q:string,origin:Point|null=null,near:Point|null=null){
+  const found=await suggest(q,origin??near,ign);
+  if(!found)return response({places:[],erreur:"Recherche d'adresses momentanément indisponible"},502);
+  return response({places:origin?found.places.map((p)=>({...p,distanceMeters:distanceMeters(origin,p)})):found.places,provider:"ign",...(found.approx?{approx:true}:{})});
 }
 async function google(q:string,key:string,token:string,origin?:Point){
   const center=origin?{latitude:origin.lat,longitude:origin.lon}:undefined;
@@ -51,7 +56,7 @@ export async function GET(req:NextRequest){
   const q=req.nextUrl.searchParams.get("q")?.trim()??"";
   if(q.length<3||q.length>200)return response({places:[]});
   if(!limit(clientKey(req.headers)))return response({places:[],erreur:"Trop de recherches. Réessayez dans quelques minutes."},429);
-  return ign(q);
+  return search(q);
 }
 export async function POST(req:NextRequest){
   let body:Record<string,unknown>;try{body=await req.json();if(!body||typeof body!=="object")throw Error();}catch{return response({places:[],erreur:"Requête invalide"},400);}
@@ -61,7 +66,7 @@ export async function POST(req:NextRequest){
   const origin=approximateOrigin(body.origin)??undefined;
   const key=googleKey();
   if(key&&validSession(body.sessionToken)&&body.ignOnly!==true){try{const places=await google(q,key,body.sessionToken,origin);if(places.length)return response({places,provider:"google"});}catch{console.warn("[adresses] Google Places indisponible, repli IGN");}}
-  return ign(q,origin);
+  return search(q,origin??null,approximateOrigin(body.near));
 }
 /** Selected prediction only; no mass Place Details requests. */
 export async function PUT(req:NextRequest){

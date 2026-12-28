@@ -4,7 +4,7 @@
  */
 import { placeWords, readRideText, spokenNumber, toParisLocal, writeSpoken, type RideDraft } from "@relais/shared";
 import type { Place, Point } from "@/lib/address-search";
-import { knownPlaces, vagueKind } from "@/lib/known-places";
+import { knownPlaces, vagueKind } from "@/lib/addresses/known";
 import { localDateLabel } from "@/lib/local-date-label";
 
 export type Side = "from" | "to";

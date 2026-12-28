@@ -1,6 +1,6 @@
 /** Gares, aéroports et destinations courantes : reconnus à leur nom, sans aucun service. Coordonnées publiques contrôlées (packages/shared/src/hubs.ts). */
 import { crowKm, DESTINATIONS, hubPlace, TRANSPORT_HUBS, type Hub } from "@relais/shared";
-import type { Place, Point } from "./address-search";
+import type { Place, Point } from "@/lib/address-search";
 
 export const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const SMALL = new Set(["de", "du", "des", "d", "la", "le", "les", "l", "a", "au", "aux", "en", "sur", "sous", "et"]);

@@ -23,7 +23,7 @@ export function decodePlace(v:unknown):Place|null{
  if(!validPoint(point)||!label(p.label)||(p.kind!=="address"&&p.kind!=="poi"))return null;
  return {label:p.label,lat:point.lat,lon:point.lon,kind:p.kind};
 }
-export function decodeAddressResponse(v:unknown,nearby:boolean):{places:Suggestion[];provider:"ign"|"google"|null;error:string|null}{
+export function decodeAddressResponse(v:unknown,nearby:boolean):{places:Suggestion[];provider:"ign"|"google"|null;error:string|null;approx?:boolean}{
  const raw=obj(v);
  const provider:"google"|"ign"|null=raw?.provider==="google"?"google":raw?.provider==="ign"?"ign":null;
  const unavailable={places:[],provider,error:"Recherche d’adresses indisponible"};
@@ -41,5 +41,6 @@ export function decodeAddressResponse(v:unknown,nearby:boolean):{places:Suggesti
   places.push({...item,...(nearby&&distance(p.distanceMeters)?{distanceMeters:p.distanceMeters}:{})});
  }
  if(raw.places.length>0&&places.length===0)return unavailable;
- return {places:(nearby?byDistance(places):places).slice(0,5),provider,error:null};
+ // L'ordre du serveur est gardé : le bon lieu d'abord, puis le plus proche.
+ return {places:(nearby&&provider!=="ign"?byDistance(places):places).slice(0,5),provider,error:null,...(raw.approx===true&&places.length>0?{approx:true}:{})};
 }

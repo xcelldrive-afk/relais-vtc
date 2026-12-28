@@ -122,8 +122,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="network"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="network" checked={networkPreference==="network"} onChange={()=>setNetworkPreference("network")} className="mt-1 size-4 accent-brand"/><span><strong>Un autre chauffeur du réseau</strong><span className="block text-xs text-muted">Votre référent garde votre dossier et recherche un collègue disponible. Prix et chauffeur à confirmer.</span></span></label>
           </fieldset>}
         {pilot ? <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverseRoute} revision={addressRevision} disabled={sending||frozen||!!confirmationHref} initialFromText={accountBooking?initialRoute?.from:undefined} initialToText={accountBooking?initialRoute?.to:undefined}/> : <>
-          <AddressField label="Départ" value={from} onSelect={setFrom} />
-          <AddressField label="Arrivée" value={to} onSelect={setTo} />
+          <AddressField label="Départ" value={from} onSelect={setFrom} near={to} />
+          <AddressField label="Arrivée" value={to} onSelect={setTo} near={from} />
         </>}
         <label className="flex min-w-0 flex-col gap-1.5">
           <span className="text-sm font-semibold text-muted">Date et heure de prise en charge</span>
