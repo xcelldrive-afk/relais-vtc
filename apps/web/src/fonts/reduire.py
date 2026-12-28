@@ -4,7 +4,7 @@ from fontTools.ttLib import TTFont
 
 css = open("src/fonts/francais.css").read()
 plage = re.search(r"unicode-range: ([^;]+);", css).group(1)
-for nom, graisse in re.findall(r"url\(\./([a-z-]+)-(\d+)\.woff2\)", css):
+for nom, graisse in [("inter", 400), ("inter", 500), ("inter", 600), ("space-grotesk", 500), ("space-grotesk", 700)]:
     sortie = f"src/fonts/{nom}-{graisse}.woff2"
     subprocess.run(["pyftsubset", f"node_modules/@fontsource/{nom}/files/{nom}-latin-{graisse}-normal.woff2", f"--unicodes={plage}",
                     "--layout-features=kern,mark,mkmk,ccmp,locl,tnum", "--flavor=woff2", f"--output-file={sortie}"], check=True)

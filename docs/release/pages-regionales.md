@@ -4,7 +4,7 @@
 - `/` : accueil national. Une phrase, une recherche (région, aéroport, gare, événement), le film, la carte des 13 régions, les grands aéroports et gares, les prochains événements, le déroulé d'une course, les questions.
 - `/chauffeurs/region/<région>` : une page par région métropolitaine. Repère propre à la région, carte, aéroports à vols réguliers, gares, événements, chauffeurs réservables, questions, régions voisines.
 - `/chauffeurs/departement/<département>` : 96 pages, une par département métropolitain, chauffeurs ou non. Repère pour arriver, carte, gares principales, aéroports les plus proches de la préfecture, lieux connus, villes les plus peuplées, événements du département, questions, départements limitrophes. Données : `tools/departements/`.
-- `/chauffeurs/nantes` : même style épuré, lien vers les Pays de la Loire.
+- `/chauffeurs/nantes` et les villes du Grand Ouest : voir `strategie-contenu.md`.
 - Barre client translucide, pleine si la personne demande moins de transparence ou plus de contraste.
 
 ## Règles
@@ -34,4 +34,4 @@ Contours : Admin Express, IGN, licence ouverte Etalab 2.0. Gares : Trainline Sta
 ## Vitesse
 - Image d'ouverture en WebP, préchargée. Film chargé au premier geste, sinon trois secondes après l'affichage ; jamais avec « mouvement réduit » ou l'économie de données.
 - Polices réduites aux lettres du français (`src/fonts/`), Sentry chargé après l'affichage (les erreurs précoces sont gardées), liste des lieux de la recherche chargée au premier usage (`/lieux.json`).
-- Lighthouse mobile, laboratoire, médiane de 3 : affichage principal entre 2,3 et 2,5 s sur les six pages types (2,9 à 3,4 s avant), décalage 0. Les mesures réelles viendront de la Search Console.
+- Lighthouse mobile, laboratoire, médiane de 3 : affichage principal entre 2,2 et 2,6 s en simulation (2,9 à 3,4 s avant) et entre 1,6 et 1,7 s avec un vrai ralentissement du réseau, décalage 0. Les mesures réelles viendront de la Search Console.

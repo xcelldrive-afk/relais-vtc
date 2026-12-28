@@ -57,6 +57,9 @@ export const TRANSPORT_HUBS: readonly Hub[] = [
   { slug: "gare-d-angers-saint-laud", name: "Gare d'Angers-Saint-Laud", kind: "gare", citySlug: "angers", cityName: "Angers", lat: 47.4646, lon: -0.5568 },
   { slug: "gare-du-mans", name: "Gare du Mans", kind: "gare", citySlug: "le-mans", cityName: "Le Mans", lat: 47.9950, lon: 0.1901 },
   { slug: "gare-de-saint-nazaire", name: "Gare de Saint-Nazaire", kind: "gare", citySlug: "saint-nazaire", cityName: "Saint-Nazaire", lat: 47.2864, lon: -2.2110 },
+  { slug: "gare-de-la-baule-escoublac", name: "Gare de La Baule-Escoublac", kind: "gare", citySlug: "la-baule-escoublac", cityName: "La Baule-Escoublac", lat: 47.2885, lon: -2.3891 },
+  { slug: "gare-de-la-roche-sur-yon", name: "Gare de La Roche-sur-Yon", kind: "gare", citySlug: "la-roche-sur-yon", cityName: "La Roche-sur-Yon", lat: 46.6720, lon: -1.4360 },
+  { slug: "gare-des-sables-d-olonne", name: "Gare des Sables-d'Olonne", kind: "gare", citySlug: "les-sables-d-olonne", cityName: "Les Sables-d'Olonne", lat: 46.5000, lon: -1.7810 },
   { slug: "gare-de-rennes", name: "Gare de Rennes", kind: "gare", citySlug: "rennes", cityName: "Rennes", lat: 48.1035, lon: -1.6727 },
   { slug: "gare-de-brest", name: "Gare de Brest", kind: "gare", citySlug: "brest", cityName: "Brest", lat: 48.3881, lon: -4.4789 },
   { slug: "gare-de-saint-malo", name: "Gare de Saint-Malo", kind: "gare", citySlug: "saint-malo", cityName: "Saint-Malo", lat: 48.6468, lon: -2.0041 },
@@ -148,6 +151,8 @@ export const DESTINATIONS: readonly Destination[] = [
   { slug: "puy-du-fou", name: "Puy du Fou", label: "Puy du Fou, Les Epesses", citySlug: "nantes", lat: 46.8934, lon: -0.9313 },
   { slug: "angers", name: "Angers", label: "Angers, centre", citySlug: "nantes", lat: 47.4716, lon: -0.552 },
   { slug: "rennes", name: "Rennes", label: "Rennes, centre", citySlug: "nantes", lat: 48.1111, lon: -1.6743 },
+  { slug: "les-sables-d-olonne", name: "Les Sables-d'Olonne", label: "Les Sables-d'Olonne, centre", citySlug: "nantes", lat: 46.4967, lon: -1.7831 },
+  { slug: "saint-martin-de-re", name: "Saint-Martin-de-Ré", label: "Saint-Martin-de-Ré, centre", citySlug: "la-rochelle", lat: 46.2027, lon: -1.3672 },
 ];
 export const destinationsOf = (citySlug: string): Destination[] => DESTINATIONS.filter((d) => d.citySlug === citySlug);
 /** Gare, aéroport ou destination, prêt pour le champ d'adresse. */
