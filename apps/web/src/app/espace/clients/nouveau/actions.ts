@@ -9,6 +9,8 @@ const MESSAGES: Record<ClientField, string> = {
   fullName: "Nom : entre 2 et 120 caractères.",
   phone: "Téléphone : 6 à 20 chiffres, avec + pour l’international.",
   email: "E-mail : adresse invalide.",
+  billingAddress: "Adresse de facturation : rue, code postal et ville.",
+  billingSiret: "SIREN ou SIRET illisible : 9 ou 14 chiffres.",
   notes: "Notes : 1 000 caractères au plus.",
 };
 

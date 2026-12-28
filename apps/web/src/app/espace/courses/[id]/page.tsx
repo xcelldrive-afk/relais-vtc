@@ -54,6 +54,7 @@ import { getRelay } from "@/lib/rides/relay";
 import { RelayPanel } from "./relay";
 import { getOrderOfRide } from "@/lib/orders/driver";
 import { OrderPanel } from "./order-panel";
+import { ORDER_FORM_LIVE } from "@/lib/documents/order-form";
 import {DriverChangeRequestPanel} from "./change-request-panel";
 import { listBusy } from "@/lib/calendar/import";
 import { getRidePayment } from "@/lib/rides/payments";
@@ -263,6 +264,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {(b.isOwner || b.assignedToMe) && (ORDER_FORM_LIVE.has(b.status) || (b.isOwner && b.status === "completed")) && <nav aria-label="Bon de commande" className={group}><Row href={`/espace/courses/${id}/bon`} detail="À montrer en cas de contrôle">Bon de commande</Row></nav>}
       {order && ["confirmed", "accepted"].includes(b.status) && <OrderPanel bookingId={id} canRelease={order.canRelease} />}
       {relay && (relay.relayed || relay.canRelay) && <RelayPanel bookingId={id} instant={relay.instant} relayed={relay.relayed} />}
       {/* Répondre au client est l'action urgente : juste sous le trajet. */}

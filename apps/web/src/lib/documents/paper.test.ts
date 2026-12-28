@@ -80,3 +80,19 @@ it("document de course : même en-tête, et taux inconnu laissé à compléter",
   expect(ridePaper({ ...d, vatBp: 1000 }, seller, null).totals.at(-1)!.value).toContain("50,00");
   expect((await buildDocumentPdf(d, { seller, logo: null })).length).toBeGreaterThan(1000);
 });
+
+it("facture de course : lignes et client figés, SIREN, 40 € seulement pour une entreprise", () => {
+  const ride: DocumentPdfData = {
+    kind: "facture", title: "Facture de transport", number: "FA-2026-00001", issuedAt: new Date("2026-12-28T10:00:00Z"), amountCents: 8000, vatBp: 1000, testMode: false, recipient: "Société Fictive", seller,
+    booking: { reference: "RV-1", bookedAt: new Date(), pickupAddress: "A", dropoffAddress: "B", pickupAt: new Date("2026-12-28T09:00:00Z"), passengers: 1 }, vehicle: { label: null, plate: null },
+    details: { recipient: { name: "Société Fictive", contact: "Client Fictif", address: "9 rue Exemple", siret: "732829320" }, lines: [{ label: "Transport", qty: 100, unit: 5000 }, { label: "Siège enfant", qty: 200, unit: 500 }, { label: "Attente", qty: 200, unit: 1000 }] },
+  };
+  const p = ridePaper(ride, seller, null);
+  expect(p.warning).toBeNull();
+  expect(p.lines.map((l) => [l.label, l.qty])).toEqual([["Transport", "1"], ["Siège enfant", "2"], ["Attente", "2"]]);
+  expect(p.totals.at(-1)!.value.replace(/\s/g, " ")).toBe("80,00 €");
+  expect(p.totals[0]!.value.replace(/\s/g, " ")).toBe("72,73 €");
+  expect(p.client.lines).toEqual(["Société Fictive", "À l'attention de Client Fictif", "9 rue Exemple", "SIREN 732829320"]);
+  expect(p.mentions.join(" ")).toContain("40 €");
+  expect(ridePaper({ ...ride, details: { recipient: { name: "Client Fictif" }, lines: null } }, seller, null).mentions.join(" ")).not.toContain("40 €");
+});

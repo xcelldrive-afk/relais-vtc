@@ -62,6 +62,7 @@ export const ADMIN_TOOL_GROUPS: readonly ToolGroup[] = [
   { label: "Coordination", links: [
     { href: "/admin/courses", label: "Courses XCELL" },
     { href: "/admin/tarifs", label: "Tarifs de zone" },
+    { href: "/admin/factures", label: "Factures : essai ou réel" },
     { href: "/admin/dispatch/suivi", label: "Suivi du dispatch" },
     { href: "/admin/dispatch/vigilance", label: "Vigilance dispatch" },
     { href: "/admin/dispatch", label: "Simulation dispatch" },

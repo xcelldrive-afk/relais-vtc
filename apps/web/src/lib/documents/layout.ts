@@ -23,6 +23,12 @@ export type DocumentPdfData = {
   };
   booking: { reference: string; bookedAt: Date; pickupAddress: string; dropoffAddress: string; pickupAt: Date; passengers: number };
   vehicle: { label: string | null; plate: string | null };
+  /** Figés à l'émission (0119) ; absents sur un document plus ancien. */
+  details?: InvoiceDetails | null;
+};
+export type InvoiceDetails = {
+  recipient: { name: string; contact?: string | null; address?: string | null; siret?: string | null; vat?: string | null } | null;
+  lines: { label: string; qty: number; unit: number }[] | null;
 };
 
 export type Section = { heading?: string; lines: string[]; emphasis?: "title" | "warning" | "total" | "small" };

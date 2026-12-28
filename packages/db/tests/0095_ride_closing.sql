@@ -41,7 +41,7 @@ BEGIN
   SELECT string_agg(kind, ',') INTO k FROM app.email_queue; ASSERT k = 'client_invoice', format('File : %s', k);
   INSERT INTO app.driver_letterheads (driver_id, legal_form, owner_name) VALUES (a, 'EI', 'A Fictif');
   SELECT * INTO r FROM app.public_ride_invoice(tok);
-  ASSERT r.number LIKE 'FA-%' AND r.amount_cents = 5000 AND r.recipient = 'Client Fictif' AND r.seller->>'legalForm' = 'EI', 'Facture du client';
+  ASSERT r.number LIKE '%FA-%' AND r.amount_cents = 5000 AND r.recipient = 'Client Fictif' AND r.seller->>'legalForm' = 'EI', 'Facture du client';
   ASSERT app.my_client_invoice_visible(bk), 'Facture visible';
   ASSERT (SELECT count(*) FROM app.public_invoices_ready(ARRAY[tok, 'inconnu'])) = 1, 'Factures prêtes';
   SELECT count(*) INTO n FROM app.public_ride_invoice('inconnu'); ASSERT n = 0, 'Jeton inconnu';

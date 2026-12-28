@@ -82,19 +82,19 @@ const RIDE_TITLES = { facture: "Facture", bon_reservation: "Bon de réservation"
 /** Facture ou bon créé automatiquement par une course. */
 export function ridePaper(d: DocumentPdfData, seller: Seller, logo: Logo | null): Paper {
   const invoice = d.kind === "facture", b = d.booking, subcontracting = invoice && /sous-traitance/i.test(d.title ?? "");
-  const known = d.vatBp !== null;
-  const bill = invoice && d.amountCents !== null ? amounts([{ label: rideDesignation(d), qty: 100, unit: d.amountCents, vat: d.vatBp ?? 0 }], d.vatBp === 0) : { lines: [], totals: [] };
+  const known = d.vatBp !== null, to = d.details?.recipient ?? null;
+  const bill = invoice && d.amountCents !== null ? amounts((d.details?.lines ?? [{ label: rideDesignation(d), qty: 100, unit: d.amountCents }]).map((l) => ({ ...l, vat: d.vatBp ?? 0 })), d.vatBp === 0) : { lines: [], totals: [] };
   return {
     title: d.title ?? RIDE_TITLES[d.kind], number: d.number, warning: d.testMode ? TEST_WARNING : null, seller, logo,
     meta: [["Date", paperDate(d.issuedAt)], ["Course", b.reference], ...(invoice ? [["Prestation", paperDate(b.pickupAt)], ["À régler", "à réception"]] as [string, string][] : [["Réservée le", stamp(b.bookedAt)]] as [string, string][])],
-    client: { heading: invoice ? "Facturé à" : "Client", lines: [d.recipient] },
+    client: { heading: invoice ? "Facturé à" : "Client", lines: invoice && to ? [to.name, ...(to.contact ? [`À l'attention de ${to.contact}`] : []), ...(to.address ? [to.address] : []), ...(to.siret ? [`${to.siret.length === 9 ? "SIREN" : "SIRET"} ${to.siret}`] : []), ...(to.vat ? [`TVA ${to.vat}`] : [])] : [d.recipient] },
     details: [
       ["Prise en charge", stamp(b.pickupAt)], ["Départ", b.pickupAddress], ["Arrivée", b.dropoffAddress], ["Passagers", String(b.passengers)],
       ...(invoice ? [] : [["Véhicule", `${d.vehicle.label ?? MISSING}, ${d.vehicle.plate ?? `immatriculation ${MISSING}`}`], ["Registre VTC", seller.vtcRegistry ?? MISSING]] as [string, string][]),
     ],
     lines: known ? bill.lines : bill.lines.map((l) => ({ ...l, unitHt: MISSING, vat: MISSING })), totals: known ? bill.totals : bill.totals.map((t) => (t.strong ? t : { label: t.label.startsWith("TVA") ? "TVA" : t.label, value: MISSING })), note: null,
     payment: invoice && seller.iban ? [`Règlement par virement : IBAN ${iban(seller.iban)}`] : [],
-    mentions: invoice ? [...(d.vatBp === 0 ? [FRANCHISE] : []), "Nature de l'opération : prestation de services.", "Escompte pour paiement anticipé : néant.", latePayment(subcontracting)] : [],
+    mentions: invoice ? [...(d.vatBp === 0 ? [FRANCHISE] : []), "Nature de l'opération : prestation de services.", "Escompte pour paiement anticipé : néant.", latePayment(subcontracting || !!to?.siret)] : [],
     agreement: null,
   };
 }

@@ -24,6 +24,9 @@ import { Unanswered } from "./unanswered";
 import { getPublicOrder } from "@/lib/orders/orders";
 import { OrderTracking } from "./order";
 import { invoicesReady } from "@/lib/documents/ride-invoice";
+import { getClientBilling } from "@/lib/documents/client-billing";
+import { getPublicOrderForm } from "@/lib/documents/order-form";
+import { BillingDetails } from "./billing-form";
 import { ReviewForm } from "./review-form";
 import { getClientIssue } from "@/lib/rides/issues";
 import { ClientIssuePanel } from "./issue";
@@ -72,6 +75,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     ? { title: "Nous cherchons votre chauffeur", detail: `${t.ownerCompany} ne peut plus faire cette course et l’a proposée à ses collègues. Votre réservation et votre prix ne changent pas.` }
     : clientStatusText(t.status, pending, t.payment);
   const invoice = ["completed", "no_show"].includes(t.status) && (await invoicesReady([token])).has(token);
+  const [billing, orderForm] = settled || LIVE.has(t.status) ? await Promise.all([getClientBilling(token).catch(() => null), getPublicOrderForm(token).then((f) => !!f).catch(() => false)]) : [null, false];
   const google = event && googleEventUrl(event, trackingUrl(await siteOrigin(), token));
   const late = !!request?.waiting && request.answerBy <= new Date();
   return (
@@ -144,6 +148,13 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
           <a href={google} target="_blank" rel="noopener noreferrer" className={btn.secondary}>Google Agenda</a>
         </div>
         <p className="text-sm text-muted">Si l’heure change, seul ce suivi est mis à jour : ajoutez la course à nouveau.</p>
+      </section>}
+
+      {(billing || orderForm) && <section aria-labelledby="papiers" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
+        <h2 id="papiers" className="text-lg">Vos documents</h2>
+        {orderForm && <a href={`/suivi/${token}/bon`} className={btn.secondary}>Bon de commande (PDF)</a>}
+        {orderForm && !invoice && <p className="text-sm text-muted">Votre facture sera ici dès la fin de la course.</p>}
+        {billing && <BillingDetails token={token} value={billing} />}
       </section>}
 
       {invoice && <section aria-labelledby="facture" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
