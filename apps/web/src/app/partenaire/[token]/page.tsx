@@ -8,6 +8,7 @@ import { getPortal } from "@/lib/partner-portal";
 import { partnerLink, partnerQrSvg } from "@/lib/partners";
 import { siteOrigin } from "@/lib/site-origin";
 import { CopyLink } from "@/components/copy-link";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Espace partenaire", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -31,6 +32,13 @@ export default async function PartnerPortalPage({ params, searchParams }: { para
         <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{p.partner.name}</h1>
         <p className="text-muted">Commission : {pct(p.partner.commissionBp)} du prix TTC des courses terminées</p>
       </div>
+
+      {p.driver.verified && (
+        <section aria-labelledby="reserver" className="grid gap-3 rounded-2xl bg-deep p-5 text-sand">
+          <div><h2 id="reserver" className="text-xl">Réservez pour vos clients</h2><p className="mt-1 text-mist">Collez votre tableau d&apos;arrivées : chaque client a son prix, sa course et son lien de suivi.</p></div>
+          <Link href={`${base}/reserver`} className="flex min-h-14 items-center justify-center rounded-xl bg-mint px-5 text-lg font-semibold text-deep">Ajouter des arrivées</Link>
+        </section>
+      )}
 
       {link && qr && (
         <section aria-labelledby="lien" className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">

@@ -1,5 +1,5 @@
-import { LocalTravelAdvice, LocalDataSources } from "@/components/local-editorial";
-import { DEPARTMENT_TRAVEL_ADVICE, localCitations, localDescription } from "@/lib/local-editorial";
+import { LocalTravelAdvice, LocalDataSources, LocalPageNav } from "@/components/local-editorial";
+import { DEPARTMENT_TRAVEL_ADVICE, localCitations, localDescription, localSearchSummary } from "@/lib/local-editorial";
 import { GuideLinks } from "@/components/guide-links";
 import { choiceGuides } from "@/lib/guides";
 import { TripLinks } from "@/components/trip-links";
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title: drivers > 0
       ? fitTitle(`VTC ${d.name} (${d.code}) : chauffeur privé, gares, aéroports`, `VTC ${d.name} (${d.code}) : chauffeur privé, gares`, `VTC ${d.name} (${d.code}) : chauffeurs et gares`)
       : fitTitle(`Arriver ${d.inName} (${d.code}) : gares, aéroports, VTC`, `${d.name} (${d.code}) : gares, aéroports et VTC`),
-    description: localDescription(drivers > 0 ? `VTC ${d.name}` : `Arriver ${d.inName}`, `${advice.title}. ${advice.text}`, drivers > 0 || orders),
+    description: localDescription(drivers > 0 ? `VTC ${d.name}` : `Arriver ${d.inName}`, localSearchSummary("departement", d.code, `${advice.title}. ${advice.text}`), drivers > 0 || orders),
   });
 }
 
@@ -84,6 +84,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
         <TerritoryStatus drivers={drivers.length} orders={orders} />
         {bookable ? <Link href="/reserver" className={btn.primary + " min-h-13 px-8"}>Réserver</Link> : <Link href={regionPath(region.slug)} className={btn.secondary + " min-h-13 px-8"}>Voir la région {region.name}</Link>}
       </SceneHero>
+      <LocalPageNav items={[{id:"chauffeurs",label:"Chauffeurs",show:open},{id:"gares",label:"Gares",show:stationPlaces.length > 0},{id:"aeroports",label:"Aéroports"},{id:"conseil-local",label:"Conseils"},{id:"lieux",label:"Destinations"},{id:"villes",label:"Villes"},{id:"trajets",label:"Trajets",show:trips.length > 0},{id:"evenements",label:"Événements",show:events.length > 0},{id:"questions",label:"Questions"}]} />
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-4 sm:pb-32">
         <RegionMap shape={{ box: data.box, d: data.d }} sections={[...(stationPlaces.length ? [{ id: "gares", title: "Gares", places: stationPlaces }] : []), { id: "aeroports", title: airports.every((h) => h.inside) ? "Aéroports" : "Aéroports les plus proches", places: airportPlaces }]}
           events={events.map((x) => ({ id: x.name, name: `${x.name}, ${x.city}`, note: "", lat: x.lat, lon: x.lon, kind: "evenement" as const }))} />
@@ -92,7 +93,7 @@ export default async function DepartmentPage({ params }: { params: Params }) {
         <DriverList drivers={drivers} photos={drivers.map(() => null)} facts={facts} showCity />
         {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}
       </Section>}
-      <div className="mx-auto max-w-6xl px-5 pb-10"><LocalTravelAdvice advice={advice} /></div>
+      <div className="mx-auto max-w-6xl px-5 pb-10"><LocalTravelAdvice advice={advice} links={[{href:"#lieux",label:"Comparer les lieux d’arrivée"},...(bookable ? [{href:"/reserver",label:"Préparer une réservation"}] : [{href:"#villes",label:"Explorer les villes"}]),{href:"#questions",label:"Questions locales"}]} /></div>
       <Section id="lieux" title="Quelle arrivée choisir ?" lead={`Pour chaque lieu, la gare ${idf ? "de grandes lignes" : "principale"} et l’aéroport les plus proches, même hors du département. Distances à vol d’oiseau depuis le milieu de la commune.`} tone="gris">
         <table className="w-full text-left max-sm:block">
           <thead className="max-sm:sr-only"><tr className="border-y border-line text-sm text-muted"><th scope="col" className="py-2.5 font-normal">Lieu</th><th scope="col" className="py-2.5 font-normal">Gare la plus proche</th><th scope="col" className="py-2.5 font-normal">Aéroport le plus proche</th></tr></thead>

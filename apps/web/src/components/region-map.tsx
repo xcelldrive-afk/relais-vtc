@@ -52,7 +52,7 @@ export function RegionMap({ shape, sections, events }: { shape: RegionShape; sec
       <div className="grid gap-14">
         {sections.map((s) => (
           <section key={s.id} aria-labelledby={s.id} className="scroll-mt-24">
-            <h2 id={s.id} className="text-3xl sm:text-4xl">{s.title}</h2>
+            <h2 id={s.id} className="scroll-mt-24 text-3xl sm:text-4xl">{s.title}</h2>
             <ul className="mt-5 border-t border-hairline">
               {s.places.map((p) => (
                 <li key={p.id} id={p.id} data-on={on === p.id || undefined} {...at(p.id)} className="epure-ligne scroll-mt-28 border-b border-hairline px-3 py-3.5">

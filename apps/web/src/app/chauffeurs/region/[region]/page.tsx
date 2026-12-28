@@ -1,5 +1,5 @@
-import { LocalTravelAdvice, LocalDataSources } from "@/components/local-editorial";
-import { REGION_TRAVEL_ADVICE, localCitations, localDescription } from "@/lib/local-editorial";
+import { LocalTravelAdvice, LocalDataSources, LocalPageNav } from "@/components/local-editorial";
+import { REGION_TRAVEL_ADVICE, localCitations, localDescription, localSearchSummary } from "@/lib/local-editorial";
 import { GuideLinks } from "@/components/guide-links";
 import { choiceGuides } from "@/lib/guides";
 import { TripLinks } from "@/components/trip-links";
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return publicPage({
     path, exact: true, approved: isApproved(path),
     title: drivers > 0 ? fitTitle(`VTC ${r.name} : chauffeur privé, aéroports, gares`, `VTC ${r.name} : chauffeur privé et gares`) : fitTitle(`Arriver ${r.inName} : aéroports, gares, VTC`, `${r.name} : aéroports, gares et VTC`),
-    description: localDescription(drivers > 0 ? `VTC ${r.name}` : `Arriver ${r.inName}`, `${advice.title}. ${advice.text}`, drivers > 0 || orders),
+    description: localDescription(drivers > 0 ? `VTC ${r.name}` : `Arriver ${r.inName}`, localSearchSummary("region", r.slug, `${advice.title}. ${advice.text}`), drivers > 0 || orders),
   });
 }
 
@@ -75,6 +75,7 @@ export default async function RegionPage({ params }: { params: Params }) {
         <TerritoryStatus drivers={drivers.length} orders={orders} />
         {bookable ? <Link href="/reserver" className={btn.primary + " min-h-13 rounded-full px-8"}>Réserver</Link> : <Link href="/#regions" className={btn.secondary + " min-h-13 rounded-full px-8"}>Voir les autres régions</Link>}
       </SceneHero>
+      <LocalPageNav items={[{id:"chauffeurs",label:"Chauffeurs",show:open},{id:"aeroports",label:"Aéroports"},{id:"gares",label:"Gares"},{id:"conseil-local",label:"Conseils"},{id:"departements",label:"Départements"},{id:"trajets",label:"Trajets",show:trips.length > 0},{id:"evenements",label:"Événements"},{id:"questions",label:"Questions"}]} />
       <div className="mx-auto max-w-6xl px-5 pb-20 pt-4 sm:pb-32">
         <RegionMap shape={{ box: SHAPES[r.code]!.box, d: SHAPES[r.code]!.d }} sections={[{ id: "aeroports", title: "Aéroports", places: airports.map(place) }, { id: "gares", title: "Gares", places: stations.map(place) }]}
           events={events.map((x) => ({ id: x.name, name: `${x.name}, ${x.city}`, note: "", lat: x.lat, lon: x.lon, kind: "evenement" as const }))} />
@@ -83,7 +84,7 @@ export default async function RegionPage({ params }: { params: Params }) {
         <DriverList drivers={drivers} photos={drivers.map(() => null)} facts={facts} showCity />
         {cities.length > 0 && <ul className="mt-6 flex flex-wrap gap-x-7">{cities.map((c) => <li key={c.slug}><Link href={`/chauffeurs/${c.slug}`} className={btn.quiet}>VTC {c.name}<Chevron /></Link></li>)}</ul>}
       </Section>}
-      <div className="mx-auto max-w-6xl px-5 pb-10"><LocalTravelAdvice advice={advice} /></div>
+      <div className="mx-auto max-w-6xl px-5 pb-10"><LocalTravelAdvice advice={advice} links={[{href:"#departements",label:"Choisir un département"},...(bookable ? [{href:"/reserver",label:"Préparer une réservation"}] : [{href:"#aeroports",label:"Comparer les aéroports"}]),{href:"#questions",label:"Questions locales"}]} /></div>
       <Section id="departements" title="Départements et grandes villes." lead="Ouvrez un département pour ses gares et ses lieux connus, ou allez droit à une ville.">
         <ul className="grid gap-x-14 border-t border-line sm:grid-cols-2">
           {departments.map((d) => { const towns = citiesOf(d.code).filter((c) => hasCityPage(c.slug) && c.name !== d.name);

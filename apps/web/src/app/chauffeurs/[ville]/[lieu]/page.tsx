@@ -1,5 +1,5 @@
-import { LocalTravelAdvice } from "@/components/local-editorial";
-import { HUB_TRAVEL_ADVICE, localDescription } from "@/lib/local-editorial";
+import { LocalTravelAdvice, LocalPageNav } from "@/components/local-editorial";
+import { HUB_TRAVEL_ADVICE, localDescription, localSearchSummary } from "@/lib/local-editorial";
 import { cityBySlug, departmentByCode, formatEuros, hubBySlug, hubPlace, hubsOfCity, type Hub } from "@relais/shared";
 import { ordersOpenIn } from "@/lib/orders/orders";
 import type { Metadata } from "next";
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const at = place(hub);
   return publicPage({
     title: `VTC ${hub.name} : réservation et prix`,
-    description: HUB_TRAVEL_ADVICE[hub.slug] ? localDescription(`VTC ${hub.name}`, HUB_TRAVEL_ADVICE[hub.slug]!.text, true) : hub.kind === "aeroport"
+    description: HUB_TRAVEL_ADVICE[hub.slug] ? localDescription(`VTC ${hub.name}`, localSearchSummary("hub", hub.slug, HUB_TRAVEL_ADVICE[hub.slug]!.text), true) : hub.kind === "aeroport"
       ? `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 60 minutes d'attente gratuites à l'arrivée.`
       : `Taxi ou VTC ? Réservez un chauffeur privé pour aller ${at.to} ou en revenir. Prix affiché, 15 minutes d'attente gratuites.`,
     path: `/chauffeurs/${city.slug}/${hub.slug}`,
@@ -88,10 +88,11 @@ export default async function HubPage({ params }: { params: Params }) {
       <SceneHero compact title={`VTC ${hub.name}`} lead={`Le prix s’affiche avant votre demande. ${isAirport ? "60" : "15"} minutes d’attente gratuites.`}>
         <BookingStart from={hubPlace(hub)} city={city.slug} account={hasFullApp(process.env)} />
       </SceneHero>
+      <LocalPageNav items={[{id:"titre-chauffeurs",label:"Chauffeurs"},{id:"prix",label:"Prix",show:!!prices},{id:"reperes",label:"Repères",show:placeFacts(hub.slug).length > 0},{id:"conseil-local",label:"Conseils",show:!!advice},{id:"questions",label:"Questions"}]} />
       <div className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 sm:gap-16">
       <section aria-labelledby="titre-chauffeurs" className="grid gap-4">
         <div>
-          <h2 id="titre-chauffeurs" className="text-2xl">Choisissez votre chauffeur</h2>
+          <h2 id="titre-chauffeurs" className="scroll-mt-24 text-2xl">Choisissez votre chauffeur</h2>
           <p className="mt-1 text-muted">Son formulaire s&apos;ouvre avec {hub.name} déjà rempli. Indiquez votre numéro de {isAirport ? "vol" : "train"} dans le message.</p>
         </div>
         <ul className={group}>
@@ -114,7 +115,7 @@ export default async function HubPage({ params }: { params: Params }) {
       </section>
       {prices && <PriceTable data={prices} />}
       <Facts title={isAirport ? "À savoir pour l'aéroport" : "À savoir pour la gare"} facts={placeFacts(hub.slug)} />
-      {advice && <LocalTravelAdvice advice={advice} />}
+      {advice && <LocalTravelAdvice advice={advice} links={[{href:"#titre-chauffeurs",label:"Comparer les chauffeurs"},{href:cityPath,label:`Transferts à ${city.name}`},{href:"#questions",label:"Questions locales"}]} />}
       <FaqList faq={faq} />
       <GuideLinks guides={guidesFor(isAirport ? "avion" : "train")} />
       <RelatedLinks links={[{ href: cityPath, label: `Tous les chauffeurs VTC à ${city.name}` }, ...hubsOfCity(city.slug).filter((h) => h.slug !== hub.slug).map((h) => ({ href: `${cityPath}/${h.slug}`, label: `VTC ${h.name}` })), ...TRIPS.filter((t) => t.from === hub.slug || t.to === hub.slug).map((t) => ({ href: tripPath(t.slug), label: t.title }))]} />
