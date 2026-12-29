@@ -19,7 +19,7 @@ export function distance(a: string, b: string): number {
   return row[b.length]!;
 }
 /** Une faute de frappe, ou la même chose à l'oreille : « belami » et « Bellamy ». */
-const like = (a: string, b: string) => a === b || (!/\d/.test(a + b) && (distance(a, b) <= (a.length >= 8 ? 2 : a.length >= 5 ? 1 : 0) || (a.length >= 5 && sound(a) === sound(b))));
+export const same = (a: string, b: string) => a === b || (!/\d/.test(a + b) && (distance(a, b) <= (a.length >= 8 ? 2 : a.length >= 5 ? 1 : 0) || (a.length >= 5 && sound(a) === sound(b))));
 
 /** Ce qu'on entend, écrit simplement : « vert tout » et « Vertou » donnent la même suite. */
 export function sound(name: string): string {
@@ -32,11 +32,11 @@ export const townName = (label: string) => label.replace(/ \(\d\w\)/, "").replac
 export function rank(q: string, places: Place[], near: Point | null, typing = false): { place: Place; missing: number; exact: boolean }[] {
   const said = words(q).filter((w) => !/^\d+$/.test(w)).map((w) => SHORT[w] ?? w), own = said.filter((w) => !COMMON.has(w)), need = own.length ? own : said;
   const last = said.at(-1);
-  const fits = (w: string, l: string) => like(w, l) || (typing && w === last && l.startsWith(w));
+  const fits = (w: string, l: string) => same(w, l) || (typing && w === last && l.startsWith(w));
   const rows = places.filter(inMetropolitanFrance).map((place) => {
     // « Guist'Hau » s'écrit aussi « guisthau ».
     const parts = words(place.label), label = [...parts, ...parts.slice(1).map((w, i) => parts[i]! + w)], lacks = (list: string[]) => list.filter((w) => !label.some((l) => fits(w, l))).length;
-    return { place, missing: lacks(said), ok: !lacks(need), exact: words(townName(place.label)).join(" ") === words(q).join(" ") };
+    return { place, missing: place.match ? 0 : lacks(said), ok: place.match || !lacks(need), exact: words(townName(place.label)).join(" ") === words(q).join(" ") };
   }).filter((r) => r.ok);
   const far = (r: { place: Place }) => (near ? crowKm(r.place, near) : 0);
   return rows.sort((a, b) => Number(b.exact) - Number(a.exact) || a.missing - b.missing || far(a) - far(b));

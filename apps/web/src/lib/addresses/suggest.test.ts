@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Place } from "@/lib/address-search";
+import { setListForTests } from "./places";
 import { suggest, townsLike } from "./suggest";
 
 vi.mock("server-only", () => ({}));
@@ -22,6 +23,8 @@ const REAL: Record<string, Place[]> = {
   "atlantis": [p("Atlantis, Saint-Herblain", -1.629344, 47.220956), p("Atlantis, Massy", 2.267585, 48.724633)],
   "Aéroport": [p("Aéroport", -56.179073, 46.766483)],
 };
+// Ici, villes, gares et recherche publique seulement : les lieux connus ont leurs tests.
+beforeAll(() => setListForTests("")); afterAll(() => setListForTests(null));
 const ign = async (q: string) => REAL[q] ?? [];
 const labels = async (q: string, near: { lat: number; lon: number } | null = null) => (await suggest(q, near, ign))!.places.map((x) => x.label);
 const VERTOU = { lat: 47.16869, lon: -1.46929 }, LYON = { lat: 45.748, lon: 4.846 };

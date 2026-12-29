@@ -38,7 +38,7 @@ export function decodeAddressResponse(v:unknown,nearby:boolean):{places:Suggesti
   if(!item)continue;
   const key=isGoogleSuggestion(item)?item.placeId:JSON.stringify([item.label,item.lat,item.lon]);
   if(seen.has(key))continue;seen.add(key);
-  places.push({...item,...(nearby&&distance(p.distanceMeters)?{distanceMeters:p.distanceMeters}:{})});
+  places.push({...item,...(p.match===true&&!google?{match:true as const}:{}),...(nearby&&distance(p.distanceMeters)?{distanceMeters:p.distanceMeters}:{})});
  }
  if(raw.places.length>0&&places.length===0)return unavailable;
  // L'ordre du serveur est gardé : le bon lieu d'abord, puis le plus proche.

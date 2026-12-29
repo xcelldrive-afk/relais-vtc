@@ -19,6 +19,7 @@ const REAL: Record<string, Place[]> = {
   "8 rue des Lilas à Orvault": [a("8 Rue des Lilas 44700 Orvault", -1.582166, 47.245321)],
   "Zénith": [p("Zénith, Toulouse", 1.409435, 43.594865), p("Zénith, Dijon", 5.056759, 47.35658), p("Zénith, Rivière-Salée", -60.967991, 14.51675)],
   "Hôtel Oceania Nantes": [p("Hôtel-Dieu, Nantes", -1.553297, 47.211874), a("Avenue de l'Hôtel Dieu 44000 Nantes", -1.550623, 47.211605), a("Rue de l'Hôtel de Ville 44000 Nantes", -1.555923, 47.217762)],
+  "mairie de Rezé": [{ ...p("Hôtel de Ville, Place Jean-Baptiste Daviais, Rezé (44)", -1.569, 47.191), match: true }],
   "Cité des congrès Nantes": [p("Cité des Congrès, Nantes", -1.543093, 47.212696), a("Cité de Nantes 33300 Bordeaux", -0.553543, 44.876604), p("Cité Internationale des Congrès, Nantes", -1.544997, 47.213613)],
   "Stade de la Beaujoire": [a("Boulevard de la Beaujoire 44300 Nantes", -1.516163, 47.258744), a("Stade 95170 Deuil-la-Barre", 2.323079, 48.967034), p("Stade la Beaujoire-Louis Fonteneau, Nantes", -1.524133, 47.255987)],
   "Boulevard du Zénith Saint-Herblain": [a("Boulevard du Zénith 44800 Saint-Herblain", -1.628438, 47.231565), p("Passerelle Zénith-Atlantis, Saint-Herblain", -1.628656, 47.226271)],
@@ -57,6 +58,7 @@ describe("du lieu entendu à la bonne adresse", () => {
   });
   it("jamais un autre lieu à la place de celui demandé", async () => {
     expect(await labels("Hôtel Oceania Nantes")).toEqual([false]);
+    expect(await labels("mairie de Rezé")).toEqual([false, "Hôtel de Ville, Place Jean-Baptiste Daviais, Rezé (44)"]);
     expect(await labels("Cité des congrès Nantes")).toEqual([false, "Cité des Congrès, Nantes"]);
     expect(await labels("Stade de la Beaujoire")).toEqual([false, "Stade la Beaujoire-Louis Fonteneau, Nantes", "Boulevard de la Beaujoire 44300 Nantes"]);
     expect(await labels("Zénith")).toEqual([false, "Zénith, Toulouse", "Zénith, Dijon"]); // l'outre-mer est écarté
