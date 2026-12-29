@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
-import { GuideLinks } from "@/components/guide-links";
+import { GuideLinks,guideIcon } from "@/components/guide-links";
+import {IconBadge} from "@/components/icons";
+import {JourneyRibbon} from "@/components/journey-ribbon";
 import { FaqList } from "@/components/local-page";
 import { Sources } from "@/components/sources";
 import { btn } from "@/components/ui";
@@ -39,9 +41,11 @@ export default async function GuidePage({ params }: { params: Params }) {
       <Breadcrumbs items={crumbs} />
       <article className="mx-auto grid w-full max-w-4xl gap-12 px-5 pb-14 pt-6 sm:gap-16 sm:pt-12">
         <header>
+          <div className="mb-3"><IconBadge name={guideIcon(g.slug)}/></div>
           <h1 className="max-w-[20ch] text-balance text-[clamp(2.25rem,6vw,4rem)] leading-[1.03]">{g.title}</h1>
           <p className="mt-6 max-w-2xl text-xl leading-relaxed sm:text-2xl sm:leading-relaxed">{g.answer}</p>
           <p className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2"><Link href={g.slug === "transfert-aeroport-booking" ? HOTEL_TRANSFERS : g.slug === "taxi-aeroport" ? AIRPORT_TRANSFERS : g.slug === "taxi-gare" ? "/reserver" : "/chauffeurs"} className={btn.primary}>{g.slug === "transfert-aeroport-booking" ? "Préparer mon transfert hôtel" : g.slug === "taxi-aeroport" ? "Choisir mon aéroport" : g.slug === "taxi-gare" ? "Préparer mon transfert gare" : "Voir les villes ouvertes"}</Link></p>
+          {["transfert-aeroport-booking","taxi-aeroport","taxi-gare"].includes(g.slug) && <div className="mt-6 max-w-xl"><JourneyRibbon from={g.slug==="taxi-gare"?"station":"airport"} to={g.slug==="transfert-aeroport-booking"?"hotel":"address"}/></div>}
         </header>
         {g.parts.map((p) => (
           <section key={p.title} className="grid gap-3 border-t border-line pt-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] sm:gap-8">
