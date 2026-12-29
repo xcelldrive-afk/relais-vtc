@@ -1,7 +1,8 @@
 "use client";
 
-import { formatEuros, OPTION_LABELS, toParisLocal, type DraftField, type OptionKind, type RideDraft } from "@relais/shared";
+import { formatEuros, OPTION_LABELS, RETURN_NOTE, toParisLocal, type DraftField, type OptionKind, type RideDraft } from "@relais/shared";
 import { useActionState, useEffect, useMemo, useState } from "react";
+import { ReturnField, returnReady } from "@/components/return-field";
 import { Stepper } from "@/components/stepper";
 import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import {readTransportReference} from "@/lib/transport-reference";
@@ -39,6 +40,9 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
   const [fromText, setFromText] = useState(t?.pickup.label ?? "");
   const [toText, setToText] = useState(t?.dropoff.label ?? "");
   const [pickupAt, setPickupAt] = useState(() => t?.pickupAt ?? toParisLocal(new Date(Date.now() + 2 * 3600_000)).slice(0, 14) + "00");
+  // `null` : trajet simple ; "" : retour voulu, heure à donner.
+  const [returnAt, setReturnAt] = useState<string | null>(null);
+  const [returnNotes, setReturnNotes] = useState("");
   const [passengers, setPassengers] = useState(t?.passengers ?? 1);
   const [luggage, setLuggage] = useState(t?.luggage ?? 1);
   const [vehicle, setVehicle] = useState<Vehicle>(t && VEHICLES.includes(t.vehicleCategory) ? (t.vehicleCategory as Vehicle) : "berline");
@@ -64,8 +68,8 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
   const clear = (f: DraftField) => setUncertain((s) => (s.has(f) ? new Set([...s].filter((x) => x !== f)) : s));
 
   // L'ancien prix ne doit jamais permettre d'enregistrer un nouveau trajet.
-  const estimateKey = from && to && pickupAt.length === 16
-    ? JSON.stringify({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, pickupAt, options })
+  const estimateKey = from && to && pickupAt.length === 16 && returnReady(returnAt, pickupAt)
+    ? JSON.stringify({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, pickupAt, ...(returnAt ? { returnAt } : {}), options })
     : "";
   const estimate = estimateKey && estimateResult?.key === estimateKey ? estimateResult.estimate : null;
   useEffect(() => {
@@ -98,6 +102,9 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     setToText(d.dropoffAddress ?? "");
     // Heure non lue : champ vide, jamais l'heure de la demande précédente.
     setPickupAt(d.pickupAt ?? "");
+    // Lecture par une IA extérieure : le retour n’est signalé que dans les notes.
+    setReturnAt(d.returnAt ?? (/\bretour\b/i.test(d.notes ?? "") ? "" : null));
+    setReturnNotes("");
     if (d.passengers) setPassengers(d.passengers);
     if (d.luggage !== null) setLuggage(d.luggage);
     setVehicle(d.vehicleCategory);
@@ -118,7 +125,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     setChoices(pending);
     setMissing([...new Set(notOffered)]);
     setClient((c) => pickClient(c, matched, d));
-    const extra = [d.flightNumber && `Vol ${d.flightNumber}`, d.trainNumber && `Train ${d.trainNumber}`, d.notes].filter(Boolean).join(" · ");
+    const extra = [d.flightNumber && `Vol ${d.flightNumber}`, d.trainNumber && `Train ${d.trainNumber}`, d.returnAt === undefined ? d.notes : d.notes?.replace(RETURN_NOTE, "").trim()].filter(Boolean).join(" · ");
     setNotes(extra);
     // Les adresses collées sont toujours à confirmer en choisissant une suggestion.
     setUncertain(new Set<DraftField>([...d.uncertain, "pickupAddress", "dropoffAddress"]));
@@ -133,6 +140,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
         pickup: from && { label: from.label, lon: from.lon, lat: from.lat },
         dropoff: to && { label: to.label, lon: to.lon, lat: to.lat },
         pickupAt,
+        ...(returnAt !== null ? { returnAt, returnNotes: returnNotes || undefined } : {}),
         passengers,
         luggage,
         vehicleCategory: vehicle,
@@ -143,7 +151,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
         partnerId: partnerId || undefined,
         repeatWeeks: mode === "confirm" ? repeat : 0,
       }),
-    [submissionId, from, to, pickupAt, passengers, luggage, vehicle, options, client, notes, mode, partnerId, repeat],
+    [submissionId, from, to, pickupAt, returnAt, returnNotes, passengers, luggage, vehicle, options, client, notes, mode, partnerId, repeat],
   );
 
   const canSave = Boolean(from && to && estimate && !("error" in estimate) && choices.length === 0);
@@ -174,6 +182,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
               className={box(warn("pickupAt"))}
             />
           </label>
+          <ReturnField key={`retour-${version}`} value={returnAt} pickupAt={pickupAt} min={pickupAt} onChange={setReturnAt} />
           <div className="grid grid-cols-2 gap-3">
             <Counter label="Passagers" value={passengers} min={1} max={8} warn={warn("passengers")} onChange={(n) => (setPassengers(n), clear("passengers"))} />
             <Counter label="Bagages" value={luggage} min={0} max={12} warn={warn("luggage")} onChange={(n) => (setLuggage(n), clear("luggage"))} />
@@ -263,16 +272,20 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
             </div>
           )}
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-muted">Notes pour la course (vol, code d&apos;accès…)</span>
+            <span className="text-sm font-semibold text-muted">Notes {returnAt !== null ? "pour l’aller" : "pour la course"} (vol, code d&apos;accès…)</span>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={2} className="rounded-xl border border-line bg-raised p-3 text-base outline-none focus:border-brand" />
           </label>
+          {returnAt !== null && <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold text-muted">Notes pour le retour (vol, train…)</span>
+            <textarea value={returnNotes} onChange={(e) => setReturnNotes(e.target.value)} maxLength={500} rows={2} className="rounded-xl border border-line bg-raised p-3 text-base outline-none focus:border-brand" />
+          </label>}
         </section>
 
         <section aria-label="Récapitulatif du prix" aria-live="polite" aria-busy={!!estimateKey && !estimate} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-5">
           {!from || !to ? (
             <p className="text-muted">Choisis le départ et l&apos;arrivée dans les suggestions pour voir le prix.</p>
           ) : !estimateKey ? (
-            <p className="text-muted">Renseigne la date et l’heure de prise en charge pour calculer le prix.</p>
+            <p className="text-muted">{returnAt !== null && pickupAt.length === 16 ? "Renseigne la date et l’heure du retour pour calculer le prix, ou retire le retour." : "Renseigne la date et l’heure de prise en charge pour calculer le prix."}</p>
           ) : !estimate ? (
             <p className="text-muted" role="status">Actualisation du prix… L’enregistrement est en attente.</p>
           ) : "error" in estimate ? (
@@ -282,7 +295,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           ) : (
             <>
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <span className="text-sm font-semibold text-muted">Prix actualisé selon ta grille</span>
+                <span className="text-sm font-semibold text-muted">{returnAt ? "Prix aller-retour, selon ta grille" : "Prix actualisé selon ta grille"}</span>
                 <span className="font-display text-3xl font-bold text-brand">{formatEuros(estimate.totalCents)}</span>
               </div>
               <p className="text-sm text-muted">
@@ -340,16 +353,16 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
               className="min-h-11 rounded-xl border border-line bg-raised px-3 text-base outline-none focus:border-brand">
               <option value={0}>Non, une seule course</option>
               {Array.from({ length: 11 }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>Oui, {n + 1} courses en tout ({n} semaine{n > 1 ? "s" : ""} de plus)</option>
+                <option key={n} value={n}>{returnAt !== null ? `Oui, ${n + 1} allers-retours` : `Oui, ${n + 1} courses`} en tout ({n} semaine{n > 1 ? "s" : ""} de plus)</option>
               ))}
             </select>
-            <span className="text-xs text-muted">Même jour, même heure, chaque semaine. Chaque course a son prix figé et sa propre fiche.</span>
+            <span className="text-xs text-muted">Même jour, même heure, chaque semaine. Chaque course a son prix figé et sa propre fiche.{returnAt !== null && " L’aller et le retour sont répétés."}</span>
           </label>
         )}
 
         <FormMessage state={state} />
         {canSave ? (
-          <SubmitButton pending="Enregistrement…">{mode === "quote" ? "Enregistrer et préparer le devis" : repeat > 0 ? `Enregistrer les ${repeat + 1} courses` : "Enregistrer la course"}</SubmitButton>
+          <SubmitButton pending="Enregistrement…">{mode === "quote" ? "Enregistrer et préparer le devis" : repeat > 0 ? `Enregistrer les ${(repeat + 1) * (returnAt !== null ? 2 : 1)} courses` : returnAt !== null ? "Enregistrer l’aller-retour" : "Enregistrer la course"}</SubmitButton>
         ) : (
           <button type="button" disabled className="min-h-12 rounded-xl bg-brand px-4 text-base font-bold text-brand-ink opacity-50">
             {mode === "quote" ? "Enregistrer et préparer le devis" : "Enregistrer la course"}

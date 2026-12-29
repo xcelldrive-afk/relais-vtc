@@ -109,11 +109,25 @@ export async function getPublicQuote(token: string): Promise<PublicQuote | null>
   };
 }
 
-export async function acceptQuote(token: string): Promise<{ bookingId: string; orderNumber: string; reservationNumber: string; acceptedAt: Date }> {
+export type QuoteLeg = { isReturn: boolean; pickupAddress: string; dropoffAddress: string; pickupAt: Date; totalCents: number; accepted: boolean; reservationNumber: string | null };
+/** L'autre trajet d'un aller-retour (migration 0123). `null` : devis simple, ou autre trajet déjà réglé à part. */
+export async function getQuoteOtherLeg(token: string): Promise<QuoteLeg | null> {
+  if (!QUOTE_TOKEN.test(token)) return null;
+  try {
+    const [r] = (await sqlOwner()`SELECT * FROM app.quote_other_leg(${token})`) as { is_return: boolean; pickup_address: string; dropoff_address: string; pickup_at: string | Date; total_cents: string | number; accepted: boolean; reservation_number: string | null }[];
+    return r ? { isReturn: r.is_return, pickupAddress: r.pickup_address, dropoffAddress: r.dropoff_address, pickupAt: new Date(r.pickup_at), totalCents: Number(r.total_cents), accepted: r.accepted, reservationNumber: r.reservation_number } : null;
+  } catch (e) {
+    if ((e as { code?: string }).code === "42883") return null;
+    throw e;
+  }
+}
+
+/** Sans `roundTripTotal`, un seul trajet est accepté. Avec lui, les deux, et seulement au prix affiché. */
+export async function acceptQuote(token: string, roundTripTotal?: number): Promise<{ bookingId: string; orderNumber: string; reservationNumber: string; acceptedAt: Date }> {
   if (!QUOTE_TOKEN.test(token)) throw new QuoteError("not_found");
   let rows: { booking_id: string; order_number: string; reservation_number: string; accepted_at: string | Date }[];
   try {
-    rows = (await sqlOwner()`SELECT * FROM app.accept_quote(${token})`) as typeof rows;
+    rows = (roundTripTotal === undefined ? await sqlOwner()`SELECT * FROM app.accept_quote(${token})` : await sqlOwner()`SELECT * FROM app.accept_round_trip_quote(${token}, ${roundTripTotal}::bigint)`) as typeof rows;
   } catch (e) {
     const code = (e as { code?: string }).code;
     if (code === "P0002") throw new QuoteError("not_found");

@@ -41,6 +41,8 @@ export type RideDraft = {
   clientPhone: string | null;
   notes: string | null;
   uncertain: DraftField[];
+  /** Retour demandé dans le message : son heure (de Paris), ou "" si elle n'est pas dite. Absent : trajet simple. */
+  returnAt?: string;
 };
 
 const OPTION_KINDS = ["baby_seat", "child_seat", "booster", "welcome_sign", "waiting", "luggage", "pet"] as const;
