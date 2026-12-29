@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { btn, Notice, PageHead } from "@/components/ui";
+import { btn, group, Notice, PageHead, Row } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { SpaceSwitch } from "@/components/space-switch";
 import { PassengerInstall } from "@/components/passenger-install";
@@ -52,6 +52,7 @@ export default async function PassengerPage(){
         <details className="border-t border-hairline pt-1"><summary className="min-h-11 cursor-pointer content-center text-sm text-muted">Gérer le rattachement</summary><UnlinkForm/></details></div>{pending&&<PendingInvitationUnavailable linked/>}</section>:pending?invitedCompany?<PendingInvitationForm company={invitedCompany}/>:<PendingInvitationUnavailable phone={pending.kind==="phone"}/>:<LinkForm/>}
     {recent&&<PassengerRepeatCard ride={recent}/>}
     {identity&&!spotlight&&<PassengerHomeSummary history={history} spotlight={null} checkoutEnabled={false}/>}
+    {identity&&<div className={group}><Row href="/passager/adresses" detail="Domicile, travail et vos autres lieux">Mes adresses</Row></div>}
     {identity && (info||!pending) && <PassengerInstall/>}
     {user.emailVerified && !user.verifiedPhone && <Link href="/connexion/telephone?mode=associer" className={btn.quiet}>Associer un téléphone à mon compte</Link>}
     <SpaceSwitch label="Passer à l’espace chauffeur"/>

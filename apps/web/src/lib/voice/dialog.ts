@@ -6,6 +6,7 @@ import { placeWords, readRideText, spokenNumber, toParisLocal, writeSpoken, type
 import type { Place, Point } from "@/lib/address-search";
 import { knownPlaces, vagueKind } from "@/lib/addresses/known";
 import { localDateLabel } from "@/lib/local-date-label";
+import { markSaved, unmark, type SavedPlace } from "@/lib/saved-places";
 
 export type Side = "from" | "to";
 export type Slot = Side | "when" | "passengers";
@@ -17,11 +18,12 @@ export type Dialog = {
   error: string;
   /** Dernière phrase entendue quand elle n'a pas été comprise : montrée au client, qui peut la corriger. */ missed: string;
   /** À signaler au récapitulatif. */ options: boolean; back: boolean;
+  /** Adresses enregistrées du client : « chez moi ». */ saved: readonly SavedPlace[];
 };
 export type Step = { kind: "start" } | { kind: "search"; side: Side; query: string } | { kind: "choose"; side: Side; places: Place[] } | { kind: "ask"; slot: Slot } | { kind: "recap" };
 
-export const newDialog = (): Dialog => ({
-  started: false, from: null, to: null, pickupAt: "", passengers: null, luggage: null, heard: { from: "", to: "" }, found: { from: null, to: null }, vague: { from: "", to: "" }, when: "", error: "", missed: "", options: false, back: false,
+export const newDialog = (saved: readonly SavedPlace[] = []): Dialog => ({
+  started: false, from: null, to: null, pickupAt: "", passengers: null, luggage: null, heard: { from: "", to: "" }, found: { from: null, to: null }, vague: { from: "", to: "" }, when: "", error: "", missed: "", options: false, back: false, saved,
 });
 
 const otherOf = (side: Side): Side => (side === "from" ? "to" : "from");
@@ -118,8 +120,20 @@ const STREET = /^(?:(?:au|du|de|depuis|le) )?\d{1,4}(?: ?(?:bis|ter))?,? (?:rue|
 
 /** Ce que le client vient de dire ou d'écrire, selon la question en cours. */
 export function hear(before: Dialog, text: string, now: Date): Dialog {
-  const d = understand(before, text, now);
+  const d = settle(understand(before, markSaved(text, before.saved), now));
   return d === before ? d : { ...d, missed: d.error ? text.trim().slice(0, 300) : "" };
+}
+/** « chez moi » : l'adresse enregistrée, ou la question qui manque. */
+function settle(before: Dialog): Dialog {
+  let d = before;
+  for (const side of ["from", "to"] as const) {
+    if (!d.heard[side]) continue;
+    const u = unmark(d.heard[side], d.saved);
+    if ("place" in u) d = { ...choose(d, side, u.place), error: d.error };
+    else if ("missing" in u) d = { ...d, heard: { ...d.heard, [side]: "" }, error: d.error || (u.missing === "work" ? "Je ne connais pas l’adresse de votre travail. Donnez la rue et la ville." : "Je ne connais pas encore votre adresse. Donnez la rue et la ville.") };
+    else if (u.text !== d.heard[side]) d = { ...d, heard: { ...d.heard, [side]: u.text } };
+  }
+  return d;
 }
 /** Plusieurs transcriptions de la même phrase : la première, sauf si elle seule n'est pas comprise. */
 export function hearBest(before: Dialog, texts: string[], now: Date): Dialog {
@@ -137,7 +151,7 @@ function understand(before: Dialog, text: string, now: Date): Dialog {
     if (typeof rank === "number") return choose(d, s.side, s.places[rank]!);
     if (rank === null && /^(?:oui|ouais|ok|d'accord|c'est (?:bien )?ca|voila|exact)\b/.test(plain(said)) && plain(said).length < 20) return { ...d, error: "Laquelle ? Dites « la première » ou « la deuxième »." };
     // Le trajet entier redit : on repart de lui.
-    if (r.pickupAddress && r.dropoffAddress && /\b(?:de|du|depuis|pars|entre)\b/.test(plain(said)) && !STREET.test(plain(placeIn(said)))) return understand({ ...newDialog(), passengers: d.passengers, luggage: d.luggage, options: d.options, back: d.back, pickupAt: r.pickupAt ? "" : d.pickupAt, when: d.when }, text, now);
+    if (r.pickupAddress && r.dropoffAddress && /\b(?:de|du|depuis|pars|entre)\b/.test(plain(said)) && !STREET.test(plain(placeIn(said)))) return understand({ ...newDialog(d.saved), passengers: d.passengers, luggage: d.luggage, options: d.options, back: d.back, pickupAt: r.pickupAt ? "" : d.pickupAt, when: d.when }, text, now);
     // Le lieu redit avec ses mots : gardé s'il ne désigne qu'une seule proposition.
     const named = plain(placeIn(said)), same = named.length > 3 ? s.places.filter((p) => plain(p.label).includes(named)) : [];
     if (rank === null && same.length === 1) return choose(d, s.side, same[0]!);

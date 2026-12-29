@@ -4,13 +4,14 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { isGoogleSuggestion, type Point, type Suggestion, type Place } from "@/lib/address-search";
 import { addressSearchScope, decodeAddressResponse, decodePlace } from "@/lib/address-consent";
 import { AddressProximityControl, useAddressProximity } from "./address-proximity";
+import { asPlace, savedFor, type SavedPlace } from "@/lib/saved-places";
 export type { Place };
 
 type SearchResult={scope:string;places:Suggestion[];provider:"google"|"ign"|null;error:string|null;approx?:boolean;loading:boolean;token:string|null};
 
 /** Champ d'adresse : suggestions et sélection explicite, sans géolocalisation automatique. */
 export function AddressField({
- label,value,onSelect,initialText,warning,deferInitialSearch=false,sharedOrigin,near,disabled=false,
+ label,value,onSelect,initialText,warning,deferInitialSearch=false,sharedOrigin,near,saved,disabled=false,
 }:{
  label:string;value:Place|null;onSelect:(p:Place|null)=>void;
  initialText?:string;warning?:boolean;deferInitialSearch?:boolean;
@@ -18,6 +19,8 @@ export function AddressField({
  sharedOrigin?:Point|null;disabled?:boolean;
  /** L’autre lieu du trajet : « la gare » ou une rue sans ville est cherchée de ce côté. */
  near?:Point|null;
+ /** Adresses enregistrées du passager : proposées tant que le champ n’est pas rempli. */
+ saved?:readonly SavedPlace[];
 }){
  const id=useId(),input=useRef<HTMLInputElement>(null);
  const localProximity=useAddressProximity(disabled||sharedOrigin!==undefined);
@@ -36,6 +39,7 @@ export function AddressField({
  const scope=addressSearchScope(q,origin,ignOnly)+":"+revision+":"+(nearLat??"")+","+(nearLon??"");
  const current=canSearch&&search?.scope===scope?search:null;
  const places=current?.places??[];
+ const mine=saved?.length&&!value&&!disabled?savedFor(text,saved).slice(0,6):[];
  const error=current?.error??null;
  const loading=canSearch&&(!current||current.loading)&&!resolving;
  useEffect(()=>{
@@ -92,6 +96,10 @@ export function AddressField({
    }
   }finally{if(mounted.current&&selection.current===attempt)setResolving(false);}
  }
+ function chooseSaved(s:SavedPlace){
+  selection.current++;ctrl.current?.abort();detailCtrl.current?.abort();setResolving(false);setOpen(false);setActive(-1);
+  setText(s.label);setSearch(null);session.current=null;onSelect(asPlace(s));input.current?.focus();
+ }
  function retry(){
   dismissed.current=false;input.current?.focus();setRevision(n=>n+1);
  }
@@ -120,6 +128,8 @@ export function AddressField({
     }}
     className={`min-h-12 w-full rounded-xl border bg-raised px-4 text-base outline-none focus:border-brand disabled:opacity-60 ${warning?"border-accent":"border-line"}`}
   />
+  {mine.length>0&&<div role="group" aria-label={`${label} : mes adresses`} className="mt-2 flex flex-wrap gap-2">{mine.map(s=>
+    <button key={s.id} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>chooseSaved(s)} title={s.label} className="relais-action min-h-11 max-w-full truncate rounded-full border border-line bg-raised px-4 text-sm font-medium hover:bg-sunken">{s.name}</button>)}</div>}
   <div id={`${id}-status`} aria-live="polite" className="mt-1 grid gap-1">
     {resolving?<p className="text-xs text-muted">Vérification du lieu…</p>:loading?<p className="text-xs text-muted">{ignOnly?"Recherche de secours IGN…":"Recherche d’adresses…"}</p>:
     error?<div className="rounded-lg bg-accent-soft px-3 py-2 text-sm"><p>{error}</p><button type="button" onClick={retry} disabled={disabled} className="min-h-11 font-bold text-brand underline">Réessayer</button></div>:

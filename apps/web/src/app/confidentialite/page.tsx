@@ -24,6 +24,7 @@ export default function PrivacyPage() {
         <li>Votre trajet : adresses de départ et d&apos;arrivée, date et heure, nombre de passagers et de bagages, options, message.</li>
         <li>Le prix et les documents de la course (bon de commande, facture). Si vous la demandez au nom d&apos;une société : son nom, son adresse et son SIREN.</li>
       </ul>
+      <p>Avec un compte passager, vous pouvez enregistrer des adresses (domicile, travail et d&apos;autres que vous nommez). Vous seul les voyez, et vous pouvez les retirer à tout moment.</p>
       <p>Aucune donnée de santé n&apos;est demandée. Votre position n&apos;est jamais suivie en dehors de la course.</p>
       <p>Pendant la course, votre chauffeur peut choisir de vous montrer sa position. Seule la dernière est gardée ; elle est effacée à la fin de la course. Elle est envoyée à l&apos;IGN pour estimer l&apos;heure d&apos;arrivée, et votre appareil charge le fond de carte auprès de l&apos;IGN.</p>
 
@@ -69,6 +70,7 @@ export default function PrivacyPage() {
       <ul className="list-disc pl-5">
         <li>Factures et documents comptables : 10 ans (article L123-22 du Code de commerce).</li>
         <li>Demande de réservation non suivie d&apos;une course : vos données sont effacées 1 an après la date prévue.</li>
+        <li>Adresses que vous avez enregistrées : jusqu&apos;à ce que vous les retiriez, ou 3 ans sans être utilisées.</li>
         <li>Client sans course depuis 3 ans : ses coordonnées et ses messages sont effacés.</li>
       </ul>
 

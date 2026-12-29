@@ -17,6 +17,7 @@ import {compareDrivers,selectBookingDriver,type BookingSelection} from "./action
 import {orderOfferAction} from "./order-actions";
 import {OrderForm} from "./order-form";
 import type {OrderOffer} from "@/lib/orders/orders";
+import type {SavedPlace} from "@/lib/saved-places";
 
 const labels:Record<string,string>={berline:"Berline",van:"Van",premium:"Premium",electrique:"Électrique"};
 /** Le prix du trajet quand il est connu ; sinon le minimum de course, nommé comme tel. */
@@ -25,7 +26,7 @@ function PriceCell({price,comparing,estimated,minimumCents}:{price?:{cents:numbe
  const label=away?"À cette heure":known?(estimated?"Prix estimé":"Prix du trajet"):"Minimum de course";
  return <p className="sm:text-right" aria-busy={comparing}><span className="block text-xs text-muted">{label}</span><span className={`font-display text-lg font-medium tabular-nums ${comparing?"opacity-50":""}`}>{away?"Indisponible":known?formatEuros(price.cents):Number.isFinite(minimumCents)&&minimumCents>=0?formatEuros(minimumCents):"À confirmer"}</span>{known&&!comparing&&<span className="block text-sm text-muted">{price.instant?"Confirmation immédiate":"Réponse du chauffeur"}</span>}</p>;
 }
-export function ReservationPortal({account,choices,initialFrom,initialTo,initialCity="",pilot=true}:{account:BookingAccountState;choices:BookingDriverCard[]|null;initialFrom:Place|null;initialTo:Place|null;initialCity?:string;pilot?:boolean}){
+export function ReservationPortal({account,choices,initialFrom,initialTo,initialCity="",pilot=true,saved=null}:{saved?:SavedPlace[]|null;account:BookingAccountState;choices:BookingDriverCard[]|null;initialFrom:Place|null;initialTo:Place|null;initialCity?:string;pilot?:boolean}){
  // Trajet commencé sur une page publique : il arrive déjà rempli. Repris une seule fois.
  const [draft]=useState(peekBookingDraft);
  useEffect(()=>clearBookingDraft(),[]);
@@ -112,9 +113,10 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
    <div className="grid min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start">
     {ordering&&directQuote&&rideNow?<OrderForm ride={rideNow} quote={directQuote} onBack={()=>setOrdering(false)}/>:stage==="route"?<section aria-label="Votre trajet" className="grid min-w-0 grid-cols-1 gap-6">
      {selectedHubSide&&<button type="button" onClick={switchHub} className={btn.secondary}>{selectedHubSide==="from"?"Je souhaite aller vers ce lieu":"Je souhaite partir de ce lieu"}</button>}
-     <VoiceTrip onReady={applyVoice} onOpen={setTalking}/>
+     <VoiceTrip onReady={applyVoice} onOpen={setTalking} saved={saved??undefined}/>
      {!talking&&<>
-     <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={revision} disabled={false}/>
+     <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={revision} disabled={false} saved={saved??undefined}/>
+     {saved&&!saved.length&&<Link href="/passager/adresses" className={btn.quiet+" -mt-4 justify-self-start"}>Enregistrer mon domicile et mon travail</Link>}
      <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Date et heure de prise en charge</span><input type="datetime-local" value={pickupAt} min={minDate} onChange={e=>setPickupAt(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-raised px-3 text-base"/><span className="text-xs text-muted">Heure de Paris, au moins une heure à l’avance.</span></label>
      <div className="grid grid-cols-2 gap-3"><Stepper label="Passagers" value={passengers} min={1} max={8} onChange={setPassengers}/><Stepper label="Bagages" value={luggage} min={0} max={10} onChange={setLuggage}/></div>
      <button type="button" disabled={!ready} onClick={showChoices} className={btn.primary+" min-h-14 text-lg"}>Voir le prix</button>
