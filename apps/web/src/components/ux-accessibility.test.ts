@@ -74,6 +74,8 @@ describe("fiabilité des interactions métier",()=>{
 it("ne soumet pas une décision administrative tant qu’aucune option n’est choisie",()=>{
   const html=renderToStaticMarkup(createElement(DriverStatusControls,{company:"Société test",options:[{status:"suspended",label:"Suspendre"},{status:"verified",label:"Valider"}]}));
   expect(html).toMatch(/<button[^>]*type="button"[^>]*aria-label="Suspendre : Société test"/);
-  expect(html).toMatch(/<button[^>]*type="submit"[^>]*name="status"[^>]*disabled=""/);
+  const submit=[...html.matchAll(/<button\b[^>]*>/g)].map(m=>m[0]).find(tag=>tag.includes('type="submit"')&&tag.includes('name="status"'));
+  expect(submit).toBeDefined();
+  expect(submit).toContain('disabled=""');
   expect(html).toContain("Aucune modification");
 });
