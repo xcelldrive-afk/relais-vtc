@@ -8,6 +8,7 @@ import { SceneHero } from "@/components/scene-hero";
 import { FaqList, RelatedLinks } from "@/components/local-page";
 import { Sources } from "@/components/sources";
 import { btn } from "@/components/ui";
+import {IconBadge} from "@/components/icons";
 import { getCity } from "@/lib/directory";
 import { ordersOpenIn } from "@/lib/orders/orders";
 import { hasFullApp } from "@/lib/pilot-config";
@@ -44,7 +45,7 @@ export default async function RegionalAirportPage({params}:{params:Params}){
  return <main className="epure">
    <script type="application/ld+json" dangerouslySetInnerHTML={{__html:pageGraph(origin,webPage(origin,{path,name:title,description:profile.lead,about:{"@type":"Airport",name:hub.name,iataCode:code,geo:{"@type":"GeoCoordinates",latitude:hub.lat,longitude:hub.lon}},checked:"2026-12-28",cites:[profile.source.url]}),breadcrumbs(origin,crumbs),faqSchema(faq))}}/>
    <Breadcrumbs items={crumbs}/>
-   <SceneHero compact title={title} lead={profile.lead}>
+   <SceneHero compact title={title} lead={profile.lead} journey={{from:"airport",to:"address"}}>
      <p className="text-sm text-muted">{code} · {region.name}</p>
      <p className="text-sm text-muted">Vérifiez les horaires et les liaisons de votre vol auprès de la compagnie : ils peuvent évoluer.</p>
      {open ? <BookingStart from={hubPlace(hub)} city={city?hub.citySlug:undefined} account={hasFullApp(process.env)}/> : <div className="grid justify-items-center gap-3"><p className="text-muted">Aucun chauffeur réservable n&apos;est annoncé pour ce départ actuellement. Les repères ci-dessous restent utiles pour organiser votre séjour.</p><Link className={btn.primary} href={regionPath(region.slug)}>Consulter les solutions régionales</Link></div>}
@@ -52,7 +53,7 @@ export default async function RegionalAirportPage({params}:{params:Params}){
    <div className="mx-auto grid max-w-4xl gap-12 px-5 pb-16 sm:gap-16">
      <section aria-labelledby="destinations-aeroport" className="grid gap-4">
        <div><h2 id="destinations-aeroport" className="text-2xl">Destinations depuis {profile.short}</h2><p className="mt-2 text-muted">Pour un hôtel, une gare ou un site de visite, confirmez l&apos;adresse et les horaires.</p></div>
-       <ul className="grid gap-3 sm:grid-cols-2">{profile.destinations.map(d=><li key={d.label} className="rounded-2xl border border-line bg-raised p-5"><h3 className="font-semibold">{d.label}</h3><p className="mt-2 leading-relaxed text-muted">{d.note}</p></li>)}</ul>
+       <ul className="grid gap-3 sm:grid-cols-2">{profile.destinations.map(d=><li key={d.label} className="rounded-2xl border border-line bg-raised p-5"><h3 className="flex items-center gap-3 font-semibold"><IconBadge name="pin" size="sm"/><span className="min-w-0 break-words">{d.label}</span></h3><p className="mt-2 leading-relaxed text-muted">{d.note}</p></li>)}</ul>
        {open && <div className="flex flex-wrap gap-3"><Link className={btn.primary} href={`/reserver?depuis=${hub.slug}`}>Préparer l&apos;aller</Link><Link className={btn.secondary} href={`/reserver?vers=${hub.slug}`}>Préparer le retour</Link></div>}
      </section>
      <section className="rounded-2xl border border-line bg-raised p-5 sm:p-7"><h2 className="text-xl">Conseil local pour votre transfert</h2><p className="mt-3 leading-relaxed text-muted">{profile.tip}</p><p className="mt-3 text-sm text-muted">Pour partir sans réservation, consultez la station de taxis de l&apos;aéroport. Relais VTC réserve uniquement des VTC, selon disponibilité.</p></section>

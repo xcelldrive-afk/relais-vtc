@@ -12,7 +12,7 @@ afterEach(()=>vi.unstubAllGlobals());
 const file=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
 describe("scènes de transfert Relais",()=>{
  it("illustre un transfert aéroport-hôtel sans masquer la réservation ou inventer une course",()=>{
-  const props={title:"Transfert test",lead:"Un trajet à préparer.",journey:{from:"airport",to:"hotel"},children:createElement("a",{href:"/reserver"},"Voir les prix")};
+  const props={title:"Transfert test",lead:"Un trajet à préparer.",journey:{from:"airport" as const,to:"hotel" as const},children:createElement("a",{href:"/reserver"},"Voir les prix")};
   const h=renderToStaticMarkup(createElement(SceneHero,props));
   expect(h).toContain('data-journey="airport-hotel"');
   for(const name of ["plane","rides","hotel"])expect(h).toContain('data-icon="'+name+'"');
@@ -20,7 +20,7 @@ describe("scènes de transfert Relais",()=>{
   expect(h).toContain('aria-hidden="true"');expect(h).not.toContain("Course confirmée");
  });
  it("distingue la gare, la destination et le trajet inverse",()=>{
-  for(const [from,to,start,end] of [["station","address","train","pin"],["address","airport","pin","plane"]]){
+  for(const [from,to,start,end] of [["station","address","train","pin"],["address","airport","pin","plane"]] as const){
     const h=renderToStaticMarkup(createElement(SceneHero,{title:"Trajet test",lead:"Guide",...{journey:{from,to}}}));
     expect(h).toContain('data-journey="'+from+'-'+to+'"');
     expect(h.indexOf('data-icon="'+start+'"')).toBeLessThan(h.indexOf('data-icon="rides"'));

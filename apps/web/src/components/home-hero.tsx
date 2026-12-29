@@ -37,7 +37,8 @@ export function HomeHero({ lead, orders, regions, dots }: { lead: string; orders
   useEffect(() => {
     const box = panel.current, from = search.current, svg = map.current, el = canvas.current, ctx = el?.getContext("2d");
     if (!box || !from || !svg || !el || !ctx) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    let still = media.matches;
     let fibres: Fibre[] = [], frame = 0, last = 0, energy = 1, visible = true, w = 0, h = 0;
     const born = performance.now(), glow = dots.map(() => 0);
 
@@ -70,12 +71,14 @@ export function HomeHero({ lead, orders, regions, dots }: { lead: string; orders
       if (moving && visible && !still) frame = requestAnimationFrame(draw); else last = 0;
     };
     const ask = () => { if (visible) frame ||= requestAnimationFrame(draw); };
+    const motionChanged = () => { still=media.matches; energy=still?0:1; ask(); };
+    media.addEventListener("change",motionChanged);
     wake.current = ask;
     const stir = (e: PointerEvent) => { if (still || e.pointerType === "touch") return; energy = Math.min(1, energy + .05); ask(); };
     const size = new ResizeObserver(() => { measure(); ask(); }); size.observe(box);
     const seen = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; if (visible) ask(); }); seen.observe(box);
     box.addEventListener("pointermove", stir);
-    return () => { size.disconnect(); seen.disconnect(); cancelAnimationFrame(frame); box.removeEventListener("pointermove", stir); wake.current = () => {}; };
+    return () => { size.disconnect(); seen.disconnect(); cancelAnimationFrame(frame); media.removeEventListener("change",motionChanged); box.removeEventListener("pointermove", stir); wake.current = () => {}; };
   }, [dots]);
 
   return (

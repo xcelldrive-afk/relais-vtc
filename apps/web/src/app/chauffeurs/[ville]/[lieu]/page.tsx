@@ -87,7 +87,7 @@ export default async function HubPage({ params }: { params: Params }) {
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Breadcrumbs items={crumbs} />
-      <SceneHero compact title={`VTC ${hub.name}`} lead={`Le prix s’affiche avant votre demande. ${isAirport ? "60" : "15"} minutes d’attente gratuites.`}>
+      <SceneHero compact title={`VTC ${hub.name}`} lead={`Le prix s’affiche avant votre demande. ${isAirport ? "60" : "15"} minutes d’attente gratuites.`} journey={{from:isAirport?"airport":"station",to:"address"}}>
         <BookingStart from={hubPlace(hub)} city={city.slug} account={hasFullApp(process.env)} />
       </SceneHero>
       <LocalPageNav items={[{id:"titre-chauffeurs",label:"Chauffeurs"},{id:"prix",label:"Prix",show:!!prices},{id:"reperes",label:"Repères",show:placeFacts(hub.slug).length > 0},{id:"conseil-local",label:"Conseils",show:!!advice},{id:"questions",label:"Questions"}]} />

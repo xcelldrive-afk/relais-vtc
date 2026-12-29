@@ -4,6 +4,8 @@ import { INTERNATIONAL_TRANSFERS, TRANSFER_LANGUAGE_PATHS, TRANSFER_ALTERNATES, 
 import { publicPage, publicOrigin, pageGraph, webPage, faqSchema } from "@/lib/seo";
 import { isApproved } from "@/lib/local-content";
 import { btn } from "@/components/ui";
+import {JourneyRibbon} from "./journey-ribbon";
+import {IconBadge,Chevron,type IconName} from "./icons";
 
 export function internationalTransferMetadata(lang: TransferLanguage): Metadata {
   const c = INTERNATIONAL_TRANSFERS[lang], path = TRANSFER_LANGUAGE_PATHS[lang];
@@ -33,11 +35,12 @@ export function InternationalTransfer({ lang }: {lang: TransferLanguage}) {
       <p className="max-w-2xl text-lg leading-relaxed text-muted">{c.lead}</p>
       <Link href="/reserver" className={btn.primary + " w-fit"}>{c.book}</Link>
       <p className="max-w-3xl text-sm leading-relaxed text-muted">{c.notice}</p>
+      <JourneyRibbon from="airport" to="hotel" lang={lang}/>
     </header>
     <section className="grid gap-4">
       <h2 className="text-2xl">{c.nantes}</h2><p className="leading-relaxed text-muted">{c.nantesText}</p>
       <div className="grid gap-3 sm:grid-cols-3">
-        {[{label:c.airport,href:"/reserver?depuis=aeroport-nantes-atlantique"},{label:c.station,href:"/reserver?depuis=gare-de-nantes"},{label:c.hotel,href:"/reserver?vers=aeroport-nantes-atlantique"}].map(x=><Link key={x.href} href={x.href} className="grid gap-3 rounded-2xl border border-line bg-raised p-5 hover:bg-sunken"><span className="font-semibold">{x.label}</span><span className="text-sm font-medium text-brand">{c.book} →</span></Link>)}
+        {[{icon:"plane" as IconName,label:c.airport,href:"/reserver?depuis=aeroport-nantes-atlantique"},{icon:"train" as IconName,label:c.station,href:"/reserver?depuis=gare-de-nantes"},{icon:"hotel" as IconName,label:c.hotel,href:"/reserver?vers=aeroport-nantes-atlantique"}].map(x=><Link key={x.href} href={x.href} className="relais-visual-link grid min-w-0 gap-3 rounded-2xl border border-line bg-raised p-5 hover:border-brand/40 hover:bg-sunken"><IconBadge name={x.icon}/><span className="font-semibold">{x.label}</span><span className="flex items-center gap-1 text-sm font-medium text-brand">{c.book} <Chevron/></span></Link>)}
       </div>
       <Link href={TRANSFER_LANGUAGE_PATHS.fr} className="w-fit text-sm font-medium text-brand underline underline-offset-4">{c.find} (FR)</Link>
     </section>

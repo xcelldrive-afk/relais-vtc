@@ -288,7 +288,7 @@ a.epure-ligne:active { background-color: color-mix(in srgb, var(--ink) 9%, trans
 .recit-etape:last-child .recit-gare { background: var(--accent); }
 .recit-texte { padding-top: 1.25rem; }
 .recit-texte h3 { font-size: clamp(2rem, 4.4vw, 4rem); line-height: 1.02; letter-spacing: -.035em; }
-@media (prefers-reduced-motion: no-preference) and (min-height: 34rem) {
+@media (prefers-reduced-motion: no-preference) and (min-height: 34rem) and (min-width: 48rem) {
   .recit { --pas: 84vw; --haut: 15svh; --bord: 1.25rem; --glisse: 0px; height: calc(100svh + var(--n) * 78svh); }
   .recit-scene { position: sticky; top: 0; height: 100svh; padding-block: 5.5rem 0; }
   .recit-monde { position: absolute; left: 0; top: clamp(13rem, 35svh, 22rem); display: block; max-width: none; margin: 0; padding: 0; width: calc(var(--n) * var(--pas)); --p: 0; --y: 0; will-change: transform; transform: translate3d(calc(var(--bord) + 2rem + var(--p) * (var(--glisse) - var(--n) * var(--pas))), 0, 0); }
@@ -331,4 +331,27 @@ html:has(.epure-barre) { scroll-padding-block-start: 5rem; }
   .relais-pictogram, .relais-nav-icon { transition: background-color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(.2,.8,.2,1); }
   .relais-visual-link:is(:hover,:focus-visible) .relais-pictogram { transform: translateY(-2px); }
   a:active .relais-nav-icon { transform: scale(.94); }
+}
+
+/* Scènes éditoriales : chemin vectoriel et trois repères, sans localisation ni statut simulé.
+   Les éléments existent dans leur état final sans script, sur écran étroit et en mouvement réduit. */
+.relais-journey { box-shadow: inset 0 0 0 1px rgb(208 232 223 / .15); }
+.recit-gare { --pictogram-accent: #8d5b22; }
+.recit-etape:not([data-passe]) .recit-gare { --pictogram-accent: currentColor; }
+.recit-etape:last-child .recit-gare { --pictogram-accent: currentColor; }
+@media (max-width: 47.99rem) {
+  .recit-monde { gap: 1.75rem; }
+  .recit-etape { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: start; gap: .85rem; }
+  .recit-gare { width: 3rem; height: 3rem; border-radius: .875rem; }
+  .recit-gare svg { width: 1.5rem; height: 1.5rem; }
+  .recit-texte { padding-top: .2rem; }
+  .recit-texte h3 { font-size: clamp(1.35rem,5vw,2rem); }
+  .recit-texte p { margin-top: .5rem; font-size: 1rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .relais-journey-trace { stroke-dasharray: 1; animation: relais-journey-trace 900ms cubic-bezier(.2,.8,.2,1) both; }
+  .relais-journey-node { animation: relais-journey-node 380ms calc(var(--journey-i) * 120ms) cubic-bezier(.2,.8,.2,1) both; }
+  [data-vue="attente"] .relais-journey-trace, [data-vue="attente"] .relais-journey-node { animation: none; }
+  @keyframes relais-journey-trace { from {stroke-dashoffset: 1;} to {stroke-dashoffset: 0;} }
+  @keyframes relais-journey-node { from {transform:translateY(4px);opacity:.72;} to {transform:none;opacity:1;} }
 }
