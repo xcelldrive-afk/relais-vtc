@@ -33,7 +33,8 @@ import { ClientIssuePanel } from "./issue";
 import { getClientEvent, getRebook, googleEventUrl } from "@/lib/rides/client-extras";
 import { siteOrigin } from "@/lib/site-origin";
 import { OtherLegLink } from "@/components/other-leg";
-import { getOtherLeg } from "@/lib/round-trip";
+import { getGroupVehicles, getOtherLeg } from "@/lib/round-trip";
+import { GroupVehicles } from "@/components/group-vehicles";
 
 export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -59,7 +60,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   // Carte et photo sont des plus : en panne ou sans migration 0080, le suivi par étapes reste complet.
   const mapped = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   const settled = ["confirmed", "accepted"].includes(t.status) && !pending && !waiting;
-  const [live, photo, noShowBp, waitMin, delay, wait, issue, event, rebook, other] = await Promise.all([
+  const [live, photo, noShowBp, waitMin, delay, wait, issue, event, rebook, other, party] = await Promise.all([
     mapped ? getLiveTrip(token).catch(() => null) : null,
     showDriver ? trackingVehiclePhoto(token).then(photoUrl).catch(() => null) : null,
     ["cancelled", "completed"].includes(t.status) ? null : getPublicNoShowBp(token).catch(() => null),
@@ -70,6 +71,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     settled ? getClientEvent(token).catch(() => null) : null,
     settled || t.status === "completed" ? getRebook(token, false).catch(() => null) : null,
     getOtherLeg(token),
+    getGroupVehicles(token),
   ]);
   const request = ["draft", "confirmed", "cancelled"].includes(t.status) ? await getRequestState(token).catch(() => null) : null;
   if (request?.waiting) scheduleFollowups();
@@ -127,6 +129,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
       </section>
 
       {other && <OtherLegLink leg={other} />}
+      {party.length > 0 && <GroupVehicles vehicles={party} />}
 
       {showDriver && (
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
@@ -167,11 +170,11 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         <a href={`/suivi/${token}/facture`} className={btn.primary}>Télécharger la facture (PDF)</a>
         <p className="text-sm text-muted">Établie par {t.ownerCompany}.</p>
       </section>}
-      {rebook && (!other || t.status === "completed") && <section aria-labelledby="encore" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
+      {rebook && ((!other && party.length === 0) || t.status === "completed") && <section aria-labelledby="encore" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
         <h2 id="encore" className="text-lg">{t.status === "completed" ? "Un autre trajet ?" : "Besoin du retour ?"}</h2>
         <div className={`grid gap-2 ${t.status === "completed" ? "sm:grid-cols-2" : ""}`}>
           {t.status === "completed" && <Link href={`/suivi/${token}/reserver`} prefetch={false} className={btn.primary}>Réserver à nouveau</Link>}
-          {!other && <Link href={`/suivi/${token}/reserver?sens=retour`} prefetch={false} className={btn.secondary}>Réserver le retour</Link>}
+          {!other && party.length === 0 && <Link href={`/suivi/${token}/reserver?sens=retour`} prefetch={false} className={btn.secondary}>Réserver le retour</Link>}
         </div>
         <p className="text-sm text-muted">Avec {t.ownerCompany}. Vos adresses sont reprises.</p>
       </section>}

@@ -100,3 +100,11 @@ describe("retour demandé dans le message", () => {
   ] as const)("%s", (text, want) => expect(read(text)).toMatchObject({ pickupAddress: expect.stringMatching(/nantes/i), dropoffAddress: expect.stringMatching(/baule|pornichet/i), ...want }));
   it("trajet simple : aucun retour", () => expect(read("Gare de Nantes à La Baule lundi à 10h")).not.toHaveProperty("returnAt"));
 });
+
+describe("groupe", () => {
+  it("plus de 8 personnes : le nombre est gardé pour prévoir plusieurs véhicules", () => {
+    const d = read("Bonjour, transfert de l'aéroport de Nantes à l'hôtel Mercure La Baule le 12 mars à 14h pour 30 personnes, 25 valises");
+    expect(d).toMatchObject({ group: { people: 30, luggage: 25 }, passengers: null, vehicleCategory: "van" }); expect(d.uncertain).toContain("passengers");
+    expect(read("de la gare de Nantes à Vertou demain à 9h, 6 personnes")).not.toHaveProperty("group");
+  });
+});

@@ -34,7 +34,7 @@ export type Offer = {
   targeted: boolean;
 };
 
-type Reason = "not_verified" | "not_shareable" | "too_late" | "commission" | "expired" | "taken" | "option" | "seats" | "colleague_seats" | "colleague_option" | "not_found";
+type Reason = "not_verified" | "not_shareable" | "too_late" | "commission" | "expired" | "taken" | "option" | "seats" | "colleague_seats" | "colleague_option" | "same_group" | "not_found";
 export class ShareError extends Error {
   constructor(public readonly reason: Reason) {
     super(`Partage impossible : ${reason}`);
@@ -172,6 +172,7 @@ const ACCEPT_ERRORS: [RegExp, Reason][] = [
   [/indisponible/i, "taken"],
   [/option/i, "option"],
   [/places/i, "seats"],
+  [/même groupe/i, "same_group"],
   [/vérifiés/i, "not_verified"],
   [/destinée/i, "not_found"],
 ];
