@@ -61,7 +61,8 @@ describe("fichier des lieux", () => {
   beforeAll(() => setListForTests(null)); afterAll(() => setListForTests(LIST));
   it("se lit, et trouve hôtels, campings, monuments, écoles et services publics", () => {
     const paris = { lat: 48.857, lon: 2.352 };
-    for (const [q, near, first] of [["hôtel oceania nantes", NANTES, "Oceania Hôtel de France Nantes, 24 Rue Crébillon"], ["la cigale nantes", NANTES, "La Cigale, 4 Place Graslin"], ["tour eiffel", paris, "Tour Eiffel, 5 Avenue Anatole France"], ["lycée guisthau", NANTES, "Lycée général Gabriel Guist'Hau"], ["mairie de nantes", NANTES, "Hôtel de ville de Nantes"], ["préfecture nantes", NANTES, "Préfecture de la Loire-Atlantique"], ["camping le fief saint brevin", NANTES, "Camping Le Fief"], ["école centrale nantes", NANTES, "Centrale Nantes"]] as const) expect(labels(q, near)[0], q).toContain(first);
+    for (const [q, near, first] of [["hôtel oceania nantes", NANTES, "Oceania Hôtel de France Nantes, 24 Rue Crébillon"], ["la cigale nantes", NANTES, "La Cigale, 4 Place Graslin"], ["tour eiffel", paris, "Tour Eiffel, 5 Avenue Anatole France"], ["lycée guisthau", NANTES, "Lycée général Gabriel Guist'Hau"], ["mairie de nantes", NANTES, "Hôtel de ville de Nantes"], ["préfecture nantes", NANTES, "Préfecture de la Loire-Atlantique"], ["camping le fief saint brevin", NANTES, "Camping Le Fief"], ["école centrale nantes", NANTES, "Centrale Nantes"], ["chu nantes", NANTES, "Hôtel Dieu, Boulevard Jean Monnet"], ["hôpital laennec", NANTES, "Hôpital Nord Guillaume et René Laennec"], ["chu angers", NANTES, "CHU d'Angers"], ["zénith nantes", NANTES, "Zénith Nantes Métropole"]] as const) expect(labels(q, near)[0], q).toContain(first);
+    expect(labels("chu nantes")[1]).toContain("Laennec");
     expect(labels("airbnb")).toEqual([]);
   });
   it("répond vite, même pour un mot très courant", () => {

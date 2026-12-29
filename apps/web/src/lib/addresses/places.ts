@@ -56,7 +56,17 @@ const ASKED: [RegExp, string][] = [[/\bhotel(?! ville| dieu)\b/, "hotel"], [/\bc
 
 const SIGHT = /^(?:monument|musee|visite)$/;
 export type Known = { place: Place; /** Tous les mots sont là, sans faute. */ sure: boolean; /** C'est son nom, sans rien de plus, et le lieu est connu. */ named: boolean };
+/** Noms d'usage nantais : l'hôpital où l'on va, pas les bureaux du CHU. */
+const USUAL: [RegExp, string[]][] = [
+  [/^(?:chu|hopital)(?: hotel dieu)? nantes$|^chu hotel dieu$/, ["Hôtel Dieu Nantes", "Hôpital Nord Laennec Saint-Herblain"]],
+  [/^(?:chu|hopital) (?:nord|laennec)(?: nantes)?$/, ["Hôpital Nord Laennec Saint-Herblain"]],
+  [/^zenith nantes(?: metropole)?$/, ["Zénith Nantes Métropole"]],
+];
 export function placesLike(q: string, near: Point, max = 5): Known[] {
+  const usual = USUAL.find(([re]) => re.test(words(q).join(" ")))?.[1].flatMap((name) => search(name, near, 1)) ?? [];
+  return [...usual, ...search(q, near, max).filter((k) => !usual.some((u) => u.place.label === k.place.label))].slice(0, max);
+}
+function search(q: string, near: Point, max: number): Known[] {
   const said = SHORT.reduce((t, [re, long]) => t.replace(re, long), words(q).join(" ")).split(" ").filter(Boolean);
   // « hôtel » ou « mairie » tout seuls : il y en a partout, la liste n'aide pas sans un nom ou une ville.
   const own = said.filter((w) => !GENRE_WORDS.has(w) && w.length >= 3 && !/^\d+$/.test(w)).sort((a, b) => b.length - a.length);
@@ -74,7 +84,7 @@ export function placesLike(q: string, near: Point, max = 5): Known[] {
   const inTown = (h: Hit) => said.some((w) => h.townWords.includes(w));
   const score = (h: Hit) => {
     const name = words(h.name), full = said.filter((w) => !h.townWords.includes(w));
-    return (!full.length ? 0 : full.every((w) => name.includes(w)) ? 3 : full.every((w) => h.said.includes(w)) ? 2 : 0) - extras(h) * 0.8 + (plain(h) ? 2 : 0) + (asked ? (h.kind === asked ? 5 : 0) : (FAME[h.kind] ?? 0) * 0.5) + (inTown(h) ? 4 : 0) + (h.famous ? 3 : 0) + (h.famous && SIGHT.test(h.kind) && !asked ? 2 : 0) - (/\bannexe\b/i.test(h.name) ? 4 : 0) - Math.min(8, Math.log2(1 + crowKm(h, near) / 4)) ;
+    return (!full.length ? 0 : full.every((w) => name.includes(w)) ? 3 : full.every((w) => h.said.includes(w)) ? 2 : 0) - extras(h) * 0.8 + (plain(h) ? 2 : 0) + (asked ? (h.kind === asked ? 5 : -2) : (FAME[h.kind] ?? 0) * 0.5) + (inTown(h) ? 4 : 0) + (h.famous ? 3 : 0) + (h.famous && SIGHT.test(h.kind) && !asked ? 2 : 0) - (/\bannexe\b/i.test(h.name) ? 4 : 0) - Math.min(8, Math.log2(1 + crowKm(h, near) / 4)) ;
   };
   const kept: Known[] = [];
   for (const { h } of hits.map((h) => ({ h, s: score(h) })).sort((a, b) => b.s - a.s)) {

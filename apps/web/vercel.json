@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
+      "feature/chu-dabord": false,
+      "publication/lieux-connus": false,
       "feature/lieux-connus": false,
       "donnees/**": false,
       "feature/adresses-ville-dabord": false,

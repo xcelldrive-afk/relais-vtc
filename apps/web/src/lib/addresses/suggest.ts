@@ -7,7 +7,7 @@ import { bookingPlace, crowKm, DESTINATIONS, hubPlace, TRANSPORT_HUBS } from "@r
 import type { Place, Point } from "@/lib/address-search";
 import { knownPlaces, norm, vagueKind, words } from "./known";
 import { placesLike } from "./places";
-import { ALIAS, COMMON, distance, rank, sound, STREET, townName } from "./match";
+import { COMMON, distance, rank, sound, STREET, townName } from "./match";
 import data from "./towns.json";
 
 type Town = { name: string; dept: string; lat: number; lon: number; pop: number; full: string; short: string };
@@ -58,10 +58,10 @@ export type Ign = (q: string, near: Point | null) => Promise<Place[] | null>;
 export async function suggest(text: string, near: Point | null, ign: Ign): Promise<Suggested | null> {
   const q = text.trim().replace(/(^|\s)st(e?)[ .-]+(?=\p{L})/giu, "$1saint$2-");
   if (vagueKind(q)) { const at = knownPlaces(q, near ?? HOME); return { places: at.length ? at : hubsLike(q, near ?? HOME), approx: false }; }
-  const street = /^\d/.test(q) || STREET.has(norm(q).split(" ")[0]!), alias = ALIAS.find(([re]) => re.test(words(q).join(" ")))?.[1];
-  const asked = alias ?? q, city = / (?:à|a) |\b\d{5}\b/i.test(q);
-  const [wide, local] = await Promise.all([ign(asked, null), near && !city ? ign(asked, near) : null]);
-  const raw = [...(local ?? []), ...(wide ?? [])], ranked = rank(asked, raw, near, true);
+  const street = /^\d/.test(q) || STREET.has(norm(q).split(" ")[0]!);
+  const city = / (?:à|a) |\b\d{5}\b/i.test(q);
+  const [wide, local] = await Promise.all([ign(q, null), near && !city ? ign(q, near) : null]);
+  const raw = [...(local ?? []), ...(wide ?? [])], ranked = rank(q, raw, near, true);
   const found = ranked.map((r) => r.place);
   let places: Place[];
   // « Passage Pommeraye » est une rue et un monument.
