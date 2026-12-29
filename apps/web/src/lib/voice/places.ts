@@ -4,7 +4,7 @@
  */
 import type { Place, Point } from "@/lib/address-search";
 import { knownPlaces, norm, vagueKind, words } from "@/lib/addresses/known";
-import { ALIAS, COMMON, distance, rank, sound, STREET } from "@/lib/addresses/match";
+import { COMMON, distance, rank, sound, STREET } from "@/lib/addresses/match";
 import { SPOKEN_NAMES } from "./names";
 
 export type Lookup = (query: string, near: Point | null) => Promise<Place[] | null>;
@@ -25,7 +25,7 @@ export async function findPlaces(heard: string, near: Point | null, lookup: Look
   const known = knownPlaces(heard, near), vague = vagueKind(heard);
   if (vague) return { places: known, sure: false };
   if (known.length) return { places: known, sure: known.length === 1 && /^(?:gare|aeroport)/.test(norm(known[0]!.label)) };
-  const q = ALIAS.find(([re]) => re.test(words(heard).join(" ")))?.[1] ?? heard;
+  const q = heard;
   const first = await lookup(q, null);
   if (!first) return null;
   let rows = rank(q, first, near);

@@ -7,12 +7,6 @@ export const STREET = new Set(["rue", "avenue", "boulevard", "place", "quai", "c
 const SHORT: Record<string, string> = { bd: "boulevard", bld: "boulevard", boul: "boulevard", av: "avenue", ave: "avenue", ch: "chemin", che: "chemin", rte: "route", pl: "place", imp: "impasse", sq: "square", st: "saint", ste: "sainte" };
 /** Mots qui ne suffisent pas à reconnaître un lieu. */
 export const COMMON = new Set([...STREET, "hotel", "restaurant", "gare", "aeroport", "parc", "centre", "ville", "stade", "salle", "parking", "chateau", "cafe", "residence", "clinique", "hopital", "ecole", "lycee", "bis", "ter"]);
-/** Nom d'usage → nom dans la base publique. */
-export const ALIAS: [RegExp, string][] = [
-  [/^(?:chu|hopital)(?: hotel dieu)?(?: nantes)$|^chu hotel dieu$/, "Hôtel-Dieu Nantes"],
-  [/^zenith nantes(?: metropole)?$/, "Boulevard du Zénith Saint-Herblain"],
-];
-
 export function distance(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1]! + 1, row[j]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
