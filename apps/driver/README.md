@@ -53,7 +53,7 @@ Le profil `chauffeurs` compile un APK qui ouvre `https://relais-vtc.fr` ; `app.c
 ## Pas encore là
 - Notifications : le code est prêt, les clés manquent (voir ci-dessous).
 - Écrans natifs et encaissement sans contact.
-- Essai sur de vrais téléphones (0.4.1 publiée le 29/12/2026 à la demande de Mehdi, sans cet essai).
+- Essai sur de vrais téléphones.
 
 ## Vérifier
 ```sh
