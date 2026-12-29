@@ -6,13 +6,13 @@ import * as tools from "@/lib/pilot-workspace-tools";
 import {WorkspaceMenu} from "./workspace-menu";
 import {MonthBars} from "./month-bars";
 
-vi.mock("next/link",()=>({default:({children,href,...rest}:{children:React.ReactNode;href:string})=>createElement("a",{href,...rest},children)}));
+vi.mock("next/link",()=>({default:({children,href,prefetch:_p,...rest}:{children:React.ReactNode;href:string;prefetch?:boolean})=>createElement("a",{href,...rest},children)}));
 beforeEach(()=>vi.stubGlobal("React",React));
 afterEach(()=>vi.unstubAllGlobals());
 
 describe("retrouver un outil métier",()=>{
  const groups=tools.DRIVER_TOOL_GROUPS;
- const filter=(query:string, input:readonly tools.ToolGroup[]=groups):readonly tools.ToolGroup[]=>Reflect.get(tools,"filterWorkspaceTools")(input, query);
+ const filter=(query:string, input:readonly tools.ToolGroup[]=groups):readonly tools.ToolGroup[]=>tools.filterWorkspaceTools(input,query);
  it("trouve sans accents, sans respecter la casse, avec plusieurs mots",()=>{
   expect(filter("  REGLEMENTS courses ").flatMap(g=>g.links.map(l=>l.href))).toEqual(["/espace/documents/reglements"]);
  });
