@@ -22,6 +22,7 @@ import { btn, group, RouteLine, Row } from "@/components/ui";
 import { ContactActions } from "@/components/contact-actions";
 import { DispatchCommissionChoice } from "./commission-choice";
 import { getBooking } from "@/lib/bookings/list";
+import { getMyOtherLeg } from "@/lib/bookings/other-leg";
 import { getTemplates } from "@/lib/drivers/messages";
 import { getProfile } from "@/lib/drivers/profile";
 import { reviewLink } from "@/lib/reviews";
@@ -66,13 +67,13 @@ import { DriverIssuePanel } from "./issue";
 
 export const metadata: Metadata = { title: "Course" };
 
-type Search = { deja?: string; mission?: string; nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string; serie?: string };
+type Search = { deja?: string; mission?: string; nouvelle?: string; partagee?: string; acceptee?: string; suivi?: string; serie?: string; retour?: string };
 
 async function Detail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   await connection();
   const driverId = await driverIdOrRedirect();
   const { id } = await params;
-  const { deja, mission, nouvelle, partagee, acceptee, suivi, serie } = await searchParams;
+  const { deja, mission, nouvelle, partagee, acceptee, suivi, serie, retour } = await searchParams;
   const seriesCount = Number(serie);
   const b = await getBooking(driverId, id);
   if (!b) notFound();
@@ -83,7 +84,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
   const [share, closing, templates, invoiceVisible] = await Promise.all([getShareState(driverId, id), getRideClosing(driverId, id), getTemplates(driverId), clientInvoiceVisible(driverId, id).catch(() => null)]);
   // Prévenir avant de confirmer : 45 min de trajet et 15 min de marge, comme pour les offres.
   const privateHours = ["draft", "quoted", "confirmed"].includes(b.status) && b.pickupAt > new Date() ? await listBusy(driverId, b.pickupAt, new Date(b.pickupAt.getTime() + 3600_000)) : [];
-  const [issue, ridePayment] = await Promise.all([getDriverIssue(driverId, id).catch(() => null), b.isOwner && ["completed", "no_show"].includes(b.status) ? getRidePayment(driverId, id).catch(() => null) : null]);
+  const [other, issue, ridePayment] = await Promise.all([b.isOwner ? getMyOtherLeg(driverId, id) : null, getDriverIssue(driverId, id).catch(() => null), b.isOwner && ["completed", "no_show"].includes(b.status) ? getRidePayment(driverId, id).catch(() => null) : null]);
   const order = b.isOwner && b.source === "public" ? await getOrderOfRide(driverId, id).catch(() => null) : null;
   const relay = b.isOwner && b.channel ? await getRelay(driverId, id).catch(() => null) : null;
   const noShow = ["arrived", "no_show"].includes(b.status) ? await getNoShowTerms(driverId, id) : null;
@@ -146,12 +147,12 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       {nouvelle && (
         <p role="status" className="rounded-2xl bg-brand-soft p-4 font-semibold">
           {b.status === "quoted"
-            ? `Course enregistrée en devis : ${formatEuros(b.totalCents)}. Crée le lien et envoie-le au client.`
+            ? other ? `Aller-retour enregistré en devis : ${formatEuros(b.totalCents + other.totalCents)}. Crée un seul lien : le client accepte les deux trajets d’un coup.` : `Course enregistrée en devis : ${formatEuros(b.totalCents)}. Crée le lien et envoie-le au client.`
             : fromPlatform
               ? `Course enregistrée. Montant de la plateforme : ${formatEuros(b.totalCents)}.`
               : Number.isInteger(seriesCount) && seriesCount > 1
-              ? `${seriesCount} courses enregistrées, une par semaine à partir de celle-ci. Retrouve-les dans Mes courses.`
-              : `Course enregistrée. Prix figé : ${formatEuros(b.totalCents)}.`}
+              ? retour ? `${seriesCount} allers-retours enregistrés, un par semaine à partir de celui-ci. Retrouve-les dans Mes courses.` : `${seriesCount} courses enregistrées, une par semaine à partir de celle-ci. Retrouve-les dans Mes courses.`
+              : other ? `Aller-retour enregistré. Prix figé : ${formatEuros(b.totalCents)} l’aller, ${formatEuros(other.totalCents)} le retour.` : `Course enregistrée. Prix figé : ${formatEuros(b.totalCents)}.`}
         </p>
       )}
       {partagee && (
@@ -270,6 +271,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
           </Link>
         )}
       </section>
+      {other && <nav aria-label="Aller-retour" className={group}><Row href={`/espace/courses/${other.id}`} detail={`${formatParis(other.pickupAt)}, ${formatEuros(other.totalCents)}, ${(STATUS_LABELS[other.status] ?? other.status).toLowerCase()}`}>{other.isReturn ? "Voir le retour" : "Voir l’aller"}</Row></nav>}
       {(b.isOwner || b.assignedToMe) && (ORDER_FORM_LIVE.has(b.status) || (b.isOwner && b.status === "completed")) && <nav aria-label="Bon de commande" className={group}><Row href={`/espace/courses/${id}/bon`} detail="À montrer en cas de contrôle">Bon de commande</Row></nav>}
       {order && ["confirmed", "accepted"].includes(b.status) && <OrderPanel bookingId={id} canRelease={order.canRelease} />}
       {relay && (relay.relayed || relay.canRelay) && <RelayPanel bookingId={id} instant={relay.instant} relayed={relay.relayed} />}
@@ -355,7 +357,7 @@ async function Detail({ params, searchParams }: { params: Promise<{ id: string }
       )}
       {b.isOwner && !fromPlatform && !isMission && (
         <nav aria-label="Réutiliser cette course" className={group}>
-          <Row href={`/espace/courses/nouvelle?depuis=${id}&type=retour`}>Créer la course retour</Row>
+          {!other && <Row href={`/espace/courses/nouvelle?depuis=${id}&type=retour`}>Créer la course retour</Row>}
           <Row href={`/espace/courses/nouvelle?depuis=${id}&type=refaire`}>Refaire cette course</Row>
           {hasFullApp(process.env) && <Row href="/espace/propositions/partages">Suivre mes partages</Row>}
         </nav>

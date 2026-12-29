@@ -2,6 +2,7 @@
  * Page de réservation publique d'un chauffeur : profil, estimation et demande du client (sans compte).
  * Le serveur recalcule toujours le prix avec la grille du chauffeur ; la base fige le prix et crée une course « brouillon ».
  */
+import { bothLegs, returnLeg } from "@/lib/round-trip-legs";
 import { createHash } from "node:crypto";
 import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine, type Tariff } from "@relais/shared";
 import { z } from "zod";
@@ -122,16 +123,6 @@ async function price(driver: PublicDriver, ride: ReturnType<typeof parseRide>): 
   }
 }
 
-/** Le retour du même trajet : adresses inversées, mêmes passagers, mêmes options. */
-export const returnLeg = <T extends { pickup: unknown; dropoff: unknown; pickupAt: unknown; returnAt?: string }>(r: T): Omit<T, "returnAt"> => {
-  const { returnAt, ...leg } = r;
-  return { ...leg, pickup: r.dropoff, dropoff: r.pickup, pickupAt: returnAt! };
-};
-/** Un seul prix à montrer pour les deux trajets ; le détail dit lequel. « Immédiat » seulement si les deux le sont. */
-export function bothLegs<T extends { totalCents: number; lines: QuoteLine[] }>(out: T, back: T): Pick<T, "totalCents" | "lines"> {
-  const name = (leg: string, l: QuoteLine): QuoteLine => ({ ...l, label: `${leg} : ${l.label.charAt(0).toLowerCase()}${l.label.slice(1)}` });
-  return { totalCents: out.totalCents + back.totalCents, lines: [...out.lines.map((l) => name("Aller", l)), ...back.lines.map((l) => name("Retour", l))] };
-}
 /** La base laisse 15 minutes entre deux courses : un retour plus serré attend la réponse du chauffeur, il n'est jamais annoncé « immédiat ». */
 const restBetween = (outAt: number, durationS: number, backAt: number) => backAt >= outAt + durationS * 1000 + 15 * 60_000;
 const worstSource = (a: RouteSource, b: RouteSource): RouteSource => [a, b].includes("estimation") ? "estimation" : [a, b].includes("ign") ? "ign" : a;

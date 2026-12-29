@@ -51,6 +51,16 @@ describe("estimateAction", () => {
     });
   });
 
+  it("aller-retour : un total, le détail de chaque trajet, et pas de retour avant la fin de l'aller", async () => {
+    const priced = (cents: number) => ({ route: { distanceM: 10000, durationS: 1800, source: "ign" }, quote: { totalCents: cents, lines: [{ label: "Prise en charge", cents }] } });
+    priceRide.mockResolvedValueOnce(priced(5000)).mockResolvedValueOnce(priced(6000));
+    await expect(estimateAction({ from, to, pickupAt: "2027-01-05T10:00", returnAt: "2027-01-06T22:00", options: {} })).resolves.toEqual({
+      totalCents: 11000, distanceM: 20000, durationS: 3600, routeSource: "ign", lines: [{ label: "Aller : prise en charge", cents: 5000 }, { label: "Retour : prise en charge", cents: 6000 }] });
+    expect(priceRide.mock.calls[1]![1]).toMatchObject({ from: to, to: from });
+    priceRide.mockResolvedValue(priced(5000));
+    await expect(estimateAction({ from, to, pickupAt: "2027-01-05T10:00", returnAt: "2027-01-05T10:20", options: {} })).resolves.toEqual({ error: "Le retour doit partir après la fin de l’aller." });
+  });
+
   it("option non proposée : message avec son nom", async () => {
     priceRide.mockRejectedValue(new OptionUnavailableError("booster"));
     await expect(estimateAction({ from, to, pickupAt: "2027-01-05T22:00", options: { booster: 1 } })).resolves.toEqual({ error: "Tu ne proposes pas : Rehausseur." });

@@ -21,3 +21,10 @@ Le client ajoute la date et l'heure du retour dès le départ. Il voit un seul t
 - Le client reçoit un e-mail par trajet.
 - Annuler un trajet n'annule pas l'autre.
 - Deux courses comptent dans la limite de cinq par jour et par téléphone.
+
+## Côté chauffeur (migration 0123, 29/12/2026)
+- « Nouvelle course » : « Ajouter le retour », un seul prix, des notes pour chaque trajet, et la répétition chaque semaine des deux trajets.
+- Un message collé ou dicté (« retour à 18h », « aller-retour ») remplit le retour. L'heure non dite reste à demander.
+- Le retour est vérifié avant d'enregistrer l'aller. Un renvoi du formulaire redonne les mêmes courses.
+- Un seul lien de devis : le client voit les deux trajets et le total, et accepte les deux d'un coup, au prix affiché (`accept_round_trip_quote`). Chaque course garde ses bons. Si un trajet est annulé, le devis ne vaut plus que pour l'autre.
+- La fiche de chaque course ouvre l'autre trajet (`my_other_leg`, détenteur seulement).

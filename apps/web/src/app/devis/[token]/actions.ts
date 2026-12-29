@@ -9,8 +9,11 @@ import { acceptQuote, QUOTE_TOKEN, QuoteError } from "@/lib/quotes/quotes";
 export async function acceptQuoteAction(form: FormData): Promise<void> {
   const token = field(form, "token");
   if (!QUOTE_TOKEN.test(token)) notFound();
+  // Aller-retour : prix affiché des deux trajets. Mal formé, rien n’est accepté.
+  const both = field(form, "allerRetour"), total = both ? Number(both) : undefined;
+  if (total !== undefined && !Number.isSafeInteger(total)) redirect(`/devis/${token}`);
   try {
-    await acceptQuote(token);
+    await (total === undefined ? acceptQuote(token) : acceptQuote(token, total));
     scheduleAlerts();
   } catch (e) {
     if (!(e instanceof QuoteError)) throw e;
