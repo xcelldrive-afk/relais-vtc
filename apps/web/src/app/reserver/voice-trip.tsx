@@ -6,6 +6,7 @@ import type { Place, Point } from "@/lib/address-search";
 import { decodeAddressResponse } from "@/lib/address-consent";
 import { localDateLabel } from "@/lib/local-date-label";
 import type { Dialog, Side, Slot } from "@/lib/voice/dialog";
+import type { SavedPlace } from "@/lib/saved-places";
 import { hush, say, useSpeech } from "@/lib/voice/speech";
 
 type Talk = typeof import("@/lib/voice/dialog") & typeof import("@/lib/voice/places");
@@ -20,7 +21,7 @@ const lookup = (signal: AbortSignal) => async (query: string, near: Point | null
 const ERRORS = { refused: "Le micro n’est pas disponible ici. Écrivez votre réponse, ou dictez-la avec le micro de votre clavier.", silent: "Rien entendu. Touchez le micro et parlez.", failed: "Le micro s’est arrêté. Touchez-le pour recommencer, ou écrivez." };
 
 /** Réserver en parlant : une phrase, puis une question à la fois. Le récapitulatif se valide à l'écran, jamais à la voix. */
-export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => void; onOpen?: (open: boolean) => void }) {
+export function VoiceTrip({ onReady, onOpen, saved }: { saved?: readonly SavedPlace[]; onReady: (ride: VoiceRide) => void; onOpen?: (open: boolean) => void }) {
   const [talk, setTalk] = useState<Talk | null>(null), [d, setD] = useState<Dialog | null>(null);
   const [voice, setVoice] = useState(false), [text, setText] = useState("");
   const title = useRef<HTMLHeadingElement>(null), answer = useRef<HTMLInputElement>(null);
@@ -33,7 +34,7 @@ export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => v
     // Le micro part dans le geste du client, avant le chargement : sinon Safari le refuse.
     if (withVoice) { setVoice(true); start(); }
     const [dialog, places] = await Promise.all([import("@/lib/voice/dialog"), import("@/lib/voice/places")]), m = { ...dialog, ...places };
-    setTalk(m); setD(m.newDialog()); onOpen?.(true);
+    setTalk(m); setD(m.newDialog(saved)); onOpen?.(true);
   }
   function close() { stop(); setVoice(false); setD(null); setText(""); onOpen?.(false); }
 
@@ -61,7 +62,7 @@ export function VoiceTrip({ onReady, onOpen }: { onReady: (ride: VoiceRide) => v
 
   if (!d || !talk || !step || !prompt) return (
     <section aria-labelledby="parler" className="grid gap-4 rounded-2xl bg-deep p-5 text-sand">
-      <div><h2 id="parler" className="text-xl">Réservez en parlant</h2><p className="mt-1 text-mist">« Demain à 14 h 30, de la gare de Nantes à La Baule, deux personnes. »</p></div>
+      <div><h2 id="parler" className="text-xl">Réservez en parlant</h2><p className="mt-1 text-mist">{saved?.some((s) => s.kind === "home") ? "« Demain à 14 h 30, de chez moi à la gare de Nantes, deux personnes. »" : "« Demain à 14 h 30, de la gare de Nantes à La Baule, deux personnes. »"}</p></div>
       <div className="grid grid-cols-[1fr_auto] gap-2">
         {mic.supported ? <button type="button" onClick={() => void open(true)} className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-mint px-5 text-lg font-semibold text-deep"><Icon name="mic" className="size-6" />Parler</button> : null}
         <button type="button" onClick={() => void open(false)} className={`min-h-14 rounded-xl px-5 font-semibold ${mic.supported ? "border border-mist/40" : "col-span-2 bg-mint text-deep"}`}>{mic.supported ? "Écrire" : "Écrire ou dicter mon trajet"}</button>
