@@ -113,7 +113,7 @@ const STATUS_TEXT: Record<string, { title: string; detail: string }> = {
 
 /** Texte montré au client (vouvoiement). « Acceptée » par un collègue reste « confirmée » pour lui. */
 export function clientStatusText(status: string,networkPending=false,payment:PaymentStatus="not_required"): { title: string; detail: string } {
-  if (networkPending && status==="confirmed") return {title:"Recherche d’un chauffeur du réseau",detail:"Votre chauffeur référent recherche un collègue. La prise en charge n’est pas encore attribuée."};
+  if (networkPending && status==="confirmed") return {title:"Recherche d’un chauffeur du réseau",detail:"Votre chauffeur habituel recherche un collègue. La prise en charge n’est pas encore attribuée."};
   if(["accepted","confirmed"].includes(status)&&paymentBlocksDeparture(payment))return {title:paymentLabel(payment),detail:"Votre réservation attend la validation du règlement de test. Aucun débit réel."};
   return STATUS_TEXT[status] ?? { title: "Suivi de la course", detail: "" };
 }

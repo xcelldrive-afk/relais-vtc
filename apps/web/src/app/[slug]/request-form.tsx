@@ -118,8 +118,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         <h2 className="text-xl font-bold">Votre trajet</h2>
         {accountBooking && <fieldset className="grid gap-2 rounded-2xl border border-line bg-surface p-3" disabled={sending || frozen || !!confirmationHref}>
             <legend className="px-1 text-sm font-bold">Quel chauffeur souhaitez-vous ?</legend>
-            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="usual"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="usual" checked={networkPreference==="usual"} onChange={()=>setNetworkPreference("usual")} className="mt-1 size-4 accent-brand"/><span><strong>Mon chauffeur habituel</strong><span className="block text-xs text-muted">Demande adressée à votre chauffeur référent.</span></span></label>
-            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="network"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="network" checked={networkPreference==="network"} onChange={()=>setNetworkPreference("network")} className="mt-1 size-4 accent-brand"/><span><strong>Un autre chauffeur du réseau</strong><span className="block text-xs text-muted">Votre référent garde votre dossier et recherche un collègue disponible. Prix et chauffeur à confirmer.</span></span></label>
+            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="usual"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="usual" checked={networkPreference==="usual"} onChange={()=>setNetworkPreference("usual")} className="mt-1 size-4 accent-brand"/><span><strong>Mon chauffeur habituel</strong><span className="block text-xs text-muted">Votre demande lui est envoyée directement.</span></span></label>
+            <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="network"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="network" checked={networkPreference==="network"} onChange={()=>setNetworkPreference("network")} className="mt-1 size-4 accent-brand"/><span><strong>Un autre chauffeur du réseau</strong><span className="block text-xs text-muted">Votre chauffeur cherche un collègue disponible et garde votre dossier. Le prix et le chauffeur restent à confirmer.</span></span></label>
           </fieldset>}
         {pilot ? <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverseRoute} revision={addressRevision} disabled={sending||frozen||!!confirmationHref} initialFromText={accountBooking?initialRoute?.from:undefined} initialToText={accountBooking?initialRoute?.to:undefined}/> : <>
           <AddressField label="Départ" value={from} onSelect={setFrom} near={to} />
@@ -157,13 +157,13 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             {ride && !estimate && <p className="text-sm">Calcul du prix…</p>}
             {estimate && "error" in estimate && <p className="text-sm text-accent-soft">{estimate.error}</p>}
             {priced && <div className="flex items-center justify-between gap-3">
-              <span className="text-sm">{priced.routeSource === "estimation" ? "Estimation TTC" : "Prix calculé TTC"}</span>
+              <span className="text-sm">{priced.routeSource === "estimation" ? "Estimation TTC" : "Prix TTC"}</span>
               <strong className="font-display text-2xl tabular-nums">{formatEuros(priced.totalCents)}</strong>
             </div>}
           </div>
           {estimate && "error" in estimate && <button type="button" className="mt-1 min-h-11 text-sm font-semibold underline" onClick={() => setAttempt((n) => n + 1)}>Recalculer</button>}
-          {pilot && priced?.routeSource==="ign" && <p className="mt-2 text-xs text-mist">Itinéraire routier IGN, hors trafic en temps réel.</p>}
-          {pilot && priced?.routeSource==="estimation" && <p className="mt-2 text-xs text-mist">Prix indicatif : le chauffeur devra confirmer le prix final.</p>}
+          {pilot && priced?.routeSource==="ign" && <p className="mt-2 text-xs text-mist">Distance par la route (IGN), sans le trafic du moment.</p>}
+          {pilot && priced?.routeSource==="estimation" && <p className="mt-2 text-xs text-mist">Prix indicatif : le chauffeur vous confirme le prix final.</p>}
           {priced?.instant && <p className="mt-2 text-sm font-medium text-mint">Chauffeur libre : confirmation immédiate</p>}
           {priced && <button type="button" className="relais-action mt-3 min-h-12 w-full rounded-xl bg-mint px-4 font-semibold text-deep" onClick={() => setReviewKey(resultKey)}>{priced.instant ? "Vérifier ma réservation" : "Vérifier ma demande"}</button>}
         </section>
@@ -177,8 +177,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           {pilot ? <BookingRouteSummary from={from?.label??""} to={to?.label??""} pickupAt={pickupAt} passengers={passengers} luggage={luggage} vehicle={vehicle} seats={seats} network={accountBooking?networkPreference:undefined} instant={priced.instant}/> : <div className="grid gap-1 rounded-xl bg-sunken p-4 text-sm">
             <p className="font-semibold">{from?.label} → {to?.label}</p>
             <p>{localDateLabel(pickupAt)}, heure de Paris</p>
-            <p>{passengers} passager{passengers > 1 ? "s" : ""}, {luggage} bagage{luggage > 1 ? "s" : ""}{vehicle ? ` · ${vehicle}` : ""}</p>
-            {accountBooking && <p className="font-semibold text-brand">{networkPreference==="network"?"Demande à un autre chauffeur du réseau":"Demande à votre chauffeur référent"}</p>}
+            <p>{passengers} passager{passengers > 1 ? "s" : ""}, {luggage} bagage{luggage > 1 ? "s" : ""}{vehicle ? `, ${vehicle}` : ""}</p>
+            {accountBooking && <p className="font-semibold text-brand">{networkPreference==="network"?"Demande à un autre chauffeur du réseau":"Demande à votre chauffeur habituel"}</p>}
             {seats && <p className="text-muted">Véhicule : {seats} places.{!priced.instant && " Le chauffeur confirme la capacité bagages."}</p>}
           </div>}
           {updated && !frozen && (
@@ -187,10 +187,10 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             </p>
           )}
           <section aria-label="Détail du prix" className="grid gap-2 border-y border-line py-3">
-            <p className="flex items-center justify-between gap-3 font-semibold">{priced.routeSource === "estimation" ? "Estimation TTC" : "Prix calculé TTC"}
+            <p className="flex items-center justify-between gap-3 font-semibold">{priced.routeSource === "estimation" ? "Estimation TTC" : "Prix TTC"}
               <strong className="font-display text-2xl tabular-nums">{formatEuros(priced.totalCents)}</strong>
             </p>
-            {priced.routeSource === "ign" && <p className="text-sm text-muted">Distance routière calculée par IGN (BD TOPO), sans trafic en temps réel.</p>}
+            {priced.routeSource === "ign" && <p className="text-sm text-muted">Distance par la route calculée par l’IGN (BD TOPO), sans le trafic du moment.</p>}
             {priced.routeSource === "estimation" && <p className="text-sm text-muted">Le trajet routier n’a pas pu être calculé. Le chauffeur vous confirme le prix final avant réservation.</p>}
             <details className="text-sm">
               <summary className="min-h-11 cursor-pointer content-center font-semibold text-brand">Voir le détail du prix</summary>
@@ -217,9 +217,9 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           <Field disabled={sending || frozen || !!confirmationHref} label="E-mail (facultatif)" name="email" type="email" autoComplete="email" maxLength={120} value={contact.email} onChange={(e) => updateContact("email", e.target.value)} />
           {airportPickup && (
             <Field disabled={sending || frozen || !!confirmationHref} label="Numéro de vol (facultatif)" name="flight" maxLength={20} value={contact.flight}
-              onChange={(e) => updateContact("flight", e.target.value)} hint="Il aide le chauffeur à préparer le rendez-vous à l’arrivée." />
+              onChange={(e) => updateContact("flight", e.target.value)} hint="Transmis à votre chauffeur pour préparer votre accueil." />
           )}
-          {trainPickup&&<Field disabled={sending||frozen||!!confirmationHref} label="Numéro de train (facultatif)" name="train" maxLength={6} value={contact.train} onChange={e=>updateContact("train",e.target.value.replace(/\D/g,""))} hint="Transmis à votre chauffeur pour vérifier l’arrivée en gare."/>}
+          {trainPickup&&<Field disabled={sending||frozen||!!confirmationHref} label="Numéro de train (facultatif)" name="train" maxLength={6} value={contact.train} onChange={e=>updateContact("train",e.target.value.replace(/\D/g,""))} hint="Transmis à votre chauffeur pour préparer votre accueil."/>}
           {pilot&&((airportPickup&&contact.flight.trim())||(trainPickup&&contact.train.trim()))&&<details className="rounded-xl border border-line bg-sunken p-3">
             <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-brand">Préciser l’arrivée du voyage (facultatif)</summary>
             <div className="mt-2 grid gap-3">
@@ -236,14 +236,14 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
               onChange={(e) => updateContact("message", e.target.value)} className={`${inputClass} py-2`} />
           </label>
           <FormMessage state={state} />
-          {state?.deliveryUnknown && pilot && <p className="rounded-xl bg-sunken p-3 text-sm text-muted">Vos coordonnées, le trajet et le prix sont conservés dans cet onglet pour rejouer exactement le même envoi. Ne fermez pas la page et ne créez pas une nouvelle demande.</p>}
-          <p className="text-sm text-muted">Aucun paiement maintenant. {priced.instant ? "Ce chauffeur est libre : votre course est confirmée dès l’envoi, sauf si un autre client prend cette heure juste avant." : "Votre course n’est réservée qu’après confirmation du chauffeur."} Attente : {waitingFreeMin(from?.label ?? "")} min gratuites, puis {formatEuros(WAITING_SLICE_CENTS)} par tranche de {WAITING_SLICE_MIN} min entamée. Le chauffeur vous attend {waitLabel(noShowWaitMin(from?.label ?? ""))} après l’heure prévue ; ensuite, si vous êtes absent, {NO_SHOW_BP / 100} % du prix reste dû. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link> · <Link href="/cgu" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Conditions</Link></p>
+          {state?.deliveryUnknown && pilot && <p className="rounded-xl bg-sunken p-3 text-sm text-muted">Votre demande est gardée dans cet onglet : vous pouvez la renvoyer à l’identique, sans créer de doublon. Ne fermez pas la page et ne créez pas de nouvelle demande.</p>}
+          <p className="text-sm text-muted">Aucun paiement maintenant. {priced.instant ? "Ce chauffeur est libre : votre course est confirmée dès l’envoi, sauf si un autre client prend cette heure juste avant." : "Votre course n’est réservée qu’après confirmation du chauffeur."} Attente : {waitingFreeMin(from?.label ?? "")} min gratuites, puis {formatEuros(WAITING_SLICE_CENTS)} par tranche de {WAITING_SLICE_MIN} min entamée. Le chauffeur vous attend {waitLabel(noShowWaitMin(from?.label ?? ""))} après l’heure prévue ; ensuite, si vous êtes absent, {NO_SHOW_BP / 100} % du prix reste dû. <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link>, <Link href="/cgu" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Conditions</Link></p>
           <div className="sticky bottom-2 z-20 grid rounded-2xl bg-raised p-1 shadow-lg">
             {confirmationHref ? (
               <Link href={confirmationHref} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Voir ma réservation</Link>
             ) : state?.conflict && pilot ? (
               <p className="px-3 py-2 text-sm font-semibold text-ink">Envoi bloqué pour éviter une demande en double.</p>
-            ) : <SubmitButton pending={state?.deliveryUnknown && pilot ? "Vérification…" : "Envoi…"}>{state?.deliveryUnknown && pilot ? "Vérifier mon envoi" : <>{updated ? "Accepter ce prix et envoyer" : priced.instant ? "Réserver" : "Envoyer ma demande"} · {formatEuros(priced.totalCents)}</>}</SubmitButton>}
+            ) : <SubmitButton pending={state?.deliveryUnknown && pilot ? "Vérification…" : "Envoi…"}>{state?.deliveryUnknown && pilot ? "Vérifier mon envoi" : <>{updated ? "Accepter ce prix et envoyer" : priced.instant ? "Réserver" : "Envoyer ma demande"}, {formatEuros(priced.totalCents)}</>}</SubmitButton>}
           </div>
         </form>
       )}

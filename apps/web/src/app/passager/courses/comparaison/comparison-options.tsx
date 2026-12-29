@@ -18,7 +18,7 @@ export function ComparisonOptions({data}:{data:PassengerPublication}){
         <h2 className="font-display text-xl font-bold">{eligible.length===0?"Aucune proposition disponible":eligible.length===1?"1 proposition disponible":eligible.length+" propositions disponibles"}</h2>
         {min!==null&&max!==null&&<p className="font-semibold text-brand">{formatEuros(min)}{max!==min?" à "+formatEuros(max):""} TTC</p>}
       </div>
-      <p className="text-sm text-muted">{eligible.length===0?"Votre référent devra vérifier les possibilités de trajet.":"Les propositions sont classées par prix TTC. Le choix reste soumis à validation et à l’acceptation du chauffeur."}</p>
+      <p className="text-sm text-muted">{eligible.length===0?"Votre chauffeur devra vérifier les possibilités de trajet.":"Les propositions sont classées par prix TTC. Le choix reste soumis à validation et à l’acceptation du chauffeur."}</p>
     </div>}
     {items.length>0&&<ul className="grid min-w-0 list-none gap-3">
       {items.map(item=>{

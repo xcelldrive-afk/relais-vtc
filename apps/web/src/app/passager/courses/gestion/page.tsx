@@ -20,17 +20,17 @@ export default async function ManageBookingPage({searchParams}:{searchParams:Pro
  if(data===null)notFound();
  return <main className="mx-auto grid w-full max-w-xl gap-4 px-4 py-8">
   <Back href="/passager/courses">Mes réservations</Back>
-  <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Modifier ou annuler</h1><p className="max-w-prose text-muted">Votre référent examine la demande avant tout changement.</p></header>
+  <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Modifier ou annuler</h1><p className="max-w-prose text-muted">Votre chauffeur examine la demande avant tout changement.</p></header>
   {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">La gestion est momentanément indisponible. Retrouvez le suivi de votre réservation.</p>:<>
    <section className="grid min-w-0 gap-2 rounded-3xl border border-line bg-raised p-5">
     <h2 className="font-display text-xl font-bold">{data.reference}</h2><p>{formatParis(new Date(data.pickup_at))} · {data.company}</p>
     <p className="break-words text-sm"><strong>Départ</strong> · {data.pickup}</p><p className="break-words text-sm"><strong>Arrivée</strong> · {data.dropoff}</p>
    </section>
    {data.request&&<section aria-label="Dernière demande" className="grid min-w-0 gap-2 rounded-3xl border border-line bg-raised p-5">
-    <p className="text-xs font-bold text-brand">{data.request.read_at?"Lue par le référent":"En attente de lecture"}</p><h2 className="font-display text-xl font-bold">Demande {data.request.kind==="cancel"?"d’annulation":"de modification"}</h2>
+    <p className="text-xs font-bold text-brand">{data.request.read_at?"Lue par votre chauffeur":"En attente de lecture"}</p><h2 className="font-display text-xl font-bold">Demande {data.request.kind==="cancel"?"d’annulation":"de modification"}</h2>
     <p className="whitespace-pre-wrap break-words text-sm">{data.request.note}</p><p className="text-xs text-muted">Enregistrée le {formatParis(new Date(data.request.created_at))}. La lecture ne constitue pas un accord.</p>
    </section>}
-   {data.can_request&&(!data.request||data.request.read_at)?<ChangeForm reference={data.reference} request={randomUUID()}/>:<p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">{data.can_request?"Une demande attend déjà la lecture de votre référent.":"Le dossier ne permet plus de nouvelle demande en ligne. Retrouvez votre suivi pour contacter le chauffeur si nécessaire."}</p>}
+   {data.can_request&&(!data.request||data.request.read_at)?<ChangeForm reference={data.reference} request={randomUUID()}/>:<p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">{data.can_request?"Une demande attend déjà la lecture de votre chauffeur.":"Le dossier ne permet plus de nouvelle demande en ligne. Retrouvez votre suivi pour contacter le chauffeur si nécessaire."}</p>}
    <p className="text-xs text-muted">Le trajet, le prix et les règlements restent inchangés. Pour une annulation urgente, contactez directement votre chauffeur lorsque ses coordonnées sont disponibles dans le suivi. Aucune condition tarifaire nouvelle n’est appliquée ici.</p>
   </>}
  </main>;

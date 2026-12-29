@@ -8,13 +8,13 @@ import { PUBLISHER } from "@/lib/legal";
 export const homeFaq = (orders: boolean): Faq[] => orders ? [{ question: "Peut-on réserver là où aucun chauffeur n’est affiché ?", answer: ORDER_ANSWER }, ...HOME_FAQ] : HOME_FAQ;
 
 /** La définition du service, en deux phrases qui se lisent seules. */
-export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs privés, des VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur, vous voyez le prix de votre trajet, et la course est confirmée aussitôt s'il est libre.`;
+export const HOME_ANSWER = `Relais VTC est un site français de réservation de chauffeurs privés, des VTC indépendants, édité par ${PUBLISHER.name}. Vous choisissez votre chauffeur et vous voyez le prix de votre trajet. S'il est libre, la course est confirmée aussitôt.`;
 
 export type RideStep = { title: string; text: string; icon: IconName };
 export const HOME_STEPS: RideStep[] = [
-  { title: "Vous indiquez votre trajet", text: "Départ, arrivée, date et heure. Le prix s’affiche avant toute demande, avec les options que vous avez choisies.", icon: "pin" },
-  { title: "Votre course est confirmée", text: "Si le chauffeur choisi est libre, la confirmation est immédiate. Sinon, il vous répond, ou vous en choisissez un autre.", icon: "check" },
-  { title: "Vous suivez son arrivée", text: "Un lien personnel montre chaque étape : en route, sur place, à bord. Un vol ou un train en retard s’annonce au même endroit.", icon: "rides" },
+  { title: "Vous indiquez votre trajet", text: "Départ, arrivée, date et heure. Le prix s’affiche avant l’envoi, avec le coût de vos options.", icon: "pin" },
+  { title: "Votre course est confirmée", text: "Si le chauffeur choisi est libre, la confirmation est immédiate. Sinon, il vous répond. Vous pouvez aussi en choisir un autre.", icon: "check" },
+  { title: "Vous suivez son arrivée", text: "Vous recevez un lien personnel. Vous y voyez quand le chauffeur part et quand il est sur place, et vous pouvez y signaler un vol ou un train en retard.", icon: "rides" },
   { title: "Vous êtes arrivé", text: "Vous réglez directement le chauffeur, qui vous remet la facture.", icon: "route" },
 ];
 
