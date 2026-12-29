@@ -17,7 +17,7 @@ import { dayLabel,timeLabel,STATUS_LABELS } from "@/lib/booking-labels";
 export const metadata:Metadata={title:"Mes réservations",robots:{index:false,follow:false},referrer:"no-referrer"};
 const views=[["upcoming","À venir"],["past","Historique"]] as const;
 const href=(view:PassengerView,page=1)=>`/passager/courses?vue=${view}${page>1?`&page=${page}`:""}`;
-export default async function PassengerRidesPage({searchParams}:{searchParams:Promise<{vue?:string;page?:string}>}){
+export default async function PassengerRidesPage({searchParams}:{searchParams:Promise<{vue?:string;page?:string;serie?:string}>}){
   await connection();
   if(!hasFullApp(process.env))notFound();
   const identity=passengerIdentity(await getCurrentUser());
@@ -27,6 +27,7 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
   const data=await passengerBookings(identity.id,view,page).catch(()=>null);
   const payments=await pilotPaymentStates(identity.id,data?.items.map(i=>i.reference)??[]);
   const invoices=view==="past"?await invoicesReady(data?.items.map(i=>i.trackingHref?.split("/").at(-1)??null)??[]):new Set<string>();
+  const series=/^(\d{1,2})-(\d{1,2})$/.exec(typeof params.serie==="string"?params.serie:""),made=series?Number(series[1]):0,sure=series?Math.min(Number(series[2]),made):0;
   const maxPage=data?Math.max(1,Math.ceil(data.counts[view]/PASSENGER_PAGE_SIZE)):1;
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     <Back href="/passager">Mon espace passager</Back>
@@ -34,6 +35,7 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes réservations</h1>
       <p className="max-w-prose text-muted">Les demandes envoyées depuis votre compte, même si vous avez changé de chauffeur.</p>
     </header>
+    {made>0&&made<=12&&<p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">{made===1?"Votre course est enregistrée":`Vos ${made} courses sont enregistrées`}. {sure===made?(made===1?"Elle est confirmée.":"Toutes sont confirmées."):sure===0?"Le chauffeur vous répond.":`${sure} ${sure>1?"sont confirmées":"est confirmée"}, le chauffeur vous répond pour ${made-sure===1?"la dernière":"les autres"}.`}</p>}
     <Link href="/reserver" className={btn.primary}><Icon name="plus"/>Réserver un trajet</Link>
     {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Historique indisponible. Réessayez plus tard.</p>:<>
       <Tabs label="Vues de mes réservations" items={views.map(([key,label])=>({href:href(key),name:label,count:data.counts[key],active:key===view}))}/>
@@ -59,7 +61,7 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
           </div>}
           {item.trackingHref&&invoices.has(item.trackingHref.split("/").at(-1)!)&&<a href={`${item.trackingHref}/facture`} className={btn.primary}>Télécharger la facture (PDF)</a>}
           {item.trackingHref&&!item.replacementReference&&<Link href={item.trackingHref} className={view==="upcoming"?btn.primary:btn.secondary}>{view==="past"?"Revoir cette course":"Suivre cette course"}</Link>}
-          {view==="upcoming"&&!item.replacementReference&&["draft","quoted","confirmed","accepted"].includes(item.status)&&item.pickupAt.getTime()>Date.now()&&/^RV-\d{4}-\d{6}$/.test(item.reference)&&<Link prefetch={false} href={`/passager/courses/gestion?reference=${encodeURIComponent(item.reference)}`} className={btn.quiet+" justify-self-center"}>Modifier ou annuler</Link>}
+          <div className="flex flex-wrap justify-center gap-x-6 empty:hidden">{!item.networkRequested&&!item.replacementReference&&["confirmed","accepted","completed"].includes(item.status)&&/^RV-\d{4}-\d{6}$/.test(item.reference)&&<Link prefetch={false} href={`/passager/courses/repeter?reference=${encodeURIComponent(item.reference)}`} className={btn.quiet}>Répéter chaque semaine</Link>}{view==="upcoming"&&!item.replacementReference&&["draft","quoted","confirmed","accepted"].includes(item.status)&&item.pickupAt.getTime()>Date.now()&&/^RV-\d{4}-\d{6}$/.test(item.reference)&&<Link prefetch={false} href={`/passager/courses/gestion?reference=${encodeURIComponent(item.reference)}`} className={btn.quiet}>Modifier ou annuler</Link>}</div>
         </li>)}</ul>}
       {(page>1||page<maxPage)&&<nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2">{page>1?<Link href={href(view,page-1)} className="min-h-11 content-center text-brand underline">Précédente</Link>:<span/>}<span className="text-sm text-muted">Page {page} / {maxPage}</span>{page<maxPage&&<Link href={href(view,page+1)} className="min-h-11 content-center text-brand underline">Suivante</Link>}</nav>}
       <p className="text-xs text-muted">Une demande reçue n’est pas encore une réservation confirmée. Seules les demandes envoyées depuis ce compte apparaissent ici. Les courses saisies séparément par le chauffeur ne sont pas automatiquement partagées.</p>
