@@ -87,3 +87,16 @@ it("un très long message est lu sans bloquer", () => {
   read("de la gare à ".repeat(400)); read("1 ".repeat(2000)); read("à ".repeat(2000)); read(" ".repeat(4000)); read("de Nantes ".repeat(400));
   expect(Date.now() - t0).toBeLessThan(1500);
 });
+
+describe("retour demandé dans le message", () => {
+  it.each([
+    ["Gare de Nantes à La Baule demain à 10h, retour dimanche à 18h", { pickupAt: "2026-12-27T10:00", returnAt: "2026-12-27T18:00" }],
+    ["Gare de Nantes à La Baule lundi à 10h, retour mercredi à 18h", { pickupAt: "2026-12-28T10:00", returnAt: "2026-12-30T18:00" }],
+    ["Course de la gare de Nantes à La Baule lundi à 10h, retour à 18h", { pickupAt: "2026-12-28T10:00", returnAt: "2026-12-28T18:00" }],
+    ["Course le 31 décembre à 19h30 de Nantes à Pornichet, retour vers 2h du matin", { pickupAt: "2026-12-31T19:30", returnAt: "2027-01-01T02:00" }],
+    ["Aller-retour de la gare de Nantes à La Baule lundi à 10h, 2 personnes", { pickupAt: "2026-12-28T10:00", passengers: 2, returnAt: "" }],
+    ["Course de la gare de Nantes à La Baule aller-retour lundi à 10h", { pickupAt: "2026-12-28T10:00", returnAt: "" }],
+    ["Course de la gare de Nantes à La Baule aller retour lundi à 10h, retour à 19h", { pickupAt: "2026-12-28T10:00", returnAt: "2026-12-28T19:00" }],
+  ] as const)("%s", (text, want) => expect(read(text)).toMatchObject({ pickupAddress: expect.stringMatching(/nantes/i), dropoffAddress: expect.stringMatching(/baule|pornichet/i), ...want }));
+  it("trajet simple : aucun retour", () => expect(read("Gare de Nantes à La Baule lundi à 10h")).not.toHaveProperty("returnAt"));
+});

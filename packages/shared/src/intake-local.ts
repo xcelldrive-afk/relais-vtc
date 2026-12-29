@@ -7,6 +7,8 @@ import { normalizeDraft, type DraftField, type RawDraft, type RideDraft } from "
 import { toParisLocal } from "./paris-time";
 import { twoPlaces, writeSpoken } from "./spoken";
 
+/** Note laissée quand le retour ne peut pas être rempli : le chauffeur le voit. */
+export const RETURN_NOTE = "Un retour est aussi demandé dans le message.";
 const CUT = "¦"; // remplace ce qui est déjà lu : arrête un nom de lieu
 const NUMBERS: Record<string, number> = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10 };
 const NUM = "(\\d{1,2}|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)";
@@ -265,12 +267,18 @@ export function readRideText(text: string, now: Date): RideDraft {
   if (r.take(/\b(?:un )?(?:van|minibus|monospace)\b/)) raw.vehicleCategory = "van";
 
   // Aller et retour dans le même message : une seule course est remplie, le retour est signalé.
-  const back = /\b(?:et |puis |le |avec )?(?:un )?retour\b/.exec(r.low);
+  // « aller-retour » annonce un retour, mais la suite de la phrase parle encore de l'aller.
+  let home: { day: Day | null; at: Clock | undefined } | null = /\baller(?:[ -]|[ -]et[ -])?retour\b/.test(r.low) ? { day: null, at: undefined } : null;
+  const back = /(?<!\baller[ -])(?<!\baller[ -]et[ -])(?<!\baller)\b(?:et |puis |le |avec )?(?:un )?retour\b/.exec(r.low);
   if (back && back.index > 15) {
     const outward = new Reader(r.raw.slice(0, back.index));
     readDay(outward, today); readClocks(outward);
     const trip = readPlaces(outward);
-    if (trip.from || trip.to) { r.cut(back.index, r.low.length - back.index); notes.push("Un retour est aussi demandé dans le message."); }
+    if (trip.from || trip.to || home) {
+      const inward = new Reader(r.raw.slice(back.index)), day = readDay(inward, today);
+      home = { day, at: readClocks(inward).find((c) => c.role === "pickup") };
+      r.cut(back.index, r.low.length - back.index); notes.push(RETURN_NOTE);
+    }
   }
 
   // Quand
@@ -303,7 +311,15 @@ export function readRideText(text: string, now: Date): RideDraft {
   if (!draft.isRideRequest) return draft;
   const check = new Set<DraftField>([...draft.uncertain, "pickupAt", "pickupAddress", "dropoffAddress"]);
   if (draft.clientName) check.add("clientName");
-  return { ...draft, uncertain: [...check] };
+  return { ...draft, uncertain: [...check], ...(home ? { returnAt: returnTime(home, draft.pickupAt) } : {}) };
+}
+
+/** Heure du retour : le jour dit, sinon le jour de l'aller, ou le lendemain si l'heure est déjà passée. "" : à demander au client. */
+function returnTime({ day, at }: { day: Day | null; at: Clock | undefined }, out: string | null): string {
+  if (!at || (!day && !out)) return "";
+  const hm = `${pad(at.h)}:${pad(at.mi)}`, first = out ? { y: +out.slice(0, 4), m: +out.slice(5, 7), d: +out.slice(8, 10) } : null;
+  const local = `${iso(day ?? (hm > out!.slice(11) ? first! : addDays(first!, 1)))}T${hm}`;
+  return out && local <= out ? "" : local;
 }
 
 /** Une réponse courte sans sa date, son heure ni ses passagers : « au 12 rue Exemple à Nantes demain à 9h » → « au 12 rue Exemple à Nantes ». */

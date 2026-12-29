@@ -4,7 +4,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 const db = createFakeDb();
 const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a), sqlOwner: () => owner }));
-const { acceptQuote, createQuote, getBookingQuote, getPublicQuote, QuoteError } = await import("./quotes");
+const { acceptQuote, createQuote, getBookingQuote, getPublicQuote, getQuoteOtherLeg, QuoteError } = await import("./quotes");
 
 const D = "11111111-1111-1111-1111-111111111111";
 const BK = "22222222-2222-2222-2222-222222222222";
@@ -106,5 +106,19 @@ describe("acceptQuote", () => {
   it("jeton mal formé : not_found sans requête", async () => {
     await expect(acceptQuote("x")).rejects.toMatchObject({ reason: "not_found" });
     expect(owner).not.toHaveBeenCalled();
+  });
+});
+
+describe("devis aller-retour", () => {
+  it("l'autre trajet, et rien sur une base sans 0123", async () => {
+    owner.mockResolvedValueOnce([{ is_return: true, pickup_address: "Aéroport", dropoff_address: "Gare", pickup_at: "2026-12-20T17:00:00Z", total_cents: "6000", accepted: false, reservation_number: null }]);
+    await expect(getQuoteOtherLeg(TOKEN)).resolves.toEqual({ isReturn: true, pickupAddress: "Aéroport", dropoffAddress: "Gare", pickupAt: new Date("2026-12-20T17:00:00Z"), totalCents: 6000, accepted: false, reservationNumber: null });
+    owner.mockRejectedValueOnce(Object.assign(new Error(), { code: "42883" })); await expect(getQuoteOtherLeg(TOKEN)).resolves.toBeNull();
+    await expect(getQuoteOtherLeg("../x")).resolves.toBeNull();
+  });
+  it("accepte les deux avec le total affiché ; un prix changé donne un devis plus valable", async () => {
+    owner.mockRejectedValueOnce(Object.assign(new Error(), { code: "P0001" }));
+    await expect(acceptQuote(TOKEN, 11000)).rejects.toMatchObject({ reason: "expired" });
+    expect((owner.mock.calls[0]![0] as string[]).join("?")).toContain("app.accept_round_trip_quote("); expect(owner.mock.calls[0]!.slice(1)).toEqual([TOKEN, 11000]);
   });
 });
