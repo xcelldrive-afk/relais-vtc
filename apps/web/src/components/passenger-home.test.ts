@@ -31,5 +31,12 @@ describe("accueil national", () => {
     expect(html).toContain('href="/reserver"');
     expect(html).toContain("Les régions en vert ont un chauffeur réservable");
   });
+  it("met le prix et les transferts utiles avant la carte et les régions", () => {
+    const html = renderToStaticMarkup(createElement(PassengerHome, { drivers: [driver("Nantes")], today: "2026-12-28", orders: false }));
+    const hero = html.slice(0, html.indexOf('id="regions"'));
+    expect(hero).toContain("Voir mon prix");
+    expect(hero).toContain('href="/guides/taxi-aeroport"');
+    expect(hero).toContain('href="/guides/taxi-gare"');
+  });
   it("les événements portent leur date publiée", () => expect(render([])).toContain("Du 27 au 31 janvier 2027"));
 });
