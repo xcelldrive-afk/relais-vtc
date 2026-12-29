@@ -17,6 +17,7 @@ const FAQ: Faq[] = [
   { question: "Et sur iPhone ?", answer: "L’appli n’existe pas encore sur iPhone. Ouvre relais-vtc.fr dans Safari, touche Partager, puis « Sur l’écran d’accueil »." },
   { question: "Pourquoi l’appli n’est-elle pas sur Google Play ?", answer: "Elle est en essai. Android affiche donc un avertissement à l’installation. N’installe que le fichier de cette page, jamais une copie reçue par message." },
   { question: "Comment se fait la mise à jour ?", answer: "Reviens sur cette page et installe la nouvelle version par-dessus l’ancienne. Tes données sont sur ton compte, pas dans le téléphone." },
+  { question: "Pourquoi l’appli demande-t-elle le micro ?", answer: "Pour dicter une course. L’autorisation est demandée seulement quand tu touches « Dicter la course ». Ta voix est transcrite par le service vocal de ton téléphone ; Relais VTC ne reçoit pas l’enregistrement. Si tu refuses, tu peux toujours écrire." },
   { question: "Que fait l’appli de ma position ?", answer: "Elle ne l’envoie que si tu l’actives sur l’écran de conduite, pour une course précise. Une notification reste affichée pendant tout le partage." },
 ];
 
