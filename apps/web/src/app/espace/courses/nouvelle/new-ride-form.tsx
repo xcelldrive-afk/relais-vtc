@@ -52,7 +52,8 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
   const [notes, setNotes] = useState("");
   // L'heure d'une course retour ou refaite est toujours à vérifier.
   const [uncertain, setUncertain] = useState<Set<DraftField>>(() => new Set<DraftField>(t ? ["pickupAt"] : []));
-  const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [estimateResult, setEstimateResult] = useState<{ key: string; estimate: Estimate } | null>(null);
+  const [estimateRetry, setEstimateRetry] = useState(0);
   const [mode, setMode] = useState<"confirm" | "quote">("confirm");
   const [repeat, setRepeat] = useState(0);
   const [partnerId, setPartnerId] = useState(t?.partnerId && partners.some((p) => p.id === t.partnerId) ? t.partnerId : "");
@@ -62,19 +63,25 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
   const warn = (f: DraftField) => uncertain.has(f);
   const clear = (f: DraftField) => setUncertain((s) => (s.has(f) ? new Set([...s].filter((x) => x !== f)) : s));
 
+  // L'ancien prix ne doit jamais permettre d'enregistrer un nouveau trajet.
+  const estimateKey = from && to && pickupAt.length === 16
+    ? JSON.stringify({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, pickupAt, options })
+    : "";
+  const estimate = estimateKey && estimateResult?.key === estimateKey ? estimateResult.estimate : null;
   useEffect(() => {
-    if (!from || !to) {
-      setEstimate(null);
-      return;
-    }
+    if (!estimateKey) return;
     let live = true;
-    // L'heure compte : majoration de nuit, du dimanche et des jours fériés. Court délai pour ne pas recalculer à chaque chiffre tapé.
-    const wait = setTimeout(() => estimateAction({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, pickupAt, options }).then((e) => live && setEstimate(e)), 300);
+    const input: Parameters<typeof estimateAction>[0] = JSON.parse(estimateKey);
+    const wait = setTimeout(() => {
+      void estimateAction(input)
+        .then((result) => { if (live) setEstimateResult({ key: estimateKey, estimate: result }); })
+        .catch(() => { if (live) setEstimateResult({ key: estimateKey, estimate: { error: "Impossible de calculer le prix. Vérifie ta connexion et réessaie." } }); });
+    }, 300);
     return () => {
       live = false;
       clearTimeout(wait);
     };
-  }, [from, to, pickupAt, options]);
+  }, [estimateKey, estimateRetry]);
 
   function reverse() {
     const next = swapPlaces(from, to);
@@ -145,7 +152,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     <div className="flex flex-col gap-4">
       <PastePanel onDraft={applyDraft} reader={reader} />
 
-      <form action={action} {...keepInput} className="flex flex-col gap-4">
+      <form action={action} {...keepInput} onSubmit={(event) => { if (!canSave) event.preventDefault(); }} className="flex flex-col gap-4">
         <input type="hidden" name="payload" value={payload} />
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
           <RouteAddressFields from={from} to={to} revision={addressRevision} disabled={false} onSwap={reverse}
@@ -218,17 +225,10 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
             <p className="rounded-xl bg-accent-soft px-3 py-2 text-sm">Tu ne proposes pas : {missing.map((k) => OPTION_LABELS[k].toLowerCase()).join(", ")}.</p>
           )}
           {offeredKinds.map((k) => (
-            <div key={k} className="flex min-h-11 items-center gap-3">
-              <span className="grow">
-                {OPTION_LABELS[k]} <span className="text-sm text-muted">{offered[k] ? formatEuros(offered[k]!) : "offert"}</span>
-              </span>
-              <button type="button" aria-label={`Retirer : ${OPTION_LABELS[k]}`} onClick={() => setOptions((o) => ({ ...o, [k]: Math.max(0, (o[k] ?? 0) - 1) || undefined }))} className="h-10 w-10 rounded-full border border-line">
-                −
-              </button>
-              <span className="w-5 text-center font-semibold tabular-nums">{options[k] ?? 0}</span>
-              <button type="button" aria-label={`Ajouter : ${OPTION_LABELS[k]}`} onClick={() => setOptions((o) => ({ ...o, [k]: Math.min(4, (o[k] ?? 0) + 1) }))} className="h-10 w-10 rounded-full border border-brand bg-brand-soft">
-                +
-              </button>
+            <div key={k} className="grid items-end gap-2 rounded-xl border border-hairline bg-surface p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <Stepper label={OPTION_LABELS[k]} value={options[k] ?? 0} min={0} max={4}
+                onChange={(n) => { setOptions((o) => ({ ...o, [k]: n || undefined })); clear("options"); }} />
+              <p className="text-sm text-muted sm:pb-3">{offered[k] ? formatEuros(offered[k]!) + " / unité" : "Offert"}</p>
             </div>
           ))}
         </section>
@@ -268,17 +268,21 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           </label>
         </section>
 
-        <section aria-live="polite" className="flex flex-col gap-1 rounded-2xl border border-line bg-raised p-4">
+        <section aria-label="Récapitulatif du prix" aria-live="polite" aria-busy={!!estimateKey && !estimate} className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-5">
           {!from || !to ? (
             <p className="text-muted">Choisis le départ et l&apos;arrivée dans les suggestions pour voir le prix.</p>
+          ) : !estimateKey ? (
+            <p className="text-muted">Renseigne la date et l’heure de prise en charge pour calculer le prix.</p>
           ) : !estimate ? (
-            <p className="text-muted">Calcul du prix…</p>
+            <p className="text-muted" role="status">Actualisation du prix… L’enregistrement est en attente.</p>
           ) : "error" in estimate ? (
-            <p className="rounded-xl bg-accent-soft px-3 py-2">{estimate.error}</p>
+            <div className="grid gap-3"><p className="rounded-xl bg-accent-soft px-3 py-2">{estimate.error}</p>
+              <button type="button" className="min-h-12 rounded-xl border border-line bg-surface px-4 font-semibold" onClick={() => { setEstimateResult(null); setEstimateRetry((n) => n + 1); }}>Réessayer le calcul</button>
+            </div>
           ) : (
             <>
-              <div className="flex items-end justify-between">
-                <span className="text-sm text-muted">Prix selon ta grille</span>
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <span className="text-sm font-semibold text-muted">Prix actualisé selon ta grille</span>
                 <span className="font-display text-3xl font-bold text-brand">{formatEuros(estimate.totalCents)}</span>
               </div>
               <p className="text-sm text-muted">

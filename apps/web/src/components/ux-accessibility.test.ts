@@ -6,6 +6,7 @@ import {readFileSync} from "node:fs";
 import {Stepper} from "./stepper";
 import {BookingReferenceSearch} from "./booking-reference-search";
 import {PassengerNavigation} from "./passenger-navigation";
+import {DriverStatusControls} from "../app/admin/chauffeurs/status-controls";
 
 vi.mock("next/navigation",()=>({usePathname:()=>"/passager/courses"}));
 vi.mock("next/link",()=>({default:({children,href,...rest}:{children:React.ReactNode;href:string})=>createElement("a",{href,...rest},children)}));
@@ -45,4 +46,36 @@ describe("parcours accessibles",()=>{
     expect(chrome).toContain("lg:pb-6");
     expect(layout).toContain("<SkipToMain");
   });
+});
+
+describe("fiabilité des interactions métier",()=>{
+  const chauffeur=readFileSync(new URL("../app/espace/courses/nouvelle/new-ride-form.tsx",import.meta.url),"utf8");
+  const admin=readFileSync(new URL("../app/admin/chauffeurs/page.tsx",import.meta.url),"utf8");
+  const portal=readFileSync(new URL("../app/reserver/portal.tsx",import.meta.url),"utf8");
+  it("lie le prix affiché à la demande actuelle et permet de relancer un calcul en erreur",()=>{
+    expect(chauffeur).toContain("estimateResult?.key === estimateKey");
+    expect(chauffeur).toContain("Réessayer le calcul");
+    expect(chauffeur).toContain("Impossible de calculer le prix");
+  });
+  it("emploie les mêmes compteurs nommés et bornés pour les options chauffeur",()=>{
+    expect(chauffeur).toContain('label={OPTION_LABELS[k]} value={options[k] ?? 0} min={0} max={4}');
+    expect(chauffeur).not.toContain('aria-label={`Retirer : ${OPTION_LABELS[k]}`}');
+  });
+  it("exige un choix et une confirmation explicite avant le changement de statut",()=>{
+    expect(admin).toContain("<DriverStatusControls");
+    expect(admin).not.toContain('name="status"');
+  });
+  it("distingue la comparaison partielle des autres chauffeurs",()=>{
+    expect(portal).toContain("Prix calculés pour");
+    expect(portal).toContain("Tarif à calculer après sélection");
+  });
+});
+
+it("ne soumet pas une décision administrative tant qu’aucune option n’est choisie",()=>{
+  const html=renderToStaticMarkup(createElement(DriverStatusControls,{company:"Société test",options:[{status:"suspended",label:"Suspendre"},{status:"verified",label:"Valider"}]}));
+  expect(html).toMatch(/<button[^>]*type="button"[^>]*aria-label="Suspendre : Société test"/);
+  const submit=[...html.matchAll(/<button\b[^>]*>/g)].map(m=>m[0]).find(tag=>tag.includes('type="submit"')&&tag.includes('name="status"'));
+  expect(submit).toBeDefined();
+  expect(submit).toContain('disabled=""');
+  expect(html).toContain("Aucune modification");
 });
