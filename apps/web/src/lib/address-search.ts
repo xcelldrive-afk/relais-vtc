@@ -1,5 +1,5 @@
 export type Point = { lat: number; lon: number };
-export type Place = Point & { label: string; kind: "address" | "poi"; distanceMeters?: number };
+export type Place = Point & { label: string; kind: "address" | "poi"; distanceMeters?: number; /** Reconnu par nos listes, même si son nom diffère : « mairie » pour un hôtel de ville. */ match?: true };
 export type GoogleSuggestion = { provider: "google"; placeId: string; label: string; distanceMeters?: number };
 export type Suggestion = Place | GoogleSuggestion;
 export function validPoint(value: unknown): value is Point {

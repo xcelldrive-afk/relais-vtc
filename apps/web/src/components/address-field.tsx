@@ -103,7 +103,7 @@ export function AddressField({
   <input ref={input} id={id} role="combobox" aria-expanded={open&&places.length>0} aria-controls={open&&places.length>0?`${id}-list`:undefined}
     aria-autocomplete="list" aria-activedescendant={open&&places[active]?`${id}-option-${active}`:undefined}
     aria-describedby={canSearch?`${id}-status`:undefined} aria-busy={loading||resolving}
-    autoComplete="off" maxLength={200} disabled={disabled} value={text} placeholder="Adresse, gare, aéroport…"
+    autoComplete="off" maxLength={200} disabled={disabled} value={text} placeholder="Adresse, gare, hôtel…"
     onChange={e=>{
      selection.current++;ctrl.current?.abort();detailCtrl.current?.abort();setResolving(false);setSearch(null);setOpen(false);setActive(-1);
      dismissed.current=false;setIgnOnly(false);if(e.target.value.trim().length<3)session.current=null;
@@ -124,7 +124,7 @@ export function AddressField({
     {resolving?<p className="text-xs text-muted">Vérification du lieu…</p>:loading?<p className="text-xs text-muted">{ignOnly?"Recherche de secours IGN…":"Recherche d’adresses…"}</p>:
     error?<div className="rounded-lg bg-accent-soft px-3 py-2 text-sm"><p>{error}</p><button type="button" onClick={retry} disabled={disabled} className="min-h-11 font-bold text-brand underline">Réessayer</button></div>:
     current&&current.places.length===0?<p className="text-xs text-muted">Aucune adresse trouvée. Écrivez le numéro, la rue et la ville.</p>:
-    current?.approx?<p className="text-sm text-muted">Lieu exact non trouvé. Pour un hôtel ou un commerce, écrivez le numéro, la rue et la ville.</p>:
+    current?.approx?<p className="text-sm text-muted">Lieu exact non trouvé. Écrivez le numéro, la rue et la ville.</p>:
     current?.provider==="ign"&&ignOnly?<p className="text-xs text-muted">Suggestions de secours IGN</p>:null}
   </div>
   {open&&places.length>0&&!disabled&&!resolving&&<ul id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-raised shadow-lg">

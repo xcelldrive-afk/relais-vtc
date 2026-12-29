@@ -1,6 +1,9 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { GET } from "./route";
+import { setListForTests } from "@/lib/addresses/places";
+
+beforeAll(() => setListForTests("")); afterAll(() => setListForTests(null));
 
 const request = () => new NextRequest("https://exemple.invalid/api/adresses?q=Gare%20de%20Nantes");
 
