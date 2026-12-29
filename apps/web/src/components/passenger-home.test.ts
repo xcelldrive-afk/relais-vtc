@@ -38,5 +38,11 @@ describe("accueil national", () => {
     expect(hero).toContain('href="/guides/taxi-aeroport"');
     expect(hero).toContain('href="/guides/taxi-gare"');
   });
+  it("raconte la course en entier dans la page, même sans le dessin", () => {
+    const html = render([driver("Nantes")]);
+    for (const s of ["Vous indiquez votre trajet", "Votre course est confirmée", "Vous suivez son arrivée", "Vous êtes arrivé"]) expect(html).toContain(`<h3>${s}</h3>`);
+    expect(html).toContain('<canvas aria-hidden="true"'); expect(html).toContain("<noscript>");
+    expect(html).toContain("jusqu’à 2 heures avant la prise en charge"); expect(html).toContain("60 minutes à l’aéroport");
+  });
   it("les événements portent leur date publiée", () => expect(render([])).toContain("Du 27 au 31 janvier 2027"));
 });

@@ -42,13 +42,15 @@ export function HeroLinks({ label, links }: { label: string; links: HeroLink[] }
 }
 
 /** Une section : un grand titre, une phrase, de l'air. */
-export function Section({ id, title, lead, tone = "clair", children }: { id: string; title: ReactNode; lead?: string; tone?: "clair" | "gris"; children: ReactNode }) {
+export function Section({ id, title, lead, tone = "clair", split = false, wide = false, children }: { /** Même largeur que l'accueil. */ wide?: boolean; id: string; title: ReactNode; lead?: string; tone?: "clair" | "gris"; /** Sur grand écran : le titre reste à gauche pendant que le contenu défile à droite. */ split?: boolean; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className={`scroll-mt-20 py-20 sm:py-32 ${tone === "gris" ? "bg-sunken" : ""}`}>
-      <div className="mx-auto max-w-6xl px-5">
-        <h2 id={id} className="max-w-[22ch] scroll-mt-24 text-balance text-[clamp(2rem,4.6vw,3.5rem)] leading-[1.05]">{title}</h2>
-        {lead && <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">{lead}</p>}
-        <div className="mt-10 sm:mt-14">{children}</div>
+      <div className={`mx-auto px-5 ${split ? "max-w-[84rem] sm:px-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16" : wide ? "max-w-[84rem] sm:px-10" : "max-w-6xl"}`}>
+        <div className={split ? "self-start lg:sticky lg:top-28" : ""}>
+          <h2 id={id} className={`scroll-mt-24 text-balance leading-[1.03] ${split ? "max-w-[14ch] text-[clamp(2.25rem,5vw,4rem)]" : wide ? "max-w-[22ch] text-[clamp(2.25rem,5vw,4rem)]" : "max-w-[22ch] text-[clamp(2rem,4.6vw,3.5rem)]"}`}>{title}</h2>
+          {lead && <p className={`mt-4 text-lg leading-relaxed text-muted ${split ? "max-w-md" : "max-w-xl"}`}>{lead}</p>}
+        </div>
+        <div className={split ? "mt-10 min-w-0 sm:mt-12 lg:mt-1" : "mt-10 sm:mt-14"}>{children}</div>
       </div>
     </section>
   );

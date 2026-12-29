@@ -15,7 +15,7 @@ const link = "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-
 const bar = "mx-auto flex max-w-6xl items-center justify-between gap-x-3 px-5 py-3";
 
 /** Côté client : fond clair, réserver et retrouver ses trajets. Côté chauffeur : bandeau sombre, ses outils. */
-function Bar({ space, full }: { space: SiteSpace; full: boolean }) {
+function Bar({ space, full, wide = false }: { space: SiteSpace; full: boolean; /** L’accueil est plus large que les autres pages. */ wide?: boolean }) {
   if (space === "chauffeur") return (
     <header className="bg-deep text-white print:hidden">
       <div className={bar}>
@@ -31,12 +31,12 @@ function Bar({ space, full }: { space: SiteSpace; full: boolean }) {
   );
   // Côté client : une barre translucide, le contenu passe dessous.
   return (
-    <header className="epure-barre sticky top-0 z-30 print:hidden"><div className="mx-auto flex max-w-6xl items-center justify-between gap-x-2 px-3 py-1.5 sm:gap-x-3 sm:px-5">
+    <header className="epure-barre sticky top-0 z-30 print:hidden"><div className={`mx-auto flex items-center justify-between gap-x-2 px-3 py-1.5 sm:gap-x-3 ${wide ? "max-w-[84rem] sm:px-10" : "max-w-6xl sm:px-5"}`}>
       <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 font-medium tracking-tight">
         <RelaisMark size={28} /> <span className={space === "client" ? "max-[430px]:sr-only" : ""}>Relais VTC</span>
       </Link>
       {space === "client" && <nav aria-label="Navigation principale" className="flex min-w-0 flex-wrap items-center justify-end text-sm font-medium sm:-mr-2">
-        <Link href="/#regions" className={`${link} hover:bg-ink/5`}>Régions</Link>
+        <Link href="/#regions" className={`${link} max-[359px]:hidden hover:bg-ink/5`}>Régions</Link>
         {full && <Link href="/passager" className={`${link} hover:bg-ink/5`}>Mes trajets</Link>}
         <Link href="/reserver" className="relais-action ml-1.5 inline-flex min-h-11 items-center"><span className="rounded-full bg-brand px-4 py-1.5 text-brand-ink">Réserver</span></Link>
       </nav>}
@@ -53,7 +53,7 @@ export function SiteHeader({ pilot = false }: { pilot?: boolean } = {}) {
   const path = usePathname() ?? "";
   if (workspace(path)) return null;
   if (isAuthPath(path)) return <Suspense fallback={<Bar space="neutre" full={pilot} />}><AuthBar path={path} full={pilot} /></Suspense>;
-  return <Bar space={siteSpace(path)} full={pilot} />;
+  return <Bar space={siteSpace(path)} full={pilot} wide={path === "/"} />;
 }
 
 const small = "inline-flex min-h-11 items-center hover:text-ink";
@@ -64,7 +64,7 @@ export function SiteFooter({ pilot = false }: { pilot?: boolean } = {}) {
   const passenger = path === "/passager" || path.startsWith("/passager/");
   const space = siteSpace(path), other = !compact && !passenger && !isAuthPath(path);
   return (
-    <footer className={`mx-auto max-w-6xl border-t border-hairline px-5 text-sm text-muted print:hidden ${compact ? "mt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-3 lg:pb-6" : passenger ? "mt-6 pb-28 pt-3 sm:pb-6" : "mt-10 py-8"}`}>
+    <footer className={`mx-auto border-t border-hairline px-5 text-sm text-muted print:hidden ${path === "/" ? "max-w-[84rem] border-t-0 sm:px-10" : "max-w-6xl"} ${compact ? "mt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-3 lg:pb-6" : passenger ? "mt-6 pb-28 pt-3 sm:pb-6" : "mt-10 py-8"}`}>
       {!compact && <p>Relais VTC est édité par {PUBLISHER.name}, Nantes.</p>}
       <nav aria-label="Informations légales" className="mt-2 flex flex-wrap items-center gap-x-4">
         {other && space === "client" && <Link href="/chauffeurs" className={small}>Trouver un chauffeur VTC</Link>}
