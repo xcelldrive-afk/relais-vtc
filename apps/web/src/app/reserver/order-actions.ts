@@ -24,6 +24,7 @@ const MESSAGES: Partial<Record<PublicBookingReason, string>> = {
   message: "Votre message est trop long.", bot: "La réservation n’a pas pu être envoyée. Patientez quelques secondes et réessayez.",
   too_many: "Vous avez déjà réservé plusieurs courses aujourd’hui. Contactez-nous pour en ajouter une.", options: "Une option demandée n’est plus proposée.",
   pickupAt: "Ce départ est devenu trop proche pour une confirmation immédiate. Rien n’a été réservé : choisissez une autre heure ou un chauffeur dans la liste.",
+  returnAt: "Le retour doit partir après la fin de l’aller.",
   unavailable: "Le prix de ce trajet n’a pas pu être vérifié. Rien n’a été réservé : réessayez dans un instant.",
   request_reused: "Ce formulaire a déjà servi pour une autre course. Rechargez la page.",
 };
@@ -32,10 +33,10 @@ export type OrderState = { error?: string; quote?: OrderQuote } | null;
 export async function placeOrderAction(_prev: OrderState, form: FormData): Promise<OrderState> {
   let ride: Record<string, unknown>;
   try { ride = JSON.parse(field(form, "ride")) as Record<string, unknown>; if (!ride || typeof ride !== "object") throw new Error(); } catch { return { error: "Rechargez la page avant de réessayer." }; }
-  const travel = field(form, "travel").replace(/[^\p{L}\p{N} -]/gu, "").trim().slice(0, 20), note = field(form, "message");
+  const travel = field(form, "travel").replace(/[^\p{L}\p{N} -]/gu, "").trim().slice(0, 20), note = field(form, "message"), home = field(form, "returnTravel").replace(/[^\p{L}\p{N} -]/gu, "").trim().slice(0, 20);
   let done: { reference: string; trackingToken: string };
   try {
-    done = await placeOrder({ ...ride, ...Object.fromEntries(["requestId", "displayedTotal", "clientName", "phone", "email", "website", "startedAt"].map((k) => [k, field(form, k)])), message: [travel && `Vol ou train : ${travel}`, note].filter(Boolean).join("\n") });
+    done = await placeOrder({ ...ride, ...Object.fromEntries(["requestId", "displayedTotal", "clientName", "phone", "email", "website", "startedAt"].map((k) => [k, field(form, k)])), message: [travel && `Vol ou train : ${travel}`, note].filter(Boolean).join("\n"), ...(typeof ride.returnAt === "string" ? { returnMessage: [home && `Vol ou train : ${home}`, note].filter(Boolean).join("\n") } : {}) });
   } catch (e) {
     if (e instanceof OrderPriceChanged) return { quote: e.quote, error: "Le prix a changé. Rien n’a été réservé : vérifiez le nouveau prix avant de confirmer." };
     if (e instanceof PublicBookingError) return { error: MESSAGES[e.reason] ?? "Vérifiez le trajet et réessayez." };
