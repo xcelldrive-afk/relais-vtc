@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
-      "feature/clients-reguliers": false,
+      "feature/clients-reguliers": false, "feature/trajets-reguliers": false,
       "feature/chu-dabord": false,
       "publication/lieux-connus": false,
       "feature/lieux-connus": false,
