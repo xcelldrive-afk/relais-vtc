@@ -13,6 +13,7 @@ import { listReadySteps } from "@/lib/drivers/ready-steps";
 import { siteOrigin } from "@/lib/site-origin";
 import { storageConfigured } from "@/lib/storage";
 import { setDriverSlugAction, setDriverStatusAction } from "./actions";
+import { DriverStatusControls } from "./status-controls";
 
 export const metadata: Metadata = { title: "Chauffeurs à vérifier", robots: { index: false } };
 
@@ -102,20 +103,7 @@ function DriverCard({ d, filtre, ready, origin }: { d: AdminDriver; filtre: Driv
           <input name="note" maxLength={500} className="min-h-11 rounded-xl border border-line bg-surface px-3" />
         </label>
         {d.status === "pending" && ready && !ready.steps.some((s) => s.code === "billing" && s.done) && <p className="rounded-xl bg-accent-soft p-3 text-sm">Société incomplète : ses bons de commande ne seront pas en règle. Vérifie son inscription au registre VTC avant de valider.</p>}
-        <div className="flex flex-wrap gap-2">
-          {ACTIONS[d.status].map((a) => (
-            <button
-              key={a.status}
-              type="submit"
-              name="status"
-              value={a.status}
-              aria-label={`${a.label} : ${d.company}`}
-              className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${a.primary ? "bg-brand text-brand-ink" : "border border-line bg-surface"}`}
-            >
-              {a.label}
-            </button>
-          ))}
-        </div>
+        <DriverStatusControls company={d.company} options={ACTIONS[d.status]} />
       </form>
     </li>
   );

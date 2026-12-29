@@ -6,6 +6,7 @@ import {readFileSync} from "node:fs";
 import {Stepper} from "./stepper";
 import {BookingReferenceSearch} from "./booking-reference-search";
 import {PassengerNavigation} from "./passenger-navigation";
+import {DriverStatusControls} from "../app/admin/chauffeurs/status-controls";
 
 vi.mock("next/navigation",()=>({usePathname:()=>"/passager/courses"}));
 vi.mock("next/link",()=>({default:({children,href,...rest}:{children:React.ReactNode;href:string})=>createElement("a",{href,...rest},children)}));
@@ -68,4 +69,11 @@ describe("fiabilité des interactions métier",()=>{
     expect(portal).toContain("Prix calculés pour");
     expect(portal).toContain("Tarif à calculer après sélection");
   });
+});
+
+it("ne soumet pas une décision administrative tant qu’aucune option n’est choisie",()=>{
+  const html=renderToStaticMarkup(createElement(DriverStatusControls,{company:"Société test",options:[{status:"suspended",label:"Suspendre"},{status:"verified",label:"Valider"}]}));
+  expect(html).toMatch(/<button[^>]*type="button"[^>]*aria-label="Suspendre : Société test"/);
+  expect(html).toMatch(/<button[^>]*type="submit"[^>]*name="status"[^>]*disabled=""/);
+  expect(html).toContain("Aucune modification");
 });
