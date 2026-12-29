@@ -18,8 +18,8 @@ export function BookingProgress({review}: {review: boolean}) {
   </ol>;
 }
 
-type Summary = { from: string; to: string; pickupAt: string; passengers: number; luggage: number; vehicle?: string | null; seats?: number | null; network?: "usual" | "network"; instant?: boolean };
-export function BookingRouteSummary({from,to,pickupAt,passengers,luggage,vehicle,seats,network,instant}:Summary) {
+type Summary = { from: string; to: string; pickupAt: string; passengers: number; luggage: number; vehicle?: string | null; seats?: number | null; network?: "usual" | "network"; instant?: boolean; returnAt?: string | null };
+export function BookingRouteSummary({from,to,pickupAt,passengers,luggage,vehicle,seats,network,instant,returnAt}:Summary) {
   return <section aria-label="Récapitulatif du trajet" className="relais-reveal overflow-hidden rounded-2xl border border-hairline bg-surface">
     <div className="relative grid gap-5 p-4">
       <span aria-hidden="true" className="absolute left-[22px] top-8 bottom-9 w-px bg-brand/40"/>
@@ -28,6 +28,7 @@ export function BookingRouteSummary({from,to,pickupAt,passengers,luggage,vehicle
     </div>
     <dl className="grid grid-cols-2 gap-3 border-t border-line p-4 text-sm">
       <div className="col-span-2"><dt className="text-xs font-semibold text-muted">Prise en charge, heure de Paris</dt><dd className="mt-1 font-semibold">{localDateLabel(pickupAt)}</dd></div>
+      {returnAt && <div className="col-span-2"><dt className="text-xs font-semibold text-muted">Retour, même trajet dans l’autre sens</dt><dd className="mt-1 font-semibold">{localDateLabel(returnAt)}</dd></div>}
       <div><dt className="text-xs text-muted">Passagers</dt><dd className="font-bold tabular-nums">{passengers}</dd></div>
       <div><dt className="text-xs text-muted">Bagages</dt><dd className="font-bold tabular-nums">{luggage}</dd></div>
       {vehicle && network!=="network" && <div className="col-span-2"><dt className="text-xs text-muted">Véhicule proposé</dt><dd className="font-semibold">{vehicle}{seats ? `, ${seats} places` : ""}</dd></div>}

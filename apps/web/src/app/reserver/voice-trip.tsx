@@ -10,7 +10,7 @@ import type { SavedPlace } from "@/lib/saved-places";
 import { hush, say, useSpeech } from "@/lib/voice/speech";
 
 type Talk = typeof import("@/lib/voice/dialog") & typeof import("@/lib/voice/places");
-export type VoiceRide = { from: Place; to: Place; pickupAt: string; passengers: number; luggage: number | null };
+export type VoiceRide = { from: Place; to: Place; pickupAt: string; passengers: number; luggage: number | null; back: boolean };
 
 const lookup = (signal: AbortSignal) => async (query: string, near: Point | null): Promise<Place[] | null> => {
   const res = await fetch("/api/adresses", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: query, ignOnly: true, ...(near ? { origin: near } : {}) }), signal });
@@ -112,8 +112,8 @@ export function VoiceTrip({ onReady, onOpen, saved }: { saved?: readonly SavedPl
       ))}</ul>}
 
       {recap && <div className="grid gap-3">
-        {(d.options || d.back || d.weekly) && <p className="text-mist">{[d.options && "Vous choisirez les options, comme un siège enfant, à la dernière étape.", d.back && "Faites une deuxième demande pour le retour.", d.weekly && "Voici la première course. Avec un compte, vous pourrez ensuite la répéter chaque semaine depuis Mes réservations."].filter(Boolean).join(" ")}</p>}
-        <button type="button" onClick={() => { stop(); hush(); onReady({ from: d.from!, to: d.to!, pickupAt: d.pickupAt, passengers: d.passengers!, luggage: d.luggage }); }} className="min-h-14 rounded-xl bg-mint px-5 text-lg font-semibold text-deep">Voir le prix</button>
+        {(d.options || d.back || d.weekly) && <p className="text-mist">{[d.options && "Vous choisirez les options, comme un siège enfant, à la dernière étape.", d.back && "Vous donnerez l’heure du retour juste après.", d.weekly && "Voici la première course. Avec un compte, vous pourrez ensuite la répéter chaque semaine depuis Mes réservations."].filter(Boolean).join(" ")}</p>}
+        <button type="button" onClick={() => { const ride = { from: d.from!, to: d.to!, pickupAt: d.pickupAt, passengers: d.passengers!, luggage: d.luggage, back: d.back }; hush(); close(); onReady(ride); }} className="min-h-14 rounded-xl bg-mint px-5 text-lg font-semibold text-deep">{d.back ? "Donner l’heure du retour" : "Voir le prix"}</button>
       </div>}
       <p className="text-xs text-mist">{spoken && mic.supported ? "Votre voix est transcrite par le service de votre navigateur, par exemple Google ou Apple. Relais VTC reçoit seulement les adresses à chercher." : "Votre texte est lu sur votre appareil. Seules les adresses à chercher sont envoyées."}</p>
     </section>

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { dayLabel, timeLabel } from "@/lib/booking-labels";
 import { bookingEmailsReady } from "@/lib/email/booking-emails";
+import { OtherLegLink } from "@/components/other-leg";
+import { getOtherLeg } from "@/lib/round-trip";
 import { clientStatusText, getTracking, type Tracking } from "@/lib/tracking";
 
 export const metadata: Metadata = { title: "Suivi de votre demande", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -35,6 +37,7 @@ export default async function ThanksPage({ searchParams }: { params: Promise<{ s
   try { t = await getTracking(suivi); } catch { return <UnverifiedReceipt />; }
   if (!t || t.reference !== ref) return <UnverifiedReceipt />;
 
+  const other = await getOtherLeg(suivi);
   const pending = t.networkState === "pending";
   const status = clientStatusText(t.status, pending);
   const closed = ["cancelled", "no_show"].includes(t.status);
@@ -50,7 +53,7 @@ export default async function ThanksPage({ searchParams }: { params: Promise<{ s
         </div>
         <div className="space-y-4 p-6 sm:p-8">
           <div>
-            <p className="text-xs font-bold text-muted">Votre trajet</p>
+            <p className="text-xs font-bold text-muted">{other?.isReturn ? "Votre aller" : "Votre trajet"}</p>
             <p className="mt-1 font-semibold first-letter:uppercase">{dayLabel(t.pickupAt)} à {timeLabel(t.pickupAt)}</p>
           </div>
           <ol className="space-y-3 border-l-2 border-hairline pl-4">
@@ -61,6 +64,7 @@ export default async function ThanksPage({ searchParams }: { params: Promise<{ s
           {needsConfirmation && <p className="rounded-xl bg-sunken p-3 text-sm">La prise en charge n’est pas encore confirmée. Suivez le dossier pour connaître son évolution.{bookingEmailsReady() && " Si vous avez indiqué votre e-mail, la réponse du chauffeur vous y sera envoyée."}</p>}
         </div>
       </section>
+      {other && <OtherLegLink leg={other} />}
       <Link href={`/suivi/${suivi}`} prefetch={false} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">
         {needsConfirmation ? "Suivre ma demande" : "Suivre ma course"}
       </Link>

@@ -23,3 +23,9 @@ it("une précision partielle ne lance pas une réservation dégradée",async()=>
  expect(await submitRequestAction(null,form({transportLocation:""}))).toHaveProperty("error");
  expect(mock.submit).not.toHaveBeenCalled();
 });
+it("aller-retour : le vol de l'aller et celui du retour restent chacun sur leur trajet",async()=>{
+ await submitRequestAction(null,form({ride:JSON.stringify({...ride,returnAt:"2026-12-28T10:00"}),returnFlight:"AF7502",message:"Deux valises"}));
+ const sent=mock.submit.mock.calls[0]?.[1];
+ expect(sent.returnMessage).toBe("Vol : AF7502 · Deux valises");expect(sent.message).toContain("AF7501");expect(sent.message).not.toContain("AF7502");
+ await submitRequestAction(null,form({returnFlight:"AF7502"}));expect(mock.submit.mock.calls[1]?.[1]).not.toHaveProperty("returnMessage");
+});

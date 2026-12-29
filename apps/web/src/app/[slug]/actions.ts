@@ -19,6 +19,7 @@ const MESSAGES: Record<PublicBookingReason, string> = {
   pickup: "Choisissez une adresse de départ en France dans la liste.",
   dropoff: "Choisissez une adresse d'arrivée en France dans la liste.",
   pickupAt: "Choisissez une date et une heure au moins une heure à l'avance.",
+  returnAt: "Le retour doit partir après la fin de l’aller.",
   passengers: "Ce véhicule n'a pas assez de places pour ce nombre de passagers.",
   luggage: "Indiquez entre 0 et 10 bagages.",
   options: "Une option demandée n'est pas proposée par ce chauffeur.",
@@ -76,6 +77,13 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
     arrivalDate:field(form,"transportArrivalDate"),location:field(form,"transportLocation"),departureDate:field(form,"transportDepartureDate"),message:field(form,"message")});
   if("error" in transport)return {error:transport.error};
   const message=transport.message;
+  // Le vol ou le train du retour va avec le trajet retour, jamais avec l'aller.
+  let returnMessage:string|undefined;
+  if(typeof ride.returnAt==="string"){
+    const back=passengerTransportNote({pilot:hasFullApp(process.env),flight:field(form,"returnFlight"),train:field(form,"returnTrain"),arrivalDate:"",location:"",departureDate:"",message:field(form,"message")});
+    if("error" in back)return {error:back.error};
+    returnMessage=back.message;
+  }
   let linkedAccountId: string | undefined;
   let historyAccountId: string | undefined;
   const mode=field(form,"accountBooking");
@@ -114,6 +122,7 @@ export async function submitRequestAction(_prev: RequestState, form: FormData): 
       phone: field(form, "phone"),
       email: field(form, "email"),
       message,
+      ...(returnMessage !== undefined ? { returnMessage } : {}),
       website: field(form, "website"),
       startedAt: field(form, "startedAt"),
       partnerCode: field(form, "partnerCode"),

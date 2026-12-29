@@ -27,5 +27,7 @@ export async function GET(req: Request) {
   await sqlOwner()`SELECT app.erase_old_orders()`.catch((e: unknown) => { if ((e as { code?: string }).code !== "42883") Sentry.captureException(e); });
   // Adresses enregistrées sans usage depuis 3 ans (migration 0120) ; 42883 : fonction pas encore installée.
   await sqlOwner()`SELECT app.erase_old_places()`.catch((e: unknown) => { if ((e as { code?: string }).code !== "42883") Sentry.captureException(e); });
+  // Paires aller-retour de plus d'un an (migration 0122).
+  await sqlOwner()`SELECT app.erase_old_round_trips()`.catch((e: unknown) => { if ((e as { code?: string }).code !== "42883") Sentry.captureException(e); });
   return NextResponse.json({ ok: true, courses: Number(r?.rides_reminders ?? 0), pieces: Number(r?.document_reminders ?? 0), emails, effaces: erased });
 }
