@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": {
-      "feature/groupes": false, "publication/groupes": false, "feature/aller-retour": false, "feature/aller-retour-chauffeur": false, "publication/aller-retour-chauffeur": false, "feature/adresses-page-chauffeur": false, "publication/adresses-page-chauffeur": false, "publication/aller-retour": false, "publication/sans-bandeau": false, "appli/0.4.1": false, "publication/appli-en-attente": false, "publication/appli-041": false,
+      "feature/groupes-suite": false, "publication/groupes-suite": false, "feature/groupes": false, "publication/groupes": false, "feature/aller-retour": false, "feature/aller-retour-chauffeur": false, "publication/aller-retour-chauffeur": false, "feature/adresses-page-chauffeur": false, "publication/adresses-page-chauffeur": false, "publication/aller-retour": false, "publication/sans-bandeau": false, "appli/0.4.1": false, "publication/appli-en-attente": false, "publication/appli-041": false,
       "feature/clients-reguliers": false, "feature/textes-simples": false, "feature/trajets-reguliers": false,
       "feature/chu-dabord": false,
       "publication/lieux-connus": false,
