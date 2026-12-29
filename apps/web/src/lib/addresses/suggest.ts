@@ -73,7 +73,7 @@ export async function suggest(text: string, near: Point | null, ign: Ign): Promi
     const guess = ours.length || exact.length ? [] : townsNear(q, near);
     // Une vraie ville à une lettre près passe devant un hameau : « guerrande » en est un, à Ploudiry.
     // Le nom d'une ville seul : la ville d'abord. Sinon le lieu qui porte tous les mots, puis l'IGN, puis les noms approchants.
-    const star = known.find((k) => k.named)?.place, whole = norm(q), town = !!towns[0] && norm(townName(towns[0].label)) === whole;
+    const star = exact.find((p) => known.some((k) => k.named && k.place.label === p.label)), whole = norm(q), town = !!towns[0] && norm(townName(towns[0].label)) === whole;
     // « Louvre » : le musée, avant Louvres dans le Val-d'Oise. « Chambord » écrit en entier reste la ville.
     places = star && !typed && !sites.length && !town ? [star, ...ours.slice(0, 2), ...exact, ...found] : ours.length ? [...ours.slice(0, exact.length ? 3 : MAX), ...exact, ...found] : [...exact.slice(0, 4), ...guess, ...found, ...nearly];
   }
