@@ -20,6 +20,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { passengerIdentity } from "@/lib/passenger-identity";
 import {bookingContactPrefill,type BookingContactPrefill} from "@/lib/booking-contact";
 import { passengerClientLink } from "@/lib/client-links";
+import { readSavedPlaces } from "@/lib/saved-places-reader";
 import { RequestForm } from "./request-form";
 
 export const dynamic = "force-dynamic";
@@ -76,7 +77,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
   }
   const code = normalizePartnerCode(Array.isArray(raw) ? raw[0] : raw);
   const partner = code ? await getPublicPartner(d.slug, code) : null;
-  const [photo, reviews, found, intro, city] = await Promise.all([photoUrl(d.photoKey).catch(() => null), getPublicReviews(d.slug), publicFacts(d.slug), publicIntro(d.slug), d.city ? getCity(citySlug(d.city)).catch(() => null) : null]);
+  const [saved, photo, reviews, found, intro, city] = await Promise.all([accountBooking || historyBooking ? readSavedPlaces() : null, photoUrl(d.photoKey).catch(() => null), getPublicReviews(d.slug), publicFacts(d.slug), publicIntro(d.slug), d.city ? getCity(citySlug(d.city)).catch(() => null) : null]);
   const facts = found.get(d.slug) ?? [], sections = showcaseSections(facts), spoken = spokenLine(facts);
   const paid = sections.find((s) => s.key === "pay"), languages = languageCodes(facts), origin = publicOrigin();
   const crumbs = [{ name: "France", path: "/" }, { name: "Chauffeurs", path: "/chauffeurs" }, ...(city ? [{ name: city.name, path: `/chauffeurs/${city.slug}` }] : []), { name: d.company, path: `/${d.slug}` }];
@@ -117,7 +118,7 @@ export default async function DriverPage({ params, searchParams }: { params: Pro
       {accountBooking && <p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Vous réservez depuis votre compte rattaché. Votre demande sera ajoutée à votre fiche existante chez ce chauffeur.</p>}
       {historyBooking&&<p className="rounded-2xl bg-brand-soft p-4 text-sm font-semibold text-brand">Cette demande sera conservée dans votre historique privé, sans rattachement automatique au chauffeur.</p>}
       <RequestForm accountBooking={accountBooking} historyBooking={historyBooking} pilot={hasFullApp(process.env)} slug={d.slug} vehicle={d.vehicleLabel} seats={d.seats} options={d.options} partnerCode={partner ? code : null} fromQr={sp.o === "qr"}
-        initialContact={initialContact} initialFrom={prefill.from} initialTo={prefill.to} />
+        initialContact={initialContact} saved={saved} initialFrom={prefill.from} initialTo={prefill.to} />
       {hasSurcharge(d.tariff.surcharge) && <p className="text-sm text-muted">Tarifs de ce chauffeur : {surchargeSummary(d.tariff.surcharge)}. La majoration est déjà comprise dans le prix affiché avant votre demande.</p>}
       {intro && (
         <section aria-labelledby="presentation" className="grid gap-2">
