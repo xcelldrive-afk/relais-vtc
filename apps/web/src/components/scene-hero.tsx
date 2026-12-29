@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Chevron, Icon, type IconName } from "./icons";
+import { Chevron, IconBadge, type IconName } from "./icons";
 
 export type HeroLink = { icon: IconName; label: string; detail: string; href: string };
 
@@ -20,10 +20,10 @@ export function SceneHero({ title, lead, compact = false, children }: { /** Sous
 /** Trois départs au plus, sur une seule surface. */
 export function HeroLinks({ label, links }: { label: string; links: HeroLink[] }) {
   return (
-    <nav aria-label={label} className="mt-2 w-full max-w-3xl rounded-3xl bg-sunken p-2 text-left sm:flex">
+    <nav aria-label={label} className="mt-2 grid w-full max-w-4xl gap-2 text-left sm:flex">
       {links.map((d) => (
-        <Link key={d.href + d.label} href={d.href} className="epure-ligne flex min-h-16 flex-1 items-center gap-3 rounded-2xl px-4 py-3">
-          <Icon name={d.icon} className="size-6 text-brand" />
+        <Link key={d.href + d.label} href={d.href} className="relais-visual-link epure-ligne flex min-h-20 min-w-0 flex-1 items-center gap-3 rounded-2xl border border-line bg-raised px-3 py-3 hover:border-brand/40 sm:px-4">
+          <IconBadge name={d.icon} />
           <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{d.label}</span><span className="block text-sm text-muted">{d.detail}</span></span>
           <Chevron />
         </Link>

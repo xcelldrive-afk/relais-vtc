@@ -322,3 +322,13 @@ html:has(.epure-barre) { scroll-padding-block-start: 5rem; }
 :where(main, section[id], h1[id], h2[id]) { scroll-margin-block-start: .5rem; }
 .relais-row:focus-visible { outline-offset: -3px; }
 @media (prefers-reduced-motion: reduce) { .carte-lieu, .carte-region { transition: none; } }
+
+/* Signature pictographique Relais : l'ocre est un détail graphique, jamais un statut.
+   Aucune animation automatique ; la micro-interaction suit l'intention et la préférence système. */
+.relais-pictogram { --pictogram-accent: color-mix(in srgb, var(--brand) 40%, var(--accent) 60%); }
+.relais-pictogram[data-tone="deep"] { --pictogram-accent: #F0A94A; }
+@media (prefers-reduced-motion: no-preference) {
+  .relais-pictogram, .relais-nav-icon { transition: background-color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(.2,.8,.2,1); }
+  .relais-visual-link:is(:hover,:focus-visible) .relais-pictogram { transform: translateY(-2px); }
+  a:active .relais-nav-icon { transform: scale(.94); }
+}

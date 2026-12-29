@@ -16,7 +16,7 @@ describe("identité pictographique Relais",()=>{
  it("a des glyphes distincts pour les services et les outils, décoratifs et non focusables",()=>{
    const names=["plane","train","rides","hotel","luggage","network","wallet","chart","shield","document","inbox","settings","compass","swap"] as const;
    const shapes=names.map(name=>{
-     const h=renderToStaticMarkup(createElement(icons.Icon,{name:name as icons.IconName}));
+     const h=renderToStaticMarkup(createElement(icons.Icon,{name}));
      expect(h).toContain('aria-hidden="true"');expect(h).toContain('focusable="false"');
      expect(h).toContain('data-icon="'+name+'"');
      const d=[...h.matchAll(/<path[^>]+d="([^"]+)"/g)].map(m=>m[1]).join("|");
@@ -25,7 +25,7 @@ describe("identité pictographique Relais",()=>{
    expect(new Set(shapes).size).toBe(names.length);
  });
  it("propose un pictogramme de service à deux tons sans texte accessible redondant",()=>{
-   const Badge=Reflect.get(icons,"IconBadge") as React.ComponentType<{name:string;tone:string}>;
+   const Badge=icons.IconBadge;
    const h=renderToStaticMarkup(createElement(Badge,{name:"hotel",tone:"deep"}));
    expect(h).toContain('aria-hidden="true"');expect(h).toContain('data-icon="hotel"');expect(h).toContain("relais-pictogram");
  });

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { IconBadge, type IconName } from "./icons";
 import { isDriverPilot } from "@/lib/pilot-config";
 
 const steps = ["Créer mon compte chauffeur", "Confirmer mon e-mail", "Compléter mon profil"];
@@ -33,12 +34,12 @@ export function OnboardingJourney({ children }: { children?: ReactNode }) {
         </div>
         <ul className="divide-y divide-white/15 border-t border-white/15">
           {[
-            ["Tes clients restent les tiens", "Un répertoire dédié, des demandes rattachées à ton compte."],
-            ["Partage à ta façon", "Transmets une course à un collègue, avec ou sans commission."],
-            ["Suis ton activité", "Retrouve tes réservations, ton agenda et tes revenus prévus."],
-          ].map(([title, description]) => (
-            <li key={title} className="py-4">
-              <h3 className="font-medium">{title}</h3><p className="mt-0.5 text-sm text-mist">{description}</p>
+            ["clients", "Tes clients restent les tiens", "Un répertoire dédié, des demandes rattachées à ton compte."],
+            ["network", "Partage à ta façon", "Transmets une course à un collègue, avec ou sans commission."],
+            ["chart", "Suis ton activité", "Retrouve tes réservations, ton agenda et tes revenus prévus."],
+          ].map(([icon, title, description]) => (
+            <li key={title} className="flex items-start gap-3 py-4">
+              <IconBadge name={icon as IconName} tone="deep"/><div className="min-w-0"><h3 className="font-medium">{title}</h3><p className="mt-0.5 text-sm text-mist">{description}</p></div>
             </li>
           ))}
         </ul>

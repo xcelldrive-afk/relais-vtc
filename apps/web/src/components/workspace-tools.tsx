@@ -2,7 +2,7 @@
 
 import {useId,useRef,useState} from "react";
 import {filterWorkspaceTools,type ToolGroup} from "@/lib/pilot-workspace-tools";
-import {Icon} from "./icons";
+import {Icon,IconBadge,workspaceGroupIcon} from "./icons";
 import {group,Row} from "./ui";
 
 export function WorkspaceTools({groups}:{groups:readonly ToolGroup[]}) {
@@ -32,7 +32,7 @@ export function WorkspaceTools({groups}:{groups:readonly ToolGroup[]}) {
       </div> : <div className="grid min-w-0 grid-cols-1 items-start gap-x-6 gap-y-7 md:grid-cols-2">
         {filtered.map((g)=>(
           <nav key={g.label} aria-label={g.label} className="grid min-w-0 gap-2">
-            <h2 className="font-display text-lg font-medium">{g.label}</h2>
+            <h2 className="flex min-w-0 items-center gap-3 font-display text-lg font-medium"><IconBadge name={workspaceGroupIcon(g.label)} size="sm"/><span className="min-w-0 break-words">{g.label}</span></h2>
             <ul className={group}>{g.links.map((link)=><li key={link.href}><Row href={link.href} prefetch={false}>{link.label}</Row></li>)}</ul>
           </nav>
         ))}
