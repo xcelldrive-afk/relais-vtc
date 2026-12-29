@@ -24,6 +24,13 @@ export const HOME_RULES: Fact[] = [
   { term: "L’annulation", text: "Gratuite et en ligne jusqu’à 2 heures avant la prise en charge." },
 ];
 
+/** Les mêmes règles, résumées par un chiffre. */
+export const HOME_FIGURES: { figure: string; unit?: string; term: string; text: string }[] = [
+  { figure: "1", unit: "prix", term: "Le prix", text: "Affiché avant l’envoi, majorations comprises. Une fois la course confirmée, il ne change plus, sauf si vous la modifiez ou si l’attente est facturée." },
+  { figure: String(waitingFreeMin("")), unit: "min", term: "L’attente", text: `Gratuites, et ${waitingFreeMin("Aéroport")} minutes à l’aéroport. Ensuite, ${formatEuros(WAITING_SLICE_CENTS)} par tranche de ${WAITING_SLICE_MIN} minutes entamée, que le chauffeur peut choisir d’offrir.` },
+  { figure: "2", unit: "h", term: "L’annulation", text: "Vous annulez gratuitement, en ligne, jusqu’à 2 heures avant la prise en charge." },
+];
+
 export const HOME_FAQ: Faq[] = [
   { question: "Faut-il créer un compte pour réserver ?", answer: "Non. Vous envoyez votre demande avec votre nom et votre téléphone, et vous la suivez avec un lien personnel. Un compte sert seulement à retrouver vos trajets et votre chauffeur habituel." },
   { question: "Qui sont les chauffeurs de Relais VTC ?", answer: "Des chauffeurs VTC indépendants. Relais VTC vérifie leur fiche avant de les rendre réservables. Chacun fixe ses propres tarifs et choisit les heures où il se rend réservable." },
