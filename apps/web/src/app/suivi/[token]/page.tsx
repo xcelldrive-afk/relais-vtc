@@ -32,6 +32,8 @@ import { getClientIssue } from "@/lib/rides/issues";
 import { ClientIssuePanel } from "./issue";
 import { getClientEvent, getRebook, googleEventUrl } from "@/lib/rides/client-extras";
 import { siteOrigin } from "@/lib/site-origin";
+import { OtherLegLink } from "@/components/other-leg";
+import { getOtherLeg } from "@/lib/round-trip";
 
 export const metadata: Metadata = { title: "Suivi de votre course", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -47,7 +49,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     const order = await getPublicOrder(token);
     if (!order) notFound();
     if (order.status === "searching") scheduleFollowups();
-    return <OrderTracking token={token} order={order} />;
+    return <OrderTracking token={token} order={order} other={await getOtherLeg(token)} />;
   }
   const pending=t.networkState==="pending";
   const waiting=["confirmed","accepted"].includes(t.status)&&t.payment!==undefined&&paymentBlocksDeparture(t.payment);
@@ -57,7 +59,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
   // Carte et photo sont des plus : en panne ou sans migration 0080, le suivi par étapes reste complet.
   const mapped = step !== null && step > 0 && step < TRACKING_STEPS.length - 1;
   const settled = ["confirmed", "accepted"].includes(t.status) && !pending && !waiting;
-  const [live, photo, noShowBp, waitMin, delay, wait, issue, event, rebook] = await Promise.all([
+  const [live, photo, noShowBp, waitMin, delay, wait, issue, event, rebook, other] = await Promise.all([
     mapped ? getLiveTrip(token).catch(() => null) : null,
     showDriver ? trackingVehiclePhoto(token).then(photoUrl).catch(() => null) : null,
     ["cancelled", "completed"].includes(t.status) ? null : getPublicNoShowBp(token).catch(() => null),
@@ -67,6 +69,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
     getClientIssue(token).catch(() => null),
     settled ? getClientEvent(token).catch(() => null) : null,
     settled || t.status === "completed" ? getRebook(token, false).catch(() => null) : null,
+    getOtherLeg(token),
   ]);
   const request = ["draft", "confirmed", "cancelled"].includes(t.status) ? await getRequestState(token).catch(() => null) : null;
   if (request?.waiting) scheduleFollowups();
@@ -123,6 +126,8 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         {noShowBp !== null && t.totalCents !== null && <p className="text-sm text-muted">{t.status === "no_show" ? "Vous n’étiez pas au rendez-vous :" : <>{waitMin > 0 && <>Le chauffeur vous attend {waitLabel(waitMin)} après {delay?.until ? "l’arrivée annoncée" : "l’heure prévue"}. </>}En cas d’absence,</>} {noShowBp / 100} % du prix reste dû, soit {formatEuros(noShowDueCents(t.totalCents, noShowBp))}.</p>}
       </section>
 
+      {other && <OtherLegLink leg={other} />}
+
       {showDriver && (
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
           <h2 className="text-lg">{relay ? "Votre contact" : "Votre chauffeur"}</h2>
@@ -162,11 +167,11 @@ export default async function TrackingPage({ params }: { params: Promise<{ token
         <a href={`/suivi/${token}/facture`} className={btn.primary}>Télécharger la facture (PDF)</a>
         <p className="text-sm text-muted">Établie par {t.ownerCompany}.</p>
       </section>}
-      {rebook && <section aria-labelledby="encore" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
+      {rebook && (!other || t.status === "completed") && <section aria-labelledby="encore" className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
         <h2 id="encore" className="text-lg">{t.status === "completed" ? "Un autre trajet ?" : "Besoin du retour ?"}</h2>
         <div className={`grid gap-2 ${t.status === "completed" ? "sm:grid-cols-2" : ""}`}>
           {t.status === "completed" && <Link href={`/suivi/${token}/reserver`} prefetch={false} className={btn.primary}>Réserver à nouveau</Link>}
-          <Link href={`/suivi/${token}/reserver?sens=retour`} prefetch={false} className={btn.secondary}>Réserver le retour</Link>
+          {!other && <Link href={`/suivi/${token}/reserver?sens=retour`} prefetch={false} className={btn.secondary}>Réserver le retour</Link>}
         </div>
         <p className="text-sm text-muted">Avec {t.ownerCompany}. Vos adresses sont reprises.</p>
       </section>}

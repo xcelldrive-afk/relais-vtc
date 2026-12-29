@@ -12,7 +12,7 @@ import { normalizePartnerCode } from "@/lib/partners";
 import { computeRoute, inFrance, type RouteSource } from "@/lib/route";
 
 export type PublicBookingReason =
-  | "not_found" | "pickup" | "dropoff" | "pickupAt" | "passengers" | "luggage" | "options"
+  | "not_found" | "pickup" | "dropoff" | "pickupAt" | "returnAt" | "passengers" | "luggage" | "options"
   | "clientName" | "phone" | "email" | "message" | "bot" | "too_many" | "form" | "unavailable" | "request_invalid" | "request_reused" | "account_link";
 
 export class PublicBookingError extends Error {
@@ -79,6 +79,8 @@ const rideInput = z.object({
   passengers: z.coerce.number().int().min(1).max(8),
   luggage: z.coerce.number().int().min(0).max(10),
   options: z.record(z.string(), z.coerce.number().int().min(1).max(3)).default({}),
+  /** Aller-retour : départ du retour, adresses inversées. */
+  returnAt: z.string().max(16).optional(),
 });
 export type PublicRideInput = z.input<typeof rideInput>;
 export { rideInput as publicRideSchema };
@@ -120,6 +122,33 @@ async function price(driver: PublicDriver, ride: ReturnType<typeof parseRide>): 
   }
 }
 
+/** Le retour du même trajet : adresses inversées, mêmes passagers, mêmes options. */
+export const returnLeg = <T extends { pickup: unknown; dropoff: unknown; pickupAt: unknown; returnAt?: string }>(r: T): Omit<T, "returnAt"> => {
+  const { returnAt, ...leg } = r;
+  return { ...leg, pickup: r.dropoff, dropoff: r.pickup, pickupAt: returnAt! };
+};
+/** Un seul prix à montrer pour les deux trajets ; le détail dit lequel. « Immédiat » seulement si les deux le sont. */
+export function bothLegs<T extends { totalCents: number; lines: QuoteLine[] }>(out: T, back: T): Pick<T, "totalCents" | "lines"> {
+  const name = (leg: string, l: QuoteLine): QuoteLine => ({ ...l, label: `${leg} : ${l.label.charAt(0).toLowerCase()}${l.label.slice(1)}` });
+  return { totalCents: out.totalCents + back.totalCents, lines: [...out.lines.map((l) => name("Aller", l)), ...back.lines.map((l) => name("Retour", l))] };
+}
+/** La base laisse 15 minutes entre deux courses : un retour plus serré attend la réponse du chauffeur, il n'est jamais annoncé « immédiat ». */
+const restBetween = (outAt: number, durationS: number, backAt: number) => backAt >= outAt + durationS * 1000 + 15 * 60_000;
+const worstSource = (a: RouteSource, b: RouteSource): RouteSource => [a, b].includes("estimation") ? "estimation" : [a, b].includes("ign") ? "ign" : a;
+
+type Leg = { ride: ReturnType<typeof parseRide>; est: PublicEstimate };
+async function roundTrip(driver: PublicDriver, input: PublicRideInput, now: Date): Promise<{ out: Leg; back: Leg; both: PublicEstimate }> {
+  const ride = parseRide(input, driver, now);
+  let home: ReturnType<typeof parseRide>;
+  try { home = parseRide(returnLeg(input), driver, now); } catch (e) { throw e instanceof PublicBookingError && e.reason === "pickupAt" ? new PublicBookingError("returnAt") : e; }
+  await assertAvailable(driver.slug, ride.pickupAt); await assertAvailable(driver.slug, home.pickupAt);
+  const [a, b] = await Promise.all([price(driver, ride), price(driver, home)]);
+  if (home.pickupAt.getTime() < ride.pickupAt.getTime() + a.durationS * 1000) throw new PublicBookingError("returnAt");
+  const [x, y] = await Promise.all([instantDrivers([driver], ride, { durationS: a.durationS, source: a.routeSource }), instantDrivers([driver], home, { durationS: b.durationS, source: b.routeSource })]);
+  return { out: { ride, est: a }, back: { ride: home, est: b }, both: { ...bothLegs(a, b), distanceM: a.distanceM + b.distanceM, durationS: a.durationS + b.durationS, routeSource: worstSource(a.routeSource, b.routeSource), ...(x.has(driver.slug) && y.has(driver.slug) && restBetween(ride.pickupAt.getTime(), a.durationS, home.pickupAt.getTime()) ? { instant: true } : {}) } };
+}
+const wantsReturn = (input: unknown): input is PublicRideInput => typeof (input as { returnAt?: unknown } | null)?.returnAt === "string";
+
 async function driverOrThrow(slug: string): Promise<PublicDriver> {
   const d = await getPublicDriver(slug);
   if (!d) throw new PublicBookingError("not_found");
@@ -134,6 +163,10 @@ async function assertAvailable(slug: string, at: Date): Promise<void> {
 
 export async function estimatePublicRide(slug: string, input: unknown, now: Date = new Date(),networkRequested=false): Promise<PublicEstimate> {
   const driver = await driverOrThrow(slug);
+  if (wantsReturn(input)) {
+    if (networkRequested) throw new PublicBookingError("form");
+    return (await roundTrip(driver, input, now)).both;
+  }
   const ride = parseRide(input, driver, now);
   if (!networkRequested) await assertAvailable(driver.slug, ride.pickupAt);
   const est = await price(driver, ride);
@@ -143,7 +176,7 @@ export async function estimatePublicRide(slug: string, input: unknown, now: Date
 
 export type ComparedPrice = { cents: number; instant?: boolean } | { unavailable: true };
 export type Comparison = { prices: Record<string, ComparedPrice>; distanceM: number; durationS: number; routeSource: RouteSource };
-const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: true, passengers: true, options: true }).extend({ luggage: rideInput.shape.luggage.default(0) });
+const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: true, passengers: true, options: true, returnAt: true }).extend({ luggage: rideInput.shape.luggage.default(0) });
 
 /**
  * Le prix du même trajet chez plusieurs chauffeurs, chacun avec sa grille. Un seul itinéraire est calculé.
@@ -152,6 +185,14 @@ const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: tru
 export async function comparePublicRide(slugs: string[], input: unknown, now: Date = new Date()): Promise<Comparison> {
   const parsed = compareInput.safeParse(input);
   if (!parsed.success) throw new PublicBookingError("form");
+  if (parsed.data.returnAt !== undefined) {
+    const { returnAt: _, ...out } = parsed.data, [a, b] = await Promise.all([comparePublicRide(slugs, out, now), comparePublicRide(slugs, returnLeg(parsed.data), now)]);
+    const outAt = Date.parse(`${out.pickupAt}Z`), backAt = Date.parse(`${parsed.data.returnAt}Z`), rested = restBetween(outAt, a.durationS, backAt);
+    if (backAt < outAt + a.durationS * 1000) throw new PublicBookingError("returnAt");
+    const prices: Record<string, ComparedPrice> = {};
+    for (const [slug, x] of Object.entries(a.prices)) { const y = b.prices[slug]; prices[slug] = y && "cents" in x && "cents" in y ? { cents: x.cents + y.cents, ...(x.instant && y.instant && rested ? { instant: true } : {}) } : { unavailable: true }; }
+    return { prices, distanceM: a.distanceM + b.distanceM, durationS: a.durationS + b.durationS, routeSource: worstSource(a.routeSource, b.routeSource) };
+  }
   const ride = parsed.data, pickupAt = parisLocalToUtc(ride.pickupAt);
   if (!inFrance(ride.pickup)) throw new PublicBookingError("pickup");
   if (!inFrance(ride.dropoff)) throw new PublicBookingError("dropoff");
@@ -181,6 +222,8 @@ const contactInput = z.object({
   phone: z.string().trim().max(30),
   email: z.union([z.literal(""), z.string().trim().email().max(120)]).default(""),
   message: z.string().trim().max(500).default(""),
+  /** Message du trajet retour : son vol ou son train, puis les mêmes précisions. */
+  returnMessage: z.string().trim().max(500).optional(),
   website: z.string().default(""),
   startedAt: z.string().default("0"),
   partnerCode: z.string().optional(),
@@ -218,7 +261,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   const c = contactInput.safeParse(input);
   if (!c.success) {
     const f = c.error.issues[0]?.path[0];
-    throw new PublicBookingError(f === "clientName" || f === "email" || f === "message" ? f : "phone");
+    throw new PublicBookingError(f === "clientName" || f === "email" || f === "message" ? f : f === "returnMessage" ? "message" : "phone");
   }
   const phone = normalizePhone(c.data.phone);
   if (!phone) throw new PublicBookingError("phone");
@@ -240,6 +283,7 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
         ...(linkedAccountId ? ["compte-rattache", linkedAccountId] : []),
         ...(historyAccountId ? ["compte-autonome",historyAccountId] : []),
         ...(networkRequested ? ["reseau-demande"] : []),
+        ...(c.data.returnMessage !== undefined ? ["retour", c.data.returnMessage] : []),
       ])).digest("hex");
       try {
         const previous = (historyAccountId ? await sqlOwner()`SELECT * FROM app.public_booking_account_replay(${requestId}::uuid, ${fingerprint}::text, ${historyAccountId}::uuid)` : await sqlOwner()`SELECT * FROM app.public_booking_replay(${requestId}::uuid, ${fingerprint}::text)`) as ReceiptRow[];
@@ -251,22 +295,16 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
   }
 
   const driver = await driverOrThrow(slug);
-  const ride = parseRide(input, driver, now);
-  if (!networkRequested) await assertAvailable(driver.slug, ride.pickupAt);
-  const est = await price(driver, ride);
-  if (c.data.displayedQuote?.totalCents !== est.totalCents || c.data.displayedQuote.routeSource !== est.routeSource) {
-    throw new PublicQuoteChanged(est);
-  }
-  const payload = {
+  const payloadOf = (ride: ReturnType<typeof parseRide>, est: PublicEstimate, instantOk: boolean, message: string) => ({
     slug: driver.slug,
     // La base relit l'agenda sous verrou : deux clients ne peuvent pas prendre la même heure.
-    ...(!networkRequested && (await instantAllowed(driver, ride.pickup, est.routeSource)) ? { instantOk: true } : {}),
+    ...(instantOk ? { instantOk: true } : {}),
     ...(linkedAccountId ? { linkedAccountId } : {}),
     ...(networkRequested ? { networkRequested: true } : {}),
     clientName: c.data.clientName,
     phone,
     email: c.data.email,
-    message: c.data.message,
+    message,
     pickupLabel: ride.pickup.label, pickupLon: ride.pickup.lon, pickupLat: ride.pickup.lat,
     dropoffLabel: ride.dropoff.label, dropoffLon: ride.dropoff.lon, dropoffLat: ride.dropoff.lat,
     pickupAt: ride.pickupAt.toISOString(),
@@ -281,7 +319,27 @@ export async function submitPublicRequest(slug: string, input: PublicRideInput &
     // Absent du JSON si le code est mal formé : la demande part sans partenaire.
     partnerCode: partnerCode ?? undefined,
     channel,
-  };
+  });
+  if (wantsReturn(input)) {
+    if (networkRequested) throw new PublicBookingError("form");
+    if (!requestId || !fingerprint) throw new PublicBookingError("request_invalid");
+    const { out, back, both } = await roundTrip(driver, input, now);
+    if (c.data.displayedQuote?.totalCents !== both.totalCents || c.data.displayedQuote.routeSource !== both.routeSource) throw new PublicQuoteChanged(both);
+    // Les deux trajets sont confirmés tout de suite, ou le chauffeur répond aux deux.
+    const sure = both.instant === true, legs = [payloadOf(out.ride, out.est, sure, c.data.message), payloadOf(back.ride, back.est, sure, c.data.returnMessage ?? c.data.message)].map((x) => JSON.stringify(x));
+    try {
+      const rows = (await sqlOwner()`SELECT * FROM app.public_round_trip_once(${requestId}::uuid, ${fingerprint}::text, ${legs[0]}::jsonb, ${legs[1]}::jsonb, ${historyAccountId ?? null}::uuid)`) as ReceiptRow[];
+      if (rows[0]) return toReceipt(rows[0]);
+      throw new Error("Reçu de réservation indisponible");
+    } catch (e) { bookingWriteError(e); }
+  }
+  const ride = parseRide(input, driver, now);
+  if (!networkRequested) await assertAvailable(driver.slug, ride.pickupAt);
+  const est = await price(driver, ride);
+  if (c.data.displayedQuote?.totalCents !== est.totalCents || c.data.displayedQuote.routeSource !== est.routeSource) {
+    throw new PublicQuoteChanged(est);
+  }
+  const payload = payloadOf(ride, est, !networkRequested && (await instantAllowed(driver, ride.pickup, est.routeSource)), c.data.message);
   if (requestId && fingerprint) {
     try {
       const once = (historyAccountId ? await sqlOwner()`SELECT * FROM app.public_booking_account_once(${requestId}::uuid, ${fingerprint}::text, ${JSON.stringify(payload)}::jsonb, ${historyAccountId}::uuid)` : await sqlOwner()`SELECT * FROM app.public_booking_request_once(${requestId}::uuid, ${fingerprint}::text, ${JSON.stringify(payload)}::jsonb)`) as ReceiptRow[];

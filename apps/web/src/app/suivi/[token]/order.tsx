@@ -2,7 +2,9 @@ import { formatEuros } from "@relais/shared";
 import { ContactActions } from "@/components/contact-actions";
 import { RouteLine } from "@/components/ui";
 import { dayLabel, timeLabel } from "@/lib/booking-labels";
+import { OtherLegLink } from "@/components/other-leg";
 import type { PublicOrder } from "@/lib/orders/orders";
+import type { OtherLeg } from "@/lib/round-trip";
 import { CancelOrderForm } from "./order-cancel";
 import { RefreshTracking } from "./refresh-tracking";
 
@@ -14,7 +16,7 @@ const TEXT: Record<PublicOrder["status"], { title: string; detail: string }> = {
 };
 
 /** Course confirmée par Relais VTC, avant qu'un chauffeur du réseau la prenne. Ensuite, le même lien ouvre le suivi complet. */
-export function OrderTracking({ token, order: o }: { token: string; order: PublicOrder }) {
+export function OrderTracking({ token, order: o, other = null }: { token: string; order: PublicOrder; other?: OtherLeg | null }) {
   const text = TEXT[o.status], open = o.status === "searching" || o.status === "external";
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-12 pt-6 sm:gap-5 sm:pt-10">
@@ -29,6 +31,7 @@ export function OrderTracking({ token, order: o }: { token: string; order: Publi
         <p className="flex items-baseline justify-between gap-4 border-t border-hairline pt-4"><span className="text-muted">Prix, TTC</span><span className="font-display text-2xl font-medium tabular-nums">{formatEuros(o.totalCents)}</span></p>
         {open && <p className="text-sm text-muted">Ce prix ne change plus. Vous réglez votre chauffeur.</p>}
       </section>
+      {other && <OtherLegLink leg={other} />}
       {o.external && <section className="grid gap-3 rounded-2xl border border-line bg-raised p-5 sm:p-6">
         <h2 className="text-lg">Votre chauffeur</h2>
         <p className="font-medium">{o.external.company}</p>

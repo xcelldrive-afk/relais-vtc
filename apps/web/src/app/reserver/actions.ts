@@ -28,5 +28,5 @@ export async function compareDrivers(slugs:unknown,ride:unknown):Promise<{compar
  if(!Array.isArray(slugs)||slugs.length<1||slugs.length>12||slugs.some(s=>typeof s!=="string"))return {error:"Comparaison indisponible."};
  if(!allowRouteEstimate(clientKey(await headers())))return {error:"Trop de calculs en peu de temps. Réessayez dans quelques minutes."};
  try{return {comparison:await comparePublicRide(slugs as string[],ride)};}
- catch(e){return {error:e instanceof PublicBookingError?"Vérifiez les adresses et l’heure du trajet.":"Les prix n’ont pas pu être calculés. Vous pouvez choisir un chauffeur pour voir le sien."};}
+ catch(e){return {error:e instanceof PublicBookingError?(e.reason==="returnAt"?"Le retour doit partir après la fin de l’aller.":"Vérifiez les adresses et l’heure du trajet."):"Les prix n’ont pas pu être calculés. Vous pouvez choisir un chauffeur pour voir le sien."};}
 }

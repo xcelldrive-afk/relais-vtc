@@ -6,7 +6,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { normalizePhone, OptionUnavailableError, parisLocalToUtc, type OptionKind, type QuoteLine } from "@relais/shared";
 import { sqlOwner } from "@/lib/db";
-import { isPublicRequestId, MIN_FILL_MS, PublicBookingError, publicContactSchema, publicRideSchema } from "@/lib/public-booking";
+import { bothLegs, isPublicRequestId, MIN_FILL_MS, PublicBookingError, publicContactSchema, publicRideSchema, returnLeg, type PublicRideInput } from "@/lib/public-booking";
 import { computeRoute, inFrance, type RouteSource } from "@/lib/route";
 import { departmentAt, rankNear, zonesFor, type Base, type Near } from "./near";
 import { needsVan, quoteZone, type ZoneTariff } from "./pricing";
@@ -59,8 +59,26 @@ async function price(input: unknown, now: Date) {
   }
 }
 
+const wantsReturn = (input: unknown): input is PublicRideInput & { returnAt: string; displayedTotal?: unknown } => typeof (input as { returnAt?: unknown } | null)?.returnAt === "string";
+/** Une option n'est proposée pour un aller-retour que si elle l'est des deux côtés ; son prix est celui des deux trajets. */
+function bothQuotes(a: OrderQuote, b: OrderQuote): OrderQuote {
+  const options = Object.fromEntries(Object.entries(a.options).filter(([k]) => k in b.options).map(([k, c]) => [k, c + b.options[k as OptionKind]!])) as OrderQuote["options"];
+  return { ...bothLegs(a, b), options, van: a.van };
+}
+async function legsOf(input: PublicRideInput & { returnAt: string }, now: Date) {
+  const { returnAt: _, ...out } = input, [a, b] = await Promise.all([price(out, now), price(returnLeg(input), now)]);
+  if (a && b && b.ride.at.getTime() < a.ride.at.getTime() + a.route.durationS * 1000) throw new PublicBookingError("returnAt");
+  return a && b ? { a, b } : null;
+}
+
 /** Ce que voit le client avant de réserver. Près d'un chauffeur libre, le délai est court ; sinon XCELL garde le temps d'en trouver un. */
 export async function orderOffer(input: unknown, now: Date = new Date()): Promise<OrderOffer> {
+  if (wantsReturn(input)) {
+    const { returnAt: _, ...out } = input, legs = await legsOf(input, now);
+    if (!legs) return { ok: false, reason: "closed" };
+    const [a, b] = await Promise.all([orderOffer(out, now), orderOffer(returnLeg(input), now)]);
+    return !a.ok ? a : !b.ok ? b : { ok: true, quote: bothQuotes(a.quote, b.quote) };
+  }
   const p = await price(input, now);
   if (!p) return { ok: false, reason: "closed" };
   const hours = (p.ride.at.getTime() - now.getTime()) / 3600_000;
@@ -88,21 +106,30 @@ export async function placeOrder(input: Record<string, unknown>, now: Date = new
   if (!phone) throw new PublicBookingError("phone");
   if (!requestId || !isPublicRequestId(requestId)) throw new PublicBookingError("request_invalid");
   const raw = publicRideSchema.safeParse(input);
-  const fingerprint = createHash("sha256").update(JSON.stringify([raw.success ? raw.data : null, c.data.clientName, phone, c.data.email, c.data.message])).digest("hex");
+  const fingerprint = createHash("sha256").update(JSON.stringify([raw.success ? raw.data : null, c.data.clientName, phone, c.data.email, c.data.message, ...(c.data.returnMessage !== undefined ? ["retour", c.data.returnMessage] : [])])).digest("hex");
   try {
     const [done] = (await sqlOwner()`SELECT * FROM app.order_receipt(${requestId}::uuid, ${fingerprint}::text)`) as { reference: string; tracking_token: string }[];
     if (done) return { reference: done.reference, trackingToken: done.tracking_token };
-    const p = await price(input, now);
-    if (!p) throw new PublicBookingError("unavailable");
-    if (Number(input.displayedTotal) !== p.quote.totalCents) throw new OrderPriceChanged(p.quote);
-    const { ride, zone, route, quote } = p;
-    const [row] = (await sqlOwner()`SELECT * FROM app.place_order(${JSON.stringify({
-      requestId, fingerprint, zone: zone.zone, clientName: c.data.clientName, phone, email: c.data.email, message: c.data.message,
+    const payload = async ({ ride, zone, route, quote }: NonNullable<Awaited<ReturnType<typeof price>>>, message: string) => JSON.stringify({
+      requestId, fingerprint, zone: zone.zone, clientName: c.data.clientName, phone, email: c.data.email, message,
       pickupLabel: ride.pickup.label, pickupLon: ride.pickup.lon, pickupLat: ride.pickup.lat, dropoffLabel: ride.dropoff.label, dropoffLon: ride.dropoff.lon, dropoffLat: ride.dropoff.lat,
       pickupAt: ride.at.toISOString(), passengers: ride.passengers, luggage: ride.luggage, options: ride.options, vehicleCategory: quote.van ? "van" : "berline",
       totalCents: quote.totalCents, distanceM: Math.round(route.distanceM), durationS: Math.round(route.durationS),
       breakdown: { lines: quote.lines, routeSource: route.source satisfies RouteSource, zone: zone.zone, channel: "course XCELL" }, near: await nearDriversOf(ride.pickup, zone.radiusKm),
-    })}::jsonb)`) as { reference: string; tracking_token: string }[];
+    });
+    let row: { reference: string; tracking_token: string } | undefined;
+    if (wantsReturn(input)) {
+      const legs = await legsOf(input, now);
+      if (!legs) throw new PublicBookingError("unavailable");
+      const both = bothQuotes(legs.a.quote, legs.b.quote);
+      if (Number(input.displayedTotal) !== both.totalCents) throw new OrderPriceChanged(both);
+      [row] = (await sqlOwner()`SELECT * FROM app.place_round_trip(${await payload(legs.a, c.data.message)}::jsonb, ${await payload(legs.b, c.data.returnMessage ?? c.data.message)}::jsonb)`) as { reference: string; tracking_token: string }[];
+    } else {
+      const p = await price(input, now);
+      if (!p) throw new PublicBookingError("unavailable");
+      if (Number(input.displayedTotal) !== p.quote.totalCents) throw new OrderPriceChanged(p.quote);
+      [row] = (await sqlOwner()`SELECT * FROM app.place_order(${await payload(p, c.data.message)}::jsonb)`) as { reference: string; tracking_token: string }[];
+    }
     return { reference: row!.reference, trackingToken: row!.tracking_token };
   } catch (e) {
     const err = e as { code?: string; message?: string };
