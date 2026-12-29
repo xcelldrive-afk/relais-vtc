@@ -62,7 +62,7 @@ export function WorkspaceShell({ home, name, main, groups, label, menuHref, acti
         {children}
       </div>
       <nav aria-label={`${label}, téléphone`} style={{ gridTemplateColumns: `repeat(${main.length + 1}, minmax(0, 1fr))` }}
-        className="fixed inset-x-0 bottom-0 z-40 grid border-t border-line bg-raised px-1 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
+        className="relais-workspace-mobile-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-line bg-raised px-1 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
         {[...main, { href: menuHref, label: "Menu", icon: "menu" as const }].map((l) => {
           const on = l.href === menuHref ? !inTabs : inTabs?.href === l.href;
           return (

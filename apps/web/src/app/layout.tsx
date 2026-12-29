@@ -7,6 +7,7 @@ import "@fontsource/space-grotesk/700.css";
 import "@/fonts/francais.css";
 import localFont from "next/font/local";
 import "./globals.css";
+import { SkipToMain } from "@/components/skip-to-main";
 import { VisitCounter } from "@/components/visit-counter";
 import { FormGuard } from "@/components/form-guard";
 import { RenderNudge } from "@/components/render-nudge";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {showsTestBanner(process.env) && <aside aria-label="État du site" className="bg-accent-soft text-center text-xs text-ink py-1.5 px-4 print:hidden">
           {pilot ? <>Pilote chauffeurs : trajets fictifs, aucun paiement réel{revision && <span className="max-sm:hidden"> (version {revision})</span>}</> : "Version de test : aucun paiement réel, aucune course réelle."}
         </aside>}
+        <SkipToMain />
         <SiteHeader pilot={hasFullApp(process.env)} />
         {children}
         <SiteFooter pilot={hasFullApp(process.env)} />
