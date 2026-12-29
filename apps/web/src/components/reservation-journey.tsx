@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "./icons";
 import {localDateLabel} from "@/lib/local-date-label";
 import { AddressField, type Place } from "./address-field";
 import {AddressProximityControl,useAddressProximity} from "./address-proximity";
@@ -29,9 +30,9 @@ export function BookingRouteSummary({from,to,pickupAt,passengers,luggage,vehicle
     <dl className="grid grid-cols-2 gap-3 border-t border-line p-4 text-sm">
       <div className="col-span-2"><dt className="text-xs font-semibold text-muted">Prise en charge, heure de Paris</dt><dd className="mt-1 font-semibold">{localDateLabel(pickupAt)}</dd></div>
       {returnAt && <div className="col-span-2"><dt className="text-xs font-semibold text-muted">Retour, même trajet dans l’autre sens</dt><dd className="mt-1 font-semibold">{localDateLabel(returnAt)}</dd></div>}
-      <div><dt className="text-xs text-muted">Passagers</dt><dd className="font-bold tabular-nums">{passengers}</dd></div>
-      <div><dt className="text-xs text-muted">Bagages</dt><dd className="font-bold tabular-nums">{luggage}</dd></div>
-      {vehicle && network!=="network" && <div className="col-span-2"><dt className="text-xs text-muted">Véhicule proposé</dt><dd className="font-semibold">{vehicle}{seats ? `, ${seats} places` : ""}</dd></div>}
+      <div><dt className="flex items-center gap-1.5 text-xs text-muted"><Icon name="clients" className="size-4 text-brand"/>Passagers</dt><dd className="font-bold tabular-nums">{passengers}</dd></div>
+      <div><dt className="flex items-center gap-1.5 text-xs text-muted"><Icon name="luggage" className="size-4 text-brand"/>Bagages</dt><dd className="font-bold tabular-nums">{luggage}</dd></div>
+      {vehicle && network!=="network" && <div className="col-span-2"><dt className="flex items-center gap-1.5 text-xs text-muted"><Icon name="rides" className="size-4 text-brand"/>Véhicule proposé</dt><dd className="font-semibold">{vehicle}{seats ? `, ${seats} places` : ""}</dd></div>}
       {network==="usual" && <div className="col-span-2"><dt className="text-xs text-muted">Chauffeur demandé</dt><dd className="font-bold text-brand">Votre chauffeur habituel</dd></div>}
       {network==="network" && <div className="col-span-2 rounded-xl bg-brand-soft p-3"><dt className="text-xs font-semibold text-brand">Préférence de réservation</dt><dd className="mt-1 font-bold text-brand">Autre chauffeur du réseau</dd><p className="mt-1 text-xs text-muted">Prix et chauffeur à confirmer. Votre chauffeur habituel garde votre dossier.</p></div>}
       {network!=="network" && Boolean(seats) && !instant && <p className="col-span-2 text-xs text-muted">Le chauffeur confirme la capacité bagages.</p>}
@@ -60,7 +61,7 @@ export function RouteAddressFields({from,to,onFrom,onTo,onSwap,revision,disabled
       <div className="min-w-0 grow"><AddressField key={`to-${revision}`} label="Arrivée" value={to} onSelect={onTo} initialText={first?initialToText:undefined} warning={draft?.toWarning} deferInitialSearch={!draft&&!!initialToText&&revision===0} sharedOrigin={proximity.origin} near={from} saved={saved} disabled={disabled}/></div>
       <button type="button" disabled={disabled||!from||!to} aria-label="Inverser le départ et l’arrivée" title="Inverser le départ et l’arrivée" onClick={onSwap}
         className="relais-action mt-[1.625rem] grid size-12 shrink-0 place-items-center rounded-xl text-brand hover:bg-brand-soft disabled:opacity-35">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6"><path d="M8 3v15m-4-4 4 4 4-4M16 21V6m-4 4 4-4 4 4"/></svg>
+        <Icon name="swap" className="size-6"/>
       </button>
     </div>
     </div>

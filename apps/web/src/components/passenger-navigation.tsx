@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "./icons";
+import { Icon, NavigationIcon } from "./icons";
 
 const tabs = [{ href: "/passager", label: "Accueil", icon: "home" }, { href: "/reserver", label: "Réserver", icon: "route" }, { href: "/passager/courses", label: "Mes trajets", icon: "clock" }] as const;
 
@@ -12,9 +12,9 @@ export function PassengerNavigation() {
     const active = t.href === "/passager" ? path === "/passager" : path === t.href || path.startsWith(`${t.href}/`);
     return (
       <Link key={t.href} href={t.href} aria-current={active ? (path === t.href ? "page" : "location") : undefined}
-        className={mobile ? `relative grid min-h-15 content-center justify-items-center gap-1 text-xs font-medium ${active ? "text-brand" : "text-muted"}` : `flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold ${active ? "bg-brand-soft text-brand" : "text-muted hover:bg-sunken hover:text-ink"}`}>
+        className={mobile ? `relative grid min-h-[4.25rem] content-center justify-items-center gap-0.5 text-xs font-medium ${active ? "text-brand" : "text-muted"}` : `flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold ${active ? "bg-brand-soft text-brand" : "text-muted hover:bg-sunken hover:text-ink"}`}>
         {mobile && active && <span aria-hidden="true" className="absolute inset-x-8 top-0 h-0.5 rounded-b-full bg-brand" />}
-        <Icon name={t.icon} className={mobile ? "size-[1.375rem]" : "size-5"} />{t.label}
+        {mobile ? <NavigationIcon name={t.icon} active={active}/> : <Icon name={t.icon} className="size-5"/>}{t.label}
       </Link>
     );
   });

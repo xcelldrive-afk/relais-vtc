@@ -7,11 +7,17 @@ import { fibresTo, litPlaces, type Fibre } from "@/lib/fibres";
 import { MAP_SIZE, SHAPES } from "@/lib/france-map";
 import { plural } from "@/lib/plural";
 import type { PlaceItem } from "@/lib/region-content";
-import { Icon } from "./icons";
+import { Chevron, Icon, IconBadge, type IconName } from "./icons";
 import { PlaceSearch } from "./place-search";
 
 export type MapRegion = { code: string; name: string; href: string; airports: number; stations: number; drivers: number };
 export type MapDot = { slug: string; /** Adresse de la page de sa région. */ region: string; x: number; y: number; kind: "aeroport" | "gare" };
+
+const TRANSFER_LINKS: readonly { href: string; label: string; icon: IconName }[] = [
+  { href: "/guides/taxi-aeroport", label: "Aéroport", icon: "plane" },
+  { href: "/guides/taxi-gare", label: "Gare", icon: "train" },
+  { href: "/trajets/transfert-aeroport-hotel", label: "Hôtel", icon: "hotel" },
+];
 
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
@@ -80,10 +86,11 @@ export function HomeHero({ lead, orders, regions, dots }: { lead: string; orders
             <h1 id="titre-page" className="accueil-titre">Votre VTC,<br />région par région.</h1>
             <p className="max-w-[34rem] text-lg leading-relaxed text-mist sm:text-xl">{lead}</p>
             <div className="relative z-20 grid max-w-xl gap-3">
-              {(orders || regions.some(r => r.drivers > 0)) && <Link href="/reserver" className="relais-action inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-mint px-6 text-lg font-semibold text-ink hover:bg-sand"><Icon name="route"/>Voir mon prix</Link>}
-              <nav aria-label="Préparer un transfert" className="grid grid-cols-2 gap-2">
-                <Link href="/guides/taxi-aeroport" className="relais-action flex min-h-12 items-center gap-2 rounded-xl border border-mist/35 px-3 text-sm font-medium text-sand hover:bg-white/10"><Icon name="plane"/>Aéroport</Link>
-                <Link href="/guides/taxi-gare" className="relais-action flex min-h-12 items-center gap-2 rounded-xl border border-mist/35 px-3 text-sm font-medium text-sand hover:bg-white/10"><Icon name="train"/>Gare</Link>
+              {(orders || regions.some(r => r.drivers > 0)) && <Link href="/reserver" className="relais-action relative inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-mint px-10 text-lg font-semibold text-ink hover:bg-sand"><Icon name="route" className="size-6"/>Voir mon prix<Chevron className="absolute right-5"/></Link>}
+              <nav aria-label="Préparer un transfert" className="grid min-w-0 grid-cols-3 gap-2">
+                {TRANSFER_LINKS.map((service)=><Link key={service.href} href={service.href} className="relais-visual-link relais-action flex min-h-[5rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-mist/25 bg-white/[0.045] px-1.5 py-2 text-center text-xs font-medium text-sand hover:border-mist/60 hover:bg-white/10 sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3 sm:text-sm">
+                  <IconBadge name={service.icon} tone="deep" size="sm"/><span className="min-w-0 break-words">{service.label}</span>
+                </Link>)}
               </nav>
               <p className="text-sm font-medium text-mist">Ou trouvez un lieu desservi</p>
               <div ref={search} className="relative w-full"><PlaceSearch onFound={onFound} /></div>

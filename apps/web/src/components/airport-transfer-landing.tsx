@@ -10,7 +10,7 @@ import { FaqList } from "@/components/local-page";
 import { SceneHero } from "@/components/scene-hero";
 import { Sources } from "@/components/sources";
 import { btn } from "@/components/ui";
-import { Icon, Chevron } from "@/components/icons";
+import { Icon, IconBadge, Chevron } from "@/components/icons";
 import { airportEntries, AIRPORT_TRANSFERS, HOTEL_TRANSFERS, NANTES_HOTEL_TRANSFERS, BOOKING_HOTEL_GUIDE, type AirportEntry, type TransferMode } from "@/lib/airport-transfers";
 import { TRANSFER_CONTENT } from "@/lib/airport-transfer-content";
 import { getStaticDirectory, groupByCity } from "@/lib/directory";
@@ -30,9 +30,9 @@ export function transferMetadata(mode: TransferMode): Metadata {
 
 function AirportCard({ entry }: { entry: AirportEntry }) {
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-5">
+    <li className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-raised p-5 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name="plane" className="size-5" /></span>
+        <IconBadge name="plane" />
         <div className="min-w-0 flex-1"><h3 className="text-lg font-semibold leading-snug">{entry.hub.name}</h3><p className="mt-1 text-sm text-muted">{[entry.iata, entry.detail].filter(Boolean).join(" · ")}</p></div>
       </div>
       <p className="text-sm text-muted">{entry.drivers > 0 ? `${entry.drivers} chauffeur${entry.drivers > 1 ? "s" : ""} dans l’annuaire local` : entry.bookable ? "Demande via le réseau : vérifiez la disponibilité." : "Consultez la situation locale avant de réserver."}</p>

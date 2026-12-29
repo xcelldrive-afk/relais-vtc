@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { isFullScreen } from "@/lib/full-screen";
 import { currentTool, type ToolGroup } from "@/lib/pilot-workspace-tools";
 import { workspaceLinkActive } from "@/lib/workspace-navigation";
-import { Chevron, Icon, type IconName } from "./icons";
+import { Chevron, Icon, NavigationIcon, workspaceGroupIcon, type IconName } from "./icons";
 import { RelaisMark } from "./relais-mark";
 
 export type MainLink = { href: string; label: string; icon: IconName };
@@ -39,7 +39,7 @@ export function WorkspaceShell({ home, name, main, groups, label, menuHref, acti
             {groups.map((g) => (
               <details key={`${g.label}-${path}`} open={g.links.some((l) => l.href === tool?.href)} className="group">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-xl px-3 text-sm font-medium text-muted hover:bg-sunken hover:text-ink [&::-webkit-details-marker]:hidden">
-                  {g.label}<Chevron className="transition-transform group-open:rotate-90" />
+                  <span className="flex min-w-0 items-center gap-2"><Icon name={workspaceGroupIcon(g.label)} className="size-[1.125rem] text-brand"/><span className="break-words">{g.label}</span></span><Chevron className="motion-safe:transition-transform group-open:rotate-90" />
                 </summary>
                 <nav aria-label={g.label} className="grid gap-0.5 pb-2">
                   {g.links.map((l) => (
@@ -67,9 +67,9 @@ export function WorkspaceShell({ home, name, main, groups, label, menuHref, acti
           const on = l.href === menuHref ? !inTabs : inTabs?.href === l.href;
           return (
             <Link key={l.href} href={l.href} aria-current={on ? mark(l.href) : undefined}
-              className={`relative grid min-h-15 content-center justify-items-center gap-1 text-[0.6875rem] font-medium ${on ? "text-brand" : "text-muted"}`}>
+              className={`relative grid min-h-[4.25rem] content-center justify-items-center gap-0.5 text-[0.6875rem] font-medium ${on ? "text-brand" : "text-muted"}`}>
               {on && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-0.5 rounded-b-full bg-brand" />}
-              <Icon name={l.icon} className="size-[1.375rem]" />{l.label}
+              <NavigationIcon name={l.icon} active={on}/>{l.label}
             </Link>
           );
         })}
