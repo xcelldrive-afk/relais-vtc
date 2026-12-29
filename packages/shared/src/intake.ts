@@ -43,7 +43,11 @@ export type RideDraft = {
   uncertain: DraftField[];
   /** Retour demandé dans le message : son heure (de Paris), ou "" si elle n'est pas dite. Absent : trajet simple. */
   returnAt?: string;
+  /** Plus de 8 personnes : il faudra plusieurs véhicules. Absent : un seul suffit. */
+  group?: { people: number; luggage: number | null };
 };
+/** Au-delà, la demande se fait en plusieurs fois. */
+export const MAX_GROUP = 80;
 
 const OPTION_KINDS = ["baby_seat", "child_seat", "booster", "welcome_sign", "waiting", "luggage", "pet"] as const;
 const VEHICLE_CATEGORIES = ["berline", "van", "premium", "electrique"] as const;
@@ -165,7 +169,7 @@ export function normalizeDraft(raw: unknown, now: Date): RideDraft {
   let vehicleCategory: VehicleCategory;
   if (r.vehicleCategory) vehicleCategory = r.vehicleCategory;
   else {
-    vehicleCategory = suggestVehicle(passengers, luggage);
+    vehicleCategory = suggestVehicle(r.passengers ?? null, luggage);
     if (vehicleCategory === "van") uncertain.add("vehicleCategory");
   }
 
@@ -192,5 +196,6 @@ export function normalizeDraft(raw: unknown, now: Date): RideDraft {
     clientPhone,
     notes: text(r.notes)?.slice(0, 500) ?? null,
     uncertain: [...uncertain],
+    ...(r.passengers !== undefined && r.passengers > 8 && r.passengers <= MAX_GROUP ? { group: { people: r.passengers, luggage: r.luggage !== undefined && r.luggage >= 0 && r.luggage <= 120 ? r.luggage : null } } : {}),
   };
 }

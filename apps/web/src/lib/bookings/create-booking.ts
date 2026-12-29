@@ -9,6 +9,7 @@ import { normalizePhone, OptionUnavailableError, parisLocalToUtc, type OptionKin
 import { z } from "zod";
 import { priceRide } from "@/lib/bookings/price";
 import { withUser } from "@/lib/db";
+import type { Route } from "@/lib/route";
 
 const OPTION_KINDS = ["baby_seat", "child_seat", "booster", "welcome_sign", "waiting", "luggage", "pet"] as const;
 const place = z.object({ label: z.string().trim().min(2).max(300), lon: z.number(), lat: z.number() });
@@ -56,6 +57,7 @@ export async function createBooking(
   driverId: string,
   raw: unknown,
   now: Date = new Date(),
+  route?: Route,
 ): Promise<{ bookingId: string; reference: string; totalCents: number }> {
   const parsed = bookingInput.safeParse(raw);
   if (!parsed.success) {
@@ -96,19 +98,19 @@ export async function createBooking(
   const options = input.options as Partial<Record<OptionKind, number>>;
   let priced: Awaited<ReturnType<typeof priceRide>>;
   try {
-    priced = await priceRide(driverId, { from: input.pickup, to: input.dropoff, pickupAt, options });
+    priced = await priceRide(driverId, { from: input.pickup, to: input.dropoff, pickupAt, options, route });
   } catch (e) {
     if (e instanceof OptionUnavailableError) throw new BookingInputError("options");
     throw e;
   }
-  const { route, quote } = priced;
+  const { route: way, quote } = priced;
   const priceVersionId = randomUUID();
   const breakdown = JSON.stringify({
     lines: quote.lines,
     rideCents: quote.rideCents,
     optionsCents: quote.optionsCents,
     minimumApplied: quote.minimumApplied,
-    routeSource: route.source,
+    routeSource: way.source,
   });
   const passengerName = input.passengerName || clientName;
 
@@ -128,7 +130,7 @@ export async function createBooking(
         ([kind, qty]) => sql`INSERT INTO app.booking_options (booking_id, kind, quantity) VALUES (${bookingId}, ${kind}, ${qty})`,
       ),
       sql`INSERT INTO app.price_versions (id, booking_id, total_cents, distance_m, duration_s, breakdown)
-          VALUES (${priceVersionId}, ${bookingId}, ${quote.totalCents}, ${route.distanceM}, ${route.durationS}, ${breakdown}::jsonb)`,
+          VALUES (${priceVersionId}, ${bookingId}, ${quote.totalCents}, ${way.distanceM}, ${way.durationS}, ${breakdown}::jsonb)`,
       sql`UPDATE app.bookings SET price_version_id = ${priceVersionId} WHERE id = ${bookingId}`,
       input.mode === "quote"
         ? sql`SELECT reference FROM app.set_booking_status(${bookingId}, 'quoted'::app.booking_status)`
