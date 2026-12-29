@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountsOpen, isInvited, isPrivateStage } from "./private-access";
+import { accountsOpen, isInvited, isPrivateStage, showsTestBanner } from "./private-access";
 
 const live = { VERCEL_ENV: "production", RELAIS_APP_COMPLETE: "1", RELAIS_INVITES: "Moi@Exemple.test, collegue@exemple.test" };
 
@@ -24,5 +24,9 @@ describe("phase privée", () => {
     expect(isInvited("", { ...live, RELAIS_INVITES: "" })).toBe(false);
     expect(isInvited("autre@exemple.test", { ...live, RELAIS_SITE_OUVERT: "1" })).toBe(true);
     expect(isInvited("autre@exemple.test", { ...live, RELAIS_PILOT: "1" })).toBe(true);
+  });
+  it("bandeau de test : pilote et aperçus, jamais sur le vrai site", () => {
+    for (const env of [live, { ...live, RELAIS_COMPTES_OUVERTS: "1" }, { ...live, RELAIS_SITE_OUVERT: "1" }]) expect(showsTestBanner(env)).toBe(false);
+    for (const patch of [{ RELAIS_PILOT: "1" }, { VERCEL_ENV: "preview" }]) expect(showsTestBanner({ ...live, ...patch })).toBe(true);
   });
 });

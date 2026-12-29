@@ -10,6 +10,8 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { GuideLinks } from "@/components/guide-links";
 import { Facts, FaqList, RelatedLinks } from "@/components/local-page";
 import { SceneHero } from "@/components/scene-hero";
+import {journeyEndpoint} from "@/components/journey-ribbon";
+import {Icon} from "@/components/icons";
 import { Sources } from "@/components/sources";
 import { TerritoryStatus } from "@/components/territory-status";
 import { getCity } from "@/lib/directory";
@@ -56,7 +58,7 @@ export default async function TripPage({ params }: { params: Params }) {
     <main className="epure">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Breadcrumbs items={crumbs} />
-      <SceneHero compact title={t.title} lead={t.lead}>
+      <SceneHero compact title={t.title} lead={t.lead} journey={{from:journeyEndpoint(t.from),to:journeyEndpoint(t.to)}}>
         {!open && <TerritoryStatus drivers={0} orders={orders} />}
         {(open || orders) && <BookingStart from={from} to={to} city={open ? t.city : undefined} account={hasFullApp(process.env)} />}
       </SceneHero>
@@ -64,8 +66,8 @@ export default async function TripPage({ params }: { params: Params }) {
         {(road || price) && <section aria-labelledby="chiffres" className="grid gap-4">
           <h2 id="chiffres" className="text-2xl">En chiffres</h2>
           <dl className="grid gap-y-6 border-y border-line py-6 sm:grid-cols-3">
-            {road && <><div><dt className="text-sm text-muted">Temps de route</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{roadDuration(road.durationS)}</dd></div><div><dt className="text-sm text-muted">Distance</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{roadKm(road.distanceM)}</dd></div></>}
-            {range && <div><dt className="text-sm text-muted">Prix en journée, toute la voiture</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{range}</dd></div>}
+            {road && <><div><dt className="flex items-center gap-2 text-sm text-muted"><Icon name="clock" className="size-5 text-brand"/>Temps de route</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{roadDuration(road.durationS)}</dd></div><div><dt className="flex items-center gap-2 text-sm text-muted"><Icon name="route" className="size-5 text-brand"/>Distance</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{roadKm(road.distanceM)}</dd></div></>}
+            {range && <div><dt className="flex items-center gap-2 text-sm text-muted"><Icon name="wallet" className="size-5 text-brand"/>Prix en journée, toute la voiture</dt><dd className="mt-1 text-2xl font-semibold tracking-tight">{range}</dd></div>}
           </dl>
           <p className="text-sm text-muted">{road && "Durée calculée par l’IGN, hors circulation. "}{price ? `Prix TTC calculé avec les tarifs actuels de ${price.drivers > 1 ? `${price.drivers} chauffeurs` : "votre chauffeur"}, sans option.${price.surcharged ? " La nuit, le dimanche et les jours fériés peuvent être majorés." : ""} Celui affiché avant votre demande fait foi.` : orders ? "Le prix de votre trajet s’affiche dès que vous choisissez la date et l’heure." : "Aucun prix n’est affiché tant qu’aucun chauffeur vérifié ne fait ce trajet."}</p>
         </section>}

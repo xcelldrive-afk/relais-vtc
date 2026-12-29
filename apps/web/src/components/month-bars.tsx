@@ -1,31 +1,39 @@
 /**
- * Histogramme mensuel : une seule série, barres fines ancrées à la base, le dernier mois en couleur pleine,
- * valeur au survol ou au clavier. Toujours accompagné d'un tableau des mêmes chiffres (lecture sans graphique).
+ * Histogramme mensuel compact, dernier mois lisible sans survol.
+ * Le tableau voisin expose les valeurs exactes de chaque mois sans arrêts clavier répétés.
  */
-const monthShort = (m: string) => new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`)).replace(".", "");
-const monthLong = (m: string) => new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-15T12:00:00Z`));
+const monthShort = (m: string) => new Intl.DateTimeFormat("fr-FR", {month:"short",timeZone:"UTC"}).format(new Date(`${m}-15T12:00:00Z`)).replace(".", "");
+const monthLong = (m: string) => new Intl.DateTimeFormat("fr-FR", {month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(`${m}-15T12:00:00Z`));
 
-export function MonthBars({ title, items }: { title: string; items: { month: string; value: number; label: string }[] }) {
-  const max = Math.max(...items.map((i) => i.value), 1);
+export function MonthBars({title,items}:{title:string;items:{month:string;value:number;label:string}[]}) {
+  const latest=items[items.length-1];
+  const max=Math.max(...items.map((i)=>i.value),1);
   return (
-    <figure className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
+    <figure className="grid min-w-0 gap-4 rounded-2xl border border-line bg-raised p-4 sm:p-5">
       <figcaption className="font-display text-lg font-bold">{title}</figcaption>
-      <div className="relative flex h-44 items-end gap-0.5 border-b border-hairline" role="group" aria-label={`${title} sur ${items.length} mois ; le détail est dans le tableau ci-dessous.`}>
-        {items.map((it, i) => {
-          const h = it.value === 0 ? 0 : Math.max(2, Math.round((it.value / max) * 100));
-          return (
-            <div key={it.month} className="group relative flex h-full flex-1 items-end justify-center" tabIndex={0} role="img" aria-label={`${monthLong(it.month)} : ${it.label}`}>
-              <div className={`w-full max-w-6 rounded-t ${i === items.length - 1 ? "bg-brand" : "bg-brand/70"}`} style={{ height: `${h}%` }} />
-              <span className="pointer-events-none absolute bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-lg bg-deep px-2 py-1 text-xs text-surface group-hover:block group-focus:block">
-                {monthLong(it.month)} · {it.label}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex gap-0.5 text-center text-[11px] text-muted" aria-hidden="true">
-        {items.map((it) => <span key={it.month} className="flex-1 first-letter:uppercase">{monthShort(it.month)}</span>)}
-      </div>
+      {!latest ? <p className="text-sm text-muted">Aucune donnée mensuelle.</p> : <>
+        <div className="grid min-w-0 gap-1">
+          <p className="text-sm text-muted">Dernier mois · {monthLong(latest.month)}</p>
+          <p className="break-words font-display text-2xl font-medium tabular-nums">{latest.label}</p>
+        </div>
+        <div aria-hidden="true" className="grid min-w-0 gap-2">
+          <div className="flex h-36 min-w-0 items-end gap-1 border-b border-hairline sm:h-44 sm:gap-2">
+            {items.map((item,i)=>{
+              const h=item.value<=0?0:Math.min(100,Math.max(2,Math.round(item.value/max*100)));
+              return <div key={item.month} title={`${monthLong(item.month)} · ${item.label}`} className="relative flex h-full min-w-0 flex-1 items-end justify-center">
+                <div className={`w-full max-w-8 rounded-t-md ${i===items.length-1?"bg-brand":"bg-brand/55"}`} style={{height:`${h}%`}} />
+              </div>;
+            })}
+          </div>
+          <div className="flex min-w-0 gap-1 text-center text-[10px] text-muted sm:gap-2 sm:text-[11px]">
+            {items.map((item,i)=><span key={item.month} className="min-w-0 flex-1 first-letter:uppercase">
+              <span className="hidden sm:inline">{monthShort(item.month)}</span>
+              <span className="sm:hidden">{i%2===0||i===items.length-1?item.month.slice(5):""}</span>
+            </span>)}
+          </div>
+        </div>
+        <p className="text-xs text-muted">Le détail de chaque mois est disponible dans le tableau ci-dessous.</p>
+      </>}
     </figure>
   );
 }

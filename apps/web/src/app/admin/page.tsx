@@ -24,7 +24,7 @@ function Tile({ label, value, href, hint }: { label: string; value: string | num
   const body = (
     <>
       <p className="text-sm text-muted">{label}</p>
-      <p className="font-display text-2xl font-medium tabular-nums">{value}</p>
+      <p className="break-words font-display text-2xl font-medium tabular-nums">{value}</p>
       {hint && <p className="text-xs text-muted">{hint}</p>}
     </>
   );
@@ -41,17 +41,21 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
     <>
       <section aria-labelledby="priorites" className="grid gap-3">
         <h2 id="priorites" className="text-xl">À traiter en priorité</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Tile label="Chauffeurs à vérifier" value={o.driversPending} href="/admin/chauffeurs?statut=pending" hint="Contrôler la fiche et les pièces" />
+          <Tile label="Courses à attribuer" value={searching ?? "Indisponible"} href="/admin/courses" hint="Confirmées au client, sans chauffeur" />
+          <Tile label="Problèmes de course" value={issues ?? "Indisponible"} href="/admin/problemes" hint="Clients qui demandent notre aide" />
+        </div>
+        <h3 className="mt-2 text-lg">Actions et contrôles</h3>
         <div className={group}>
-          <Row href="/admin/chauffeurs?statut=pending" detail="Contrôler la fiche et les pièces" end={<Count n={o.driversPending} />}>Chauffeurs à vérifier</Row>
-          {searching !== null && <Row href="/admin/courses" detail="Confirmées au client, sans chauffeur" end={<Count n={searching} />}>Courses à attribuer</Row>}
           <Row href="/admin/reservations" detail="De la demande à la course">Réservations web</Row>
           {hasFullApp(process.env) && <>
             <Row href="/admin/invitations" detail="Un lien à envoyer à tes collègues">Inviter des chauffeurs</Row>
             <Row href="/admin/dispatch/suivi" detail="Offres en attente et courses à reprendre">Suivi du dispatch</Row>
+            <Row href="/admin/dispatch/vigilance" detail="Courses urgentes et points de vigilance">Vigilance dispatch</Row>
             <Row href="/admin/demandes-entreprises" detail="À chiffrer, ou devis accepté sans course" end={business ? <Count n={business.rides} /> : undefined}>Demandes entreprises</Row>
             <Row href="/admin/entreprises" detail="Sociétés à vérifier et accès" end={business ? <Count n={business.accounts} /> : undefined}>Comptes entreprises</Row>
           </>}
-          <Row href="/admin/problemes" detail="Clients qui demandent notre aide" end={issues === null ? undefined : <Count n={issues} />}>Problèmes de course</Row>
           <Row href="/admin/presentations" detail="Textes des chauffeurs avant publication" end={intros === null ? undefined : <Count n={intros} />}>Présentations à relire</Row>
           <Row href="/admin/retours" detail="Problèmes, idées et questions">Retours des testeurs</Row>
           {!hasFullApp(process.env) && <>
@@ -89,7 +93,7 @@ async function Overview({ searchParams }: { searchParams: Promise<{ mois?: strin
       }))} />
       <section aria-labelledby="douze" className="flex flex-col gap-2">
         <h2 id="douze" className="font-display text-lg font-bold">12 derniers mois</h2>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-raised">
+        <div role="region" aria-labelledby="douze" tabIndex={0} className="overflow-x-auto rounded-2xl border border-line bg-raised">
           <table className="w-full text-sm tabular-nums">
             <thead className="text-left text-muted">
               <tr>

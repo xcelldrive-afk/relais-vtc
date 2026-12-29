@@ -38,7 +38,7 @@ export const group = "divide-y divide-hairline overflow-hidden rounded-2xl borde
 
 export function Row({ href, children, detail, end, prefetch }: { href: string; children: ReactNode; detail?: ReactNode; end?: ReactNode; prefetch?: false }) {
   return (
-    <Link href={href} prefetch={prefetch} className="relais-action flex min-h-14 min-w-0 items-center gap-3 px-4 py-3 hover:bg-sunken">
+    <Link href={href} prefetch={prefetch} className="relais-row relais-action flex min-h-14 min-w-0 items-center gap-3 px-4 py-3 hover:bg-sunken">
       <span className="min-w-0 flex-1">
         <span className="block break-words font-medium">{children}</span>
         {detail && <span className="block break-words text-sm text-muted">{detail}</span>}

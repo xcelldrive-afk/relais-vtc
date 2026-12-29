@@ -12,6 +12,9 @@ import { Field, FormMessage, keepInput, SubmitButton } from "@/components/form";
 import { BookingProgress, BookingRouteSummary, RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
 import { ReturnField, returnReady } from "@/components/return-field";
 import { Stepper } from "@/components/stepper";
+import type { SavedPlace } from "@/lib/saved-places";
+import { VoiceTrip, type VoiceRide } from "@/app/reserver/voice-trip";
+import { btn } from "@/components/ui";
 import {TRANSPORT_LOCATIONS} from "@/lib/transport-types";
 import type {BookingContactPrefill} from "@/lib/booking-contact";
 import { estimateAction, submitRequestAction, type EstimateState, type RequestState } from "./actions";
@@ -23,16 +26,20 @@ type Props = {
   initialFrom?: Place | null; initialTo?: Place | null; initialPickupAt?: string; initialReturnAt?: string | null; initialPassengers?:number; initialLuggage?:number; pilot?: boolean; accountBooking?: boolean; historyBooking?:boolean; initialRoute?: {from:string;to:string}; initialContact?:BookingContactPrefill; onChangeDriver?:(journey:RetainedBookingJourney)=>void;
   /** Dans le portail, qui affiche déjà les étapes. */
   embedded?: boolean;
+  /** Adresses du passager connecté. `null` : visiteur, ou lecture en panne. */
+  saved?: SavedPlace[] | null;
 };
 
 const inputClass = "min-h-11 rounded-xl border border-line bg-surface px-3 text-base";
 
-export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, historyBooking = false, initialRoute, initialContact, initialPickupAt = "", initialReturnAt = null, initialPassengers = 1, initialLuggage = 1, onChangeDriver, embedded = false }: Props) {
+export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr = false, initialFrom = null, initialTo = null, pilot = false, accountBooking = false, historyBooking = false, initialRoute, initialContact, initialPickupAt = "", initialReturnAt = null, initialPassengers = 1, initialLuggage = 1, onChangeDriver, embedded = false, saved = null }: Props) {
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [addressRevision, setAddressRevision] = useState(0);
   const [pickupAt, setPickupAt] = useState(initialPickupAt);
   const [wishedReturn, setReturnAt] = useState(initialReturnAt);
+  // Le portail a déjà sa réservation à la voix : ici, seulement sur la page du chauffeur.
+  const [talking, setTalking] = useState(false), [askReturn, setAskReturn] = useState(false), voice = pilot && !embedded;
   const [passengers, setPassengers] = useState(initialPassengers);
   const [luggage, setLuggage] = useState(initialLuggage);
   const [chosen, setChosen] = useState<Partial<Record<OptionKind, number>>>({});
@@ -66,6 +73,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
   const [trainContext,setTrainContext]=useState({date:"",location:""});
   const [reviewKey, setReviewKey] = useState<string | null>(null);
   const review = useRef<HTMLHeadingElement>(null);
+  const priceBox = useRef<HTMLElement>(null), showPrice = useRef(false);
   const priceAlert = useRef<HTMLParagraphElement>(null);
   const [startedAt] = useState(() => String(Date.now()));
   const minDate = useMemo(() => toParisLocal(new Date(Date.now() + 65 * 60 * 1000)), []);
@@ -101,6 +109,17 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
   useEffect(() => { if (showReview) review.current?.focus(); }, [showReview]);
   useEffect(() => { if (updated) priceAlert.current?.focus(); }, [updated]);
 
+  // Après la voix, le client arrive sur le prix ; pour un aller-retour, sur l’heure du retour.
+  useEffect(() => { if (!talking && showPrice.current) { showPrice.current = false; priceBox.current?.focus({ preventScroll: true }); } }, [talking]);
+
+  function applyVoice(r: VoiceRide) {
+    if (sending || frozen || confirmationHref) return;
+    setFrom(r.from); setTo(r.to); setPickupAt(r.pickupAt); setPassengers(r.passengers);
+    if (r.luggage !== null) setLuggage(r.luggage);
+    setReturnAt(r.back ? "" : null); setAskReturn(r.back); showPrice.current = !r.back;
+    setAddressRevision((n) => n + 1); setReviewKey(null); setResult(null); setAttempt((n) => n + 1);
+  }
+
   function reverseRoute() {
     if (sending || frozen || confirmationHref) return;
     const next = swapPlaces(from,to);
@@ -117,7 +136,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         <li aria-current={!showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${!showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>1. Trajet et options</li>
         <li aria-current={showReview ? "step" : undefined} className={`rounded-xl px-3 py-2 ${showReview ? "bg-brand-soft text-brand" : "bg-sunken text-muted"}`}>2. Récapitulatif</li>
       </ol>}
-      <fieldset hidden={showReview} disabled={sending || frozen} className="min-w-0 space-y-4 rounded-2xl border border-line bg-raised p-4 sm:p-6">
+      {voice && !showReview && !frozen && !confirmationHref && <VoiceTrip onReady={applyVoice} onOpen={setTalking} saved={saved ?? undefined} />}
+      <fieldset hidden={showReview || talking} disabled={sending || frozen} className="min-w-0 space-y-4 rounded-2xl border border-line bg-raised p-4 sm:p-6">
         <legend className="sr-only">Votre trajet</legend>
         <h2 className="text-xl font-bold">Votre trajet</h2>
         {accountBooking && <fieldset className="grid gap-2 rounded-2xl border border-line bg-surface p-3" disabled={sending || frozen || !!confirmationHref}>
@@ -125,16 +145,18 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
             <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="usual"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="usual" checked={networkPreference==="usual"} onChange={()=>setNetworkPreference("usual")} className="mt-1 size-4 accent-brand"/><span><strong>Mon chauffeur habituel</strong><span className="block text-xs text-muted">Votre demande lui est envoyée directement.</span></span></label>
             <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm ${networkPreference==="network"?"border-brand bg-brand-soft":"border-line bg-raised"}`}><input type="radio" name="networkPreference" value="network" checked={networkPreference==="network"} onChange={()=>setNetworkPreference("network")} className="mt-1 size-4 accent-brand"/><span><strong>Un autre chauffeur du réseau</strong><span className="block text-xs text-muted">Votre chauffeur cherche un collègue disponible et garde votre dossier. Le prix et le chauffeur restent à confirmer.</span></span></label>
           </fieldset>}
-        {pilot ? <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverseRoute} revision={addressRevision} disabled={sending||frozen||!!confirmationHref} initialFromText={accountBooking?initialRoute?.from:undefined} initialToText={accountBooking?initialRoute?.to:undefined}/> : <>
+        {pilot ? <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverseRoute} revision={addressRevision} disabled={sending||frozen||!!confirmationHref} initialFromText={accountBooking?initialRoute?.from:undefined} initialToText={accountBooking?initialRoute?.to:undefined} saved={saved??undefined}/> : <>
           <AddressField label="Départ" value={from} onSelect={setFrom} near={to} />
           <AddressField label="Arrivée" value={to} onSelect={setTo} near={from} />
         </>}
+        {!embedded && saved && !saved.length && <Link href="/passager/adresses" className={`${btn.quiet} justify-self-start`}>Enregistrer mon domicile et mon travail</Link>}
         <label className="flex min-w-0 flex-col gap-1.5">
           <span className="text-sm font-semibold text-muted">Date et heure de prise en charge</span>
           <input type="datetime-local" value={pickupAt} min={minDate} onChange={(e) => setPickupAt(e.target.value)} className={`${inputClass} w-full min-w-0`} />
           <span className="text-xs text-muted">Heure de Paris, au moins une heure à l’avance.</span>
         </label>
-        {!(accountBooking && networkPreference === "network") && <ReturnField value={returnAt} pickupAt={pickupAt} min={minDate} disabled={sending || frozen} onChange={setReturnAt} />}
+        {!(accountBooking && networkPreference === "network") && <ReturnField value={returnAt} pickupAt={pickupAt} min={minDate} disabled={sending || frozen} autoFocus={askReturn} onChange={(v) => { setReturnAt(v); setAskReturn(v === ""); }} />}
+        {accountBooking && networkPreference === "network" && wishedReturn !== null && <p className="text-sm text-muted">Avec un autre chauffeur du réseau, faites une demande à part pour le retour.</p>}
         <div className="grid grid-cols-2 gap-3">
           <Stepper label="Passagers" value={passengers} min={1} max={seats ?? 8} onChange={setPassengers} />
           <Stepper label="Bagages" value={luggage} min={0} max={10} onChange={setLuggage} />
@@ -155,8 +177,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           </details>
         )}
       </fieldset>
-      {!showReview && (
-        <section aria-label="Prix du trajet" className={ride ? "sticky bottom-2 z-20 rounded-2xl bg-deep p-4 text-surface" : "text-sm text-muted"}>
+      {!showReview && !talking && (
+        <section ref={priceBox} tabIndex={-1} style={{ outline: "none" }} aria-label="Prix du trajet" className={ride ? "sticky bottom-2 z-20 rounded-2xl bg-deep p-4 text-surface" : "text-sm text-muted"}>
           <div aria-live="polite">
             {!ride && <p className="text-sm">{returnAt !== null && from && to && pickupAt ? "Indiquez la date et l’heure du retour pour voir le prix." : "Indiquez les adresses, la date et l’heure pour voir le prix."}</p>}
             {ride && !estimate && <p className="text-sm">Calcul du prix…</p>}
@@ -245,7 +267,7 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
           </label>
           <FormMessage state={state} />
           {state?.deliveryUnknown && pilot && <p className="rounded-xl bg-sunken p-3 text-sm text-muted">Votre demande est gardée dans cet onglet : vous pouvez la renvoyer à l’identique, sans créer de doublon. Ne fermez pas la page et ne créez pas de nouvelle demande.</p>}
-          <p className="text-sm text-muted">Aucun paiement maintenant. {returnAt ? (priced.instant ? "Ce chauffeur est libre à l’aller et au retour : vos deux trajets sont confirmés dès l’envoi, sauf si un autre client prend une de ces heures juste avant." : "Chaque trajet est réservé quand le chauffeur l’a confirmé.") : priced.instant ? "Ce chauffeur est libre : votre course est confirmée dès l’envoi, sauf si un autre client prend cette heure juste avant." : "Votre course n’est réservée qu’après confirmation du chauffeur."} Attente : {waitingFreeMin(from?.label ?? "")} min gratuites, puis {formatEuros(WAITING_SLICE_CENTS)} par tranche de {WAITING_SLICE_MIN} min entamée. Le chauffeur vous attend {waitLabel(noShowWaitMin(from?.label ?? ""))} après l’heure prévue ; ensuite, si vous êtes absent, {NO_SHOW_BP / 100} % du prix {returnAt ? "de ce trajet " : ""}reste dû.{returnAt && ` Au retour, ${waitingFreeMin(to?.label ?? "")} min gratuites, et il vous attend ${waitLabel(noShowWaitMin(to?.label ?? ""))}. Vous pouvez annuler un seul des deux trajets.`} <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link>, <Link href="/cgu" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Conditions</Link></p>
+          <p className="text-sm text-muted">Aucun paiement maintenant : vous réglez votre chauffeur. {returnAt ? (priced.instant ? "Ce chauffeur est libre à l’aller et au retour : vos deux trajets sont confirmés dès l’envoi, sauf si un autre client prend une de ces heures juste avant." : "Chaque trajet est réservé quand le chauffeur l’a confirmé.") : priced.instant ? "Ce chauffeur est libre : votre course est confirmée dès l’envoi, sauf si un autre client prend cette heure juste avant." : "Votre course n’est réservée qu’après confirmation du chauffeur."} Attente : {waitingFreeMin(from?.label ?? "")} min gratuites, puis {formatEuros(WAITING_SLICE_CENTS)} par tranche de {WAITING_SLICE_MIN} min entamée. Le chauffeur vous attend {waitLabel(noShowWaitMin(from?.label ?? ""))} après l’heure prévue ; ensuite, si vous êtes absent, {NO_SHOW_BP / 100} % du prix {returnAt ? "de ce trajet " : ""}reste dû.{returnAt && ` Au retour, ${waitingFreeMin(to?.label ?? "")} min gratuites, et il vous attend ${waitLabel(noShowWaitMin(to?.label ?? ""))}. Vous pouvez annuler un seul des deux trajets.`} <Link href="/confidentialite" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Confidentialité</Link>, <Link href="/cgu" target={frozen ? "_blank" : undefined} rel={frozen ? "noopener noreferrer" : undefined} className="underline">Conditions</Link></p>
           <div className="sticky bottom-2 z-20 grid rounded-2xl bg-raised p-1 shadow-lg">
             {confirmationHref ? (
               <Link href={confirmationHref} className="flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 font-bold text-brand-ink">Voir ma réservation</Link>

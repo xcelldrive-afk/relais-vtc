@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { keepBookingDraft } from "@/lib/booking-draft";
 import { AddressField, type Place } from "./address-field";
 import { btn } from "./ui";
+import { Icon,Chevron } from "./icons";
 
 /** Réserver dès l'ouverture de la page : départ ou arrivée déjà remplis, il ne reste que ce que la page ne sait pas. */
 export function BookingStart({ from: initialFrom = null, to: initialTo = null, city, account = false }: { from?: Place | null; to?: Place | null; city?: string; /** L'espace passager existe sur ce site. */ account?: boolean }) {
@@ -23,17 +24,17 @@ export function BookingStart({ from: initialFrom = null, to: initialTo = null, c
   }
   return (
     <div className="grid w-full max-w-3xl gap-3 text-left">
-      <form onSubmit={start} noValidate aria-label="Réserver un trajet" className="grid gap-3 rounded-3xl bg-sunken p-4 sm:grid-cols-2 sm:p-5">
+      <form onSubmit={start} noValidate aria-label="Réserver un trajet" className="grid min-w-0 gap-3 rounded-3xl border border-line bg-raised p-4 sm:grid-cols-2 sm:p-5">
         <AddressField key={`d${side}`} label="Départ" value={from} onSelect={(p) => { setFrom(p); setMissing(""); }} sharedOrigin={null} near={to} />
         <AddressField key={`a${side}`} label="Arrivée" value={to} onSelect={(p) => { setTo(p); setMissing(""); }} sharedOrigin={null} near={from} />
-        <label className="grid content-start gap-1.5"><span className="text-sm font-medium text-muted">Date et heure</span>
+        <label className="grid content-start gap-1.5"><span className="flex items-center gap-1.5 text-sm font-medium text-muted"><Icon name="calendar" className="size-4 text-brand"/>Date et heure</span>
           <input type="datetime-local" value={pickupAt} min={min} onChange={(e) => setPickupAt(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-raised px-3 text-base" /></label>
-        <button type="submit" className={btn.primary + " min-h-13 self-end"}>Voir les prix</button>
+        <button type="submit" className={btn.primary + " min-h-13 self-end"}><Icon name="route"/>Voir les prix<Chevron/></button>
         <p aria-live="polite" className={missing ? "text-sm font-medium sm:col-span-2" : "sr-only"}>{missing}</p>
       </form>
       <p className="flex flex-wrap items-center gap-x-5 px-1 text-sm text-muted">
-        <button type="button" onClick={swap} className="inline-flex min-h-11 items-center font-medium text-ink hover:underline">Inverser le trajet</button>
-        {account && <Link href="/passager" className="inline-flex min-h-11 items-center font-medium text-ink hover:underline">Mon chauffeur habituel</Link>}
+        <button type="button" onClick={swap} className="relais-action inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-raised px-3 font-medium text-ink hover:bg-sunken"><Icon name="swap" className="size-5 text-brand"/>Inverser le trajet</button>
+        {account && <Link href="/passager" className="inline-flex min-h-11 items-center gap-2 font-medium text-ink hover:underline"><Icon name="user" className="size-5 text-brand"/>Mon chauffeur habituel</Link>}
         <span>Prix affiché avant votre demande, sans paiement en ligne.</span>
       </p>
     </div>

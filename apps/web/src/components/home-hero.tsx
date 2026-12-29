@@ -7,10 +7,17 @@ import { fibresTo, litPlaces, type Fibre } from "@/lib/fibres";
 import { MAP_SIZE, SHAPES } from "@/lib/france-map";
 import { plural } from "@/lib/plural";
 import type { PlaceItem } from "@/lib/region-content";
+import { Chevron, Icon, IconBadge, type IconName } from "./icons";
 import { PlaceSearch } from "./place-search";
 
 export type MapRegion = { code: string; name: string; href: string; airports: number; stations: number; drivers: number };
 export type MapDot = { slug: string; /** Adresse de la page de sa région. */ region: string; x: number; y: number; kind: "aeroport" | "gare" };
+
+const TRANSFER_LINKS: readonly { href: string; label: string; icon: IconName }[] = [
+  { href: "/guides/taxi-aeroport", label: "Aéroport", icon: "plane" },
+  { href: "/guides/taxi-gare", label: "Gare", icon: "train" },
+  { href: "/trajets/transfert-aeroport-hotel", label: "Hôtel", icon: "hotel" },
+];
 
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
@@ -30,7 +37,8 @@ export function HomeHero({ lead, orders, regions, dots }: { lead: string; orders
   useEffect(() => {
     const box = panel.current, from = search.current, svg = map.current, el = canvas.current, ctx = el?.getContext("2d");
     if (!box || !from || !svg || !el || !ctx) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    let still = media.matches;
     let fibres: Fibre[] = [], frame = 0, last = 0, energy = 1, visible = true, w = 0, h = 0;
     const born = performance.now(), glow = dots.map(() => 0);
 
@@ -63,23 +71,33 @@ export function HomeHero({ lead, orders, regions, dots }: { lead: string; orders
       if (moving && visible && !still) frame = requestAnimationFrame(draw); else last = 0;
     };
     const ask = () => { if (visible) frame ||= requestAnimationFrame(draw); };
+    const motionChanged = () => { still=media.matches; energy=still?0:1; ask(); };
+    media.addEventListener("change",motionChanged);
     wake.current = ask;
     const stir = (e: PointerEvent) => { if (still || e.pointerType === "touch") return; energy = Math.min(1, energy + .05); ask(); };
     const size = new ResizeObserver(() => { measure(); ask(); }); size.observe(box);
     const seen = new IntersectionObserver(([e]) => { visible = !!e?.isIntersecting; if (visible) ask(); }); seen.observe(box);
     box.addEventListener("pointermove", stir);
-    return () => { size.disconnect(); seen.disconnect(); cancelAnimationFrame(frame); box.removeEventListener("pointermove", stir); wake.current = () => {}; };
+    return () => { size.disconnect(); seen.disconnect(); cancelAnimationFrame(frame); media.removeEventListener("change",motionChanged); box.removeEventListener("pointermove", stir); wake.current = () => {}; };
   }, [dots]);
 
   return (
     <section aria-labelledby="titre-page" className="px-2 sm:px-4">
       <div ref={panel} className="relative isolate mx-auto max-w-[96rem] rounded-[1.75rem] bg-deep text-surface md:rounded-[2.25rem]">
-        <div className="mx-auto grid max-w-[84rem] items-center gap-16 px-5 pb-6 pt-12 sm:px-10 sm:pt-16 lg:min-h-[min(50rem,calc(100svh-7rem))] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-14 lg:py-10">
-          <div className="grid gap-6 sm:gap-7">
+        <div className="mx-auto grid max-w-[84rem] items-center gap-8 px-5 pb-6 pt-8 sm:px-10 sm:pt-16 lg:min-h-[min(50rem,calc(100svh-7rem))] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-14 lg:py-10">
+          <div className="grid min-w-0 gap-5 sm:gap-6">
             <h1 id="titre-page" className="accueil-titre">Votre VTC,<br />région par région.</h1>
             <p className="max-w-[34rem] text-lg leading-relaxed text-mist sm:text-xl">{lead}</p>
-            <div ref={search} className="relative z-20 w-full max-w-xl"><PlaceSearch onFound={onFound} /></div>
-            {orders && <Link href="/reserver" className="relais-action inline-flex min-h-13 items-center justify-self-start rounded-full bg-mint px-8 font-semibold text-ink hover:bg-sand">Réserver</Link>}
+            <div className="relative z-20 grid max-w-xl gap-3">
+              {(orders || regions.some(r => r.drivers > 0)) && <Link href="/reserver" className="relais-action relative inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-mint px-10 text-lg font-semibold text-ink hover:bg-sand"><Icon name="route" className="size-6"/>Voir mon prix<Chevron className="absolute right-5"/></Link>}
+              <nav aria-label="Préparer un transfert" className="grid min-w-0 grid-cols-3 gap-2">
+                {TRANSFER_LINKS.map((service)=><Link key={service.href} href={service.href} className="relais-visual-link relais-action flex min-h-[5rem] min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-mist/25 bg-white/[0.045] px-1.5 py-2 text-center text-xs font-medium text-sand hover:border-mist/60 hover:bg-white/10 sm:flex-row sm:justify-start sm:gap-2.5 sm:px-3 sm:text-sm">
+                  <IconBadge name={service.icon} tone="deep" size="sm"/><span className="min-w-0 break-words">{service.label}</span>
+                </Link>)}
+              </nav>
+              <p className="text-sm font-medium text-mist">Ou trouvez un lieu desservi</p>
+              <div ref={search} className="relative w-full"><PlaceSearch onFound={onFound} /></div>
+            </div>
           </div>
           <div aria-hidden="true" className="grid gap-3">
             <svg ref={map} focusable="false" viewBox={`20 0 ${MAP_SIZE.width - 20} ${MAP_SIZE.height}`} className="mx-auto max-h-[74svh] w-full">

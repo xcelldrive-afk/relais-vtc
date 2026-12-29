@@ -42,7 +42,7 @@ function Ride({ b, withDate, now }: { b: BookingSummary; withDate: boolean; now:
   const close = pending && b.status === "draft" && !!b.channel && timing === "proche";
   const label = pending && timing === "passée" ? "Prise en charge passée" : STATUS_LABELS[b.status] ?? b.status;
   return (
-    <Link href={`/espace/courses/${b.id}`} className="relais-action flex items-start gap-4 px-4 py-3.5 hover:bg-sunken sm:gap-5">
+    <Link href={`/espace/courses/${b.id}`} className="relais-row relais-action grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-4 py-3.5 hover:bg-sunken sm:grid-cols-[3.5rem_minmax(0,1fr)_auto] sm:gap-x-5">
       <span className="flex w-14 shrink-0 flex-col">
         <span className="font-display text-lg font-medium leading-6 tabular-nums">{timeLabel(b.pickupAt)}</span>
         {withDate && <span className="text-xs text-muted">{new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", year: "2-digit" }).format(b.pickupAt)}</span>}
@@ -56,7 +56,7 @@ function Ride({ b, withDate, now }: { b: BookingSummary; withDate: boolean; now:
         </span>}
         {hasFullApp(process.env) && <span className="mt-1 text-xs text-muted">{b.reference}</span>}
       </span>
-      <span className="flex shrink-0 flex-col items-end">
+      <span className="col-start-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 border-t border-hairline pt-2 sm:col-start-auto sm:flex-col sm:items-end sm:border-0 sm:pt-0">
         <span className="font-medium leading-6 tabular-nums">{formatEuros(b.totalCents)}</span>
         <span className="text-sm text-muted">{label}</span>
       </span>

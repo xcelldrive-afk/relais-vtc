@@ -20,4 +20,4 @@ Un client régulier enregistre son domicile, son travail et d'autres lieux qu'il
 - Sur un site dont la base n'a pas encore la migration, la réservation marche sans ces adresses et `/passager/adresses` annonce une indisponibilité.
 
 ## Limites
-Pas encore dans le formulaire de la page d'un chauffeur (`/nom-du-chauffeur`). Le changement s'applique aux prochaines réservations, jamais à une course existante.
+Depuis le 29/12/2026, les adresses et la réservation à la voix sont aussi sur la page d'un chauffeur (`/nom-du-chauffeur`), y compris l'aller-retour. Le changement s'applique aux prochaines réservations, jamais à une course existante.

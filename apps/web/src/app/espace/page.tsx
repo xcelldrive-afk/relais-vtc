@@ -183,14 +183,14 @@ async function Space() {
           <ul className="flex flex-col gap-2">
             {dash.today.map((r) => (
               <li key={r.id}>
-                <Link href={`/espace/courses/${r.id}`} className={`flex items-center gap-4 rounded-2xl bg-raised p-4 hover:bg-sunken ${tight.has(r.id) ? "ring-2 ring-accent" : ""}`}>
+                <Link href={`/espace/courses/${r.id}`} className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-2xl bg-raised p-4 hover:bg-sunken sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center ${tight.has(r.id) ? "ring-2 ring-accent" : ""}`}>
                   <span className="font-display text-xl font-bold tabular-nums">{timeLabel(r.pickupAt)}</span>
                   <span className="flex min-w-0 grow flex-col">
-                    <span className="truncate font-semibold">{rideTitle(r)}</span>
-                    <span className="truncate text-sm text-muted">{r.pickupAddress} → {r.dropoffAddress}</span>
+                    <span className="break-words font-semibold">{rideTitle(r)}</span>
+                    <span className="break-words text-sm text-muted">{r.pickupAddress} → {r.dropoffAddress}</span>
                     {tight.has(r.id) && <span className="text-xs font-semibold">Enchaînement serré</span>}
                   </span>
-                  <span className="font-semibold tabular-nums">{formatEuros(r.totalCents)}</span>
+                  <span className="col-start-2 break-words font-semibold tabular-nums sm:col-start-3">{formatEuros(r.totalCents)}</span>
                 </Link>
               </li>
             ))}
