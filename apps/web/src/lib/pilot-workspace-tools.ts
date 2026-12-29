@@ -100,3 +100,19 @@ export function currentTool(path: string | null, groups: readonly ToolGroup[]): 
   }
   return closest;
 }
+
+/** Filtrage local du menu : préserve strictement le périmètre et l’ordre des outils transmis. */
+const searchText = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr-FR").replace(/œ/g, "oe");
+
+export function filterWorkspaceTools(groups: readonly ToolGroup[], query: string): readonly ToolGroup[] {
+  const words = searchText(query).trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return groups;
+  return groups.flatMap((group) => {
+    const category = searchText(group.label);
+    const links = group.links.filter((link) => {
+      const text = `${category} ${searchText(link.label)}`;
+      return words.every((word) => text.includes(word));
+    });
+    return links.length ? [{ ...group, links }] : [];
+  });
+}

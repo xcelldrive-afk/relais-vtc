@@ -45,7 +45,7 @@ async function Content() {
         <h2 id="ce-mois" className="col-span-2 font-display text-xl font-bold first-letter:uppercase">{monthLong(cur.month)}</h2>
         <div className={tile}>
           <p className="text-sm text-muted">Courses terminées</p>
-          <p className="font-display text-2xl font-bold tabular-nums">{cur.ridesDriven}</p>
+          <p className="break-words font-display text-2xl font-bold tabular-nums">{cur.ridesDriven}</p>
           <Delta now={cur.ridesDriven} before={prev.ridesDriven} />
         </div>
         <div className={tile}>
@@ -71,8 +71,8 @@ async function Content() {
 
       <section aria-labelledby="detail" className="flex flex-col gap-2">
         <h2 id="detail" className="font-display text-lg font-bold">Détail des 12 derniers mois</h2>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-raised">
-          <table className="w-full text-sm tabular-nums">
+        <div role="region" aria-labelledby="detail" tabIndex={0} className="min-w-0 overflow-x-auto rounded-2xl border border-line bg-raised">
+          <table className="w-full min-w-max text-sm tabular-nums">
             <thead className="text-left text-muted">
               <tr>
                 <th scope="col" className="p-3 font-semibold">Mois</th>
@@ -151,7 +151,7 @@ async function Content() {
 
 export default function StatsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
+    <main className="mx-auto flex w-full max-w-2xl min-w-0 flex-col gap-5 px-4 py-8 sm:px-5">
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes chiffres</h1>
       <Suspense fallback={<RelaisLoader />}>
         <Content />
