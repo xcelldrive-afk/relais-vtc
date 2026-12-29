@@ -29,7 +29,7 @@ const secondary = "flex min-h-14 items-center justify-center rounded-2xl border 
 const STEPS = ["accepted", "en_route", "arrived", "on_board"];
 
 function Empty({ href, text, label }: { href: string; text: string; label: string }) {
-  return <div className="my-auto grid gap-4 text-center"><p className="font-display text-2xl font-bold">{text}</p><Link href={href} className={secondary}>{label}</Link></div>;
+  return <div className="my-auto grid gap-4 text-center"><h1 className="font-display text-2xl font-bold">{text}</h1><Link href={href} className={secondary}>{label}</Link></div>;
 }
 
 async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string }> }) {
@@ -57,6 +57,7 @@ async function Drive({ searchParams }: { searchParams: Promise<{ suivi?: string 
       <div>
         <p className="font-semibold text-muted">{dayLabel(b.pickupAt)} à {timeLabel(b.pickupAt)} · {b.reference}</p>
         <h1 className="mt-1 font-display text-3xl font-bold leading-tight">{screen.title}</h1>
+        {index >= 0 && <p className="mt-2 text-sm text-muted">Étape {index + 1} sur {STEPS.length}</p>}
         <div aria-hidden="true" className="mt-4 grid grid-cols-4 gap-1.5">{STEPS.map((s, i) => <span key={s} className={`h-2 rounded-full ${i <= index ? "bg-brand" : "bg-line"}`} />)}</div>
       </div>
       {delay && <p role="status" className="rounded-2xl bg-accent-soft p-4 font-semibold">Client en retard : arrivée annoncée à {timeLabel(delay)}{dayLabel(delay) !== dayLabel(b.pickupAt) && ` (${dayLabel(delay)})`}.</p>}

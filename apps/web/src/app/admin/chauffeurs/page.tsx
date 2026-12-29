@@ -109,6 +109,7 @@ function DriverCard({ d, filtre, ready, origin }: { d: AdminDriver; filtre: Driv
               type="submit"
               name="status"
               value={a.status}
+              aria-label={`${a.label} : ${d.company}`}
               className={`min-h-11 rounded-xl px-4 text-sm font-semibold ${a.primary ? "bg-brand text-brand-ink" : "border border-line bg-surface"}`}
             >
               {a.label}

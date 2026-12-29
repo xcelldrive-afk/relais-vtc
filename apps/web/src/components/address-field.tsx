@@ -33,6 +33,15 @@ export function AddressField({
  const ctrl=useRef<AbortController|null>(null),detailCtrl=useRef<AbortController|null>(null),session=useRef<string|null>(null);
  const selection=useRef(0),mounted=useRef(true),focused=useRef(false),dismissed=useRef(false);
  const blurTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const list=useRef<HTMLUListElement>(null);
+ useEffect(()=>{
+  if(!open||active<0||!list.current)return;
+  const box=list.current, option=box.querySelector<HTMLElement>(`[id="${id}-option-${active}"]`);
+  if(!option)return;
+  const a=option.getBoundingClientRect(),b=box.getBoundingClientRect();
+  if(a.top<b.top)box.scrollTop+=a.top-b.top;
+  else if(a.bottom>b.bottom)box.scrollTop+=a.bottom-b.bottom;
+ },[open,active,id]);
  const cancelDetail=useCallback(()=>{detailCtrl.current?.abort();selection.current++;setResolving(false);},[]);
  const q=text.trim(),canSearch=!disabled&&searchReady&&q.length>=3&&q.length<=200&&!(value&&value.label===text);
  const nearLat=near?.lat,nearLon=near?.lon;
@@ -136,8 +145,9 @@ export function AddressField({
     current&&current.places.length===0?<p className="text-xs text-muted">Aucune adresse trouvée. Écrivez le numéro, la rue et la ville.</p>:
     current?.approx?<p className="text-sm text-muted">Lieu exact non trouvé. Écrivez le numéro, la rue et la ville.</p>:
     current?.provider==="ign"&&ignOnly?<p className="text-xs text-muted">Suggestions de secours IGN</p>:null}
+    {open&&places.length>0&&!loading&&!resolving&&<span className="sr-only">{places.length} suggestion{places.length>1?"s":""} disponible{places.length>1?"s":""}. Utilisez les flèches pour choisir.</span>}
   </div>
-  {open&&places.length>0&&!disabled&&!resolving&&<ul id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-raised shadow-lg">
+  {open&&places.length>0&&!disabled&&!resolving&&<ul ref={list} id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-raised shadow-lg">
     {places.map((p,i)=><li key={isGoogleSuggestion(p)?p.placeId:JSON.stringify([p.label,p.lat,p.lon])} id={`${id}-option-${i}`} role="option" aria-selected={i===active}
       onMouseDown={e=>e.preventDefault()} onClick={()=>void choose(p)}
       className={`min-h-12 cursor-pointer break-words px-4 py-3 text-[15px] ${i===active?"bg-brand-soft":"hover:bg-sunken"}`}>

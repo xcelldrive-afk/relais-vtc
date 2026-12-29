@@ -7,6 +7,7 @@ import { fibresTo, litPlaces, type Fibre } from "@/lib/fibres";
 import { MAP_SIZE, SHAPES } from "@/lib/france-map";
 import { plural } from "@/lib/plural";
 import type { PlaceItem } from "@/lib/region-content";
+import { Icon } from "./icons";
 import { PlaceSearch } from "./place-search";
 
 export type MapRegion = { code: string; name: string; href: string; airports: number; stations: number; drivers: number };
@@ -74,12 +75,19 @@ export function HomeHero({ lead, orders, regions, dots }: { lead: string; orders
   return (
     <section aria-labelledby="titre-page" className="px-2 sm:px-4">
       <div ref={panel} className="relative isolate mx-auto max-w-[96rem] rounded-[1.75rem] bg-deep text-surface md:rounded-[2.25rem]">
-        <div className="mx-auto grid max-w-[84rem] items-center gap-16 px-5 pb-6 pt-12 sm:px-10 sm:pt-16 lg:min-h-[min(50rem,calc(100svh-7rem))] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-14 lg:py-10">
-          <div className="grid gap-6 sm:gap-7">
+        <div className="mx-auto grid max-w-[84rem] items-center gap-8 px-5 pb-6 pt-8 sm:px-10 sm:pt-16 lg:min-h-[min(50rem,calc(100svh-7rem))] lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)] lg:gap-14 lg:py-10">
+          <div className="grid min-w-0 gap-5 sm:gap-6">
             <h1 id="titre-page" className="accueil-titre">Votre VTC,<br />région par région.</h1>
             <p className="max-w-[34rem] text-lg leading-relaxed text-mist sm:text-xl">{lead}</p>
-            <div ref={search} className="relative z-20 w-full max-w-xl"><PlaceSearch onFound={onFound} /></div>
-            {orders && <Link href="/reserver" className="relais-action inline-flex min-h-13 items-center justify-self-start rounded-full bg-mint px-8 font-semibold text-ink hover:bg-sand">Réserver</Link>}
+            <div className="relative z-20 grid max-w-xl gap-3">
+              {(orders || regions.some(r => r.drivers > 0)) && <Link href="/reserver" className="relais-action inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-mint px-6 text-lg font-semibold text-ink hover:bg-sand"><Icon name="route"/>Voir mon prix</Link>}
+              <nav aria-label="Préparer un transfert" className="grid grid-cols-2 gap-2">
+                <Link href="/guides/taxi-aeroport" className="relais-action flex min-h-12 items-center gap-2 rounded-xl border border-mist/35 px-3 text-sm font-medium text-sand hover:bg-white/10"><Icon name="plane"/>Aéroport</Link>
+                <Link href="/guides/taxi-gare" className="relais-action flex min-h-12 items-center gap-2 rounded-xl border border-mist/35 px-3 text-sm font-medium text-sand hover:bg-white/10"><Icon name="train"/>Gare</Link>
+              </nav>
+              <p className="text-sm font-medium text-mist">Ou trouvez un lieu desservi</p>
+              <div ref={search} className="relative w-full"><PlaceSearch onFound={onFound} /></div>
+            </div>
           </div>
           <div aria-hidden="true" className="grid gap-3">
             <svg ref={map} focusable="false" viewBox={`20 0 ${MAP_SIZE.width - 20} ${MAP_SIZE.height}`} className="mx-auto max-h-[74svh] w-full">

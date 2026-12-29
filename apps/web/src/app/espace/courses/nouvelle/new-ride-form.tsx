@@ -2,6 +2,7 @@
 
 import { formatEuros, OPTION_LABELS, toParisLocal, type DraftField, type OptionKind, type RideDraft } from "@relais/shared";
 import { useActionState, useEffect, useMemo, useState } from "react";
+import { Stepper } from "@/components/stepper";
 import { TransportArrivalPanel } from "@/components/transport-arrival-panel";
 import {readTransportReference} from "@/lib/transport-reference";
 import type { Place } from "@/components/address-field";
@@ -21,25 +22,7 @@ const Warn = ({ on }: { on: boolean }) =>
   on ? <span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-ink">À vérifier</span> : null;
 
 function Counter({ label, value, min, max, onChange, warn }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void; warn: boolean }) {
-  return (
-    <div>
-      <span className="mb-1.5 block text-sm font-semibold text-muted">
-        {label}
-        <Warn on={warn} />
-      </span>
-      <div className={`flex min-h-11 items-center justify-between rounded-xl border bg-raised ${warn ? "border-accent" : "border-line"}`}>
-        <button type="button" aria-label={`Moins : ${label}`} onClick={() => onChange(Math.max(min, value - 1))} className="h-11 w-11 text-xl">
-          −
-        </button>
-        <span className="font-semibold tabular-nums" aria-live="polite">
-          {value}
-        </span>
-        <button type="button" aria-label={`Plus : ${label}`} onClick={() => onChange(Math.min(max, value + 1))} className="h-11 w-11 text-xl">
-          +
-        </button>
-      </div>
-    </div>
-  );
+  return <Stepper label={label} value={value} min={min} max={max} warning={warn} onChange={onChange} />;
 }
 
 type PartnerChoice = { id: string; name: string; commissionBp: number };

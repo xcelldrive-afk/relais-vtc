@@ -9,7 +9,7 @@
   --ink-muted: #5b6570;
   --border: #e2e1db;
   --hairline: #ecebe6;
-  --field: #8b948f;
+  --field: #7b8580;
   --brand: #0e6b66;
   --brand-ink: #ffffff;
   --brand-soft: #e6f2f0;
@@ -49,7 +49,7 @@
   --ink-muted: #5b6570;
   --border: #e2e1db;
   --hairline: #ecebe6;
-  --field: #8b948f;
+  --field: #7b8580;
   --brand: #0e6b66;
   --brand-ink: #ffffff;
   --brand-soft: #e6f2f0;
@@ -268,7 +268,7 @@ a.epure-ligne:active { background-color: color-mix(in srgb, var(--ink) 9%, trans
 }
 
 /* ───── Accueil : la carte des gares et aéroports, puis le ruban des étapes ───── */
-.accueil-titre { font-size: clamp(1.9rem, 10.6vw, 4.5rem); line-height: 1; letter-spacing: -.04em !important; text-wrap: nowrap; }
+.accueil-titre { font-size: clamp(1.9rem, 10.6vw, 4.5rem); line-height: 1; letter-spacing: -.04em !important; text-wrap: balance; }
 .bg-deep :focus-visible { outline-color: var(--mint); }
 .bg-deep .carte-region { fill: #205a55; stroke: var(--deep); stroke-width: 4; }
 .bg-deep .carte-region[data-open] { fill: #37877a; }
@@ -312,3 +312,13 @@ a.epure-ligne:active { background-color: color-mix(in srgb, var(--ink) 9%, trans
   .carte-lieu { animation: carte-lieu 520ms 1250ms cubic-bezier(.16,1,.3,1) backwards; }
   @keyframes carte-lieu { from { transform: scale(.35); } }
 }
+
+/* Navigation clavier : une seule cible de contenu et aucun contrôle sous les barres fixes. */
+.relais-skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 100; min-height: 2.75rem; padding: .65rem 1rem; border-radius: .75rem; background: var(--brand); color: var(--brand-ink); font-weight: 600; transform: translateY(calc(-100% - 1rem)); }
+.relais-skip-link:focus-visible { transform: none; }
+html:has(.epure-barre) { scroll-padding-block-start: 5rem; }
+@media (max-width: 63.999rem) { html:has(.relais-workspace-mobile-nav) { scroll-padding-block-end: calc(4.5rem + env(safe-area-inset-bottom)); } }
+@media (max-width: 39.999rem) { html:has(.relais-passenger-mobile-nav) { scroll-padding-block-end: calc(4.5rem + env(safe-area-inset-bottom)); } }
+:where(main, section[id], h1[id], h2[id]) { scroll-margin-block-start: .5rem; }
+.relais-row:focus-visible { outline-offset: -3px; }
+@media (prefers-reduced-motion: reduce) { .carte-lieu, .carte-region { transition: none; } }

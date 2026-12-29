@@ -25,7 +25,7 @@ const labels:Record<string,string>={berline:"Berline",van:"Van",premium:"Premium
 function PriceCell({price,comparing,estimated,minimumCents,both=false}:{both?:boolean;price?:{cents:number;instant?:boolean}|{unavailable:true};comparing:boolean;estimated:boolean;minimumCents:number}){
  const known=price&&"cents" in price,away=price&&"unavailable" in price;
  const label=away?"À cette heure":known?(estimated?"Prix estimé":both?"Prix aller-retour":"Prix du trajet"):"Minimum de course";
- return <p className="sm:text-right" aria-busy={comparing}><span className="block text-xs text-muted">{label}</span><span className={`font-display text-lg font-medium tabular-nums ${comparing?"opacity-50":""}`}>{away?"Indisponible":known?formatEuros(price.cents):Number.isFinite(minimumCents)&&minimumCents>=0?formatEuros(minimumCents):"À confirmer"}</span>{known&&!comparing&&<span className="block text-sm text-muted">{price.instant?"Confirmation immédiate":"Réponse du chauffeur"}</span>}</p>;
+ return <p className="sm:text-right" aria-busy={comparing} role="status"><span className="block text-xs text-muted">{label}</span><span className={`font-display text-lg font-medium tabular-nums ${comparing?"opacity-50":""}`}>{away?"Indisponible":known?formatEuros(price.cents):Number.isFinite(minimumCents)&&minimumCents>=0?formatEuros(minimumCents):"À confirmer"}</span>{known&&!comparing&&<span className="block text-sm text-muted">{price.instant?"Confirmation immédiate":"Réponse du chauffeur"}</span>}</p>;
 }
 export function ReservationPortal({account,choices,initialFrom,initialTo,initialCity="",pilot=true,saved=null}:{saved?:SavedPlace[]|null;account:BookingAccountState;choices:BookingDriverCard[]|null;initialFrom:Place|null;initialTo:Place|null;initialCity?:string;pilot?:boolean}){
  // Trajet commencé sur une page publique : il arrive déjà rempli. Repris une seule fois.
@@ -40,7 +40,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  const linked=account.kind==="linked";
  const [stage,setStage]=useState<"route"|"choices">(()=>draft?.from&&draft.to&&draft.pickupAt.length===16&&draft.pickupAt>=toParisLocal(new Date(Date.now()+65*60_000))?"choices":"route"),[limit,setLimit]=useState(12);
  const [selection,setSelection]=useState<BookingSelection|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
- const picking=useRef(false), heading=useRef<HTMLHeadingElement>(null);
+ const picking=useRef(false), heading=useRef<HTMLHeadingElement>(null), routeHeading=useRef<HTMLHeadingElement>(null);
  const minDate=useMemo(()=>toParisLocal(new Date(Date.now()+65*60_000)),[]);
  const ready=!!from&&!!to&&pickupAt.length===16&&pickupAt>=minDate&&returnReady(returnAt,pickupAt);
  const filtered=useMemo(()=>filterBookingDrivers(choices??[],{city,category,passengers}),[choices,city,category,passengers]);
@@ -104,7 +104,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  function switchHub(){if(selectedHubSide==="from"){setFrom(null);setTo(singleHub);}else if(selectedHubSide==="to"){setTo(null);setFrom(singleHub);}else return;setRevision(n=>n+1);}
  const index=selection||ordering?2:stage==="route"?0:1;
  return <main className="mx-auto grid w-full max-w-5xl min-w-0 grid-cols-1 gap-8 px-5 pb-12 pt-4 sm:pt-8">
-  <header className="grid gap-6"><div><h1 className="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.05]">{ordering?"Votre réservation":selection?"Votre demande":"Où allez-vous ?"}</h1>
+  <header className="grid gap-6"><div><h1 ref={routeHeading} tabIndex={-1} className="text-[clamp(2.25rem,6vw,3.5rem)] leading-[1.05]">{ordering?"Votre réservation":selection?"Votre demande":"Où allez-vous ?"}</h1>
     <p className="mt-2 text-muted">Le prix s’affiche avant de réserver.</p></div>
   <ol aria-label="Étapes de la réservation" className="grid max-w-xl grid-cols-3 gap-2">
    {["Trajet","Prix","Réservation"].map((label,i)=><li key={label} aria-current={i===index?"step":undefined} className="grid gap-2"><span className={`h-1 rounded-full ${i<=index?"bg-brand":"bg-line"}`} aria-hidden="true"/><span className={`text-sm ${i===index?"font-medium text-ink":"text-muted"}`}>{label}</span></li>)}
@@ -129,10 +129,10 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
      {!ready&&<p className="-mt-3 text-sm text-muted">{from&&to&&pickupAt.length===16&&pickupAt>=minDate?"Indiquez l’heure du retour, ou retirez le retour.":"Renseignez les deux adresses et une date valide pour continuer."}</p>}
      </>}
     </section>:<section className="grid min-w-0 grid-cols-1 gap-5">
-     <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 ref={heading} tabIndex={-1} className="text-2xl">{linked?"Votre chauffeur habituel":directQuote?"Votre prix":"Choisir votre chauffeur"}</h2><p className="mt-1 text-sm text-muted">{returnAt?"Prix de l’aller et du retour ensemble, sans option.":"Prix de votre trajet, sans option."} Il est vérifié une dernière fois avant l’envoi.</p></div><button type="button" disabled={busy} onClick={()=>setStage("route")} className={btn.quiet}>Modifier le trajet</button></div>
+     <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 ref={heading} tabIndex={-1} className="text-2xl">{linked?"Votre chauffeur habituel":directQuote?"Votre prix":"Choisir votre chauffeur"}</h2><p className="mt-1 text-sm text-muted">{returnAt?"Prix de l’aller et du retour ensemble, sans option.":"Prix de votre trajet, sans option."} Il est vérifié une dernière fois avant l’envoi.</p></div><button type="button" disabled={busy} onClick={()=>{setStage("route");requestAnimationFrame(()=>routeHeading.current?.focus());}} className={btn.quiet}>Modifier le trajet</button></div>
      {directQuote&&<section aria-labelledby="confirmee" className="grid gap-5 rounded-2xl bg-deep p-5 text-sand sm:p-7">
-       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3"><h3 id="confirmee" className="text-2xl">Confirmée tout de suite</h3><p className="font-display text-4xl font-medium tabular-nums">{formatEuros(directQuote.totalCents)}</p></div>
-       <p className="text-mist">{returnAt?"Relais VTC confirme vos deux trajets et les propose aux chauffeurs les plus proches. Pour chacun, vous recevez le nom, le téléphone et la voiture du chauffeur dès qu’il est désigné.":"Relais VTC confirme votre course et la propose aux chauffeurs les plus proches. Vous recevez le nom, le téléphone et la voiture de votre chauffeur dès qu’il est désigné."}{directQuote.van?" Prix pour un van.":""}</p>
+       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3"><h3 id="confirmee" className="text-2xl">Confirmation immédiate disponible</h3><p className="font-display text-4xl font-medium tabular-nums">{formatEuros(directQuote.totalCents)}</p></div>
+       <p className="text-mist">{returnAt?"Après validation, Relais VTC confirme vos deux trajets et les propose aux chauffeurs les plus proches. Pour chacun, vous recevez le nom, le téléphone et la voiture du chauffeur dès qu’il est désigné.":"Après validation, Relais VTC confirme votre course et la propose aux chauffeurs les plus proches. Vous recevez le nom, le téléphone et la voiture de votre chauffeur dès qu’il est désigné."}{directQuote.van?" Prix pour un van.":""}</p>
        <button type="button" onClick={()=>{setOrdering(true);window.scrollTo(0,0);}} className="min-h-14 rounded-xl bg-mint px-5 text-lg font-semibold text-deep">{returnAt?"Réserver l’aller-retour":"Réserver cette course"}</button>
      </section>}
      {offer&&!offer.ok&&offer.reason==="soon"&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Pour ce trajet, la confirmation immédiate est possible au moins {offer.hours} heures avant le départ.{filtered.length>0?" Pour partir plus tôt, choisissez un chauffeur ci-dessous.":" Choisissez une heure plus éloignée."}</p>}
@@ -150,7 +150,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
       </li>)}</ul>}
       {filtered.length>limit&&<button type="button" disabled={busy} onClick={()=>setLimit(n=>n+12)} className={btn.secondary}>Afficher d’autres chauffeurs</button>}
     </section>}
-    <aside className="grid min-w-0 grid-cols-1 gap-8 lg:sticky lg:top-6">
+    <aside className="grid min-w-0 grid-cols-1 gap-8 lg:sticky lg:top-24">
       <section aria-labelledby="recap" className={`rounded-2xl border border-line bg-raised p-5 sm:p-6 ${from||to?"":"max-lg:hidden"}`}><h2 id="recap" className="mb-5 text-lg">Votre réservation</h2>
        <RouteLine from={from?.label??"Départ à renseigner"} to={to?.label??"Arrivée à renseigner"}/>
 <p className="mt-5 border-t border-hairline pt-4 text-sm text-muted">{pickupAt?`${returnAt===null?"":"Aller : "}${localDateLabel(pickupAt)}`:"Date à définir"}, {passengers} passager{passengers>1?"s":""}, {luggage} bagage{luggage>1?"s":""}</p>
