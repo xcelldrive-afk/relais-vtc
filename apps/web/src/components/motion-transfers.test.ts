@@ -32,10 +32,11 @@ describe("scènes de transfert Relais",()=>{
    const international=file("./international-transfer.tsx");
    expect(international).toContain("<JourneyRibbon");expect(international).toContain("lang={lang}");
  });
- it("n'active la cinématique à défilement que sur une fenêtre assez large et avec mouvement autorisé",()=>{
-   const story=file("./ride-story.tsx"),css=file("../app/globals.css");
-   expect(story).toContain("STORY_MOTION_QUERY");expect(story).toContain("media.addEventListener");
-   expect(css).toContain("(prefers-reduced-motion: no-preference) and (min-height: 34rem) and (min-width: 48rem)");
+ it("n'active la cinématique à défilement que sur une fenêtre assez haute et avec mouvement autorisé",()=>{
+   const story=file("./night-ride.tsx"),css=file("../app/globals.css");
+   expect(story).toContain("RIDE_MOTION_QUERY");expect(story).toContain("media.addEventListener");
+   const query="(prefers-reduced-motion: no-preference) and (min-height: 30rem)";
+   expect(story).toContain(query);expect(css).toContain(`@media ${query} {\n  .trajet {`);
    expect(css).toContain("relais-journey-trace");
  });
  it("harmonise les actions de réservation et les guides utiles",()=>{

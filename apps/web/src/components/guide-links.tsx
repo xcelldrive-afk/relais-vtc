@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { guidePath, type Guide } from "@/lib/guides";
+import { glued } from "@/lib/plural";
 import {Chevron,IconBadge,type IconName} from "./icons";
 
 const GUIDE_ICONS:Record<string,IconName>={
@@ -14,7 +15,7 @@ export function GuideList({ guides }: { guides: Guide[] }) {
       {guides.map((g) => (
         <li key={g.slug} className="border-b border-line sm:border-hairline"><Link href={guidePath(g.slug)} className="relais-visual-link group flex min-w-0 items-start gap-3 py-5">
           <IconBadge name={guideIcon(g.slug)} size="sm"/><span className="grid min-w-0 flex-1 gap-1.5"><span className="flex items-center justify-between gap-2 font-medium group-hover:underline">{g.label}<Chevron /></span>
-          <span className="text-sm leading-relaxed text-muted">{g.answer.split(". ")[0]!.replace(/\.$/, "")}.</span></span>
+          <span className="text-sm leading-relaxed text-muted">{glued(g.answer.split(". ")[0]!.replace(/\.$/, ""))}.</span></span>
         </Link></li>
       ))}
     </ul>
