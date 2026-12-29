@@ -25,7 +25,7 @@ export default async function PassengerQuoteComparisonPage({searchParams}:{searc
   <Back href="/passager/courses">Mes réservations</Back>
   <header className="grid min-w-0 gap-2">
    <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Choisissez votre trajet</h1>
-   <p className="max-w-prose text-muted">Comparez les propositions sélectionnées par votre chauffeur référent et suivez leur validation jusqu’à l’acceptation du chauffeur.</p>
+   <p className="max-w-prose text-muted">Comparez les propositions sélectionnées par votre chauffeur habituel et suivez leur validation jusqu’à l’acceptation du chauffeur.</p>
   </header>
   {!data?<p role="alert" className="rounded-xl bg-accent-soft p-4">La comparaison est momentanément indisponible.</p>:<>
    <section className="grid min-w-0 grid-cols-1 gap-2 rounded-[1.5rem] border border-hairline bg-raised p-5"><p className="text-xs font-bold text-muted">Votre demande · {data.reference}</p><p className="font-display text-xl font-bold">{formatParis(new Date(data.pickup_at))} · {labels[data.category]}</p><p className="break-words"><span className="text-xs text-muted">Départ · </span><strong>{data.pickup}</strong></p><p className="break-words"><span className="text-xs text-muted">Arrivée · </span><strong>{data.dropoff}</strong></p>{data.expires_at&&<p className="text-xs text-muted">Validité des propositions : {formatParis(new Date(data.expires_at))}.</p>}</section>

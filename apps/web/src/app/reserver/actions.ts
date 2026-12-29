@@ -14,13 +14,13 @@ export async function selectBookingDriver(slug:unknown,passengers:unknown):Promi
  if(typeof slug!=="string"||typeof passengers!=="number"||!Number.isInteger(passengers)||passengers<1||passengers>8)return {error:"Vérifiez votre trajet et le chauffeur choisi."};
  const {account,contact}=await readBookingContext();
  const mode=bookingModeForChoice(account,slug);
- if(mode==="blocked")return {error:"Votre compte ou votre rattachement a changé. Revenez dans votre espace passager avant de réserver."};
+ if(mode==="blocked")return {error:"Votre compte ou votre chauffeur habituel a changé. Revenez dans votre espace passager avant de réserver."};
  try{
   const driver=await getPublicDriver(slug);
   if(!driver||driver.slug!==slug)return {error:"Ce chauffeur ne propose plus de réservation en ligne."};
-  if(driver.seats!==null&&driver.seats<passengers)return {error:"La capacité du véhicule a changé. Ajustez le nombre de passagers ou choisissez un autre chauffeur."};
+  if(driver.seats!==null&&driver.seats<passengers)return {error:"Cette voiture n’a plus assez de places. Changez le nombre de passagers ou choisissez un autre chauffeur."};
   return {selection:{slug:driver.slug,company:driver.company,vehicle:driver.vehicleLabel,seats:driver.seats,options:driver.options,accountBooking:mode==="linked",...(mode==="account"?{historyBooking:true}:{}),...((mode==="linked"||mode==="account")&&contact?{contact}:{})}};
- }catch{return {error:"Impossible de vérifier le chauffeur pour le moment. Réessayez sans envoyer de demande."};}
+ }catch{return {error:"Ce chauffeur n’a pas pu être vérifié. Rien n’a été envoyé : réessayez dans un instant."};}
 }
 
 /** Prix du trajet chez les chauffeurs affichés. Purement indicatif pour le choix : tout est recalculé avant l'envoi. */

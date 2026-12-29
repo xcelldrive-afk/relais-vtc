@@ -25,7 +25,7 @@ describe("gestion privée de la réservation",()=>{
  });
  it("lecture du référent ne signifie pas accord",async()=>{
   read.mockResolvedValue({...base,request:{...pending,read_at:"2027-10-01T08:10:00Z"}});
-  const html=renderToStaticMarkup(await Page(params));expect(html).toContain("Lue par le référent");expect(html).toContain("ne constitue pas un accord");expect(html).toContain("Envoyer la demande");
+  const html=renderToStaticMarkup(await Page(params));expect(html).toContain("Lue par votre chauffeur");expect(html).toContain("ne constitue pas un accord");expect(html).toContain("Envoyer la demande");
  });
  it("dossier fermé ou base indisponible : pas de formulaire",async()=>{
   read.mockResolvedValue({...base,can_request:false});expect(renderToStaticMarkup(await Page(params))).not.toContain("Envoyer la demande");

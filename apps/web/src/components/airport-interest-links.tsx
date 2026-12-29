@@ -8,7 +8,7 @@ const cards: { href: string; title: string; detail: string; icon: IconName }[] =
   { href: NANTES_HOTEL_TRANSFERS, title: "Nantes Atlantique ↔ hôtel", detail: "Préparer une arrivée dans la métropole ou vers la côte.", icon: "route" },
   { href: "/guides/taxi-aeroport", title: "Taxi aéroport ou VTC ?", detail: "Comparer taxi, navette et chauffeur réservé.", icon: "plane" },
   { href: "/guides/taxi-gare", title: "Taxi gare ou VTC ?", detail: "Préparer le transfert après votre train.", icon: "route" },
-  { href: BOOKING_HOTEL_GUIDE, title: "Hôtel réservé sur Booking.com ?", detail: "Préparer séparément son transfert, sans confusion de réservation.", icon: "check" },
+  { href: BOOKING_HOTEL_GUIDE, title: "Hôtel réservé sur Booking.com ?", detail: "Le trajet se réserve à part, auprès du chauffeur.", icon: "check" },
 ];
 
 export function AirportInterestLinks({ current }: { current?: string }) {

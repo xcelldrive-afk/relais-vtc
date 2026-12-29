@@ -53,7 +53,7 @@ describe("reprendre une réservation",()=>{
     link.mockResolvedValue(null);
     const {default:Page}=await import("./page");
     const html=renderToStaticMarkup(await Page({searchParams:params}));
-    expect(html).toContain("chauffeur référent");
+    expect(html).toContain("chauffeur habituel");
     expect(form).not.toHaveBeenCalled();expect(driver).not.toHaveBeenCalled();
   });
   it("ne révèle rien pour une course inaccessible ou périmée",async()=>{

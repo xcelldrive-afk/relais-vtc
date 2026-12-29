@@ -29,9 +29,9 @@ export function PassengerHome({ drivers, today, orders = false }: { /** Relais V
   const open = regions.filter((r) => r.drivers > 0).length;
   return (
     <main className="epure">
-      <HomeHero orders={orders} regions={regions} dots={DOTS} lead={orders ? "Partout en France, en réservant à l’avance. Quand un prix ferme s’affiche, votre course est confirmée dès l’envoi." : open > 0 ? "Choisissez un lieu : vous voyez s’il est desservi, puis le prix avant votre demande." : "Les réservations ouvrent territoire par territoire. Choisissez un lieu pour préparer votre arrivée."} />
-      <Section id="regions" title={<>Treize régions.<br />Une page pour chacune.</>}
-        lead={orders ? "En vert, des chauffeurs à choisir vous-même. Ailleurs, Relais VTC vous attribue le vôtre." : open > 0 ? `Les régions en vert ont un chauffeur réservable aujourd’hui. Les autres ouvrent à mesure que des chauffeurs vérifiés nous rejoignent.` : "Les réservations ouvrent région par région, à mesure que des chauffeurs vérifiés nous rejoignent."}>
+      <HomeHero orders={orders} regions={regions} dots={DOTS} lead={orders ? "Réservez à l’avance, partout en France. Si un prix ferme s’affiche, votre course est confirmée dès l’envoi." : open > 0 ? "Cherchez un lieu : vous saurez s’il est desservi. Le prix s’affiche avant votre demande." : "Aucun chauffeur n’est encore réservable en ligne. Vous pouvez déjà chercher un lieu et préparer votre arrivée."} />
+      <Section id="regions" title="Choisissez votre région"
+        lead={orders ? "Dans les régions en vert, vous choisissez votre chauffeur. Ailleurs, Relais VTC vous en attribue un." : open > 0 ? `Les régions en vert ont un chauffeur réservable aujourd’hui. Les autres ouvriront quand des chauffeurs vérifiés s’y inscriront.` : "Les réservations ouvrent région par région, quand des chauffeurs vérifiés s’y inscrivent."}>
         <ul className="border-t border-hairline sm:columns-2 sm:gap-x-10 lg:columns-3">
           {regions.map((r) => (
             <li key={r.code} className="break-inside-avoid border-b border-hairline">
@@ -44,7 +44,7 @@ export function PassengerHome({ drivers, today, orders = false }: { /** Relais V
           ))}
         </ul>
       </Section>
-      <Section id="aeroports-gares" title={<>À l’heure du vol.<br />À l’heure du train.</>} lead="Une arrivée retardée s’annonce depuis votre page de suivi : l’attente repart de la nouvelle heure." tone="gris">
+      <Section id="aeroports-gares" title="Aéroports et gares" lead="Votre vol ou votre train a du retard ? Signalez-le depuis votre page de suivi : l’attente gratuite repart de la nouvelle heure." tone="gris">
         <div className="mb-12 grid gap-4"><TransferLanguages/><AirportInterestLinks /></div>
         <div className="grid gap-12 md:grid-cols-2 md:gap-14">
           {BIG.map(([title, slugs]) => (
@@ -59,12 +59,12 @@ export function PassengerHome({ drivers, today, orders = false }: { /** Relais V
           ))}
         </div>
       </Section>
-      <Section id="evenements" title="Les grands rendez‑vous, et comment en revenir." lead="Festivals, salons, courses : les prochains en France, avec les dates déjà publiées.">
+      <Section id="evenements" title="Événements à venir" lead="Festivals, salons et courses en France dont les dates sont publiées.">
         <EventList events={upcoming(EVENTS, today).slice(0, 8)} today={today} link />
       </Section>
-      <RideStory title="Votre course, du premier clic à l’arrivée." steps={HOME_STEPS} end={<Link href={open > 0 || orders ? "/reserver" : "#titre-page"} className="relais-action mt-7 inline-flex min-h-13 items-center rounded-full bg-mint px-7 font-semibold text-ink hover:bg-sand">{open > 0 || orders ? "Réserver" : "Chercher un lieu"}</Link>} />
-      <Section id="choisir" title="Taxi, Uber ou chauffeur privé ?" lead="Chacun a son moment. Le taxi pour partir tout de suite, l’application en grande ville, le chauffeur privé pour un trajet prévu."><GuideList guides={choiceGuides()} /></Section>
-      <Section id="questions" title="Relais VTC, en clair." lead={HOME_ANSWER} tone="gris">
+      <RideStory title="Comment se passe votre course" steps={HOME_STEPS} end={<Link href={open > 0 || orders ? "/reserver" : "#titre-page"} className="relais-action mt-7 inline-flex min-h-13 items-center rounded-full bg-mint px-7 font-semibold text-ink hover:bg-sand">{open > 0 || orders ? "Réserver" : "Chercher un lieu"}</Link>} />
+      <Section id="choisir" title="Taxi, Uber ou chauffeur privé ?" lead="Pour partir tout de suite, prenez un taxi. En grande ville, une application convient aussi. Pour un trajet prévu, réservez un chauffeur privé."><GuideList guides={choiceGuides()} /></Section>
+      <Section id="questions" title="Questions fréquentes" lead={HOME_ANSWER} tone="gris">
         <dl className="grid gap-x-14 gap-y-9 md:grid-cols-2">
           {homeFaq(orders).map((f) => <div key={f.question}><dt className="text-lg font-semibold tracking-tight">{f.question}</dt><dd className="mt-2 leading-relaxed text-muted">{f.answer}</dd></div>)}
         </dl>
