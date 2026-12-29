@@ -16,6 +16,6 @@ export function ChangeForm({reference,request}:{reference:string;request:string}
   </label>
   <p className="text-xs text-muted">N’indiquez aucun numéro de carte bancaire ni justificatif d’identité.</p>
   <label className="flex min-h-12 items-start gap-3 rounded-xl bg-sunken p-3 text-sm"><input name="ack" type="checkbox" required className="mt-1 shrink-0"/>Je comprends que la demande n’annule ni ne modifie la réservation automatiquement.</label>
-  <FormMessage state={state}/><SubmitButton pending="Enregistrement…">Envoyer la demande au référent</SubmitButton>
+  <FormMessage state={state}/><SubmitButton pending="Enregistrement…">Envoyer la demande à mon chauffeur</SubmitButton>
  </form>;
 }

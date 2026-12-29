@@ -30,9 +30,9 @@ export function BookingRouteSummary({from,to,pickupAt,passengers,luggage,vehicle
       <div className="col-span-2"><dt className="text-xs font-semibold text-muted">Prise en charge, heure de Paris</dt><dd className="mt-1 font-semibold">{localDateLabel(pickupAt)}</dd></div>
       <div><dt className="text-xs text-muted">Passagers</dt><dd className="font-bold tabular-nums">{passengers}</dd></div>
       <div><dt className="text-xs text-muted">Bagages</dt><dd className="font-bold tabular-nums">{luggage}</dd></div>
-      {vehicle && network!=="network" && <div className="col-span-2"><dt className="text-xs text-muted">Véhicule proposé</dt><dd className="font-semibold">{vehicle}{seats ? ` · ${seats} places` : ""}</dd></div>}
+      {vehicle && network!=="network" && <div className="col-span-2"><dt className="text-xs text-muted">Véhicule proposé</dt><dd className="font-semibold">{vehicle}{seats ? `, ${seats} places` : ""}</dd></div>}
       {network==="usual" && <div className="col-span-2"><dt className="text-xs text-muted">Chauffeur demandé</dt><dd className="font-bold text-brand">Votre chauffeur habituel</dd></div>}
-      {network==="network" && <div className="col-span-2 rounded-xl bg-brand-soft p-3"><dt className="text-xs font-semibold text-brand">Préférence de réservation</dt><dd className="mt-1 font-bold text-brand">Autre chauffeur du réseau</dd><p className="mt-1 text-xs text-muted">Prix et chauffeur à confirmer. Votre référent conserve votre dossier.</p></div>}
+      {network==="network" && <div className="col-span-2 rounded-xl bg-brand-soft p-3"><dt className="text-xs font-semibold text-brand">Préférence de réservation</dt><dd className="mt-1 font-bold text-brand">Autre chauffeur du réseau</dd><p className="mt-1 text-xs text-muted">Prix et chauffeur à confirmer. Votre chauffeur habituel garde votre dossier.</p></div>}
       {network!=="network" && Boolean(seats) && !instant && <p className="col-span-2 text-xs text-muted">Le chauffeur confirme la capacité bagages.</p>}
     </dl>
   </section>;
