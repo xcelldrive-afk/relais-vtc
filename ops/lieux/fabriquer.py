@@ -1,7 +1,8 @@
 """Liste des lieux connus de France métropolitaine, tirée d'OpenStreetMap (ODbL). Lancé par .github/workflows/lieux-connus.yml.
 Entrée : GeoJSON d'osmium (une ligne par objet) et contours des communes (Etalab). Sortie compressée, une ligne par lieu, trois colonnes (tabulations) :
-mots cherchés, mots de la commune, puis Nom|genre|adresse|commune|département|latitude|longitude."""
-import collections, gzip, json, re, sys, unicodedata
+mots cherchés, mots de la commune, puis Nom|genre|adresse|commune|département|latitude|longitude.
+Un genre suivi de * : lieu connu (il a sa page Wikipédia ou Wikidata)."""
+import collections, json, re, sys, unicodedata
 
 # Genre court, clé, valeurs. L'ordre compte : le premier trouvé gagne.
 GENRES = [(g, k, set(v.split())) for g, k, v in [
@@ -60,9 +61,13 @@ def row(tags, town, dept, lat, lon):
     if tags.get("amenity") == "police":
         more.append("gendarmerie" if "gendarmerie" in name.lower() else "commissariat police")
     said = words(name)
+    # « Guist'hau » s'écrit aussi « guisthau ».
+    more += ["".join(words(part)) for part in re.findall(r"\w{3,}['’]\w{2,}", name)]
     said += [w for w in " ".join(more).split() if w not in said]
     street, number = clean(tags.get("addr:street") or tags.get("contact:street")), clean(tags.get("addr:housenumber") or tags.get("contact:housenumber"))
     address = f"{number} {street}".strip() if street and len(street) <= 60 and len(number) <= 8 else ""
+    if tags.get("wikidata") or tags.get("wikipedia"):
+        genre += "*"
     return genre, " " + " ".join(said) + "\t " + " ".join(words(town)) + "\t" + "|".join([name, genre, address, town, dept, f"{lat:.5f}", f"{lon:.5f}"])
 
 
@@ -92,11 +97,12 @@ def main(places, communes, out):
             if not made or key in seen:
                 continue
             seen.add(key)
-            count[made[0]] += 1
+            count[made[0].rstrip("*")] += 1
             rows.append(made[1])
     rows.sort()
-    with gzip.GzipFile(out, "wb", 9, mtime=0) as z:
-        z.write(("\n".join(rows) + "\n").encode("utf-8"))
+    import brotli
+    with open(out, "wb") as f:
+        f.write(brotli.compress(("\n".join(rows) + "\n").encode("utf-8"), quality=11, lgwin=24))
     print(len(rows), dict(count))
     if len(rows) < 100_000:
         sys.exit("Trop peu de lieux : fichier refusé.")
