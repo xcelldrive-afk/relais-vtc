@@ -27,7 +27,7 @@ Le lecteur intégré (`packages/shared/src/intake-local.ts`) ne contacte aucun s
 - Phrase non comprise : elle est affichée (« J'ai entendu… ») et se corrige à la main. À la deuxième, l'appli passe aux questions une par une. Rien n'est enregistré.
 - Choix du lieu (`apps/web/src/lib/voice/places.ts`, voir aussi `recherche-adresses.md`) : la recherche publique donne toujours une réponse, même fausse (« La Baule » : un hameau du Lot ; « Hôtel Oceania » : l'Hôtel-Dieu). Un résultat sans les mots dits n'est plus proposé ; « la gare » est celle proche de l'autre lieu, sinon la ville est demandée ; un nom mal entendu (« vert tout ») propose Vertou.
 - Appli 0.4.1 : noms de communes attendus, trois transcriptions, pause de 2 secondes avant la fin (réglage que certains téléphones ignorent).
-- Hôtels et commerces : absents de la base publique, la rue et la ville sont demandées. Google Places les trouverait (clé et facturation à régler par Mehdi).
+- Hôtels, restaurants, campings, écoles, services publics : trouvés par leur nom dans notre liste (`recherche-adresses.md`).
 - Corrigé aussi pour les messages collés par les chauffeurs : « 7 heures du soir » était lu 7 h du matin ; « avant 8 h » n'est plus pris pour l'heure de départ.
 - Encore à vérifier sur téléphone : bruit, accents.
 - Chauffeur : « Dicter la course » dans « Coller une demande ».

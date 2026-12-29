@@ -3,10 +3,11 @@ import "server-only";
  * Champ d'adresse : ce qui est proposé pendant la frappe. La recherche publique (IGN) trouve bien les numéros et les rues, mais mal les villes et les gares
  * en cours de frappe (« gare nan » : Nanterre, « vert » : rien pour Vertou). Nos listes passent devant ; rien de plus n'est envoyé à l'extérieur.
  */
-import { crowKm, DESTINATIONS, hubPlace, TRANSPORT_HUBS } from "@relais/shared";
+import { bookingPlace, crowKm, DESTINATIONS, hubPlace, TRANSPORT_HUBS } from "@relais/shared";
 import type { Place, Point } from "@/lib/address-search";
 import { knownPlaces, norm, vagueKind, words } from "./known";
-import { ALIAS, COMMON, distance, rank, sound, STREET, townName } from "./match";
+import { placesLike } from "./places";
+import { COMMON, distance, rank, sound, STREET, townName } from "./match";
 import data from "./towns.json";
 
 type Town = { name: string; dept: string; lat: number; lon: number; pop: number; full: string; short: string };
@@ -43,7 +44,9 @@ function hubsLike(q: string, near: Point | null): Place[] {
   const hubs = TRANSPORT_HUBS.filter((h) => { const name = words(`${h.name} ${kind ? h.cityName : ""}`); return (!kind || h.kind === kind) && rest.every((w) => name.some((n) => n.startsWith(w))); });
   return (near ? [...hubs].sort((a, b) => crowKm(a, near) - crowKm(b, near)) : hubs).slice(0, 3).map(hubPlace);
 }
-const destinationsLike = (q: string): Place[] => { const s = words(q).join(" "); return s.length < 3 ? [] : DESTINATIONS.filter((d) => words(d.name).join(" ").startsWith(s)).map((d) => ({ label: d.label, lat: d.lat, lon: d.lon, kind: "poi" as const })); };
+/** On n'arrive pas en voiture au pied de l'abbaye : c'est le parking qu'il faut. */
+const MONT = bookingPlace("mont-saint-michel-parking")!;
+const destinationsLike = (q: string): Place[] => { const s = words(q).join(" "); return s.length < 3 ? [] : /^mont (?:saint|st) mi/.test(s) ? [MONT] : DESTINATIONS.filter((d) => words(d.name).join(" ").startsWith(s)).map((d) => ({ label: d.label, lat: d.lat, lon: d.lon, kind: "poi" as const })); };
 
 /** Sans autre repère, « la gare » est celle de Nantes : le nom complet est toujours affiché. */
 const HOME: Point = { lat: 47.218, lon: -1.554 };
@@ -55,19 +58,24 @@ export type Ign = (q: string, near: Point | null) => Promise<Place[] | null>;
 export async function suggest(text: string, near: Point | null, ign: Ign): Promise<Suggested | null> {
   const q = text.trim().replace(/(^|\s)st(e?)[ .-]+(?=\p{L})/giu, "$1saint$2-");
   if (vagueKind(q)) { const at = knownPlaces(q, near ?? HOME); return { places: at.length ? at : hubsLike(q, near ?? HOME), approx: false }; }
-  const street = /^\d/.test(q) || STREET.has(norm(q).split(" ")[0]!), alias = ALIAS.find(([re]) => re.test(words(q).join(" ")))?.[1];
-  const asked = alias ?? q, city = / (?:à|a) |\b\d{5}\b/i.test(q);
-  const [wide, local] = await Promise.all([ign(asked, null), near && !city ? ign(asked, near) : null]);
-  const raw = [...(local ?? []), ...(wide ?? [])], ranked = rank(asked, raw, near, true);
+  const street = /^\d/.test(q) || STREET.has(norm(q).split(" ")[0]!);
+  const city = / (?:à|a) |\b\d{5}\b/i.test(q);
+  const [wide, local] = await Promise.all([ign(q, null), near && !city ? ign(q, near) : null]);
+  const raw = [...(local ?? []), ...(wide ?? [])], ranked = rank(q, raw, near, true);
   const found = ranked.map((r) => r.place);
   let places: Place[];
-  if (street) places = found;
+  // « Passage Pommeraye » est une rue et un monument.
+  if (street) places = /^\d/.test(q) ? found : [...found, ...placesLike(q, near ?? HOME).filter((k) => k.named).map((k) => k.place)];
   else {
     const hubs = hubsLike(q, near), typed = /^(?:gare|aero)/.test(norm(q)), towns = townsLike(q, near), sites = [...knownPlaces(q), ...destinationsLike(q)];
     const ours = typed ? [...knownPlaces(q), ...hubs] : [...sites, ...towns, ...hubs];
-    const guess = ours.length ? [] : townsNear(q, near);
+    const known = towns.length && words(q).length === 1 && words(q)[0]!.length < 4 ? [] : placesLike(q, near ?? HOME), exact = known.filter((k) => k.sure).map((k): Place => ({ ...k.place, match: true })), nearly = known.filter((k) => !k.sure).map((k) => k.place);
+    const guess = ours.length || exact.length ? [] : townsNear(q, near);
     // Une vraie ville à une lettre près passe devant un hameau : « guerrande » en est un, à Ploudiry.
-    places = [...ours, ...guess, ...found];
+    // Le nom d'une ville seul : la ville d'abord. Sinon le lieu qui porte tous les mots, puis l'IGN, puis les noms approchants.
+    const star = exact.find((p) => known.some((k) => k.named && k.place.label === p.label)), whole = norm(q), town = !!towns[0] && norm(townName(towns[0].label)) === whole;
+    // « Louvre » : le musée, avant Louvres dans le Val-d'Oise. « Chambord » écrit en entier reste la ville.
+    places = star && !typed && !sites.length && !town ? [star, ...ours.slice(0, 2), ...exact, ...found] : ours.length ? [...ours.slice(0, exact.length ? 3 : MAX), ...exact, ...found] : [...exact.slice(0, 4), ...guess, ...found, ...nearly];
   }
   const list = unique(places).slice(0, MAX);
   if (list.length) return { places: list, approx: false };

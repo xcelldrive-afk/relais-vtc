@@ -2,7 +2,7 @@
 import { crowKm, DESTINATIONS, hubPlace, TRANSPORT_HUBS, type Hub } from "@relais/shared";
 import type { Place, Point } from "@/lib/address-search";
 
-export const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const norm = (t: string) => t.replace(/œ/gi, "oe").replace(/æ/gi, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const SMALL = new Set(["de", "du", "des", "d", "la", "le", "les", "l", "a", "au", "aux", "en", "sur", "sous", "et"]);
 export const words = (t: string) => norm(t).split(" ").filter((w) => w && !SMALL.has(w));
 const NEAR_KM = 120;

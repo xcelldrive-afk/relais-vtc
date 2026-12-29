@@ -41,7 +41,7 @@ export default function LegalNoticePage() {
 
       <h2 className="font-display text-xl font-bold">Images</h2>
       <p>
-        Cartes des régions et des départements : contours Admin Express, IGN, licence ouverte Etalab 2.0. Positions des gares et aéroports : Trainline Stations (licence ODbL) et OurAirports (domaine public). Communes et populations : INSEE. Position des villes : GeoNames (CC BY 4.0). Les événements cités sont organisés par des tiers, sans lien avec Relais VTC.</p>
+        Cartes des régions et des départements : contours Admin Express, IGN, licence ouverte Etalab 2.0. Positions des gares et aéroports : Trainline Stations (licence ODbL) et OurAirports (domaine public). Communes et populations : INSEE. Position des villes : GeoNames (CC BY 4.0). Hôtels, restaurants, campings, monuments, écoles et services publics : © les contributeurs d’OpenStreetMap (licence ODbL). Les événements cités sont organisés par des tiers, sans lien avec Relais VTC.</p>
 
       <h2 className="font-display text-xl font-bold">Données personnelles</h2>
       <p>

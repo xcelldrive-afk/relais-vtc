@@ -13,15 +13,14 @@ const REAL: Record<string, Place[]> = {
   "Vertou": [p("Vertou", -1.472573, 47.153083), p("Vertou, Les Sables-d'Olonne", -1.766925, 46.549166), p("Vertoux, Lhommaizé", 0.62892, 46.431207)],
   "Vert tout": [a("Impasse du Pré Vert 27500 Toutainville", 0.470952, 49.361264), p("Vert-Toulon", 3.900865, 48.84631), a("Rue du Vert Touquet 59320 Sequedin", 2.985436, 50.625667)],
   "Nantes": [p("Nantes", -1.550083, 47.233975), a("Nantes 41230 Lassay-sur-Croisne", 1.625835, 47.382187), p("Nantes Métropole", -1.605583, 47.219777)],
-  "CHU de Nantes": [p("la Seilleraye CHU de Nantes, Carquefou", -1.422286, 47.300908), a("Rue de Nantes 31500 Toulouse", 1.473222, 43.61284)],
-  "Hôtel-Dieu Nantes": [a("Avenue de l'Hôtel Dieu 44000 Nantes", -1.550623, 47.211605), p("Hôtel-Dieu, Nantes", -1.553297, 47.211874), p("Parking Hôtel-Dieu, Nantes", -1.552316, 47.211448)],
+  "CHU de Nantes": [{ ...p("Hôtel Dieu, Boulevard Jean Monnet, Nantes (44)", -1.55379, 47.21043), match: true }, { ...p("Direction générale du CHU de Nantes, Nantes (44)", -1.55743, 47.21102), match: true }],
   "12 rue Crébillon à Nantes": [a("12 Rue Crébillon 44000 Nantes", -1.560252, 47.213888)],
   "8 rue des Lilas à Orvault": [a("8 Rue des Lilas 44700 Orvault", -1.582166, 47.245321)],
   "Zénith": [p("Zénith, Toulouse", 1.409435, 43.594865), p("Zénith, Dijon", 5.056759, 47.35658), p("Zénith, Rivière-Salée", -60.967991, 14.51675)],
   "Hôtel Oceania Nantes": [p("Hôtel-Dieu, Nantes", -1.553297, 47.211874), a("Avenue de l'Hôtel Dieu 44000 Nantes", -1.550623, 47.211605), a("Rue de l'Hôtel de Ville 44000 Nantes", -1.555923, 47.217762)],
+  "mairie de Rezé": [{ ...p("Hôtel de Ville, Place Jean-Baptiste Daviais, Rezé (44)", -1.569, 47.191), match: true }],
   "Cité des congrès Nantes": [p("Cité des Congrès, Nantes", -1.543093, 47.212696), a("Cité de Nantes 33300 Bordeaux", -0.553543, 44.876604), p("Cité Internationale des Congrès, Nantes", -1.544997, 47.213613)],
   "Stade de la Beaujoire": [a("Boulevard de la Beaujoire 44300 Nantes", -1.516163, 47.258744), a("Stade 95170 Deuil-la-Barre", 2.323079, 48.967034), p("Stade la Beaujoire-Louis Fonteneau, Nantes", -1.524133, 47.255987)],
-  "Boulevard du Zénith Saint-Herblain": [a("Boulevard du Zénith 44800 Saint-Herblain", -1.628438, 47.231565), p("Passerelle Zénith-Atlantis, Saint-Herblain", -1.628656, 47.226271)],
 };
 const REZE = { lat: 47.1768, lon: -1.552 };
 const lookup: Lookup = async (q) => REAL[q] ?? [];
@@ -57,11 +56,11 @@ describe("du lieu entendu à la bonne adresse", () => {
   });
   it("jamais un autre lieu à la place de celui demandé", async () => {
     expect(await labels("Hôtel Oceania Nantes")).toEqual([false]);
+    expect(await labels("mairie de Rezé")).toEqual([false, "Hôtel de Ville, Place Jean-Baptiste Daviais, Rezé (44)"]);
     expect(await labels("Cité des congrès Nantes")).toEqual([false, "Cité des Congrès, Nantes"]);
     expect(await labels("Stade de la Beaujoire")).toEqual([false, "Stade la Beaujoire-Louis Fonteneau, Nantes", "Boulevard de la Beaujoire 44300 Nantes"]);
     expect(await labels("Zénith")).toEqual([false, "Zénith, Toulouse", "Zénith, Dijon"]); // l'outre-mer est écarté
-    expect((await labels("CHU de Nantes"))![1]).toBe("Hôtel-Dieu, Nantes");
-    expect((await labels("Zénith de Nantes"))![1]).toBe("Boulevard du Zénith 44800 Saint-Herblain");
+    expect((await labels("CHU de Nantes"))![1]).toBe("Hôtel Dieu, Boulevard Jean Monnet, Nantes (44)");
   });
   it("nom mal entendu : le nom proche est proposé, jamais choisi", async () => {
     expect(await labels("Vert tout")).toEqual([false, "Vertou"]);
