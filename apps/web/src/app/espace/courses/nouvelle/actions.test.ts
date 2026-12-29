@@ -51,6 +51,13 @@ describe("estimateAction", () => {
     });
   });
 
+  it("groupe : un prix par véhicule, les options une seule fois", async () => {
+    const priced = (cents: number) => ({ route: { distanceM: 10000, durationS: 1800, source: "ign" }, quote: { totalCents: cents, lines: [{ label: "Trajet", cents }] } });
+    priceRide.mockResolvedValueOnce(priced(6500)).mockResolvedValueOnce(priced(6000));
+    await expect(estimateAction({ from, to, pickupAt: "2027-01-05T10:00", vehicles: 4, options: { child_seat: 1 } })).resolves.toMatchObject({ totalCents: 24500, distanceM: 10000 });
+    await expect(estimateAction({ from, to, pickupAt: "2027-01-05T10:00", vehicles: 11, options: {} })).resolves.toEqual({ error: "Un groupe compte de 2 à 10 véhicules." });
+  });
+
   it("aller-retour : un total, le détail de chaque trajet, et pas de retour avant la fin de l'aller", async () => {
     const priced = (cents: number) => ({ route: { distanceM: 10000, durationS: 1800, source: "ign" }, quote: { totalCents: cents, lines: [{ label: "Prise en charge", cents }] } });
     priceRide.mockResolvedValueOnce(priced(5000)).mockResolvedValueOnce(priced(6000));

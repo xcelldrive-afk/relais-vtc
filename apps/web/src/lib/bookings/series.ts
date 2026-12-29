@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { parisLocalToUtc } from "@relais/shared";
 import { bookingInput, BookingInputError, createBooking } from "@/lib/bookings/create-booking";
+import { createGroup, groupRides } from "@/lib/bookings/groups";
 import { priceRide } from "@/lib/bookings/price";
 import { addParisDays } from "@/lib/bookings/template";
 import { withUser } from "@/lib/db";
@@ -20,10 +21,18 @@ export function seriesId(submissionId: string, week: number): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${variant}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-export async function createSeries(driverId: string, raw: unknown): Promise<{ first: string; count: number; legs: 1 | 2 }> {
-  const { repeatWeeks = 0, returnAt, returnNotes, ...input } = (raw ?? {}) as Record<string, unknown> & { repeatWeeks?: unknown; returnAt?: unknown; returnNotes?: unknown };
+export async function createSeries(driverId: string, raw: unknown): Promise<{ first: string; count: number; legs: 1 | 2; vehicles?: number }> {
+  const { repeatWeeks = 0, returnAt, returnNotes, group, ...input } = (raw ?? {}) as Record<string, unknown> & { repeatWeeks?: unknown; returnAt?: unknown; returnNotes?: unknown; group?: unknown };
   if (typeof repeatWeeks !== "number" || !Number.isInteger(repeatWeeks) || repeatWeeks < 0 || repeatWeeks > MAX_REPEAT) {
     throw new BookingInputError("repeatWeeks");
+  }
+  // Groupe : tout est vérifié avant la première course, pour ne jamais enregistrer la moitié des véhicules.
+  if (group !== undefined) {
+    if (repeatWeeks !== 0) throw new BookingInputError("repeatWeeks");
+    const rides = groupRides(input, group), back = returnAt === undefined ? null : await checkedReturn(driverId, { ...rides[0], returnAt }, returnNotes);
+    const submissionId = String(input.submissionId);
+    const first = await createGroup(driverId, seriesId(submissionId, GROUP - 1), rides, back && groupRides({ ...input, ...back, notes: returnNotes }, group), (leg, k) => (leg === 0 && k === 0 ? submissionId : seriesId(submissionId, GROUP + 20 * leg + k)));
+    return { first, count: 1, legs: back ? 2 : 1, vehicles: rides.length };
   }
   const home = returnAt === undefined ? null : await checkedReturn(driverId, { ...input, returnAt }, returnNotes);
   const first = await createBooking(driverId, input);
@@ -44,6 +53,8 @@ export async function createSeries(driverId: string, raw: unknown): Promise<{ fi
 
 /** Numéros de semaine réservés aux retours, loin des allers : un renvoi du formulaire redonne les mêmes courses. */
 const RETURN = 100;
+/** De même pour les véhicules d’un groupe. */
+const GROUP = 200;
 
 /** Le retour est vérifié en entier avant d'enregistrer l'aller : sinon l'aller resterait seul. */
 async function checkedReturn(driverId: string, input: Record<string, unknown>, notes: unknown): Promise<Record<string, unknown>> {

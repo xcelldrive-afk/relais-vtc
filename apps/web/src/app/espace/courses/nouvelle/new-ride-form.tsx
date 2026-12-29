@@ -9,6 +9,9 @@ import {readTransportReference} from "@/lib/transport-reference";
 import type { Place } from "@/components/address-field";
 import { RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
 import { FormMessage, keepInput, SubmitButton } from "@/components/form";
+import { btn } from "@/components/ui";
+import { GroupField, newGroup, type GroupChoice } from "./group-field";
+import { groupError } from "@/lib/bookings/group-split";
 import { createBookingAction, estimateAction, type Estimate } from "./actions";
 import { PastePanel, type IntakeReader, type MatchedClient } from "./paste-panel";
 import { pickClient, type ClientChoice } from "./pick-client";
@@ -45,6 +48,8 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
   const [returnNotes, setReturnNotes] = useState("");
   const [passengers, setPassengers] = useState(t?.passengers ?? 1);
   const [luggage, setLuggage] = useState(t?.luggage ?? 1);
+  // `null` : un seul véhicule.
+  const [party, setParty] = useState<GroupChoice | null>(null);
   const [vehicle, setVehicle] = useState<Vehicle>(t && VEHICLES.includes(t.vehicleCategory) ? (t.vehicleCategory as Vehicle) : "berline");
   const [options, setOptions] = useState<Partial<Record<OptionKind, number>>>(t?.options ?? {});
   const [choices, setChoices] = useState<OptionKind[][]>([]);
@@ -68,8 +73,8 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
   const clear = (f: DraftField) => setUncertain((s) => (s.has(f) ? new Set([...s].filter((x) => x !== f)) : s));
 
   // L'ancien prix ne doit jamais permettre d'enregistrer un nouveau trajet.
-  const estimateKey = from && to && pickupAt.length === 16 && returnReady(returnAt, pickupAt)
-    ? JSON.stringify({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, pickupAt, ...(returnAt ? { returnAt } : {}), options })
+  const estimateKey = from && to && pickupAt.length === 16 && returnReady(returnAt, pickupAt) && (!party || !groupError(party, vehicle))
+    ? JSON.stringify({ from: { lon: from.lon, lat: from.lat }, to: { lon: to.lon, lat: to.lat }, pickupAt, ...(returnAt ? { returnAt } : {}), ...(party ? { vehicles: party.vehicles } : {}), options })
     : "";
   const estimate = estimateKey && estimateResult?.key === estimateKey ? estimateResult.estimate : null;
   useEffect(() => {
@@ -106,6 +111,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
     setReturnAt(d.returnAt ?? (/\bretour\b/i.test(d.notes ?? "") ? "" : null));
     setReturnNotes("");
     if (d.passengers) setPassengers(d.passengers);
+    setParty(d.group ? newGroup(d.group.people, d.group.luggage ?? d.group.people, d.vehicleCategory) : null);
     if (d.luggage !== null) setLuggage(d.luggage);
     setVehicle(d.vehicleCategory);
     const next: Partial<Record<OptionKind, number>> = {};
@@ -149,9 +155,10 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
         notes: notes || undefined,
         mode,
         partnerId: partnerId || undefined,
-        repeatWeeks: mode === "confirm" ? repeat : 0,
+        ...(party ? { group: party } : {}),
+        repeatWeeks: mode === "confirm" && !party ? repeat : 0,
       }),
-    [submissionId, from, to, pickupAt, returnAt, returnNotes, passengers, luggage, vehicle, options, client, notes, mode, partnerId, repeat],
+    [submissionId, from, to, pickupAt, returnAt, returnNotes, party, passengers, luggage, vehicle, options, client, notes, mode, partnerId, repeat],
   );
 
   const canSave = Boolean(from && to && estimate && !("error" in estimate) && choices.length === 0);
@@ -183,17 +190,18 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
             />
           </label>
           <ReturnField key={`retour-${version}`} value={returnAt} pickupAt={pickupAt} min={pickupAt} onChange={setReturnAt} />
-          <div className="grid grid-cols-2 gap-3">
+          {party ? <GroupField key={`groupe-${version}`} value={party} vehicle={vehicle} warn={warn("passengers")} onChange={(g) => { setParty(g); clear("passengers"); }} /> : <><div className="grid grid-cols-2 gap-3">
             <Counter label="Passagers" value={passengers} min={1} max={8} warn={warn("passengers")} onChange={(n) => (setPassengers(n), clear("passengers"))} />
             <Counter label="Bagages" value={luggage} min={0} max={12} warn={warn("luggage")} onChange={(n) => (setLuggage(n), clear("luggage"))} />
           </div>
+          <button type="button" onClick={() => { setParty(newGroup(Math.max(9, passengers), Math.max(9, luggage), "van")); setVehicle("van"); }} className={`${btn.quiet} -my-2 justify-self-start self-start`}>Plus de 8 personnes ? Prévoir plusieurs véhicules</button></>}
           <div role="group" aria-label="Véhicule" className={`grid grid-cols-2 gap-1 rounded-xl p-1 ${warn("vehicleCategory") ? "bg-accent-soft" : "bg-sunken"}`}>
             {(["berline", "van"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 aria-pressed={vehicle === v}
-                onClick={() => (setVehicle(v), clear("vehicleCategory"))}
+                onClick={() => { setVehicle(v); clear("vehicleCategory"); if (party) setParty(newGroup(party.people, party.luggage, v)); }}
                 className={`min-h-11 rounded-lg font-semibold ${vehicle === v ? "bg-raised" : ""}`}
               >
                 {v === "berline" ? "Berline" : "Van"}
@@ -209,6 +217,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
             Options
             <Warn on={warn("options")} />
           </h2>
+          {party && offeredKinds.length > 0 && <p className="text-sm text-muted">Pour le véhicule 1. Elles sont comptées une seule fois.</p>}
           {offeredKinds.length === 0 && <p className="text-sm text-muted">Tu ne proposes aucune option pour l&apos;instant (Mes tarifs).</p>}
           {choices.map((group, i) => (
             <div key={i} className="flex flex-col gap-2 rounded-xl border border-accent bg-accent-soft p-3">
@@ -295,11 +304,11 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           ) : (
             <>
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <span className="text-sm font-semibold text-muted">{returnAt ? "Prix aller-retour, selon ta grille" : "Prix actualisé selon ta grille"}</span>
+                <span className="text-sm font-semibold text-muted">{party ? `Prix du groupe${returnAt ? ", aller-retour" : ""}, selon ta grille` : returnAt ? "Prix aller-retour, selon ta grille" : "Prix actualisé selon ta grille"}</span>
                 <span className="font-display text-3xl font-bold text-brand">{formatEuros(estimate.totalCents)}</span>
               </div>
               <p className="text-sm text-muted">
-                {(estimate.distanceM / 1000).toFixed(1).replace(".", ",")} km · {Math.round(estimate.durationS / 60)} min
+                {party && "Par véhicule : "}{(estimate.distanceM / 1000).toFixed(1).replace(".", ",")} km · {Math.round(estimate.durationS / 60)} min
                 {estimate.routeSource === "estimation" && " · distance estimée"}
               </p>
               <ul className="mt-1 text-sm">
@@ -346,7 +355,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
           ))}
         </fieldset>
 
-        {mode === "confirm" && (
+        {mode === "confirm" && !party && (
           <label className="flex flex-col gap-1.5 rounded-2xl border border-line bg-raised p-4">
             <span className="font-semibold">Client régulier : répéter chaque semaine</span>
             <select value={repeat} onChange={(e) => setRepeat(Number(e.target.value))}
@@ -362,7 +371,7 @@ export function NewRideForm({ offered, initialClient, partners = [], template = 
 
         <FormMessage state={state} />
         {canSave ? (
-          <SubmitButton pending="Enregistrement…">{mode === "quote" ? "Enregistrer et préparer le devis" : repeat > 0 ? `Enregistrer les ${(repeat + 1) * (returnAt !== null ? 2 : 1)} courses` : returnAt !== null ? "Enregistrer l’aller-retour" : "Enregistrer la course"}</SubmitButton>
+          <SubmitButton pending="Enregistrement…">{mode === "quote" ? "Enregistrer et préparer le devis" : party ? `Enregistrer les ${party.vehicles * (returnAt !== null ? 2 : 1)} courses` : repeat > 0 ? `Enregistrer les ${(repeat + 1) * (returnAt !== null ? 2 : 1)} courses` : returnAt !== null ? "Enregistrer l’aller-retour" : "Enregistrer la course"}</SubmitButton>
         ) : (
           <button type="button" disabled className="min-h-12 rounded-xl bg-brand px-4 text-base font-bold text-brand-ink opacity-50">
             {mode === "quote" ? "Enregistrer et préparer le devis" : "Enregistrer la course"}

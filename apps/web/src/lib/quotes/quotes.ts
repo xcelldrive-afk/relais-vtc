@@ -122,12 +122,27 @@ export async function getQuoteOtherLeg(token: string): Promise<QuoteLeg | null> 
   }
 }
 
-/** Sans `roundTripTotal`, un seul trajet est accepté. Avec lui, les deux, et seulement au prix affiché. */
-export async function acceptQuote(token: string, roundTripTotal?: number): Promise<{ bookingId: string; orderNumber: string; reservationNumber: string; acceptedAt: Date }> {
+export type QuoteVehicle = { isReturn: boolean; position: number; pickupAddress: string; dropoffAddress: string; pickupAt: Date; passengers: number; luggage: number; options: Partial<Record<OptionKind, number>>; totalCents: number; accepted: boolean; reservationNumber: string | null };
+/** Tous les véhicules d'un groupe, celui du lien compris (migration 0124). Vide : devis simple. */
+export async function getQuoteGroup(token: string): Promise<QuoteVehicle[]> {
+  if (!QUOTE_TOKEN.test(token)) return [];
+  try {
+    return ((await sqlOwner()`SELECT * FROM app.quote_ride_group(${token})`) as { is_return: boolean; position: number; pickup_address: string; dropoff_address: string; pickup_at: string | Date; passengers: number; luggage: number; options: Partial<Record<OptionKind, number>> | null; total_cents: string | number; accepted: boolean; reservation_number: string | null }[]).map((r) => ({
+      isReturn: r.is_return, position: Number(r.position), pickupAddress: r.pickup_address, dropoffAddress: r.dropoff_address, pickupAt: new Date(r.pickup_at), passengers: Number(r.passengers), luggage: Number(r.luggage),
+      options: r.options ?? {}, totalCents: Number(r.total_cents), accepted: r.accepted, reservationNumber: r.reservation_number,
+    }));
+  } catch (e) {
+    if ((e as { code?: string }).code === "42883") return [];
+    throw e;
+  }
+}
+
+/** Sans `total`, un seul trajet est accepté. Avec lui, l’aller-retour ou tout le groupe, et seulement au prix affiché. */
+export async function acceptQuote(token: string, total?: number, group = false): Promise<{ bookingId: string; orderNumber: string; reservationNumber: string; acceptedAt: Date }> {
   if (!QUOTE_TOKEN.test(token)) throw new QuoteError("not_found");
   let rows: { booking_id: string; order_number: string; reservation_number: string; accepted_at: string | Date }[];
   try {
-    rows = (roundTripTotal === undefined ? await sqlOwner()`SELECT * FROM app.accept_quote(${token})` : await sqlOwner()`SELECT * FROM app.accept_round_trip_quote(${token}, ${roundTripTotal}::bigint)`) as typeof rows;
+    rows = (total === undefined ? await sqlOwner()`SELECT * FROM app.accept_quote(${token})` : group ? await sqlOwner()`SELECT * FROM app.accept_group_quote(${token}, ${total}::bigint)` : await sqlOwner()`SELECT * FROM app.accept_round_trip_quote(${token}, ${total}::bigint)`) as typeof rows;
   } catch (e) {
     const code = (e as { code?: string }).code;
     if (code === "P0002") throw new QuoteError("not_found");

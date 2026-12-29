@@ -4,7 +4,7 @@ import { createFakeDb } from "@/test-utils/fake-db";
 const db = createFakeDb();
 const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a), sqlOwner: () => owner }));
-const { acceptQuote, createQuote, getBookingQuote, getPublicQuote, getQuoteOtherLeg, QuoteError } = await import("./quotes");
+const { acceptQuote, createQuote, getBookingQuote, getPublicQuote, getQuoteGroup, getQuoteOtherLeg, QuoteError } = await import("./quotes");
 
 const D = "11111111-1111-1111-1111-111111111111";
 const BK = "22222222-2222-2222-2222-222222222222";
@@ -120,5 +120,19 @@ describe("devis aller-retour", () => {
     owner.mockRejectedValueOnce(Object.assign(new Error(), { code: "P0001" }));
     await expect(acceptQuote(TOKEN, 11000)).rejects.toMatchObject({ reason: "expired" });
     expect((owner.mock.calls[0]![0] as string[]).join("?")).toContain("app.accept_round_trip_quote("); expect(owner.mock.calls[0]!.slice(1)).toEqual([TOKEN, 11000]);
+  });
+});
+
+describe("groupe", () => {
+  it("lit chaque véhicule ; une base sans 0124 donne un devis simple", async () => {
+    owner.mockResolvedValueOnce([{ is_return: false, position: 2, pickup_address: "A", dropoff_address: "B", pickup_at: "2027-01-05T09:00:00Z", passengers: 7, luggage: 3, options: null, total_cents: "6000", accepted: false, reservation_number: null }]);
+    await expect(getQuoteGroup(TOKEN)).resolves.toMatchObject([{ isReturn: false, position: 2, passengers: 7, options: {}, totalCents: 6000, accepted: false }]);
+    owner.mockRejectedValueOnce(Object.assign(new Error(), { code: "42883" })); await expect(getQuoteGroup(TOKEN)).resolves.toEqual([]);
+    await expect(getQuoteGroup("../x")).resolves.toEqual([]);
+  });
+  it("accepte tout le groupe avec le total affiché", async () => {
+    owner.mockReset().mockResolvedValueOnce([{ booking_id: "b", order_number: "BC-1", reservation_number: "BR-1", accepted_at: "2027-01-01T00:00:00Z" }]);
+    await acceptQuote(TOKEN, 24500, true);
+    expect((owner.mock.calls[0]![0] as string[]).join("?")).toContain("app.accept_group_quote("); expect(owner.mock.calls[0]!.slice(1)).toEqual([TOKEN, 24500]);
   });
 });
