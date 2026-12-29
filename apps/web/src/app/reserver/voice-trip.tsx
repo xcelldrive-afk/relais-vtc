@@ -112,7 +112,7 @@ export function VoiceTrip({ onReady, onOpen, saved }: { saved?: readonly SavedPl
       ))}</ul>}
 
       {recap && <div className="grid gap-3">
-        {(d.options || d.back) && <p className="text-mist">{[d.options && "Vous choisirez les options, comme un siège enfant, à la dernière étape.", d.back && "Faites une deuxième demande pour le retour."].filter(Boolean).join(" ")}</p>}
+        {(d.options || d.back || d.weekly) && <p className="text-mist">{[d.options && "Vous choisirez les options, comme un siège enfant, à la dernière étape.", d.back && "Faites une deuxième demande pour le retour.", d.weekly && "Voici la première course. Avec un compte, vous pourrez ensuite la répéter chaque semaine depuis Mes réservations."].filter(Boolean).join(" ")}</p>}
         <button type="button" onClick={() => { stop(); hush(); onReady({ from: d.from!, to: d.to!, pickupAt: d.pickupAt, passengers: d.passengers!, luggage: d.luggage }); }} className="min-h-14 rounded-xl bg-mint px-5 text-lg font-semibold text-deep">Voir le prix</button>
       </div>}
       <p className="text-xs text-mist">{spoken && mic.supported ? "Votre voix est transcrite par le service de votre navigateur, par exemple Google ou Apple. Relais VTC reçoit seulement les adresses à chercher." : "Votre texte est lu sur votre appareil. Seules les adresses à chercher sont envoyées."}</p>

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner }));
-const { bookingEmailsReady, composeBookingEmail, flushBookingEmails, plain } = await import("./booking-emails");
+const { bookingEmailsReady, composeBookingEmail, composeSeriesEmail, flushBookingEmails, plain } = await import("./booking-emails");
 
 const row = {
   id: 7, kind: "client_received" as const, to_email: "client@example.test", to_name: "Gagnez sur http://pirate.test", company: "Fictif VTC", reference: "RV-2026-000001",
@@ -72,4 +72,12 @@ it("problème signalé : aucun prix, le message reste dans l'appli", () => {
   expect(d.text).not.toContain("jeton-prive");
   expect(c.text).toContain(`${site}/suivi/jeton-prive`);
   for (const m of [d, c]) expect(m.text).not.toContain("70,00");
+});
+
+it("trajets répétés : un seul e-mail, chaque date avec son état, le total, et rien du client chez le chauffeur", () => {
+  const rides = [{ pickup_at: "2027-01-04T07:00:00Z", confirmed: true, total_cents: "7000" }, { pickup_at: "2027-01-11T07:00:00Z", confirmed: false, total_cents: "7100" }];
+  const client = composeSeriesEmail({ ...row, kind: "client_series" }, rides, site), driver = composeSeriesEmail({ ...row, kind: "driver_series" }, rides, site);
+  for (const t of ["Confirmée : Lundi 4 janvier 2027 à 08:00", "En attente : Lundi 11 janvier 2027 à 08:00", "141,00", "12 rue des Lilas", `${site}/passager/courses`]) expect(client.text).toContain(t);
+  expect(driver.text).toContain("À confirmer : Lundi 11 janvier 2027");
+  for (const t of ["Lilas", "Aéroport", "jeton-prive"]) expect(driver.text + driver.html).not.toContain(t);
 });
