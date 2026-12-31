@@ -18,3 +18,17 @@ it("un champ indépendant propose toujours une proximité volontaire",()=>{
  const html=renderToStaticMarkup(createElement(AddressField,{label:"Départ",value:null,onSelect:()=>{}}));
  expect(html).toContain("Chercher près de moi");expect(html).toContain("arrondie à environ 100 m");
 });
+
+it("explique la sélection d’adresse au clavier même avant la recherche",()=>{
+ const html=renderToStaticMarkup(createElement(AddressField,{label:"Départ",value:null,onSelect:()=>{},initialText:"Gare de Nantes",deferInitialSearch:true,sharedOrigin:null}));
+ expect(html).toContain("Sélectionnez une adresse dans les suggestions.");
+ expect(html).toMatch(/aria-describedby="[^"]+-hint [^"]+-status"/);
+ expect(html).toContain('aria-expanded="false"');
+ expect(html).not.toContain('aria-activedescendant=');
+ expect(html).not.toContain('aria-controls=');
+});
+it("distingue une adresse sélectionnée d’un simple texte saisi",()=>{
+ const html=renderToStaticMarkup(createElement(AddressField,{label:"Départ",value:{label:"Gare de Nantes",lat:47.21,lon:-1.54,kind:"poi"},onSelect:()=>{},sharedOrigin:null}));
+ expect(html).toContain("Adresse sélectionnée.");
+ expect(html).not.toContain("Sélectionnez une adresse dans les suggestions.");
+});
