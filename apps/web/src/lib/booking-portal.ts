@@ -39,10 +39,20 @@ export function nextComparisonBatch(slugs:string[],limit:number,completed:number
  const start=completed*COMPARISON_PAGE_SIZE;
  return slugs.slice(start,Math.max(start,Math.min(start+COMPARISON_PAGE_SIZE,limit)));
 }
+/** Un lot manquant est demandé une seule fois ; une erreur attend une relance explicite. */
+export function nextComparisonPage(slugs:string[],limit:number,pages:readonly (ComparisonPage|undefined)[]):number|null{
+ const count=Math.ceil(Math.min(slugs.length,limit)/COMPARISON_PAGE_SIZE);
+ for(let i=0;i<count;i++)if(!pages[i])return i;
+ return null;
+}
+export function retryComparisonPages(pages:readonly (ComparisonPage|undefined)[]):(ComparisonPage|undefined)[]{
+ return pages.map(page=>page?.error?undefined:page);
+}
 /** Les résultats précédents restent disponibles même si un calcul ultérieur échoue. */
-export function summarizeComparisonPages(pages:ComparisonPage[]){
+export function summarizeComparisonPages(pages:readonly (ComparisonPage|undefined)[]){
  const prices:Record<string,ComparedPrice>={},estimatedSlugs=new Set<string>(),errors=new Set<string>();
  for(const page of pages){
+  if(!page)continue;
   if(page.error)errors.add(page.error);
   for(const [slug,price] of Object.entries(page.prices)){
    prices[slug]=price;

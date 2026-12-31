@@ -1,5 +1,5 @@
 import {expect,it} from "vitest";
-import {bookingModeForChoice,filterBookingDrivers,bookingPortalHub,sortByPrice,nextComparisonBatch as batch,summarizeComparisonPages as summary,type BookingDriverCard,type ComparisonPage} from "./booking-portal";
+import {bookingModeForChoice,filterBookingDrivers,bookingPortalHub,sortByPrice,nextComparisonBatch as batch,nextComparisonPage,retryComparisonPages,summarizeComparisonPages as summary,type BookingDriverCard,type ComparisonPage} from "./booking-portal";
 const d=(slug:string,city:string,seats:number|null,minimumCents:number,category="berline"):BookingDriverCard=>({slug,company:slug,city,vehicle:null,category,seats,minimumCents});
 const list=[d("petit","Nantes",2,1000),d("grand","Nantes",7,5000,"van"),d("inconnu","Nantes",null,100),d("autre","Rezé",5,2000)];
 it("filtre la ville, capacité et catégorie sans présumer la capacité inconnue",()=>{
@@ -58,4 +58,37 @@ it("un lot en erreur ne fait pas disparaître les prix réussis et n'invente pas
  expect(result.prices).toEqual({a:{cents:4500},c:{unavailable:true}});
  expect([...result.estimatedSlugs]).toEqual(["a"]);
  expect(result.errors).toEqual(["Calcul indisponible"]);
+});
+
+
+it("relance uniquement les lots en échec en conservant les prix des autres lots",()=>{
+ const slugs=Array.from({length:29},(_,i)=>"chauffeur-"+i);
+ const good:ComparisonPage={prices:{"chauffeur-0":{cents:1000}},estimated:true,error:""};
+ const bad:ComparisonPage={prices:{},estimated:false,error:"Calcul indisponible"};
+ const last:ComparisonPage={prices:{"chauffeur-28":{cents:2000}},estimated:false,error:""};
+ const pages=[good,bad,last];
+ expect(nextComparisonPage(slugs,36,pages)).toBeNull();
+ const retry=retryComparisonPages(pages);
+ expect(retry).toEqual([good,undefined,last]);
+ expect(pages).toEqual([good,bad,last]);
+ expect(nextComparisonPage(slugs,36,retry)).toBe(1);
+ expect(batch(slugs,36,1)).toEqual(slugs.slice(12,24));
+ expect(summary(retry).prices).toEqual({"chauffeur-0":{cents:1000},"chauffeur-28":{cents:2000}});
+ expect([...summary(retry).estimatedSlugs]).toEqual(["chauffeur-0"]);
+ expect(summary(retry).errors).toEqual([]);
+});
+it("limite les relances aux lots affichés et ne boucle pas automatiquement",()=>{
+ const slugs=Array.from({length:29},(_,i)=>"chauffeur-"+i);
+ const good:ComparisonPage={prices:{a:{cents:1000}},estimated:false,error:""};
+ const bad:ComparisonPage={prices:{},estimated:false,error:"Calcul indisponible"};
+ const retry=retryComparisonPages([bad,bad,good]);
+ expect(nextComparisonPage(slugs,36,retry)).toBe(0);
+ retry[0]=bad;
+ expect(nextComparisonPage(slugs,36,retry)).toBe(1);
+ retry[1]=good;
+ expect(nextComparisonPage(slugs,36,retry)).toBeNull();
+ expect(nextComparisonPage(slugs,36,retryComparisonPages(retry))).toBe(0);
+ expect(nextComparisonPage(slugs,12,[good,undefined,good])).toBeNull();
+ expect(nextComparisonPage(slugs,24,[good])).toBe(1);
+ expect(nextComparisonPage([],12,[])).toBeNull();
 });
