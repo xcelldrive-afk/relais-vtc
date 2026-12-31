@@ -9,10 +9,9 @@ import {ReturnField,returnReady} from "@/components/return-field";
 import {Stepper} from "@/components/stepper";
 import {localDateLabel} from "@/lib/local-date-label";
 import type {Place} from "@/components/address-field";
-import {filterBookingDrivers,sortByPrice,type BookingAccountState,type BookingDriverCard} from "@/lib/booking-portal";
+import {COMPARISON_PAGE_SIZE,filterBookingDrivers,nextComparisonBatch,sortByPrice,summarizeComparisonPages,type BookingAccountState,type BookingDriverCard,type ComparisonPage} from "@/lib/booking-portal";
 import {RequestForm,type RetainedBookingJourney} from "@/app/[slug]/request-form";
 import {clearBookingDraft,peekBookingDraft} from "@/lib/booking-draft";
-import type {Comparison} from "@/lib/public-booking";
 import {VoiceTrip,type VoiceRide} from "./voice-trip";
 import {compareDrivers,selectBookingDriver,type BookingSelection} from "./actions";
 import {orderOfferAction} from "./order-actions";
@@ -38,27 +37,41 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  const [passengers,setPassengers]=useState(1),[luggage,setLuggage]=useState(1);
  const [city,setCity]=useState(initialCity),[category,setCategory]=useState("");
  const linked=account.kind==="linked";
- const [stage,setStage]=useState<"route"|"choices">(()=>draft?.from&&draft.to&&draft.pickupAt.length===16&&draft.pickupAt>=toParisLocal(new Date(Date.now()+65*60_000))?"choices":"route"),[limit,setLimit]=useState(12);
+ const [stage,setStage]=useState<"route"|"choices">(()=>draft?.from&&draft.to&&draft.pickupAt.length===16&&draft.pickupAt>=toParisLocal(new Date(Date.now()+65*60_000))?"choices":"route"),[limit,setLimit]=useState(COMPARISON_PAGE_SIZE);
  const [selection,setSelection]=useState<BookingSelection|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const picking=useRef(false), heading=useRef<HTMLHeadingElement>(null), routeHeading=useRef<HTMLHeadingElement>(null);
  const minDate=useMemo(()=>toParisLocal(new Date(Date.now()+65*60_000)),[]);
  const ready=!!from&&!!to&&pickupAt.length===16&&pickupAt>=minDate&&returnReady(returnAt,pickupAt);
  const filtered=useMemo(()=>filterBookingDrivers(choices??[],{city,category,passengers}),[choices,city,category,passengers]);
- // Les prix du trajet pour les chauffeurs affichés : une seule demande par liste, l'ancienne réponse est ignorée.
- const [compared,setCompared]=useState<{key:string;result:Comparison|null;error:string}|null>(null);
- const visible=useMemo(()=>filtered.slice(0,12).map(d=>d.slug),[filtered]);
- const compareKey=stage==="choices"&&!linked&&from&&to&&visible.length?JSON.stringify([visible,from.lon,from.lat,to.lon,to.lat,pickupAt,returnAt,passengers,luggage]):"";
+ // Chaque lot de douze n'est calculé que lorsqu'il devient visible. Le trajet et les filtres invalident les anciennes réponses.
+ const [compared,setCompared]=useState<{key:string;pages:ComparisonPage[]}|null>(null);
+ const slugs=useMemo(()=>filtered.map(d=>d.slug),[filtered]);
+ const visible=useMemo(()=>filtered.slice(0,limit),[filtered,limit]);
+ const compareKey=stage==="choices"&&!linked&&!selection&&ready&&from&&to&&slugs.length?JSON.stringify([slugs,from.lon,from.lat,to.lon,to.lat,pickupAt,returnAt,passengers,luggage]):"";
+ const fresh=compared&&compared.key===compareKey?compared:null,completed=fresh?.pages.length??0;
+ const pending=nextComparisonBatch(slugs,limit,completed),batchKey=JSON.stringify(pending);
+ const comparing=!!compareKey&&pending.length>0;
  useEffect(()=>{
-  if(!compareKey||!from||!to)return;
+  if(!compareKey||!pending.length||!from||!to)return;
   let current=true;
+  const finish=(page:ComparisonPage)=>{
+   if(!current)return;
+   setCompared(previous=>{
+    const pages=previous?.key===compareKey?previous.pages:[];
+    return pages.length===completed?{key:compareKey,pages:[...pages,page]}:previous;
+   });
+  };
   const timer=setTimeout(()=>{
-   void compareDrivers(visible,{pickup:{label:from.label,lon:from.lon,lat:from.lat},dropoff:{label:to.label,lon:to.lon,lat:to.lat},pickupAt,...(returnAt?{returnAt}:{}),passengers,luggage})
-    .then(r=>{if(current)setCompared("error" in r?{key:compareKey,result:null,error:r.error}:{key:compareKey,result:r.comparison,error:""});})
-    .catch(()=>{if(current)setCompared({key:compareKey,result:null,error:"Les prix n’ont pas pu être calculés. Choisissez un chauffeur pour voir le sien."});});
+   void compareDrivers(pending,{pickup:{label:from.label,lon:from.lon,lat:from.lat},dropoff:{label:to.label,lon:to.lon,lat:to.lat},pickupAt,...(returnAt?{returnAt}:{}),passengers,luggage})
+    .then(r=>finish("error" in r?{prices:{},estimated:false,error:r.error}:{prices:r.comparison.prices,estimated:r.comparison.routeSource==="estimation",error:""}))
+    .catch(()=>finish({prices:{},estimated:false,error:"Les prix n’ont pas pu être calculés pour certains chauffeurs. Choisissez un chauffeur pour voir le sien."}));
   },300);
   return()=>{current=false;clearTimeout(timer);};
- // eslint-disable-next-line react-hooks/exhaustive-deps -- compareKey résume tout ce qui change le prix
- },[compareKey]);
+ // eslint-disable-next-line react-hooks/exhaustive-deps -- compareKey et batchKey résument le trajet et le prochain lot
+ },[compareKey,batchKey,completed]);
+ const {prices,estimatedSlugs,errors}=useMemo(()=>summarizeComparisonPages(fresh?.pages??[]),[fresh]);
+ const ordered=useMemo(()=>sortByPrice(visible,prices),[visible,prices]);
+ const pricedCount=visible.filter(d=>prices[d.slug]&&"cents" in prices[d.slug]!).length;
  // Course confirmée tout de suite par Relais VTC, au tarif de la zone : une seule demande par trajet.
  const rideNow=useMemo(()=>from&&to?{pickup:{label:from.label,lon:from.lon,lat:from.lat},dropoff:{label:to.label,lon:to.lon,lat:to.lat},pickupAt,...(returnAt?{returnAt}:{}),passengers,luggage}:null,[from,to,pickupAt,returnAt,passengers,luggage]);
  const [direct,setDirect]=useState<{key:string;offer:OrderOffer}|null>(null),[ordering,setOrdering]=useState(false);
@@ -70,15 +83,12 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
   return()=>{current=false;};
  },[directKey]);
  const offer=direct&&direct.key===directKey?direct.offer:null,directQuote=offer?.ok?offer.quote:null;
- const fresh=compared&&compared.key===compareKey?compared:null,prices=fresh?.result?.prices??{},comparing=!!compareKey&&!fresh;
- const ordered=useMemo(()=>sortByPrice(filtered,fresh?.result?.prices??{}),[filtered,fresh]);
- const pricedCount=Object.values(prices).filter(value=>"cents" in value).length;
  const categories=useMemo(()=>Array.from(new Set((choices??[]).flatMap(d=>d.category?[d.category]:[]))).sort(),[choices]);
  /** Trajet dit ou écrit : le client a choisi chaque adresse et validé le récapitulatif à l’écran. */
  function applyVoice(r:VoiceRide){
   setFrom(r.from);setTo(r.to);setPickupAt(r.pickupAt);setPassengers(r.passengers);
   if(r.luggage!==null)setLuggage(Math.min(r.luggage,10));
-  setTalking(false);setRevision(n=>n+1);setError("");setLimit(12);
+  setTalking(false);setRevision(n=>n+1);setError("");setLimit(COMPARISON_PAGE_SIZE);setCompared(null);
   // Aller-retour dit à la voix : il manque l’heure du retour, demandée tout de suite dans le formulaire.
   setReturnAt(r.back?"":null);setAskReturn(r.back);
   if(r.back)return;
@@ -95,9 +105,9 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
   }catch{setError("Ce chauffeur n’a pas pu être vérifié. Rien n’a été envoyé : réessayez.");}
   finally{picking.current=false;setBusy(false);}
  }
- function showChoices(){if(!ready)return;setStage("choices");setError("");setLimit(12);requestAnimationFrame(()=>heading.current?.focus());}
+ function showChoices(){if(!ready)return;setStage("choices");setError("");setLimit(COMPARISON_PAGE_SIZE);setCompared(null);requestAnimationFrame(()=>heading.current?.focus());}
  function changeDriver(journey:RetainedBookingJourney){
-  setSelection(null);setError("");setFrom(journey.from);setTo(journey.to);setPickupAt(journey.pickupAt);setReturnAt(journey.returnAt??null);setPassengers(journey.passengers);setLuggage(journey.luggage);setRevision(n=>n+1);
+  setSelection(null);setError("");setCompared(null);setLimit(COMPARISON_PAGE_SIZE);setFrom(journey.from);setTo(journey.to);setPickupAt(journey.pickupAt);setReturnAt(journey.returnAt??null);setPassengers(journey.passengers);setLuggage(journey.luggage);setRevision(n=>n+1);
   setStage(journey.from&&journey.to&&journey.pickupAt>=minDate&&returnReady(journey.returnAt??null,journey.pickupAt)?"choices":"route");
  }
  const singleHub=(initialFrom??initialTo);
@@ -138,19 +148,19 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
      </section>}
      {offer&&!offer.ok&&offer.reason==="soon"&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Pour ce trajet, la confirmation immédiate est possible au moins {offer.hours} heures avant le départ.{filtered.length>0?" Pour partir plus tôt, choisissez un chauffeur ci-dessous.":" Choisissez une heure plus éloignée."}</p>}
      {directQuote&&filtered.length>0&&<h3 className="mt-4 text-xl">Ou choisissez votre chauffeur</h3>}
-     {!linked&&(choices?.length??0)>0&&<div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-semibold">Ville du chauffeur<input maxLength={70} value={city} onChange={e=>{setCity(e.target.value);setLimit(12);}} placeholder="Toutes les villes" className="min-h-12 w-full rounded-xl border border-line bg-raised px-3"/></label><label className="grid gap-1 text-sm font-semibold">Catégorie<select value={category} onChange={e=>{setCategory(e.target.value);setLimit(12);}} className="min-h-12 w-full rounded-xl border border-line bg-raised px-3"><option value="">Tous les véhicules</option>{categories.map(c=><option key={c} value={c}>{labels[c]??c}</option>)}</select></label></div>}
+     {!linked&&(choices?.length??0)>0&&<div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm font-semibold">Ville du chauffeur<input maxLength={70} value={city} onChange={e=>{setCity(e.target.value);setLimit(COMPARISON_PAGE_SIZE);setCompared(null);}} placeholder="Toutes les villes" className="min-h-12 w-full rounded-xl border border-line bg-raised px-3"/></label><label className="grid gap-1 text-sm font-semibold">Catégorie<select value={category} onChange={e=>{setCategory(e.target.value);setLimit(COMPARISON_PAGE_SIZE);setCompared(null);}} className="min-h-12 w-full rounded-xl border border-line bg-raised px-3"><option value="">Tous les véhicules</option>{categories.map(c=><option key={c} value={c}>{labels[c]??c}</option>)}</select></label></div>}
      {!(directQuote&&filtered.length===0)&&<p aria-live="polite" className="text-sm font-semibold text-muted">{filtered.length} chauffeur{filtered.length!==1?"s":""} correspondant{filtered.length!==1?"s":""} aux critères{comparing?", calcul des prix…":""}</p>}
-     {fresh?.result&&<p role="status" className="rounded-xl border border-line bg-raised px-4 py-3 text-sm text-muted">Prix calculés pour {pricedCount} sur {filtered.length} chauffeurs. Les tarifs connus sont classés du moins cher au plus cher ; les autres restent à calculer.</p>}
-     {fresh?.error&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">{fresh.error}</p>}
+     {fresh&&<p role="status" className="rounded-xl border border-line bg-raised px-4 py-3 text-sm text-muted">Prix calculés pour {pricedCount} sur {visible.length} chauffeurs affichés. Les tarifs connus sont classés du moins cher au plus cher.{filtered.length>visible.length?" Affichez les suivants pour comparer leurs tarifs.":""}</p>}
+     {errors.length>0&&<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">{errors[0]}</p>}
      {linked&&<p className="rounded-xl bg-brand-soft p-3 text-sm text-brand">À l’étape suivante, vous pourrez demander votre chauffeur ou l’un de ses collègues. Il reste votre chauffeur habituel.</p>}
      {error&&<p role="alert" className="rounded-xl bg-accent-soft p-3 text-sm font-semibold">{error}</p>}
      {filtered.length===0?directQuote?null:<div className="rounded-2xl bg-surface p-4"><p className="font-bold">{linked?"Votre chauffeur n’est pas réservable en ligne pour ce trajet.":"Aucun chauffeur ne correspond à ces critères."}</p><p className="mt-1 text-sm text-muted">{linked?"Contactez-le, ou modifiez le nombre de passagers.":"Élargissez la ville ou la catégorie, ou ajustez le nombre de passagers."}</p></div>:
-     <ul className={group}>{ordered.slice(0,limit).map(d=><li key={d.slug} className="grid min-w-0 gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+     <ul className={group}>{ordered.map(d=><li key={d.slug} className="grid min-w-0 gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
        <div className="min-w-0"><strong className="block break-words font-display text-xl font-medium">{d.company}</strong><p className="mt-0.5 text-muted">{[d.vehicle, d.category?labels[d.category]??d.category:null].filter(Boolean).join(", ")||"Véhicule à confirmer"}</p><p className="text-sm text-muted">{d.city??"Ville à confirmer"}, {d.seats===null?"capacité à confirmer":`${d.seats} passagers maximum`}</p></div>
-       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:items-center"><PriceCell price={prices[d.slug]} comparing={comparing&&visible.includes(d.slug)} estimated={fresh?.result?.routeSource==="estimation"} minimumCents={d.minimumCents} both={!!returnAt}/>
+       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:items-center"><PriceCell price={prices[d.slug]} comparing={comparing&&pending.includes(d.slug)} estimated={estimatedSlugs.has(d.slug)} minimumCents={d.minimumCents} both={!!returnAt}/>
        <button type="button" disabled={busy||"unavailable" in (prices[d.slug]??{})} aria-label={`Choisir ${d.company} pour ce trajet`} onClick={()=>void choose(d)} className={btn.primary}>{busy?"Vérification…":"Choisir"}</button></div>
       </li>)}</ul>}
-      {filtered.length>limit&&<button type="button" disabled={busy} onClick={()=>setLimit(n=>n+12)} className={btn.secondary}>Afficher d’autres chauffeurs</button>}
+      {filtered.length>limit&&<button type="button" disabled={busy||comparing} onClick={()=>setLimit(n=>n+COMPARISON_PAGE_SIZE)} className={btn.secondary}>{comparing?"Calcul des prix…":`Afficher ${Math.min(COMPARISON_PAGE_SIZE,filtered.length-limit)} chauffeur${filtered.length-limit!==1?"s":""} de plus`}</button>}
     </section>}
     <aside className="grid min-w-0 grid-cols-1 gap-8 lg:sticky lg:top-24">
       <section aria-labelledby="recap" className={`rounded-2xl border border-line bg-raised p-5 sm:p-6 ${from||to?"":"max-lg:hidden"}`}><h2 id="recap" className="mb-5 text-lg">Votre réservation</h2>
