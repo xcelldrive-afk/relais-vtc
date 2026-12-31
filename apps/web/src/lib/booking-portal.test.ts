@@ -1,5 +1,5 @@
 import {expect,it} from "vitest";
-import {bookingModeForChoice,filterBookingDrivers,bookingPortalHub,sortByPrice,nextComparisonBatch as batch,nextComparisonPage,retryComparisonPages,summarizeComparisonPages as summary,type BookingDriverCard,type ComparisonPage} from "./booking-portal";
+import {bookingPortalAccess,canRequestBookingOffers,bookingModeForChoice,filterBookingDrivers,bookingPortalHub,sortByPrice,nextComparisonBatch as batch,nextComparisonPage,retryComparisonPages,summarizeComparisonPages as summary,type BookingDriverCard,type ComparisonPage} from "./booking-portal";
 const d=(slug:string,city:string,seats:number|null,minimumCents:number,category="berline"):BookingDriverCard=>({slug,company:slug,city,vehicle:null,category,seats,minimumCents});
 const list=[d("petit","Nantes",2,1000),d("grand","Nantes",7,5000,"van"),d("inconnu","Nantes",null,100),d("autre","Rezé",5,2000)];
 it("filtre la ville, capacité et catégorie sans présumer la capacité inconnue",()=>{
@@ -91,4 +91,24 @@ it("limite les relances aux lots affichés et ne boucle pas automatiquement",()=
  expect(nextComparisonPage(slugs,12,[good,undefined,good])).toBeNull();
  expect(nextComparisonPage(slugs,24,[good])).toBe(1);
  expect(nextComparisonPage([],12,[])).toBeNull();
+});
+
+it("bloque toute offre en cas de panne Auth ou annuaire, même avec un trajet repris complet",()=>{
+ expect(bookingPortalAccess({kind:"unavailable"},[])).toBe("unavailable");
+ expect(bookingPortalAccess({kind:"guest"},null)).toBe("unavailable");
+ expect(canRequestBookingOffers({kind:"unavailable"},[],true)).toBe(false);
+ expect(canRequestBookingOffers({kind:"guest"},null,true)).toBe(false);
+});
+it("un compte non vérifié ou rattaché ne déclenche pas d'offre réseau",()=>{
+ expect(bookingPortalAccess({kind:"unverified"},[])).toBe("unverified");
+ expect(canRequestBookingOffers({kind:"unverified"},[],true)).toBe(false);
+ expect(bookingPortalAccess({kind:"linked",slug:"habituel"},[])).toBe("ready");
+ expect(canRequestBookingOffers({kind:"linked",slug:"habituel"},[],true)).toBe(false);
+});
+it("une liste vide n'est pas une panne et un trajet incomplet ne demande aucun prix",()=>{
+ for(const kind of ["guest","unlinked","account"] as const){
+  expect(bookingPortalAccess({kind},[])).toBe("ready");
+  expect(canRequestBookingOffers({kind},[],false)).toBe(false);
+  expect(canRequestBookingOffers({kind},[],true)).toBe(true);
+ }
 });
