@@ -65,6 +65,13 @@ BEGIN
  AND EXISTS(SELECT 1 FROM app.gps_test_runs r WHERE r.slot=o.slot AND r.created_at+interval '15 minutes'>clock_timestamp());
  RETURN FOUND;
 END $$;
+-- Les résultats d’exercice sont temporaires, ainsi que leurs notifications.
+CREATE FUNCTION app.gps_test_cleanup() RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path=app,pg_temp AS $$
+ DELETE FROM app.notifications WHERE link IN (SELECT '/espace/propositions/test/'||slot::text FROM app.gps_test_runs WHERE created_at<clock_timestamp()-interval '7 days') AND title='[TEST] Proposition de course';
+ DELETE FROM app.gps_test_runs WHERE created_at<clock_timestamp()-interval '7 days';
+$$;
+REVOKE ALL ON FUNCTION app.gps_test_cleanup() FROM PUBLIC,app_user;
 REVOKE ALL ON FUNCTION app.gps_test_prepare(bigint,uuid[],jsonb,text,text,timestamptz),app.my_gps_test(bigint),app.answer_gps_test(bigint,text) FROM PUBLIC,app_user;
 GRANT EXECUTE ON FUNCTION app.my_gps_test(bigint),app.answer_gps_test(bigint,text) TO app_user;
 COMMIT;

@@ -31,5 +31,6 @@ export async function GET(req: Request) {
   await sqlOwner()`SELECT app.erase_old_round_trips()`.catch((e: unknown) => { if ((e as { code?: string }).code !== "42883") Sentry.captureException(e); });
   // Ne conserver aucun point devenu inutile au-delà du nettoyage quotidien.
   await sqlOwner()`SELECT app.driver_gps_cleanup()`.catch((e: unknown) => { if ((e as { code?: string }).code !== "42883") Sentry.captureException(e); });
+  await sqlOwner()`SELECT app.gps_test_cleanup()`.catch((e: unknown) => { if ((e as { code?: string }).code !== "42883") Sentry.captureException(e); });
   return NextResponse.json({ ok: true, courses: Number(r?.rides_reminders ?? 0), pieces: Number(r?.document_reminders ?? 0), emails, effaces: erased });
 }

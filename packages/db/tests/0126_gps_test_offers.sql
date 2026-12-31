@@ -25,5 +25,9 @@ BEGIN
  ASSERT NOT app.answer_gps_test(slot_now,'declined'),'Réponse modifiée';
  RESET ROLE;
  ASSERT (SELECT answer FROM app.gps_test_offers WHERE slot=slot_now AND driver_id=a)='accepted','Réponse non enregistrée';
+ UPDATE app.gps_test_runs SET created_at=clock_timestamp()-interval '8 days' WHERE slot=slot_now;
+ PERFORM app.gps_test_cleanup();
+ ASSERT NOT EXISTS(SELECT 1 FROM app.gps_test_offers WHERE slot=slot_now),'Résultats conservés';
+ ASSERT NOT EXISTS(SELECT 1 FROM app.notifications WHERE link='/espace/propositions/test/'||slot_now::text),'Notification conservée';
  RAISE EXCEPTION 'TESTS_OK';
 END $test$;
