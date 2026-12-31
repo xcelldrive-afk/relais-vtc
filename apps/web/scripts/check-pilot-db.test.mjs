@@ -29,3 +29,13 @@ test("le perdant de la course est rejeté pour offre indisponible, jamais pour t
  assert.equal(rejectedConcurrentAcceptance({status:3,stderr}),true);
  for(const r of [{status:0,stderr},{status:3,stderr:"ERROR:  55P03: lock timeout"},{status:3,stderr:"ERROR:  P0001: Offre expirée"},{status:3,stderr:stderr+"ERROR:  23505: duplicate key\n"},{status:null,signal:"SIGTERM",stderr}])assert.equal(rejectedConcurrentAcceptance(r),false);
 });
+
+import { sameRoundTripReceipt } from "./check-pilot-db-round-trip.mjs";
+test("les deux tentatives simultanées doivent restituer exactement les deux mêmes jetons distincts",()=>{
+ const ok={status:0,stdout:"RV-2612-000042|"+ "a".repeat(24)+"|"+"b".repeat(24)+"\n"};
+ assert.equal(sameRoundTripReceipt(ok,{...ok}),true);
+ for(const r of [{...ok,status:3},{...ok,signal:"SIGTERM"},{...ok,error:new Error("Docker")},{...ok,stdout:ok.stdout.replace(/b{24}/,"c".repeat(24))},{...ok,stdout:ok.stdout+"résultat supplémentaire\n"},{...ok,stderr:"ERROR:  P4090: Tentative déjà utilisée"}])assert.equal(sameRoundTripReceipt(ok,r),false);
+ const invalid={...ok,stdout:ok.stdout.replace(/b{24}/,"a".repeat(24))};
+ assert.equal(sameRoundTripReceipt(invalid,invalid),false);
+ assert.equal(sameRoundTripReceipt({...ok,stdout:""},{...ok,stdout:""}),false);
+});
