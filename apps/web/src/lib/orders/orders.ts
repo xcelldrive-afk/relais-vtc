@@ -78,16 +78,10 @@ async function legsOf(input: PublicRideInput & { returnAt: string }, now: Date) 
   return a && b ? { a, b } : null;
 }
 
-/** Ce que voit le client avant de réserver. Près d'un chauffeur libre, le délai est court ; sinon XCELL garde le temps d'en trouver un. */
-export async function orderOffer(input: unknown, now: Date = new Date()): Promise<OrderOffer> {
-  if (wantsReturn(input)) {
-    const { returnAt: _, ...out } = input, legs = await legsOf(input, now);
-    if (!legs) return { ok: false, reason: "closed" };
-    const [a, b] = await Promise.all([orderOffer(out, now), orderOffer(returnLeg(input), now)]);
-    return !a.ok ? a : !b.ok ? b : { ok: true, quote: bothQuotes(a.quote, b.quote) };
-  }
-  const p = await price(input, now);
-  if (!p) return { ok: false, reason: "closed" };
+/** Vérifie le délai et la disponibilité sur le prix déjà calculé pour ce trajet.
+ * Pas de stockage inter-requêtes : la confirmation refait ses propres calculs.
+ */
+async function offerFromPrice(p:NonNullable<Awaited<ReturnType<typeof price>>>,now:Date):Promise<OrderOffer>{
   const hours = (p.ride.at.getTime() - now.getTime()) / 3600_000;
   if (hours < p.zone.nearH) return { ok: false, reason: "soon", hours: p.zone.nearH };
   if (hours < p.zone.farH) {
@@ -97,6 +91,19 @@ export async function orderOffer(input: unknown, now: Date = new Date()): Promis
     if (free.length === 0) return { ok: false, reason: "soon", hours: p.zone.farH };
   }
   return { ok: true, quote: p.quote };
+}
+
+/** Ce que voit le client avant de réserver. Près d'un chauffeur libre, le délai est court ; sinon XCELL garde le temps d'en trouver un. */
+export async function orderOffer(input: unknown, now: Date = new Date()): Promise<OrderOffer> {
+  if (wantsReturn(input)) {
+    const legs = await legsOf(input, now);
+    if (!legs) return { ok: false, reason: "closed" };
+    // legsOf a déjà calculé les deux routes et vérifié la chronologie réelle.
+    const [a,b]=await Promise.all([offerFromPrice(legs.a,now),offerFromPrice(legs.b,now)]);
+    return !a.ok ? a : !b.ok ? b : { ok: true, quote: bothQuotes(a.quote, b.quote) };
+  }
+  const p = await price(input, now);
+  return p?offerFromPrice(p,now):{ok:false,reason:"closed"};
 }
 
 export class OrderPriceChanged extends Error {
