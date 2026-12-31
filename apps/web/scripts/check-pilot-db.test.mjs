@@ -22,3 +22,10 @@ test("la recette exige chaque fixture critique et la migration associée",()=>{
  assert.throws(()=>planFixtures(migrations.slice(1),[...REQUIRED_FIXTURES]),/migration/i);
  assert.throws(()=>planFixtures([...migrations,migrations[0].replace("_migration","_duplicate")],[...REQUIRED_FIXTURES]),/migration/i);
 });
+
+import { rejectedConcurrentAcceptance } from "./check-pilot-db-concurrency.mjs";
+test("le perdant de la course est rejeté pour offre indisponible, jamais pour timeout ou erreur aléatoire",()=>{
+ const stderr="psql:<stdin>:6: ERROR:  P0001: Offre indisponible\n";
+ assert.equal(rejectedConcurrentAcceptance({status:3,stderr}),true);
+ for(const r of [{status:0,stderr},{status:3,stderr:"ERROR:  55P03: lock timeout"},{status:3,stderr:"ERROR:  P0001: Offre expirée"},{status:3,stderr:stderr+"ERROR:  23505: duplicate key\n"},{status:null,signal:"SIGTERM",stderr}])assert.equal(rejectedConcurrentAcceptance(r),false);
+});
