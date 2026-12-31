@@ -8,6 +8,7 @@ import {SpaceSwitch} from "@/components/space-switch";
 import {ReturnField,returnReady} from "@/components/return-field";
 import {Stepper} from "@/components/stepper";
 import {localDateLabel} from "@/lib/local-date-label";
+import {bookingLocalToUtc,bookingTimeReady} from "@/lib/booking-local-time";
 import type {Place} from "@/components/address-field";
 import {COMPARISON_PAGE_SIZE,filterBookingDrivers,nextComparisonBatch,sortByPrice,summarizeComparisonPages,type BookingAccountState,type BookingDriverCard,type ComparisonPage} from "@/lib/booking-portal";
 import {RequestForm,type RetainedBookingJourney} from "@/app/[slug]/request-form";
@@ -37,11 +38,12 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  const [passengers,setPassengers]=useState(1),[luggage,setLuggage]=useState(1);
  const [city,setCity]=useState(initialCity),[category,setCategory]=useState("");
  const linked=account.kind==="linked";
- const [stage,setStage]=useState<"route"|"choices">(()=>draft?.from&&draft.to&&draft.pickupAt.length===16&&draft.pickupAt>=toParisLocal(new Date(Date.now()+65*60_000))?"choices":"route"),[limit,setLimit]=useState(COMPARISON_PAGE_SIZE);
+ const [stage,setStage]=useState<"route"|"choices">(()=>draft?.from&&draft.to&&bookingTimeReady(draft.pickupAt,toParisLocal(new Date(Date.now()+65*60_000)))?"choices":"route"),[limit,setLimit]=useState(COMPARISON_PAGE_SIZE);
  const [selection,setSelection]=useState<BookingSelection|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const picking=useRef(false), heading=useRef<HTMLHeadingElement>(null), routeHeading=useRef<HTMLHeadingElement>(null);
  const minDate=useMemo(()=>toParisLocal(new Date(Date.now()+65*60_000)),[]);
- const ready=!!from&&!!to&&pickupAt.length===16&&pickupAt>=minDate&&returnReady(returnAt,pickupAt);
+ const validPickup=bookingTimeReady(pickupAt,minDate),invalidPickup=!!pickupAt&&!bookingLocalToUtc(pickupAt);
+ const ready=!!from&&!!to&&validPickup&&returnReady(returnAt,pickupAt);
  const filtered=useMemo(()=>filterBookingDrivers(choices??[],{city,category,passengers}),[choices,city,category,passengers]);
  // Chaque lot de douze n'est calculé que lorsqu'il devient visible. Le trajet et les filtres invalident les anciennes réponses.
  const [compared,setCompared]=useState<{key:string;pages:ComparisonPage[]}|null>(null);
@@ -92,7 +94,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
   // Aller-retour dit à la voix : il manque l’heure du retour, demandée tout de suite dans le formulaire.
   setReturnAt(r.back?"":null);setAskReturn(r.back);
   if(r.back)return;
-  if(r.pickupAt>=minDate){setStage("choices");requestAnimationFrame(()=>heading.current?.focus());}
+  if(bookingTimeReady(r.pickupAt,minDate)){setStage("choices");requestAnimationFrame(()=>heading.current?.focus());}
  }
  function reverse(){const s=swapPlaces(from,to);if(!s)return;setFrom(s.from);setTo(s.to);setRevision(n=>n+1);}
  async function choose(d:BookingDriverCard){
@@ -108,7 +110,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  function showChoices(){if(!ready)return;setStage("choices");setError("");setLimit(COMPARISON_PAGE_SIZE);setCompared(null);requestAnimationFrame(()=>heading.current?.focus());}
  function changeDriver(journey:RetainedBookingJourney){
   setSelection(null);setError("");setCompared(null);setLimit(COMPARISON_PAGE_SIZE);setFrom(journey.from);setTo(journey.to);setPickupAt(journey.pickupAt);setReturnAt(journey.returnAt??null);setPassengers(journey.passengers);setLuggage(journey.luggage);setRevision(n=>n+1);
-  setStage(journey.from&&journey.to&&journey.pickupAt>=minDate&&returnReady(journey.returnAt??null,journey.pickupAt)?"choices":"route");
+  setStage(journey.from&&journey.to&&bookingTimeReady(journey.pickupAt,minDate)&&returnReady(journey.returnAt??null,journey.pickupAt)?"choices":"route");
  }
  const singleHub=(initialFrom??initialTo);
  const selectedHubSide=singleHub&&!!from&&from.label===singleHub.label&&!to?"from":singleHub&&!!to&&to.label===singleHub.label&&!from?"to":null;
@@ -133,11 +135,11 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
      {!talking&&<>
      <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} onSwap={reverse} revision={revision} disabled={false} saved={saved??undefined}/>
      {saved&&!saved.length&&<Link href="/passager/adresses" className={btn.quiet+" -mt-4 justify-self-start"}>Enregistrer mon domicile et mon travail</Link>}
-     <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Date et heure de prise en charge</span><input type="datetime-local" value={pickupAt} min={minDate} onChange={e=>setPickupAt(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-raised px-3 text-base"/><span className="text-xs text-muted">Heure de Paris, au moins une heure à l’avance.</span></label>
+     <label className="grid gap-1.5"><span className="text-sm font-medium text-muted">Date et heure de prise en charge</span><input type="datetime-local" value={pickupAt} min={minDate} aria-invalid={invalidPickup||undefined} onChange={e=>setPickupAt(e.target.value)} className="min-h-12 w-full min-w-0 rounded-xl border border-line bg-raised px-3 text-base"/><span className="text-xs text-muted">{invalidPickup?"Cette date ou heure n’existe pas à Paris. Choisissez une autre heure.":"Heure de Paris, au moins une heure à l’avance."}</span></label>
      <ReturnField value={returnAt} pickupAt={pickupAt} min={minDate} autoFocus={askReturn} onChange={v=>{setReturnAt(v);setAskReturn(v==="");}}/>
      <div className="grid grid-cols-2 gap-3"><Stepper label="Passagers" value={passengers} min={1} max={8} onChange={setPassengers}/><Stepper label="Bagages" value={luggage} min={0} max={10} onChange={setLuggage}/></div>
      <button type="button" disabled={!ready} onClick={showChoices} className={btn.primary+" min-h-14 text-lg"}>Voir le prix</button>
-     {!ready&&<p className="-mt-3 text-sm text-muted">{from&&to&&pickupAt.length===16&&pickupAt>=minDate?"Indiquez l’heure du retour, ou retirez le retour.":"Renseignez les deux adresses et une date valide pour continuer."}</p>}
+     {!ready&&<p className="-mt-3 text-sm text-muted">{from&&to&&validPickup?"Indiquez l’heure du retour, ou retirez le retour.":"Renseignez les deux adresses et une date valide pour continuer."}</p>}
      </>}
     </section>:<section className="grid min-w-0 grid-cols-1 gap-5">
      <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 ref={heading} tabIndex={-1} className="text-2xl">{linked?"Votre chauffeur habituel":directQuote?"Votre prix":"Choisir votre chauffeur"}</h2><p className="mt-1 text-sm text-muted">{returnAt?"Prix de l’aller et du retour ensemble, sans option.":"Prix de votre trajet, sans option."} Il est vérifié une dernière fois avant l’envoi.</p></div><button type="button" disabled={busy} onClick={()=>{setStage("route");requestAnimationFrame(()=>routeHeading.current?.focus());}} className={btn.quiet}>Modifier le trajet</button></div>

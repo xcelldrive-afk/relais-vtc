@@ -3,8 +3,9 @@
  * Le serveur recalcule toujours le prix avec la grille du chauffeur ; la base fige le prix et crée une course « brouillon ».
  */
 import { bothLegs, returnLeg } from "@/lib/round-trip-legs";
+import { bookingLocalToUtc } from "@/lib/booking-local-time";
 import { createHash } from "node:crypto";
-import { normalizePhone, OptionUnavailableError, parisLocalToUtc, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine, type Tariff } from "@relais/shared";
+import { normalizePhone, OptionUnavailableError, quote, RESERVED_SLUGS, type OptionKind, type QuoteLine, type Tariff } from "@relais/shared";
 import { z } from "zod";
 import { sqlOwner } from "@/lib/db";
 import {isAccountBookingEnabled} from "@/lib/pilot-config";
@@ -105,7 +106,7 @@ function parseRide(input: unknown, driver: PublicDriver, now: Date) {
   const r = parsed.data;
   if (!inFrance(r.pickup)) throw new PublicBookingError("pickup");
   if (!inFrance(r.dropoff)) throw new PublicBookingError("dropoff");
-  const pickupAt = parisLocalToUtc(r.pickupAt);
+  const pickupAt = bookingLocalToUtc(r.pickupAt);
   if (!pickupAt || pickupAt.getTime() < now.getTime() + MIN_LEAD_MS) throw new PublicBookingError("pickupAt");
   if (driver.seats !== null && r.passengers > driver.seats) throw new PublicBookingError("passengers");
   for (const k of Object.keys(r.options)) if (!(k in driver.options)) throw new PublicBookingError("options");
@@ -176,18 +177,20 @@ const compareInput = rideInput.pick({ pickup: true, dropoff: true, pickupAt: tru
 export async function comparePublicRide(slugs: string[], input: unknown, now: Date = new Date()): Promise<Comparison> {
   const parsed = compareInput.safeParse(input);
   if (!parsed.success) throw new PublicBookingError("form");
-  if (parsed.data.returnAt !== undefined) {
-    const { returnAt: _, ...out } = parsed.data, [a, b] = await Promise.all([comparePublicRide(slugs, out, now), comparePublicRide(slugs, returnLeg(parsed.data), now)]);
-    const outAt = Date.parse(`${out.pickupAt}Z`), backAt = Date.parse(`${parsed.data.returnAt}Z`), rested = restBetween(outAt, a.durationS, backAt);
+  const ride = parsed.data, pickupAt = bookingLocalToUtc(ride.pickupAt);
+  if (!inFrance(ride.pickup)) throw new PublicBookingError("pickup");
+  if (!inFrance(ride.dropoff)) throw new PublicBookingError("dropoff");
+  if (!pickupAt || pickupAt.getTime() < now.getTime() + MIN_LEAD_MS) throw new PublicBookingError("pickupAt");
+  if (ride.returnAt !== undefined) {
+    const home = bookingLocalToUtc(ride.returnAt);
+    if (!home || home.getTime() < pickupAt.getTime()) throw new PublicBookingError("returnAt");
+    const { returnAt: _, ...out } = ride, [a, b] = await Promise.all([comparePublicRide(slugs, out, now), comparePublicRide(slugs, returnLeg(ride), now)]);
+    const outAt = pickupAt.getTime(), backAt = home.getTime(), rested = restBetween(outAt, a.durationS, backAt);
     if (backAt < outAt + a.durationS * 1000) throw new PublicBookingError("returnAt");
     const prices: Record<string, ComparedPrice> = {};
     for (const [slug, x] of Object.entries(a.prices)) { const y = b.prices[slug]; prices[slug] = y && "cents" in x && "cents" in y ? { cents: x.cents + y.cents, ...(x.instant && y.instant && rested ? { instant: true } : {}) } : { unavailable: true }; }
     return { prices, distanceM: a.distanceM + b.distanceM, durationS: a.durationS + b.durationS, routeSource: worstSource(a.routeSource, b.routeSource) };
   }
-  const ride = parsed.data, pickupAt = parisLocalToUtc(ride.pickupAt);
-  if (!inFrance(ride.pickup)) throw new PublicBookingError("pickup");
-  if (!inFrance(ride.dropoff)) throw new PublicBookingError("dropoff");
-  if (!pickupAt || pickupAt.getTime() < now.getTime() + MIN_LEAD_MS) throw new PublicBookingError("pickupAt");
   const wanted = [...new Set(slugs)].slice(0, 12);
   const [route, drivers, away] = await Promise.all([
     computeRoute(ride.pickup, ride.dropoff, undefined, pickupAt),

@@ -1,10 +1,11 @@
 import "server-only";
+import { bookingLocalToUtc } from "@/lib/booking-local-time";
 /**
  * Course confirmée tout de suite par XCELL, puis proposée en même temps aux chauffeurs les plus proches (migration 0118).
  * Le serveur recalcule toujours le prix ; la base refuse si le service est fermé, si le tarif manque ou si le délai est trop court.
  */
 import { createHash } from "node:crypto";
-import { normalizePhone, OptionUnavailableError, parisLocalToUtc, type OptionKind, type QuoteLine } from "@relais/shared";
+import { normalizePhone, OptionUnavailableError, type OptionKind, type QuoteLine } from "@relais/shared";
 import { sqlOwner } from "@/lib/db";
 import { bothLegs, returnLeg } from "@/lib/round-trip-legs";
 import { isPublicRequestId, MIN_FILL_MS, PublicBookingError, publicContactSchema, publicRideSchema, type PublicRideInput } from "@/lib/public-booking";
@@ -40,7 +41,7 @@ function parse(input: unknown, now: Date) {
   if (!p.success) { const f = p.error.issues[0]?.path[0]; throw new PublicBookingError(f === "pickup" || f === "dropoff" || f === "passengers" || f === "luggage" || f === "options" ? f : "form"); }
   if (!inFrance(p.data.pickup)) throw new PublicBookingError("pickup");
   if (!inFrance(p.data.dropoff)) throw new PublicBookingError("dropoff");
-  const at = parisLocalToUtc(p.data.pickupAt);
+  const at = bookingLocalToUtc(p.data.pickupAt);
   if (!at || at <= now) throw new PublicBookingError("pickupAt");
   return { ...p.data, at, options: p.data.options as Partial<Record<OptionKind, number>> };
 }
@@ -67,7 +68,12 @@ function bothQuotes(a: OrderQuote, b: OrderQuote): OrderQuote {
   return { ...bothLegs(a, b), options, van: a.van };
 }
 async function legsOf(input: PublicRideInput & { returnAt: string }, now: Date) {
-  const { returnAt: _, ...out } = input, [a, b] = await Promise.all([price(out, now), price(returnLeg(input), now)]);
+  const { returnAt: _, ...out } = input, home = returnLeg(input);
+  const outbound = parse(out, now);
+  let back: ReturnType<typeof parse>;
+  try { back = parse(home, now); } catch (e) { throw e instanceof PublicBookingError && e.reason === "pickupAt" ? new PublicBookingError("returnAt") : e; }
+  if (back.at.getTime() < outbound.at.getTime()) throw new PublicBookingError("returnAt");
+  const [a, b] = await Promise.all([price(out, now), price(home, now)]);
   if (a && b && b.ride.at.getTime() < a.ride.at.getTime() + a.route.durationS * 1000) throw new PublicBookingError("returnAt");
   return a && b ? { a, b } : null;
 }

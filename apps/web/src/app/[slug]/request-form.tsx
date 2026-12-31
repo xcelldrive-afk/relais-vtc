@@ -5,6 +5,7 @@ import { VisitFields } from "@/components/visit-counter";
 import { formatEuros, NO_SHOW_BP, noShowWaitMin, OPTION_LABELS, toParisLocal, WAITING_SLICE_CENTS, WAITING_SLICE_MIN, waitingFreeMin, waitLabel, type OptionKind } from "@relais/shared";
 import Link from "next/link";
 import { localDateLabel } from "@/lib/local-date-label";
+import { bookingLocalToUtc } from "@/lib/booking-local-time";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { AddressField, type Place } from "@/components/address-field";
@@ -80,8 +81,9 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
 
   // Un collègue du réseau se cherche trajet par trajet : pas d'aller-retour dans ce cas.
   const returnAt = accountBooking && networkPreference === "network" ? null : wishedReturn;
-  const ride = useMemo(() => from && to && pickupAt && returnReady(returnAt, pickupAt) ? { pickup: from, dropoff: to, pickupAt, passengers, luggage, options: chosen, ...(returnAt ? { returnAt } : {}) } : null,
-    [from, to, pickupAt, returnAt, passengers, luggage, chosen]);
+  const invalidPickup=!!pickupAt&&!bookingLocalToUtc(pickupAt);
+  const ride = useMemo(() => from && to && pickupAt && !invalidPickup && returnReady(returnAt, pickupAt) ? { pickup: from, dropoff: to, pickupAt, passengers, luggage, options: chosen, ...(returnAt ? { returnAt } : {}) } : null,
+    [from, to, pickupAt, invalidPickup, returnAt, passengers, luggage, chosen]);
   const rideKey = ride ? JSON.stringify({...ride,...(accountBooking?{networkPreference}:{})}) : "";
   const resultKey = JSON.stringify([slug, rideKey, attempt]);
 
@@ -152,8 +154,8 @@ export function RequestForm({ slug, seats, vehicle, options, partnerCode, fromQr
         {!embedded && saved && !saved.length && <Link href="/passager/adresses" className={`${btn.quiet} justify-self-start`}>Enregistrer mon domicile et mon travail</Link>}
         <label className="flex min-w-0 flex-col gap-1.5">
           <span className="text-sm font-semibold text-muted">Date et heure de prise en charge</span>
-          <input type="datetime-local" value={pickupAt} min={minDate} onChange={(e) => setPickupAt(e.target.value)} className={`${inputClass} w-full min-w-0`} />
-          <span className="text-xs text-muted">Heure de Paris, au moins une heure à l’avance.</span>
+          <input type="datetime-local" value={pickupAt} min={minDate} aria-invalid={invalidPickup||undefined} onChange={(e) => setPickupAt(e.target.value)} className={`${inputClass} w-full min-w-0`} />
+          <span className="text-xs text-muted">{invalidPickup?"Cette date ou heure n’existe pas à Paris. Choisissez une autre heure.":"Heure de Paris, au moins une heure à l’avance."}</span>
         </label>
         {!(accountBooking && networkPreference === "network") && <ReturnField value={returnAt} pickupAt={pickupAt} min={minDate} disabled={sending || frozen} autoFocus={askReturn} onChange={(v) => { setReturnAt(v); setAskReturn(v === ""); }} />}
         {accountBooking && networkPreference === "network" && wishedReturn !== null && <p className="text-sm text-muted">Avec un autre chauffeur du réseau, faites une demande à part pour le retour.</p>}
