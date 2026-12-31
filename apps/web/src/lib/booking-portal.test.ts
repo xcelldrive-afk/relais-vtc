@@ -51,7 +51,7 @@ it("ne calcule que les douze chauffeurs affichés puis le lot suivant à la dema
  expect(batch([],12,0)).toEqual([]);
 });
 it("conserve les tarifs des lots précédents et classe le nouveau moins cher en premier",()=>{
- const pages=[{prices:{a:{cents:5000},b:{unavailable:true as const}},estimated:false,error:""},{prices:{c:{cents:2000}},estimated:true,error:""}];
+ const pages:Page[]=[{prices:{a:{cents:5000},b:{unavailable:true as const}},estimated:false,error:""},{prices:{c:{cents:2000}},estimated:true,error:""}];
  const result=summary(pages);
  expect(result.prices).toEqual({a:{cents:5000},b:{unavailable:true},c:{cents:2000}});
  expect(sortByPrice([{slug:"a"},{slug:"b"},{slug:"c"}],result.prices).map(x=>x.slug)).toEqual(["c","a","b"]);
