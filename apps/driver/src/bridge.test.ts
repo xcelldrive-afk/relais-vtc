@@ -44,3 +44,11 @@ it("une notification n'ouvre que l'espace chauffeur", () => {
   for (const url of ["https://pirate.test/", "//pirate.test", "/espaces", "/admin", "/espace/../admin", "/espace/'+alert(1)", 3, undefined]) expect(pushPath({ url })).toBeNull();
   expect(pushPath(null)).toBeNull();
 });
+it("GPS disponible : une session distincte réservée à l’espace chauffeur",()=>{
+  const start='{"type":"availability-start","token":"abc.def"}';
+  expect(parseMessage(start,SITE+"/espace/profil/courses-xcell",SITE)).toEqual({type:"availability-start",token:"abc.def"});
+  expect(parseMessage(start,SITE+"/reserver",SITE)).toBeNull();
+  expect(parseMessage(start,"https://other.example/espace",SITE)).toBeNull();
+  expect(parseMessage('{"type":"availability-stop"}',SITE+"/espace",SITE)).toEqual({type:"availability-stop"});
+  expect(parseMessage('{"type":"availability-start","token":"bad"}',SITE+"/espace",SITE)).toBeNull();
+});

@@ -38,6 +38,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
         <p className="text-sm font-bold text-brand">Données fictives</p>
         <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Simulation de dispatch</h1>
         <p className="text-muted">Comparez les chauffeurs selon leurs justificatifs, leur zone, les places disponibles et le temps avant la prise en charge. La simulation n’envoie aucune offre.</p>
+      <Link href="/admin/dispatch/tests" className="inline-flex min-h-11 items-center font-semibold text-brand underline">Suivi des exercices GPS sur comptes testeurs</Link>
       </header>
       <nav aria-label="Scénarios" className="flex flex-wrap gap-2">
         {DISPATCH_SCENARIOS.map((s) => (

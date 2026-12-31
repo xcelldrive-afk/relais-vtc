@@ -1,6 +1,6 @@
 /**
  * Chauffeurs les plus proches d'un départ. La distance part de la ville et des villes que le chauffeur a choisies,
- * jamais de sa position en direct : la géolocalisation reste limitée à la course.
+ * pour les réservations anticipées. Les offres immédiates de test utilisent rankLive séparément.
  */
 import { cityBySlug, crowKm, DESTINATIONS, placeSlug, regionOfDepartment, TRANSPORT_HUBS } from "@relais/shared";
 import { DEPARTMENT_DATA } from "@/lib/department-data";
@@ -51,4 +51,21 @@ export function departmentAt(pickup: Point & { label: string }): string {
 export function zonesFor(department: string): string[] {
   const region = regionOfDepartment(department);
   return [`dep:${department}`, ...(region ? [`region:${region.slug}`] : []), "france"];
+}
+
+/** Disponibilité GPS explicite. Jamais de repli sur la ville pour un exercice GPS. */
+export type LiveFix = Point & {slug:string;accuracy:number;recordedAt:number;available:boolean};
+export const LIVE_FIX_MAX_AGE_MS=60_000;
+export const LIVE_FIX_MAX_ACCURACY_M=150;
+const validLivePoint=(p:Point)=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
+function gpsDistanceKm(a:Point,b:Point):number {
+  const rad=(d:number)=>d*Math.PI/180;
+  const h=Math.sin(rad(b.lat-a.lat)/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(rad(b.lon-a.lon)/2)**2;
+  return 6371*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
+}
+export function rankLive(pickup:Point, fixes:readonly LiveFix[], maxKm:number, now=Date.now()):Near[] {
+  if(!validLivePoint(pickup)||!Number.isFinite(maxKm)||maxKm<0||!Number.isFinite(now))return [];
+  return fixes.filter(f=>f.available===true&&validLivePoint(f)&&Number.isFinite(f.accuracy)&&f.accuracy>=0&&f.accuracy<=LIVE_FIX_MAX_ACCURACY_M&&Number.isFinite(f.recordedAt)&&f.recordedAt<=now&&now-f.recordedAt<=LIVE_FIX_MAX_AGE_MS)
+    .map(f=>({slug:f.slug,km:gpsDistanceKm(pickup,f)})).filter(f=>f.km<=maxKm)
+    .sort((a,b)=>a.km-b.km||(a.slug<b.slug?-1:a.slug>b.slug?1:0));
 }

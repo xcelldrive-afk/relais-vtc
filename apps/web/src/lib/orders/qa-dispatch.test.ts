@@ -1,0 +1,9 @@
+import {describe,expect,it} from "vitest";
+import {qaConfig,qaSlot,qaScenario} from "./qa-dispatch";
+const id="11111111-1111-1111-1111-111111111111";
+const env={RELAIS_QA_DRIVER_IDS:id,RELAIS_QA_FROM:"2026-12-31T08:00:00Z",RELAIS_QA_UNTIL:"2026-12-31T17:00:00Z",RELAIS_QA_DISPATCH_SECRET:"x".repeat(32)};
+describe("Campagne GPS fictive",()=>{
+ it("désactivée par défaut, hors fenêtre et sans liste figée",()=>{expect(qaConfig({},Date.parse(env.RELAIS_QA_FROM))).toBeNull();expect(qaConfig(env,Date.parse(env.RELAIS_QA_UNTIL))).toBeNull();expect(qaConfig({...env,RELAIS_QA_DRIVER_IDS:"*"},Date.parse(env.RELAIS_QA_FROM))).toBeNull();});
+ it("une seule référence par quart d'heure",()=>{const t=Date.parse(env.RELAIS_QA_FROM);expect(qaSlot(t)).toBe(qaSlot(t+899999));expect(qaSlot(t+900000)).toBe(qaSlot(t)+1);expect(qaConfig(env,t)?.ids).toEqual([id]);});
+ it("scénarios distincts à Nantes, sans client réel",()=>{const t=qaSlot(Date.parse(env.RELAIS_QA_FROM));const a=Array.from({length:4},(_,i)=>qaScenario(t+i));expect(new Set(a.map(x=>x.pickup.label)).size).toBe(4);expect(a.every(x=>x.pickup.lat>47&&x.pickup.lat<48&&x.pickup.lon>-2&&x.pickup.lon<-1)).toBe(true);});
+});

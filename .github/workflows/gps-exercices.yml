@@ -1,0 +1,41 @@
+name: Exercices GPS Nantes
+# Un seul créneau chaque quart d’heure. Désactivé sans configuration explicite.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: relais-vtc-gps-tests
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: vars.RELAIS_QA_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      FROM: ${{ vars.RELAIS_QA_FROM }}
+      UNTIL: ${{ vars.RELAIS_QA_UNTIL }}
+      TOKEN: ${{ secrets.RELAIS_QA_DISPATCH_SECRET }}
+    steps:
+      - name: Vérifier la période autorisée
+        id: window
+        run: |
+          python - <<'PY'
+          import datetime as d, os
+          try:
+              start=d.datetime.fromisoformat(os.environ["FROM"].replace("Z","+00:00"))
+              end=d.datetime.fromisoformat(os.environ["UNTIL"].replace("Z","+00:00"))
+              now=d.datetime.now(d.timezone.utc)
+              allowed=start<=now<end and d.timedelta(0)<end-start<=d.timedelta(hours=24) and len(os.getenv("TOKEN",""))>=32
+          except (ValueError,TypeError):
+              allowed=False
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              print("allowed="+str(allowed).lower(),file=out)
+          PY
+      - name: Déclencher un exercice sans réessai
+        if: steps.window.outputs.allowed == 'true'
+        run: |
+          curl --silent --show-error --fail-with-body --max-time 25 --request POST \
+            --header "Authorization: Bearer $TOKEN" \
+            https://relais-vtc.fr/api/cron/dispatch-tests
