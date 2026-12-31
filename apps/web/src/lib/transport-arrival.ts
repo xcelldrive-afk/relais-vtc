@@ -1,5 +1,5 @@
 import "server-only";
-import { isDriverPilot } from "./pilot-config";
+import { isDriverPilot, liveTrainTimesEnabled } from "./pilot-config";
 import { lookupSncfOpenData } from "./sncf-open-data";
 
 import { type TransportQuery, type TransportProvider, type TransportResult } from "./transport-types";
@@ -63,6 +63,7 @@ export function parseFlightByteArrival(raw:unknown,q:TransportQuery):TransportRe
 }
 type Env=Record<string,string|undefined>;
 export async function lookupTransportArrival(q:TransportQuery,env:Env,fetcher:typeof fetch=fetch):Promise<TransportResult>{
+ if(q.kind==="train"&&liveTrainTimesEnabled(env))return lookupSncfOpenData(q,fetcher);
  const provider=q.kind==="flight"?(env.RELAIS_PILOT_FLIGHTBYTE_KEY?.trim()?"flightbyte":"airlabs"):"sncf";
  const key=(provider==="flightbyte"?env.RELAIS_PILOT_FLIGHTBYTE_KEY:provider==="airlabs"?env.RELAIS_PILOT_AIRLABS_KEY:env.RELAIS_PILOT_SNCF_KEY)?.trim();
  if(!isDriverPilot(env)||env.VERCEL_ENV!=="preview"||env.RELAIS_PILOT_TRANSPORT_LOOKUP!=="1")return {status:"disabled",provider};

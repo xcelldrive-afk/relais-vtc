@@ -22,3 +22,13 @@ it("ne consulte pas sans lieu ni identification et ne fournit pas de fausse date
  expect(await transportLookupAction(query)).toMatchObject({status:"disabled"});
  expect(mock.lookup).not.toHaveBeenCalled();
 });
+it("sur la vraie version : trains pour un chauffeur connecté, jamais les vols ni un visiteur",async()=>{
+ vi.stubEnv("RELAIS_PILOT","");vi.stubEnv("VERCEL_ENV","production");vi.stubEnv("RELAIS_APP_COMPLETE","1");
+ const {transportLookupAction}=await import("./transport-lookup-action"),train={kind:"train",number:"8911",date:"2026-12-25",location:"87481002"};
+ expect(await transportLookupAction(query)).toMatchObject({status:"disabled"});
+ mock.driver.mockRejectedValueOnce(Error("noauth"));
+ expect(await transportLookupAction(train)).toMatchObject({status:"disabled"});
+ expect(mock.lookup).not.toHaveBeenCalled();
+ expect(await transportLookupAction(train)).toMatchObject({status:"found"});
+ expect(mock.lookup).toHaveBeenCalledTimes(1);
+});
