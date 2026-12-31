@@ -113,3 +113,31 @@ describe("l'autre trajet sur la page de suivi", () => {
     owner.mockRejectedValue(Object.assign(new Error(), { code: "42883" })); expect(await getOtherLeg(t)).toBeNull();
   });
 });
+
+// Paris : la durée réelle entre deux départs ne se déduit pas de l'heure sur le cadran.
+describe("changement d’heure et réservations publiques",()=>{
+ it("refuse dans le comparateur un retour qui précède la fin réelle de l’aller au printemps",async()=>{
+  const spring={...ride,pickupAt:"2027-03-28T01:50",returnAt:"2027-03-28T03:05"};
+  await expect(estimatePublicRide("exemple",spring,now)).rejects.toMatchObject({reason:"returnAt"});
+  await expect(comparePublicRide(["exemple"],spring,now)).rejects.toMatchObject({reason:"returnAt"});
+ });
+ it("le comparateur et le devis utilisent la même durée réelle à l’automne",async()=>{
+  const autumn={...ride,pickupAt:"2027-10-31T01:50",returnAt:"2027-10-31T02:10"};
+  expect(await estimatePublicRide("exemple",autumn,now)).toHaveProperty("instant",true);
+  expect(await comparePublicRide(["exemple"],autumn,now)).toMatchObject({prices:{exemple:{instant:true}}});
+ });
+ it("refuse l’heure de départ inexistante sans calculer d’itinéraire",async()=>{
+  const {returnAt:_,...oneWay}=ride, missing={...oneWay,pickupAt:"2027-03-28T02:30"};
+  await expect(estimatePublicRide("exemple",missing,now)).rejects.toMatchObject({reason:"pickupAt"});
+  await expect(comparePublicRide(["exemple"],missing,now)).rejects.toMatchObject({reason:"pickupAt"});
+  await expect(orderOffer(missing,now)).rejects.toMatchObject({reason:"pickupAt"});
+  expect(computeRoute).not.toHaveBeenCalled();
+ });
+ it("refuse également l’heure de retour inexistante et ne lance pas un calcul partiel",async()=>{
+  const missing={...ride,pickupAt:"2027-03-27T18:00",returnAt:"2027-03-28T02:30"};
+  await expect(estimatePublicRide("exemple",missing,now)).rejects.toMatchObject({reason:"returnAt"});
+  await expect(comparePublicRide(["exemple"],missing,now)).rejects.toMatchObject({reason:"returnAt"});
+  await expect(orderOffer(missing,now)).rejects.toMatchObject({reason:"returnAt"});
+  expect(computeRoute).not.toHaveBeenCalled();
+ });
+});
