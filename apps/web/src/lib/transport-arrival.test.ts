@@ -82,6 +82,18 @@ describe("SNCF SIRI Lite open data",()=>{
   const disabled=await run(xml(journey()),{...openEnv,RELAIS_PILOT_SNCF_OPEN_DATA:"0"});expect(disabled.result.status).toBe("disabled");expect(disabled.fetcher).not.toHaveBeenCalled();
   const token=await run(xml(journey()),{...openEnv,RELAIS_PILOT_SNCF_KEY:"test-secret"});const [url]=token.fetcher.mock.calls[0] as unknown as [URL];expect(url.hostname).toBe("api.sncf.com");expect(token.fetcher).toHaveBeenCalledTimes(1);
  });
+ it("fonctionne sur la vraie version sans clé, pour les trains seulement, avec coupure possible",async()=>{
+  const live={VERCEL_ENV:"production",RELAIS_APP_COMPLETE:"1"};
+  const {result,fetcher}=await run(xml(journey()),live);
+  expect(result).toMatchObject({status:"found",provider:"sncf-open-data",estimated:"2026-12-24T12:30"});
+  const [url]=fetcher.mock.calls[0] as unknown as [URL|string];expect(String(url)).toContain("proxy.transport.data.gouv.fr");
+  // Une clé de test ne sert jamais sur la vraie version.
+  const withKey=await run(xml(journey()),{...live,RELAIS_PILOT_SNCF_KEY:"test-secret"});expect(String((withKey.fetcher.mock.calls[0] as unknown as [URL])[0])).toContain("proxy.transport.data.gouv.fr");
+  for(const env of [{...live,RELAIS_HORAIRES_TRAINS:"0"},{VERCEL_ENV:"production"},{RELAIS_APP_COMPLETE:"1",VERCEL_ENV:"preview"}] as Record<string,string>[]){
+   const off=await run(xml(journey()),env);expect(off.result.status).toBe("disabled");expect(off.fetcher).not.toHaveBeenCalled();
+  }
+  const fetchFlight=vi.fn();expect(await lookupTransportArrival(F,{...live,RELAIS_PILOT_AIRLABS_KEY:"x",RELAIS_PILOT_FLIGHTBYTE_KEY:"y"},fetchFlight)).toMatchObject({status:"disabled"});expect(fetchFlight).not.toHaveBeenCalled();
+ });
  it("ne confond ni un train, ni une gare, ni un jour, ni un autocar",async()=>{
   const {result}=await run(xml(journey({number:"89110"})+journey({station:"87474007"})+journey({aimed:"2026-12-25T12:15:00+01:00"})+journey({mode:"coach"})));expect(result).toMatchObject({status:"not_found",provider:"sncf-open-data"});
  });

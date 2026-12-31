@@ -3,7 +3,7 @@
 import { requireDriverId } from "@/lib/auth";
 import { createLimiter } from "@/lib/rate-limit";
 import { lookupTransportArrival, parseTransportQuery } from "@/lib/transport-arrival";
-import { isDriverPilot } from "@/lib/pilot-config";
+import { isDriverPilot, liveTrainTimesEnabled } from "@/lib/pilot-config";
 import type { TransportLookupReceipt } from "@/lib/transport-types";
 
 const perDriver = createLimiter({max:4,windowMs:600_000});
@@ -14,7 +14,7 @@ const cache = new Map<string,{result:TransportLookupReceipt;expires:number}>();
 export async function transportLookupAction(input:unknown):Promise<TransportLookupReceipt>{
  const q=parseTransportQuery(input),provider=q?.kind==="train"?"sncf":process.env.RELAIS_PILOT_FLIGHTBYTE_KEY?.trim()?"flightbyte":"airlabs";
  if(!q)return {status:"invalid",provider};
- if(!isDriverPilot(process.env)||process.env.VERCEL_ENV!=="preview")return {status:"disabled",provider};
+ if(!(isDriverPilot(process.env)&&process.env.VERCEL_ENV==="preview")&&!(q.kind==="train"&&liveTrainTimesEnabled(process.env)))return {status:"disabled",provider};
  let driver:string;
  try{driver=await requireDriverId();}catch{return {status:"disabled",provider};}
  if(!perDriver(driver))return {status:"quota",provider};

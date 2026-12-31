@@ -100,6 +100,14 @@ export function hasFullApp(env: Env): boolean {
   return isDriverPilot(env) || env.RELAIS_APP_COMPLETE === "1";
 }
 
+/**
+ * Horaires de trains sur la vraie version : flux officiel SNCF Open Data, gratuit et sans clé.
+ * RELAIS_HORAIRES_TRAINS=0 les coupe sans nouvelle publication du code. Les vols restent réservés au pilote.
+ */
+export function liveTrainTimesEnabled(env: Env): boolean {
+  return env.VERCEL_ENV === "production" && !isDriverPilot(env) && hasFullApp(env) && env.RELAIS_HORAIRES_TRAINS !== "0";
+}
+
 /** Site ouvert au public : le bandeau « Version de test » disparaît. Jamais sur le pilote ni sur une préversion. */
 export function isSiteOpen(env: Env): boolean {
   return env.VERCEL_ENV === "production" && !isDriverPilot(env) && hasFullApp(env) && env.RELAIS_SITE_OUVERT === "1";
