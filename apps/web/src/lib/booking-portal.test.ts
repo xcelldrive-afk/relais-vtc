@@ -1,5 +1,5 @@
 import {expect,it} from "vitest";
-import {bookingModeForChoice,filterBookingDrivers,bookingPortalHub,sortByPrice,type BookingDriverCard} from "./booking-portal";
+import {bookingModeForChoice,filterBookingDrivers,bookingPortalHub,sortByPrice,nextComparisonBatch as batch,summarizeComparisonPages as summary,type BookingDriverCard,type ComparisonPage} from "./booking-portal";
 const d=(slug:string,city:string,seats:number|null,minimumCents:number,category="berline"):BookingDriverCard=>({slug,company:slug,city,vehicle:null,category,seats,minimumCents});
 const list=[d("petit","Nantes",2,1000),d("grand","Nantes",7,5000,"van"),d("inconnu","Nantes",null,100),d("autre","Rezé",5,2000)];
 it("filtre la ville, capacité et catégorie sans présumer la capacité inconnue",()=>{
@@ -36,11 +36,6 @@ it("classe par prix du trajet, sans prix ensuite, indisponibles à la fin",()=>{
  expect(list[0]!.slug).toBe("absent");
 });
 
-// Les fonctions sont invoquées sur le module pour que le test rouge puisse s'exécuter avant l'implémentation.
-import * as comparison from "./booking-portal";
-const batch=(...args: [string[], number, number]) => (Reflect.get(comparison,"nextComparisonBatch") as (slugs:string[],limit:number,completed:number)=>string[])(...args);
-type Page = { prices: Record<string,{cents:number}|{unavailable:true}>; estimated:boolean; error:string };
-const summary=(pages:Page[]) => (Reflect.get(comparison,"summarizeComparisonPages") as (pages:Page[])=>{prices:Record<string,{cents:number}|{unavailable:true}>;estimatedSlugs:Set<string>;errors:string[]})(pages);
 it("ne calcule que les douze chauffeurs affichés puis le lot suivant à la demande",()=>{
  const slugs=Array.from({length:29},(_,i)=>"chauffeur-"+i);
  expect(batch(slugs,12,0)).toEqual(slugs.slice(0,12));
@@ -51,7 +46,7 @@ it("ne calcule que les douze chauffeurs affichés puis le lot suivant à la dema
  expect(batch([],12,0)).toEqual([]);
 });
 it("conserve les tarifs des lots précédents et classe le nouveau moins cher en premier",()=>{
- const pages:Page[]=[{prices:{a:{cents:5000},b:{unavailable:true as const}},estimated:false,error:""},{prices:{c:{cents:2000}},estimated:true,error:""}];
+ const pages:ComparisonPage[]=[{prices:{a:{cents:5000},b:{unavailable:true as const}},estimated:false,error:""},{prices:{c:{cents:2000}},estimated:true,error:""}];
  const result=summary(pages);
  expect(result.prices).toEqual({a:{cents:5000},b:{unavailable:true},c:{cents:2000}});
  expect(sortByPrice([{slug:"a"},{slug:"b"},{slug:"c"}],result.prices).map(x=>x.slug)).toEqual(["c","a","b"]);

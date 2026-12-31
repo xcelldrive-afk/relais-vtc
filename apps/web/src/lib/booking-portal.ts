@@ -1,3 +1,4 @@
+import type {ComparedPrice} from "./public-booking";
 /** Données publiques minimales du portail : aucun contact, identifiant interne ni clé de photo. */
 export type BookingDriverCard={slug:string;company:string;city:string|null;vehicle:string|null;category:string|null;seats:number|null;minimumCents:number;/** Autres villes et départements où il prend des clients. */areas?:string[]};
 export type BookingAccountState={kind:"guest"|"unlinked"|"account"|"unverified"|"unavailable"}|{kind:"linked";slug:string};
@@ -29,4 +30,24 @@ export function bookingModeForChoice(state:BookingAccountState,slug:string):Book
 export const BOOKING_PORTAL_URL="/reserver";
 export function bookingPortalHub(hub:"aeroport"|"gare",direction:"vers"|"depuis"="vers"){
  return BOOKING_PORTAL_URL+"?"+direction+"="+(hub==="aeroport"?"aeroport-nantes-atlantique":"gare-de-nantes");
+}
+
+/** Le serveur borne chaque calcul à douze chauffeurs ; seuls ceux que le client affiche sont demandés. */
+export const COMPARISON_PAGE_SIZE=12;
+export type ComparisonPage={prices:Record<string,ComparedPrice>;estimated:boolean;error:string};
+export function nextComparisonBatch(slugs:string[],limit:number,completed:number):string[]{
+ const start=completed*COMPARISON_PAGE_SIZE;
+ return slugs.slice(start,Math.max(start,Math.min(start+COMPARISON_PAGE_SIZE,limit)));
+}
+/** Les résultats précédents restent disponibles même si un calcul ultérieur échoue. */
+export function summarizeComparisonPages(pages:ComparisonPage[]){
+ const prices:Record<string,ComparedPrice>={},estimatedSlugs=new Set<string>(),errors=new Set<string>();
+ for(const page of pages){
+  if(page.error)errors.add(page.error);
+  for(const [slug,price] of Object.entries(page.prices)){
+   prices[slug]=price;
+   if(page.estimated&&"cents" in price)estimatedSlugs.add(slug);else estimatedSlugs.delete(slug);
+  }
+ }
+ return {prices,estimatedSlugs,errors:[...errors]};
 }
