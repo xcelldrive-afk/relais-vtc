@@ -87,6 +87,32 @@ describe("confirmé par Relais VTC", () => {
     const o = await orderOffer(ride, now);
     expect(o).toMatchObject({ ok: true, quote: { totalCents: total, options: { child_seat: 600 } } });
   });
+  it("un devis aller-retour ne calcule qu’une fois chaque direction", async () => {
+    const o = await orderOffer(ride, now);
+    expect(o).toMatchObject({ ok: true, quote: { totalCents: total } });
+    expect(computeRoute).toHaveBeenCalledTimes(2);
+    expect(computeRoute.mock.calls.map(c=>c[0].lon).sort()).toEqual([gare.lon,aero.lon].sort());
+    expect(calls.filter(c=>c.name==="public_zone_tariff")).toHaveLength(2);
+  });
+  it("le recalcul avec siège enfant reste borné à deux itinéraires et conserve le tarif des options", async () => {
+    const o = await orderOffer({...ride,options:{child_seat:1}}, now);
+    expect(o).toMatchObject({ok:true,quote:{totalCents:total+600,options:{child_seat:600}}});
+    expect(computeRoute).toHaveBeenCalledTimes(2);
+  });
+  it("le délai sans chauffeur disponible reste vérifié sur chaque direction sans recalcul superflu", async () => {
+    const soon={...ride,pickupAt:"2026-12-17T17:00"};
+    await expect(orderOffer(soon,now)).resolves.toEqual({ok:false,reason:"soon",hours:12});
+    expect(calls.some(c=>c.name==="order_drivers")).toBe(true);
+    expect(computeRoute).toHaveBeenCalledTimes(2);
+  });
+  it("la confirmation refait ses propres deux calculs et refuse un prix devenu différent",async()=>{
+    expect(await orderOffer(ride,now)).toMatchObject({ok:true,quote:{totalCents:total}});
+    expect(computeRoute).toHaveBeenCalledTimes(2);
+    computeRoute.mockImplementation(async()=>({distanceM:20000,durationS:2000,source:"google"}));
+    await expect(placeOrder(order,now)).rejects.toBeInstanceOf(OrderPriceChanged);
+    expect(computeRoute).toHaveBeenCalledTimes(4);
+    expect(sent("place_round_trip")).toBeUndefined();
+  });
   it("sans tarif de zone, rien n'est proposé", async () => { zones = []; expect(await orderOffer(ride, now)).toEqual({ ok: false, reason: "closed" }); });
   it("deux commandes en une fois, ou aucune si le prix a changé", async () => {
     await expect(placeOrder({ ...order, displayedTotal: "3262" }, now)).rejects.toBeInstanceOf(OrderPriceChanged);
