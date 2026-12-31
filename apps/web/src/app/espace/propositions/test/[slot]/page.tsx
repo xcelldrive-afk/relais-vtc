@@ -1,6 +1,5 @@
 import type {Metadata} from "next";
 import {notFound} from "next/navigation";
-import Link from "next/link";
 import {connection} from "next/server";
 import {driverIdOrRedirect} from "@/lib/driver-guard";
 import {withUser} from "@/lib/db";
@@ -12,7 +11,7 @@ export default async function ExercisePage({params,searchParams}:{params:Promise
  if(!/^\d{1,12}$/.test(slot))notFound();
  const uncertain=(await searchParams).reponse==="incertaine";
  const result=await withUser(id,sql=>[sql`SELECT * FROM app.my_gps_test(${slot}::bigint)`]).catch(()=>null);
- if(result===null)return <main className="mx-auto grid max-w-xl gap-5 px-5 py-8"><Back href="/espace/propositions">Propositions</Back><h1 className="text-3xl font-bold">Exercice GPS · Test uniquement</h1><p role="status">Impossible de vérifier l’état de cette proposition. Aucune réponse ne peut être confirmée pour le moment.</p><Link className="min-h-12 rounded-xl border border-line p-3 text-center font-semibold" href={"/espace/propositions/test/"+slot+(uncertain?"?reponse=incertaine":"")}>Actualiser la proposition</Link></main>;
+ if(result===null)return <main className="mx-auto grid max-w-xl gap-5 px-5 py-8"><Back href="/espace/propositions">Propositions</Back><h1 className="text-3xl font-bold">Exercice GPS · Test uniquement</h1><p role="status">Impossible de vérifier l’état de cette proposition. Aucune réponse ne peut être confirmée pour le moment.</p><form method="get" action={"/espace/propositions/test/"+slot}>{uncertain&&<input type="hidden" name="reponse" value="incertaine"/>}<button type="submit" className="min-h-12 w-full rounded-xl border border-line p-3 text-center font-semibold">Actualiser la proposition</button></form></main>;
  const [rows]=result;
  const r=(rows as {pickup:string;dropoff:string;pickup_at:string;distance_m:number;rank:number;answer:string|null;expired:boolean}[])[0];
  if(!r)notFound();
