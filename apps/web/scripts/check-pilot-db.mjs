@@ -1,0 +1,98 @@
+// Recette métier sur un PostgreSQL jetable, jamais sur Neon ni une base existante.
+// Le conteneur n'a ni réseau externe, ni port publié, ni montage du dépôt.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readdir, readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { setTimeout as wait } from "node:timers/promises";
+
+export const REQUIRED_FIXTURES=Object.freeze([
+ "0001_parcours.sql",
+ "0003_partage.sql",
+ "0033_demande_passager_unique.sql",
+ "0039_admin_targeted_offer.sql",
+ "0078_passenger_change_requests.sql",
+ "0126_gps_test_offers.sql",
+]);
+
+export function fixturePassed(result){
+ if(result.status!==3||result.signal||result.error)return false;
+ const errors=String(result.stderr??"").split(/\r?\n/).filter(line=>/\b(?:ERROR|FATAL|PANIC):/.test(line));
+ return errors.length===1&&/^(?:psql:.*:\d+:\s*)?ERROR:\s+P0001:\s+TESTS_OK\s*$/.test(errors[0]);
+}
+
+export function planFixtures(migrations,fixtures){
+ return REQUIRED_FIXTURES.map(fixture=>{
+  if(!fixtures.includes(fixture))throw Error("Fixture obligatoire absente : "+fixture);
+  const related=migrations.filter(m=>m.slice(0,4)===fixture.slice(0,4));
+  if(related.length!==1)throw Error("Migration absente ou ambiguë : "+fixture);
+  return {migration:related[0],fixture};
+ }).sort((a,b)=>a.migration.localeCompare(b.migration));
+}
+
+const migrationsDir=new URL("../../../packages/db/migrations/",import.meta.url);
+const fixturesDir=new URL("../../../packages/db/tests/",import.meta.url);
+const image="postgis/postgis:17-3.7";
+const database="relais_qa";
+const env=Object.fromEntries(["PATH","HOME","TMPDIR","LANG"].flatMap(key=>process.env[key]===undefined?[]:[[key,process.env[key]]]));
+function docker(args,{input,timeout=30000}={}){
+ return spawnSync("docker",["--host","unix:///var/run/docker.sock",...args],{env,input,encoding:"utf8",timeout,maxBuffer:4*1024*1024});
+}
+function succeeded(result,label){
+ if(result.status!==0||result.signal||result.error)throw Error(label+" : "+String(result.stderr||result.error?.message||result.signal||result.status).slice(-1800));
+ return result.stdout.trim();
+}
+async function main(){
+ const migrations=(await readdir(migrationsDir)).filter(f=>/^\d{4}_.*\.sql$/.test(f)).sort();
+ const fixtures=await readdir(fixturesDir),plan=planFixtures(migrations,fixtures);
+ const launch=docker(["run","--rm","-d","--network","none","--pull","missing",
+  "-e","POSTGRES_PASSWORD=fixture-only-not-a-secret","-e","POSTGRES_DB="+database,image],{timeout:180000});
+ let id="";
+ try{
+  id=succeeded(launch,"Démarrage PostgreSQL");
+  assert.match(id,/^[a-f0-9]{64}$/,"ID du conteneur local invalide");
+  let ready=false;
+  for(let n=0;n<60;n++){
+   // Le serveur temporaire d'initialisation n'écoute pas en TCP.
+   if(docker(["exec",id,"pg_isready","-h","127.0.0.1","-U","postgres","-d",database],{timeout:4000}).status===0){ready=true;break;}
+   await wait(1000);
+  }
+  assert.ok(ready,"PostgreSQL local non prêt");
+  const psql=sql=>docker(["exec","-i",id,"psql","-X","--no-password","-h","/var/run/postgresql","-U","postgres","-d",database,
+   "-qAt","-v","ON_ERROR_STOP=1","-v","VERBOSITY=verbose","-v","SHOW_CONTEXT=never","-f","-"],{input:sql});
+  const query=(sql,label)=>succeeded(psql(sql),label);
+  assert.equal(query("SELECT current_database(),current_setting('server_version_num')::int/10000,to_regnamespace('app') IS NULL;","Identité locale"),"relais_qa|17|t");
+  console.log("PostgreSQL 17 / PostGIS local isolé : "+query("SELECT postgis_lib_version();","Version PostGIS"));
+  const failed=[];
+  let checked=0;
+  for(const migration of migrations){
+   let sql=await readFile(new URL(migration,migrationsDir),"utf8");
+   // Comme l'installateur existant : valider les valeurs d'énumération avant leur utilisation.
+   for(const [add] of sql.matchAll(/^ALTER TYPE[^;]+ADD VALUE[^;]+;/gim)){
+    query(add,"Enum "+migration);sql=sql.replace(add,"");
+   }
+   query(sql,"Migration "+migration);
+   for(const {fixture} of plan.filter(p=>p.migration===migration)){
+    const result=psql(await readFile(new URL(fixture,fixturesDir),"utf8"));
+    if(fixturePassed(result)){
+     checked++;console.log(fixture+" TESTS_OK (rollback)");
+    }else{
+     failed.push(fixture);console.error(fixture+" : "+String(result.stderr||result.error?.message||result.status).slice(-1800));
+    }
+    assert.equal(query("SELECT (SELECT count(*) FROM app.profiles),(SELECT count(*) FROM app.bookings);","Contrôle après "+fixture),"0|0","Des écritures de test ont persisté");
+    if(query("SELECT to_regclass('app.notifications') IS NOT NULL;","Présence notifications")==="t")
+     assert.equal(query("SELECT count(*) FROM app.notifications;","Contrôle notifications"),"0","Des notifications fictives ont persisté");
+   }
+  }
+  assert.deepEqual(failed,[],"Fixtures SQL en échec");
+  assert.equal(checked,REQUIRED_FIXTURES.length);
+  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier. Aucun compte, trajet ou envoi réel.`);
+ } finally {
+  if(/^[a-f0-9]{64}$/.test(id)){
+   const removal=docker(["rm","-f",id],{timeout:15000});
+   succeeded(removal,"Suppression du conteneur local");
+  }
+ }
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await main();
