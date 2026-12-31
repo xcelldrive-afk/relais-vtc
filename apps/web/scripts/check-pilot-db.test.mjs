@@ -39,3 +39,11 @@ test("les deux tentatives simultanées doivent restituer exactement les deux mê
  assert.equal(sameRoundTripReceipt(invalid,invalid),false);
  assert.equal(sameRoundTripReceipt({...ok,stdout:""},{...ok,stdout:""}),false);
 });
+
+import { distinctInstantReceipts } from "./check-pilot-db-instant.mjs";
+test("la concurrence entre deux vrais clients doit produire deux reçus différents et valides",()=>{
+ const a={status:0,stdout:"RV-2612-000042|"+"a".repeat(24)+"\n"};
+ const b={status:0,stdout:"RV-2612-000043|"+"b".repeat(24)+"\n"};
+ assert.equal(distinctInstantReceipts(a,b),true);
+ for(const invalid of [a,{...b,stdout:b.stdout.replace(/b{24}/,"a".repeat(24))},{...b,stdout:b.stdout.replace("000043","000042")},{...b,status:3},{...b,stderr:"ERROR:  55P03: lock timeout"},{...b,stdout:"autre format"},{...b,signal:"SIGTERM"},{...b,error:new Error("Docker")}])assert.equal(distinctInstantReceipts(a,invalid),false);
+});
