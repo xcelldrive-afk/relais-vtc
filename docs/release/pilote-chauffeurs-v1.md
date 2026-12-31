@@ -12,6 +12,12 @@ La branche `release/pilote-chauffeurs-v1` réunit les changements des PR #6 à #
 6. Sur l’URL protégée et non indexable, vérifier l’inscription chauffeur, la connexion, la création d’une course fictive, la liste « À traiter », puis le suivi passager. Tester l’accès admin avec un compte distinct et confirmer qu’un chauffeur ne peut pas accéder à cet espace. Vérifier l’absence de sortie e-mail, de paiement, et l’antidoublon avec deux envois.
 7. Vérifier le numéro de version affiché sur l’aperçu. Copier seulement le lien protégé du pilote et le transmettre d’abord à Mehdi, pour qu’il choisisse deux chauffeurs testeurs. Ne pas contacter de chauffeurs sans demande explicite.
 
+## Recette SQL métier isolée dans la CI
+
+Les PR vers le pilote exécutent aussi `node --test apps/web/scripts/check-pilot-db.test.mjs` puis `node apps/web/scripts/check-pilot-db.mjs`. La recette crée un conteneur PostgreSQL 17 / PostGIS 3.7 sur le moteur Docker local du runner, sans réseau externe, sans port publié, sans connexion Neon, puis le détruit. Toutes les migrations sont jouées dans cette base vide, et six scénarios critiques sont exécutés immédiatement après leur migration : course et répartition, partage, reçu anti-doublon, dispatch ciblé, demandes passager et exercices GPS. Un résultat n'est valide que si le scénario renvoie exactement l'exception PostgreSQL `TESTS_OK`, qui annule ses écritures. La recette vérifie aussi l'absence de profils, courses et notifications persistants.
+
+Ce contrôle exerce de vraies fonctions SQL et règles d’accès avec identités fictives, et ne remplace ni une recette des deux appareils ni la vérification de la base Neon (PostGIS 3.5), de l'authentification fournisseur, des notifications réellement reçues, du paiement ou de la concurrence simultanée. Il ne modifie aucun environnement déployé. Reproduire sur une machine Linux de test avec Docker local seulement ; aucune variable de connexion n’est requise.
+
 ## Vérifier l’accès chauffeur sur une nouvelle préversion
 
 - Dans **Neon → Projet relais-vtc-pilote → Settings → Better Auth → Domains**, ajouter l’origine exacte de l’URL effectivement remise aux testeurs (schéma HTTPS, sans chemin ni joker). Ne pas modifier le projet ou la liste de domaines de production.
