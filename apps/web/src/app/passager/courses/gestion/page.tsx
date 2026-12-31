@@ -21,7 +21,7 @@ export default async function ManageBookingPage({searchParams}:{searchParams:Pro
  return <main className="mx-auto grid w-full max-w-xl gap-4 px-4 py-8">
   <Back href="/passager/courses">Mes réservations</Back>
   <header className="grid min-w-0 gap-2"><h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Modifier ou annuler</h1><p className="max-w-prose text-muted">Votre chauffeur examine la demande avant tout changement.</p></header>
-  {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">La gestion est momentanément indisponible. Retrouvez le suivi de votre réservation.</p>:<>
+  {!data?<section className="grid gap-3"><p role="alert" className="rounded-2xl bg-accent-soft p-4">La gestion est momentanément indisponible. Aucune nouvelle demande ne peut être envoyée ici tant que le dossier n’est pas vérifié.</p><form method="get" action="/passager/courses/gestion" className="grid"><input type="hidden" name="reference" value={reference}/><button type="submit" className="min-h-12 rounded-xl border border-line bg-raised px-4 font-semibold text-ink hover:border-brand">Réessayer la lecture du dossier</button></form></section>:<>
    <section className="grid min-w-0 gap-2 rounded-3xl border border-line bg-raised p-5">
     <h2 className="font-display text-xl font-bold">{data.reference}</h2><p>{formatParis(new Date(data.pickup_at))} · {data.company}</p>
     <p className="break-words text-sm"><strong>Départ</strong> · {data.pickup}</p><p className="break-words text-sm"><strong>Arrivée</strong> · {data.dropoff}</p>
