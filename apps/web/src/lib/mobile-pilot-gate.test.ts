@@ -98,3 +98,16 @@ it("le pilote Android autorisé passe directement à la connexion compte seul",a
   expect((await mobilePilotGate(request("/connexion"),{...account,RELAIS_MOBILE_PILOT_ACCOUNT_ONLY:"0"},now))?.status).toBe(503);
   expect(await mobilePilotGate(get("/espace","","https://web-pilote.example.test"),account,now)).toBeNull();
 });
+
+it("le pilote natif de disponibilité délègue uniquement les écritures à son handler signé",async()=>{
+  const base="https://"+RESERVED_MOBILE_PILOT_HOST;
+  const account={...env,RELAIS_MOBILE_PILOT_HOST:RESERVED_MOBILE_PILOT_HOST,RELAIS_MOBILE_PILOT_ACCOUNT_ONLY:"1",RELAIS_MOBILE_PILOT_NATIVE_GPS:"1"};
+  const request=(path:string,method="POST",authorization="Bearer abc.def")=>new Request(base+path,{method,headers:{host:RESERVED_MOBILE_PILOT_HOST,authorization}});
+  for(const method of ["POST","DELETE"])expect(mobilePilotNeedsAccount(request("/api/dispatch/gps/native",method),account)).toBe(false);
+  for(const [path,method,auth] of [["/api/dispatch/gps/native","GET","Bearer abc.def"],["/api/dispatch/gps/native?lat=1","POST","Bearer abc.def"],["/api/dispatch/gps/native","POST","Bearer invalid"],["/api/dispatch/gps/native","DELETE",""],["/api/dispatch/gps","POST","Bearer abc.def"],["/api/cron/dispatch-tests","POST","Bearer abc.def"],["/api/dispatch/gps/native/other","POST","Bearer abc.def"]]) expect(mobilePilotNeedsAccount(request(path!,method!,auth),account)).toBe(true);
+  expect(mobilePilotNeedsAccount(request("/api/dispatch/gps/native"),{...account,RELAIS_MOBILE_PILOT_NATIVE_GPS:"0"})).toBe(true);
+  const cookieMode={...account,RELAIS_MOBILE_PILOT_ACCOUNT_ONLY:"0"};
+  expect(await mobilePilotGate(request("/api/dispatch/gps/native","POST"),cookieMode,now)).toBeNull();
+  expect((await mobilePilotGate(request("/api/dispatch/gps/native","POST","Bearer invalid"),cookieMode,now))?.status).toBe(401);
+  expect((await mobilePilotGate(request("/api/dispatch/gps/native","POST"),{...account,VERCEL_ENV:"production"},now))?.status).toBe(503);
+});

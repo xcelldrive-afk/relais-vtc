@@ -87,7 +87,7 @@ function publicAuthApi(req: Request): boolean {
 }
 function nativePositionAllowed(req: Request, env: Env): boolean {
   const url = new URL(req.url), bearer = req.headers.get("authorization") ?? "";
-  return env.RELAIS_MOBILE_PILOT_NATIVE_GPS === "1" && url.pathname === "/api/position" && !url.search
+  return env.RELAIS_MOBILE_PILOT_NATIVE_GPS === "1" && (url.pathname === "/api/position" || url.pathname === "/api/dispatch/gps/native") && !url.search
     && (req.method === "POST" || req.method === "DELETE") && bearer.length <= 607 && /^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(bearer);
 }
 /** Tout ce qui n'est pas nécessaire à l'écran d'auth exige une vraie session.
