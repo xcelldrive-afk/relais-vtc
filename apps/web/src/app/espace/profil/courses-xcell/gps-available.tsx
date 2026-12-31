@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {nativeAvailabilityReady,onNativeAvailability,toNative} from "@/lib/native-app";
 import Link from "next/link";
 import {gpsDisplayState,NATIVE_STATUS_POLL_MS,type GpsAvailabilityState,type GpsDisplayState} from "./gps-status";
@@ -19,19 +19,19 @@ export function GpsAvailable({allowed}:{allowed:boolean}){
   const [state,setState]=useState<State>("off"),[wanted,setWanted]=useState(false),[busy,setBusy]=useState(false);
   const [native,setNative]=useState(false);const nativeRef=useRef(false);
   const nativePending=useRef<"start"|"stop"|null>(null),nativeDeadline=useRef<ReturnType<typeof setTimeout>|null>(null);
-  const clearNativePending=()=>{nativePending.current=null;if(nativeDeadline.current){clearTimeout(nativeDeadline.current);nativeDeadline.current=null;}};
-  const deadline=(action:"start"|"stop")=>{if(nativeDeadline.current)clearTimeout(nativeDeadline.current);nativeDeadline.current=setTimeout(()=>{if(nativePending.current===action){clearNativePending();if(mounted.current){setState(action==="stop"?"stop-error":"error");setBusy(false);}}},12_000);};
+  const clearNativePending=useCallback(()=>{nativePending.current=null;if(nativeDeadline.current){clearTimeout(nativeDeadline.current);nativeDeadline.current=null;}},[]);
+  const deadline=useCallback((action:"start"|"stop")=>{if(nativeDeadline.current)clearTimeout(nativeDeadline.current);nativeDeadline.current=setTimeout(()=>{if(nativePending.current===action){clearNativePending();if(mounted.current){setState(action==="stop"?"stop-error":"error");setBusy(false);}}},12_000);},[clearNativePending]);
   const [lastSignal,setLastSignal]=useState<number|null>(null),[clock,setClock]=useState(0),[rechecking,setRechecking]=useState(false);
-  const signal=()=>{const t=Date.now();setLastSignal(t);setClock(t);setRechecking(false);};
+  const signal=useCallback(()=>{const t=Date.now();setLastSignal(t);setClock(t);setRechecking(false);},[]);
   const session=useRef<string|null>(null),generation=useRef(0),timer=useRef<ReturnType<typeof setTimeout>|null>(null),mounted=useRef(true);
-  const cancelTimer=()=>{if(timer.current){clearTimeout(timer.current);timer.current=null;}};
-  async function stop(next:State="off"){
+  const cancelTimer=useCallback(()=>{if(timer.current){clearTimeout(timer.current);timer.current=null;}},[]);
+  const stop=useCallback(async(next:State="off")=>{
     ++generation.current;cancelTimer();const old=session.current;setWanted(false);setBusy(true);
     if(nativeRef.current){clearNativePending();nativePending.current="stop";setState("stopping");deadline("stop");toNative({type:"availability-stop"});if(old)void request({action:"stop",session:old},true).catch(()=>{});session.current=null;return;}
     let ok=true;try{if(old){const r=await request({action:"stop",session:old},true);ok=r.ok||r.status===401;}}catch{ok=false;}
     if(ok&&session.current===old)session.current=null;
     if(mounted.current){setState(ok?next:"stop-error");setBusy(false);}
-  }
+  },[cancelTimer,clearNativePending,deadline]);
   useEffect(()=>{
     mounted.current=true;
     if(nativeAvailabilityReady()){
@@ -53,7 +53,7 @@ export function GpsAvailable({allowed}:{allowed:boolean}){
     document.addEventListener("visibilitychange",hide);window.addEventListener("pagehide",unload);
     return()=>{mounted.current=false;unload();document.removeEventListener("visibilitychange",hide);window.removeEventListener("pagehide",unload);};
     // La session est propre à cet écran et ne reprend jamais automatiquement.
-  },[]);
+  },[cancelTimer,clearNativePending,signal,stop]);
   const start=async()=>{
     if(!allowed)return;
     if(!nativeRef.current&&!("geolocation" in navigator)){setState("denied");return;}
@@ -99,7 +99,7 @@ export function GpsAvailable({allowed}:{allowed:boolean}){
     {!native&&<p className="text-xs text-muted">Sur cette version, la disponibilité fonctionne écran ouvert. Le GPS en arrière-plan nécessite l’application chauffeur mise à jour.</p>}
     <div className="grid gap-1 border-t border-line pt-3">
       <Link href="/espace/notifications" className="min-h-11 inline-flex items-center gap-2 font-semibold text-brand hover:underline">Vérifier mes notifications</Link>
-      <p className="text-xs text-muted">Un GPS confirmé ne garantit pas la sonnerie. Vérifie aussi les notifications et le volume sur ce téléphone. Rien n'est envoyé depuis cet écran sans activation de la campagne.</p>
+      <p className="text-xs text-muted">Un GPS confirmé ne garantit pas la sonnerie. Vérifie aussi les notifications et le volume sur ce téléphone. Rien n’est envoyé depuis cet écran sans activation de la campagne.</p>
     </div>
   </section>;
 }
