@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { isGoogleSuggestion, type Point, type Suggestion, type Place } from "@/lib/address-search";
 import { addressSearchScope, decodeAddressResponse, decodePlace } from "@/lib/address-consent";
+import { addressEnterAction } from "@/lib/address-keyboard";
 import { AddressProximityControl, useAddressProximity } from "./address-proximity";
 import { asPlace, savedFor, type SavedPlace } from "@/lib/saved-places";
 export type { Place };
@@ -51,6 +52,7 @@ export function AddressField({
  const mine=saved?.length&&!value&&!disabled?savedFor(text,saved).slice(0,6):[];
  const error=current?.error??null;
  const loading=canSearch&&(!current||current.loading)&&!resolving;
+ const selected=!!value&&value.label===text,visible=open&&places.length>0&&!disabled&&!resolving;
  useEffect(()=>{
   mounted.current=true;
   return ()=>{mounted.current=false;ctrl.current?.abort();detailCtrl.current?.abort();if(blurTimer.current)clearTimeout(blurTimer.current);};
@@ -117,9 +119,9 @@ export function AddressField({
   <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-muted">{label}
     {warning&&<span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-ink">À vérifier</span>}
   </label>
-  <input ref={input} id={id} role="combobox" aria-expanded={open&&places.length>0} aria-controls={open&&places.length>0?`${id}-list`:undefined}
-    aria-autocomplete="list" aria-activedescendant={open&&places[active]?`${id}-option-${active}`:undefined}
-    aria-describedby={canSearch?`${id}-status`:undefined} aria-busy={loading||resolving}
+  <input ref={input} id={id} role="combobox" aria-expanded={visible} aria-controls={visible?`${id}-list`:undefined}
+    aria-autocomplete="list" aria-activedescendant={visible&&places[active]?`${id}-option-${active}`:undefined}
+    aria-describedby={`${id}-hint ${id}-status`} aria-busy={loading||resolving}
     autoComplete="off" maxLength={200} disabled={disabled} value={text} placeholder="Adresse, gare, hôtel…"
     onChange={e=>{
      selection.current++;ctrl.current?.abort();detailCtrl.current?.abort();setResolving(false);setSearch(null);setOpen(false);setActive(-1);
@@ -129,14 +131,23 @@ export function AddressField({
     onFocus={()=>{focused.current=true;dismissed.current=false;if(blurTimer.current)clearTimeout(blurTimer.current);setSearchReady(true);if(places.length)setOpen(true);}}
     onBlur={()=>{focused.current=false;blurTimer.current=setTimeout(()=>setOpen(false),120);}}
     onKeyDown={e=>{
+     if(e.nativeEvent.isComposing)return;
      if(e.key==="Escape"){dismissed.current=true;setOpen(false);setActive(-1);return;}
+     if(e.key==="Enter"){
+      const action=addressEnterAction({selected,visible,active,count:places.length,resolving,disabled,composing:e.nativeEvent.isComposing});
+      if(action==="native")return;
+      e.preventDefault();
+      if(action==="choose")void choose(places[active]!);
+      if(action==="open"){dismissed.current=false;setOpen(true);setActive(0);}
+      return;
+     }
      if(!places.length||resolving)return;
      if(e.key==="ArrowDown"){e.preventDefault();dismissed.current=false;setOpen(true);setActive(a=>Math.min(a+1,places.length-1));}
      else if(e.key==="ArrowUp"){e.preventDefault();dismissed.current=false;setOpen(true);setActive(a=>Math.max(a-1,0));}
-     else if(e.key==="Enter"&&open&&active>=0){e.preventDefault();void choose(places[active]!);}
     }}
     className={`min-h-12 w-full rounded-xl border bg-raised px-4 text-base outline-none focus:border-brand disabled:opacity-60 ${warning?"border-accent":"border-line"}`}
   />
+  <p id={`${id}-hint`} className="mt-1 text-xs text-muted">{selected?"Adresse sélectionnée.":q.length<3?"Saisissez au moins 3 caractères, puis choisissez une adresse.":"Sélectionnez une adresse dans les suggestions."}</p>
   {mine.length>0&&<div role="group" aria-label={`${label} : mes adresses`} className="mt-2 flex flex-wrap gap-2">{mine.map(s=>
     <button key={s.id} type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>chooseSaved(s)} title={s.label} className="relais-action min-h-11 max-w-full truncate rounded-full border border-line bg-raised px-4 text-sm font-medium hover:bg-sunken">{s.name}</button>)}</div>}
   <div id={`${id}-status`} aria-live="polite" className="mt-1 grid gap-1">
@@ -145,9 +156,9 @@ export function AddressField({
     current&&current.places.length===0?<p className="text-xs text-muted">Aucune adresse trouvée. Écrivez le numéro, la rue et la ville.</p>:
     current?.approx?<p className="text-sm text-muted">Lieu exact non trouvé. Écrivez le numéro, la rue et la ville.</p>:
     current?.provider==="ign"&&ignOnly?<p className="text-xs text-muted">Suggestions de secours IGN</p>:null}
-    {open&&places.length>0&&!loading&&!resolving&&<span className="sr-only">{places.length} suggestion{places.length>1?"s":""} disponible{places.length>1?"s":""}. Utilisez les flèches pour choisir.</span>}
+    {visible&&!loading&&<span className="sr-only">{places.length} suggestion{places.length>1?"s":""} disponible{places.length>1?"s":""}. Utilisez les flèches pour choisir.</span>}
   </div>
-  {open&&places.length>0&&!disabled&&!resolving&&<ul ref={list} id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-raised shadow-lg">
+  {visible&&<ul ref={list} id={`${id}-list`} role="listbox" className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-line bg-raised shadow-lg">
     {places.map((p,i)=><li key={isGoogleSuggestion(p)?p.placeId:JSON.stringify([p.label,p.lat,p.lon])} id={`${id}-option-${i}`} role="option" aria-selected={i===active}
       onMouseDown={e=>e.preventDefault()} onClick={()=>void choose(p)}
       className={`min-h-12 cursor-pointer break-words px-4 py-3 text-[15px] ${i===active?"bg-brand-soft":"hover:bg-sunken"}`}>
