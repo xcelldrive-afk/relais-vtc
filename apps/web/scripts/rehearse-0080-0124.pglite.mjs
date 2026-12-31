@@ -26,7 +26,7 @@ for (const file of (await readdir(migrations)).filter((f) => f.endsWith(".sql"))
   sql = sql.replace(/ALTER TYPE[^;]+ADD VALUE[^;]+;/gi, "");
   await db.exec(sql);
   // Chaque test juste après sa migration : une migration suivante peut remplacer les fonctions testées.
-  if (!["0080", "0081", "0082", "0083", "0084", "0085", "0086", "0087", "0088", "0089", "0090", "0091", "0092", "0093", "0094", "0095", "0096", "0097", "0098", "0099", "0100", "0101", "0102", "0103", "0104", "0105", "0106", "0107", "0108", "0109", "0110", "0112", "0113", "0114", "0115", "0116", "0117", "0118", "0119", "0120", "0121", "0122", "0123", "0124"].includes(file.slice(0, 4))) continue;
+  if (!["0080", "0081", "0082", "0083", "0084", "0085", "0086", "0087", "0088", "0089", "0090", "0091", "0092", "0093", "0094", "0095", "0096", "0097", "0098", "0099", "0100", "0101", "0102", "0103", "0104", "0105", "0106", "0107", "0108", "0109", "0110", "0112", "0113", "0114", "0115", "0116", "0117", "0118", "0119", "0120", "0121", "0122", "0123", "0124", "0125"].includes(file.slice(0, 4))) continue;
   let ok = false;
   try { await db.exec(await readFile(new URL(file, tests), "utf8")); } catch (e) { if (e.message !== "TESTS_OK") throw e; ok = true; }
   if (!ok) throw Error(`${file} : TESTS_OK absent`);

@@ -1,0 +1,36 @@
+DO $test$
+DECLARE a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); s1 uuid;s2 uuid; rejected boolean; sa text:='gps-a-'||substr(a::text,1,8); sb text:='gps-b-'||substr(b::text,1,8);
+BEGIN
+  INSERT INTO app.profiles(id,display_name,role) VALUES(a,'Test A','driver'),(b,'Test B','driver'),(c,'Test C','driver');
+  INSERT INTO app.drivers(id,slug,company_name,status,xcell_rides) VALUES(a,sa,'Test A','verified',true),(b,sb,'Test B','verified',true),(c,'gps-c-'||substr(c::text,1,8),'Test C','pending',true);
+  PERFORM set_config('app.user_id',c::text,true); SET LOCAL ROLE app_user;
+  ASSERT app.driver_gps_begin() IS NULL,'Chauffeur non validé';
+  PERFORM set_config('app.user_id',a::text,true);
+  s1:=app.driver_gps_begin(); ASSERT s1 IS NOT NULL,'Consentement';
+  ASSERT NOT app.driver_gps_set(s1,47.2,-1.5,151,clock_timestamp()),'Précision insuffisante';
+  ASSERT NOT app.driver_gps_set(s1,47.2,-1.5,10,clock_timestamp()-interval '61 seconds'),'Position périmée';
+  ASSERT app.driver_gps_set(s1,47.2,-1.5,10,clock_timestamp()),'Position actuelle';
+  rejected:=false; BEGIN PERFORM * FROM app.driver_gps_candidates(ARRAY[sa]); EXCEPTION WHEN insufficient_privilege THEN rejected:=true; END;
+  ASSERT rejected,'Lecture GPS accessible au chauffeur';
+  rejected:=false; BEGIN PERFORM * FROM app.driver_gps_presence; EXCEPTION WHEN insufficient_privilege THEN rejected:=true; END;
+  ASSERT rejected,'Table accessible';
+  PERFORM set_config('app.user_id',b::text,true);
+  ASSERT NOT app.driver_gps_set(s1,47.2,-1.5,10,clock_timestamp()),'Autre chauffeur écrit';
+  ASSERT NOT app.driver_gps_stop(s1),'Autre chauffeur révoque';
+  RESET ROLE; ASSERT (SELECT count(*) FROM app.driver_gps_candidates(ARRAY[sa,sb]))=1,'Liste fraîche uniquement';
+  ASSERT (SELECT count(*) FROM app.driver_gps_candidates(ARRAY[sb]))=0,'Respect de la liste de candidats';
+  SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
+  ASSERT app.driver_gps_stop(s1),'Arrêt';
+  ASSERT NOT app.driver_gps_set(s1,47.2,-1.5,10,clock_timestamp()),'Réactivation tardive';
+  s2:=app.driver_gps_begin(); ASSERT s2<>s1,'Session renouvelée';
+  ASSERT NOT app.driver_gps_stop(s1),'Ancien arrêt';
+  ASSERT app.driver_gps_set(s2,47.2,-1.5,10,clock_timestamp()),'Nouvelle session';
+  RESET ROLE;
+  UPDATE app.driver_gps_presence SET captured_at=clock_timestamp()-interval '61 seconds' WHERE driver_id=a;
+  ASSERT (SELECT count(*) FROM app.driver_gps_candidates(ARRAY[sa]))=0,'Position périmée exclue';
+  PERFORM app.driver_gps_cleanup();
+  ASSERT (SELECT lat IS NULL FROM app.driver_gps_presence WHERE driver_id=a),'Nettoyage';
+  UPDATE app.drivers SET xcell_rides=false WHERE id=a;
+  ASSERT NOT EXISTS(SELECT 1 FROM app.driver_gps_presence WHERE driver_id=a),'Retrait efface le consentement';
+  RAISE EXCEPTION 'TESTS_OK';
+END $test$;
