@@ -1,6 +1,8 @@
 /** Dialogue avec l'appli mobile (apps/driver). Sur le web, rien de tout cela n'existe. */
 export type NativePosition = { bookingId: string | null; state: "off" | "on" | "denied" | "error" | "stop-error" };
+export type NativeAvailability={state:"off"|"starting"|"on"|"denied"|"error"|"stop-error"};
 type ToNative = { type: "position-start"; bookingId: string; token: string } | { type: "position-stop" } | { type: "position-status" } | { type: "push-start" } | { type: "push-status" } | { type: "space-choose" }
+  | { type:"availability-start";token:string } | { type:"availability-stop" } | { type:"availability-status" }
   | { type: "voice-start"; hints?: readonly string[] } | { type: "voice-end" } | { type: "voice-abort" } | { type: "voice-say"; id: number; text: string } | { type: "voice-hush" };
 export type NativeVoice = { state: "heard"; text: string; others?: string[] } | { state: "error"; error: string } | { state: "end" } | { state: "said"; id: number };
 export type NativePush = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
@@ -39,4 +41,10 @@ export function onNativePush(listener: (s: NativePush) => void): () => void {
   const handle = (e: Event) => listener((e as CustomEvent<NativePush>).detail);
   window.addEventListener("relais-push", handle);
   return () => window.removeEventListener("relais-push", handle);
+}
+
+export const nativeAvailabilityReady=()=> (window.RelaisNative?.version??0)>=6&&!!window.ReactNativeWebView;
+export function onNativeAvailability(listener:(s:NativeAvailability)=>void):()=>void{
+ const handle=(e:Event)=>listener((e as CustomEvent<NativeAvailability>).detail);
+ window.addEventListener("relais-availability",handle);return()=>window.removeEventListener("relais-availability",handle);
 }

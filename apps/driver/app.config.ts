@@ -23,7 +23,7 @@ const config: ExpoConfig = {
   name: "Relais VTC",
   slug: "relais-vtc",
   owner: "xcell-carsandservices",
-  version: "0.4.1",
+  version: "0.4.2",
   platforms: ["ios", "android"],
   orientation: "portrait",
   userInterfaceStyle: "automatic",
@@ -33,7 +33,7 @@ const config: ExpoConfig = {
     bundleIdentifier: "fr.xcell.relaisvtc",
     supportsTablet: false,
     config: { usesNonExemptEncryption: false },
-    infoPlist: { NSLocationTemporaryUsageDescriptionDictionary: { ExpoLocationFullAccuracy: "La position précise permet au client de voir la voiture arriver au bon endroit." } },
+    infoPlist: { NSLocationTemporaryUsageDescriptionDictionary: { ExpoLocationFullAccuracy: "La position précise permet de classer les propositions proches ou de montrer la voiture au client pendant la course." } },
   },
   android: {
     package: "fr.xcell.relaisvtc",
@@ -46,7 +46,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     ["expo-location", {
-      locationWhenInUsePermission: "Relais VTC montre ta position au client pendant la course, seulement si tu l'actives.",
+      locationWhenInUsePermission: "Relais VTC utilise ta position seulement si tu actives la disponibilité GPS ou le suivi pendant une course.",
       locationAlwaysAndWhenInUsePermission: false,
       locationAlwaysPermission: false,
       motionUsagePermission: false,

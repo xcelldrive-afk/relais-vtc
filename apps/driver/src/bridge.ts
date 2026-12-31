@@ -3,6 +3,7 @@ export type PageMessage =
   | { type: "position-start"; bookingId: string; token: string }
   | { type: "position-stop" }
   | { type: "position-status" }
+  | { type: "availability-start"; token:string } | { type:"availability-stop" } | { type:"availability-status" }
   /** start : demande l'autorisation. status : ne demande jamais rien. */
   | { type: "push-start" }
   | { type: "push-status" }
@@ -14,6 +15,7 @@ export type PageMessage =
   | { type: "space-choose" };
 export type VoiceEvent = { state: "heard"; text: string; others?: string[] } | { state: "error"; error: string } | { state: "end" } | { state: "said"; id: number };
 export type PushState = { state: "on"; token: string } | { state: "off" | "denied" | "error" };
+export type AvailabilityState={state:"off"|"starting"|"on"|"denied"|"error"|"stop-error"};
 export type PositionState = { bookingId: string | null; state: "off" | "on" | "denied" | "error" | "stop-error" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,6 +31,11 @@ export function parseMessage(data: string, pageUrl: string, site: string): PageM
   try { m = JSON.parse(data); } catch { return null; }
   if (!m || typeof m !== "object") return null;
   const { type, bookingId, token, id, text, hints } = m as Record<string, unknown>;
+  if(type==="availability-start"||type==="availability-stop"||type==="availability-status"){
+    if(!/^https:\/\/[^/]+\/espace(?:[/?#]|$)/.test(pageUrl))return null;
+    if(type==="availability-start")return typeof token==="string"&&/^[\w-]+\.[\w-]+$/.test(token)&&token.length<=600?{type,token}:null;
+    return {type};
+  }
   // Noms de lieux à attendre : des textes courts, rien d'autre.
   if (type === "voice-start" && Array.isArray(hints)) return { type, hints: hints.filter((h): h is string => typeof h === "string" && h.length > 1 && h.length <= 40).slice(0, 120) };
   if (type === "voice-start" || type === "voice-end" || type === "voice-abort" || type === "voice-hush") return { type };
@@ -48,12 +55,13 @@ export const canOpenOutside = (url: string): boolean => /^(https|tel|sms|mailto|
 /** Prévient la page. L'état est encodé en JSON : rien d'autre n'est exécuté. */
 export const stateScript = (s: PositionState): string =>
   `window.dispatchEvent(new CustomEvent("relais-position",{detail:${JSON.stringify(s)}}));true;`;
+export const availabilityScript=(s:AvailabilityState):string=>`window.dispatchEvent(new CustomEvent("relais-availability",{detail:${JSON.stringify(s)}}));true;`;
 export const pushScript = (s: PushState): string =>
   `window.dispatchEvent(new CustomEvent("relais-push",{detail:${JSON.stringify(s)}}));true;`;
 export const voiceScript = (e: VoiceEvent): string =>
   `window.dispatchEvent(new CustomEvent("relais-voice",{detail:${JSON.stringify(e).replace(/[\u2028\u2029]/g, " ")}}));true;`;
 /** Version 2 : notifications natives. Version 3 : espaces client et chauffeur. Version 4 : micro et voix. Version 5 : noms de lieux attendus. */
-export const HELLO = "window.RelaisNative={version:5};true;";
+export const HELLO = "window.RelaisNative={version:6};true;";
 
 /** Page à ouvrir depuis une notification : l'espace chauffeur seulement, jamais une adresse complète. */
 export function pushPath(data: unknown): string | null {

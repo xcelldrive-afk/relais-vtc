@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BackHandler, Linking, Platform, Pressable, StyleSheet, Text, useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
-import { canOpenOutside, goScript, HELLO, openInside, originOf, parseMessage, pushScript, stateScript, voiceScript, type PositionState, type VoiceEvent } from "./bridge";
+import { canOpenOutside, goScript, HELLO, availabilityScript, openInside, originOf, parseMessage, pushScript, stateScript, voiceScript, type PositionState, type VoiceEvent, type AvailabilityState } from "./bridge";
 import { SITE } from "./config";
 import { onPosition, positionStatus, startPosition, stopPosition } from "./position-task";
+import {onAvailability,availabilityStatus,startAvailability,stopAvailability} from "./availability-task";
 import { onPushOpened, openedFrom, pushState } from "./push";
 import { onVoice, voiceHush, voiceSay, voiceStart, voiceStop } from "./voice";
 import { FIRST_PAGE, type SpaceName, startOf } from "./space";
@@ -48,6 +49,8 @@ function Space({ site, first, space, onLeave }: { site: string; first: string; s
 
   const tell = useCallback((e: VoiceEvent) => web.current?.injectJavaScript(voiceScript(e)), []);
 
+  const gps = useCallback((s:AvailabilityState)=>web.current?.injectJavaScript(availabilityScript(s)),[]);
+  useEffect(()=>onAvailability(gps),[gps]);
   useEffect(() => onPosition(send), [send]);
   useEffect(() => onVoice(tell), [tell]);
   useEffect(() => onPushOpened((path) => web.current?.injectJavaScript(goScript(path))), []);
@@ -59,9 +62,12 @@ function Space({ site, first, space, onLeave }: { site: string; first: string; s
 
   const onMessage = async ({ nativeEvent }: WebViewMessageEvent) => {
     const m = parseMessage(nativeEvent.data, nativeEvent.url, site);
-    if (m?.type === "position-start") await startPosition({ bookingId: m.bookingId, token: m.token });
+    if (m?.type === "position-start") { await stopAvailability(); await startPosition({ bookingId: m.bookingId, token: m.token }); }
+    else if(m?.type==="availability-start"){const ride=await positionStatus();if(ride.state==="on"){gps({state:"error"});}else await startAvailability(m.token);}
+    else if(m?.type==="availability-stop")await stopAvailability();
+    else if(m?.type==="availability-status")gps(await availabilityStatus());
     else if (m?.type === "position-stop") await stopPosition();
-    else if (m?.type === "space-choose") { await stopPosition(); onLeave(); }
+    else if (m?.type === "space-choose") { await stopAvailability(); await stopPosition(); onLeave(); }
     else if (m?.type === "position-status") send(await positionStatus());
     else if (m?.type === "voice-start") await voiceStart(tell, m.hints);
     else if (m?.type === "voice-end" || m?.type === "voice-abort") voiceStop(m.type === "voice-abort");
@@ -80,7 +86,7 @@ function Space({ site, first, space, onLeave }: { site: string; first: string; s
       onNavigationStateChange={(n) => {
         setCanGoBack(n.canGoBack);
         // Déconnexion : plus aucune position ne part de ce téléphone.
-        if (originOf(n.url) === site.toLowerCase() && /^https:\/\/[^/]+\/connexion(?:[/?#]|$)/.test(n.url)) void stopPosition();
+        if (originOf(n.url) === site.toLowerCase() && /^https:\/\/[^/]+\/connexion(?:[/?#]|$)/.test(n.url)) {void stopPosition();void stopAvailability();}
       }}
       originWhitelist={["https://*", "tel:*", "sms:*", "mailto:*"]}
       onShouldStartLoadWithRequest={(r) => {
