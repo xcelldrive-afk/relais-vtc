@@ -1,11 +1,12 @@
 // Recette métier sur un PostgreSQL jetable, jamais sur Neon ni une base existante.
 // Le conteneur n'a ni réseau externe, ni port publié, ni montage du dépôt.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
+import { exerciseConcurrentAcceptance } from "./check-pilot-db-concurrency.mjs";
 
 export const REQUIRED_FIXTURES=Object.freeze([
  "0001_parcours.sql",
@@ -59,8 +60,23 @@ async function main(){
    await wait(1000);
   }
   assert.ok(ready,"PostgreSQL local non prêt");
-  const psql=sql=>docker(["exec","-i",id,"psql","-X","--no-password","-h","/var/run/postgresql","-U","postgres","-d",database,
-   "-qAt","-v","ON_ERROR_STOP=1","-v","VERBOSITY=verbose","-v","SHOW_CONTEXT=never","-f","-"],{input:sql});
+  const args=["exec","-i",id,"psql","-X","--no-password","-h","/var/run/postgresql","-U","postgres","-d",database,
+   "-qAt","-v","ON_ERROR_STOP=1","-v","VERBOSITY=verbose","-v","SHOW_CONTEXT=never","-f","-"];
+  const psql=sql=>docker(args,{input:sql});
+  function openPsql(){
+   const child=spawn("docker",["--host","unix:///var/run/docker.sock",...args],{env,stdio:["pipe","pipe","pipe"]});
+   let stdout="",stderr="",error,closed=false;
+   child.stdout.setEncoding("utf8").on("data",chunk=>{stdout+=chunk;});
+   child.stderr.setEncoding("utf8").on("data",chunk=>{stderr+=chunk;});
+   child.on("error",err=>{error=err;});
+   child.stdin.on("error",err=>{error=err;});
+   const stop=()=>{if(!closed)child.kill("SIGKILL");};
+   const timer=setTimeout(stop,35000);
+   const result=new Promise(resolve=>child.once("close",(status,signal)=>{
+    closed=true;clearTimeout(timer);resolve({status,signal,error,stdout,stderr});
+   }));
+   return {write:sql=>child.stdin.write(sql),end:sql=>child.stdin.end(sql),closed:()=>closed,stop,result};
+  }
   const query=(sql,label)=>succeeded(psql(sql),label);
   assert.equal(query("SELECT current_database(),current_setting('server_version_num')::int/10000,to_regnamespace('app') IS NULL;","Identité locale"),"relais_qa|17|t");
   console.log("PostgreSQL 17 / PostGIS local isolé : "+query("SELECT postgis_lib_version();","Version PostGIS"));
@@ -87,7 +103,8 @@ async function main(){
   }
   assert.deepEqual(failed,[],"Fixtures SQL en échec");
   assert.equal(checked,REQUIRED_FIXTURES.length);
-  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier. Aucun compte, trajet ou envoi réel.`);
+  await exerciseConcurrentAcceptance({query,openPsql});
+  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier avec rollback et un scénario concurrent. Aucun compte, trajet ou envoi réel.`);
  } finally {
   if(/^[a-f0-9]{64}$/.test(id)){
    const removal=docker(["rm","-f",id],{timeout:15000});
