@@ -1,6 +1,7 @@
 "use client";
-import {useEffect,useMemo,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState,useTransition} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import {formatEuros,toParisLocal} from "@relais/shared";
 import {RouteAddressFields,swapPlaces} from "@/components/reservation-journey";
 import {btn,group,RouteLine} from "@/components/ui";
@@ -10,7 +11,7 @@ import {Stepper} from "@/components/stepper";
 import {localDateLabel} from "@/lib/local-date-label";
 import {bookingLocalToUtc,bookingTimeReady} from "@/lib/booking-local-time";
 import type {Place} from "@/components/address-field";
-import {COMPARISON_PAGE_SIZE,filterBookingDrivers,nextComparisonBatch,nextComparisonPage,retryComparisonPages,sortByPrice,summarizeComparisonPages,type BookingAccountState,type BookingDriverCard,type ComparisonPage} from "@/lib/booking-portal";
+import {bookingPortalAccess,canRequestBookingOffers,COMPARISON_PAGE_SIZE,filterBookingDrivers,nextComparisonBatch,nextComparisonPage,retryComparisonPages,sortByPrice,summarizeComparisonPages,type BookingAccountState,type BookingDriverCard,type ComparisonPage} from "@/lib/booking-portal";
 import {RequestForm,type RetainedBookingJourney} from "@/app/[slug]/request-form";
 import {clearBookingDraft,peekBookingDraft} from "@/lib/booking-draft";
 import {VoiceTrip,type VoiceRide} from "./voice-trip";
@@ -30,7 +31,9 @@ function PriceCell({price,comparing,estimated,minimumCents,both=false}:{both?:bo
 export function ReservationPortal({account,choices,initialFrom,initialTo,initialCity="",pilot=true,saved=null}:{saved?:SavedPlace[]|null;account:BookingAccountState;choices:BookingDriverCard[]|null;initialFrom:Place|null;initialTo:Place|null;initialCity?:string;pilot?:boolean}){
  // Trajet commencé sur une page publique : il arrive déjà rempli. Repris une seule fois.
  const [draft]=useState(peekBookingDraft);
- useEffect(()=>clearBookingDraft(),[]);
+ const access=bookingPortalAccess(account,choices);
+ const router=useRouter(),[refreshing,startRefresh]=useTransition();
+ useEffect(()=>{if(access==="ready")clearBookingDraft();},[access]);
  const [from,setFrom]=useState(draft?.from??initialFrom),[to,setTo]=useState(draft?.to??initialTo);
  const [talking,setTalking]=useState(false);
  const [revision,setRevision]=useState(0),[pickupAt,setPickupAt]=useState(draft?.pickupAt??"");
@@ -44,12 +47,13 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  const minDate=useMemo(()=>toParisLocal(new Date(Date.now()+65*60_000)),[]);
  const validPickup=bookingTimeReady(pickupAt,minDate),invalidPickup=!!pickupAt&&!bookingLocalToUtc(pickupAt);
  const ready=!!from&&!!to&&validPickup&&returnReady(returnAt,pickupAt);
+ const offersAllowed=canRequestBookingOffers(account,choices,ready);
  const filtered=useMemo(()=>filterBookingDrivers(choices??[],{city,category,passengers}),[choices,city,category,passengers]);
  // Chaque lot de douze n'est calculé que lorsqu'il devient visible. Le trajet et les filtres invalident les anciennes réponses.
  const [compared,setCompared]=useState<{key:string;pages:(ComparisonPage|undefined)[]}|null>(null);
  const slugs=useMemo(()=>filtered.map(d=>d.slug),[filtered]);
  const visible=useMemo(()=>filtered.slice(0,limit),[filtered,limit]);
- const compareKey=stage==="choices"&&!linked&&!selection&&ready&&from&&to&&slugs.length?JSON.stringify([slugs,from.lon,from.lat,to.lon,to.lat,pickupAt,returnAt,passengers,luggage]):"";
+ const compareKey=stage==="choices"&&offersAllowed&&!selection&&from&&to&&slugs.length?JSON.stringify([slugs,from.lon,from.lat,to.lon,to.lat,pickupAt,returnAt,passengers,luggage]):"";
  const fresh=compared&&compared.key===compareKey?compared:null;
  const pendingIndex=nextComparisonPage(slugs,limit,fresh?.pages??[]);
  const pending=pendingIndex===null?[]:nextComparisonBatch(slugs,limit,pendingIndex),batchKey=JSON.stringify(pending);
@@ -85,7 +89,7 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
  // Course confirmée tout de suite par Relais VTC, au tarif de la zone : une seule demande par trajet.
  const rideNow=useMemo(()=>from&&to?{pickup:{label:from.label,lon:from.lon,lat:from.lat},dropoff:{label:to.label,lon:to.lon,lat:to.lat},pickupAt,...(returnAt?{returnAt}:{}),passengers,luggage}:null,[from,to,pickupAt,returnAt,passengers,luggage]);
  const [direct,setDirect]=useState<{key:string;offer:OrderOffer}|null>(null),[ordering,setOrdering]=useState(false);
- const directKey=stage==="choices"&&!linked&&rideNow?JSON.stringify(rideNow):"";
+ const directKey=stage==="choices"&&offersAllowed&&!selection&&rideNow?JSON.stringify(rideNow):"";
  useEffect(()=>{
   if(!directKey)return;
   let current=true;
@@ -93,6 +97,12 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
   return()=>{current=false;};
  },[directKey]);
  const offer=direct&&direct.key===directKey?direct.offer:null,directQuote=offer?.ok?offer.quote:null;
+ function retryAccess(){
+  if(refreshing)return;
+  setCompared(null);setDirect(null);setSelection(null);setOrdering(false);setError("");
+  // Refresh only server data; the current client-side journey stays in memory.
+  startRefresh(()=>router.refresh());
+ }
  const categories=useMemo(()=>Array.from(new Set((choices??[]).flatMap(d=>d.category?[d.category]:[]))).sort(),[choices]);
  /** Trajet dit ou écrit : le client a choisi chaque adresse et validé le récapitulatif à l’écran. */
  function applyVoice(r:VoiceRide){
@@ -130,8 +140,8 @@ export function ReservationPortal({account,choices,initialFrom,initialTo,initial
   <ol aria-label="Étapes de la réservation" className="grid max-w-xl grid-cols-3 gap-2">
    {["Trajet","Prix","Réservation"].map((label,i)=><li key={label} aria-current={i===index?"step":undefined} className="grid gap-2"><span className={`h-1.5 rounded-full motion-safe:transition-colors motion-safe:duration-200 ${i<=index?"bg-brand":"bg-line"}`} aria-hidden="true"/><span className={`flex items-baseline gap-1.5 text-sm ${i===index?"font-semibold text-ink":"text-muted"}`}><span aria-hidden="true" className="tabular-nums">{i+1}.</span>{label}</span></li>)}
   </ol></header>
-  {account.kind==="unavailable"||choices===null?<section role="alert" className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Réservation indisponible</h2><p className="mt-2 text-sm text-muted">Nous n’avons pas pu charger votre compte ou la liste des chauffeurs. Réessayez dans quelques minutes.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Revenir à mon espace</Link></section>:
-   account.kind==="unverified"?<section className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Confirmez votre compte</h2><p className="mt-2 text-sm text-muted">Vérifiez votre adresse e-mail ou téléphone avant de réserver depuis votre compte.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Vérifier mon compte</Link></section>:
+  {access==="unavailable"?<section role="alert" aria-busy={refreshing} className="grid gap-3 rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Réservation momentanément indisponible</h2><p className="text-sm text-muted">Nous n’avons pas pu charger votre compte ou la liste des chauffeurs. Rien n’a été envoyé. Vous pouvez réessayer sans perdre votre trajet sur cette page.</p><button type="button" disabled={refreshing} onClick={retryAccess} className={btn.primary+" justify-self-start"}>{refreshing?"Vérification en cours…":"Réessayer maintenant"}</button><Link href="/passager" className="inline-flex min-h-12 items-center font-semibold text-brand underline">Revenir à mon espace</Link></section>:
+   access==="unverified"?<section className="rounded-3xl border border-line bg-raised p-5"><h2 className="text-xl font-bold">Confirmez votre compte</h2><p className="mt-2 text-sm text-muted">Vérifiez votre adresse e-mail ou téléphone avant de réserver depuis votre compte.</p><Link href="/passager" className="mt-3 inline-flex min-h-12 items-center font-semibold text-brand underline">Vérifier mon compte</Link></section>:
    selection?<section className="mx-auto grid w-full max-w-xl min-w-0 gap-4">
      <div className="border-b border-line pb-4"><p className="text-sm text-muted">{selection.accountBooking?"Votre chauffeur habituel":"Chauffeur choisi"}</p><h2 className="text-2xl">{selection.company}</h2><p className="mt-1 text-sm text-muted">Rien n’est encore envoyé.</p></div>
      <RequestForm embedded slug={selection.slug} seats={selection.seats} vehicle={selection.vehicle} options={selection.options} pilot={pilot} accountBooking={selection.accountBooking} historyBooking={selection.historyBooking} initialContact={selection.contact} initialFrom={from} initialTo={to} initialPickupAt={pickupAt} initialReturnAt={returnAt} initialPassengers={passengers} initialLuggage={luggage} onChangeDriver={selection.accountBooking?undefined:changeDriver}/>
