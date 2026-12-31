@@ -18,6 +18,10 @@ jobs:
       - name: Contrôles de la recette SQL pilote
         if: github.ref_name == 'release/pilote-chauffeurs-v1' || github.base_ref == 'release/pilote-chauffeurs-v1' || startsWith(github.head_ref, 'qa/pilote-')
         run: node --test apps/web/scripts/check-pilot-db.test.mjs
+      - name: Recette SQL métier pilote (PostgreSQL jetable)
+        if: github.ref_name == 'release/pilote-chauffeurs-v1' || github.base_ref == 'release/pilote-chauffeurs-v1' || startsWith(github.head_ref, 'qa/pilote-')
+        timeout-minutes: 7
+        run: node apps/web/scripts/check-pilot-db.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
