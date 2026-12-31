@@ -21,12 +21,36 @@ const titles = new Map([
   ["/simulateur", "Simulateur de prix"],
   ["/recette/merci?ref=RV-2612-000042", "Suivi de votre demande"],
 ]);
+const gpsCases = new Map([
+  ["POST /api/dispatch/gps missing-content-type", 415],
+  ["POST /api/dispatch/gps foreign-origin", 403],
+  ["POST /api/dispatch/gps/native invalid-token", 401],
+  ["DELETE /api/dispatch/gps/native invalid-token", 401],
+  ["POST /api/cron/dispatch-tests inactive", 503],
+]);
+const gpsCase = (url, init) => {
+  if (url.pathname === "/api/dispatch/gps") return "POST /api/dispatch/gps " + (init.headers["content-type"] === "application/json" ? "foreign-origin" : "missing-content-type");
+  if (url.pathname === "/api/dispatch/gps/native") return init.method + " /api/dispatch/gps/native invalid-token";
+  if (url.pathname === "/api/cron/dispatch-tests") return "POST /api/cron/dispatch-tests inactive";
+  return null;
+};
 const fixture = (override = () => undefined) => async (request, init) => {
   const url = new URL(request);
   assert.equal(url.origin, origin);
   assert.equal(init.redirect, "manual");
-  assert.equal(init.method, "GET");
   const path = url.pathname;
+  const gps = gpsCase(url, init);
+  if (gps) {
+    assert(gpsCases.has(gps), gps);
+    assert.equal(init.method, gps.split(" ")[0]);
+    const original = override(path, url, init, gps);
+    if (original) return original;
+    if (gps.includes("foreign-origin")) assert.notEqual(init.headers.origin, origin);
+    if (gps.includes("invalid-token")) assert.equal(init.headers.authorization, "Bearer invalid.invalid");
+    if (gps.endsWith("inactive")) assert.equal(init.headers.authorization, undefined);
+    return Response.json({ok:false,...(gps.endsWith("inactive")?{reason:"inactive"}:{})},{status:gpsCases.get(gps),headers:{"cache-control":"no-store"}});
+  }
+  assert.equal(init.method, "GET");
   const response = override(path, url);
   if (response) return response;
   if (privatePaths.has(path + url.search)) return new Response(null, { status: 307, headers: { location: "http://localhost:39741/connexion" + (path.startsWith("/passager") ? "?espace=passager" : "") } });
@@ -40,7 +64,7 @@ const fixture = (override = () => undefined) => async (request, init) => {
 
 test("contrôle toutes les pages et les routes privées sur loopback", async () => {
   const visited = await checkPilotWeb(origin, fixture());
-  assert.deepEqual(new Set(visited), new Set([...titles.keys(), ...privatePaths, "/manifest-passager.webmanifest"]));
+  assert.deepEqual(new Set(visited), new Set([...titles.keys(), ...privatePaths, "/manifest-passager.webmanifest", ...gpsCases.keys()]));
 });
 
 test("n'autorise pas une page ou une redirection externe", async () => {
@@ -78,4 +102,21 @@ test("les nouveaux raccourcis ne révèlent aucune page sans connexion", async (
   for (const route of ["/espace/courses/nouvelle", "/espace/agenda", "/espace/messages", "/espace/prospects", "/admin/assistance", "/admin/retours"]) {
     await assert.rejects(checkPilotWeb(origin, fixture(path => path === route ? new Response("interne") : undefined)), new RegExp(route));
   }
+});
+
+
+test("les API GPS refusent les requêtes sans autorisation et le déclencheur inactif", async () => {
+  for (const [scenario] of gpsCases) {
+    await assert.rejects(checkPilotWeb(origin, fixture((_path, _url, _init, gps) =>
+      gps === scenario ? Response.json({ok:true},{status:200,headers:{"cache-control":"no-store"}}) : undefined
+    )), /GPS|dispatch/);
+  }
+});
+test("la recette refuse une réponse GPS mise en cache ou une campagne active", async () => {
+  await assert.rejects(checkPilotWeb(origin, fixture((_path, _url, _init, gps) =>
+    gps?.includes("invalid-token") ? Response.json({ok:false},{status:401,headers:{"cache-control":"public"}}) : undefined
+  )), /no-store/);
+  await assert.rejects(checkPilotWeb(origin, fixture((_path, _url, _init, gps) =>
+    gps?.endsWith("inactive") ? Response.json({ok:false,reason:"unavailable"},{status:503,headers:{"cache-control":"no-store"}}) : undefined
+  )), /inactive/);
 });

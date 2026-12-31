@@ -60,5 +60,24 @@ export async function checkPilotWeb(origin, fetcher = fetch) {
     await response.body?.cancel();
     checked.push(path);
   }
+  // Aucun de ces appels ne doit atteindre la base, modifier une position ni envoyer une notification.
+  // Le serveur local n'a ni session ni configuration de campagne GPS.
+  const gpsChecks = [
+    ["POST", "/api/dispatch/gps", "missing-content-type", 415, {}, undefined],
+    ["POST", "/api/dispatch/gps", "foreign-origin", 403, {"content-type": "application/json", origin: "https://recette.example.test"}, "{}"],
+    ["POST", "/api/dispatch/gps/native", "invalid-token", 401, {"content-type": "application/json", authorization: "Bearer invalid.invalid"}, "{}"],
+    ["DELETE", "/api/dispatch/gps/native", "invalid-token", 401, {authorization: "Bearer invalid.invalid"}, undefined],
+    ["POST", "/api/cron/dispatch-tests", "inactive", 503, {}, undefined],
+  ];
+  for (const [method, path, scenario, expected, extraHeaders, body] of gpsChecks) {
+    const label = `${method} ${path} ${scenario}`;
+    const result = await fetcher(new URL(path, local), {method, headers: {accept: "application/json", ...extraHeaders}, body, redirect: "manual", signal: AbortSignal.timeout(6000)});
+    if (result.status !== expected) throw new Error(`${label} : HTTP ${expected} attendu (reçu ${result.status}).`);
+    if (!result.headers.get("cache-control")?.includes("no-store")) throw new Error(`${label} : no-store absent.`);
+    if (!result.headers.get("content-type")?.startsWith("application/json")) throw new Error(`${label} : JSON attendu.`);
+    const data = await result.json();
+    if (data?.ok !== false || (scenario === "inactive" && data.reason !== "inactive")) throw new Error(`${label} : réponse de refus attendue.`);
+    checked.push(label);
+  }
   return checked;
 }
