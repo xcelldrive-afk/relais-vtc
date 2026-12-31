@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 import { exerciseConcurrentAcceptance } from "./check-pilot-db-concurrency.mjs";
 import { exerciseConcurrentRoundTrip } from "./check-pilot-db-round-trip.mjs";
+import { exerciseConcurrentInstant } from "./check-pilot-db-instant.mjs";
 
 export const REQUIRED_FIXTURES=Object.freeze([
  "0001_parcours.sql",
@@ -15,6 +16,7 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0033_demande_passager_unique.sql",
  "0039_admin_targeted_offer.sql",
  "0078_passenger_change_requests.sql",
+ "0117_instant_booking.sql",
  "0122_round_trips.sql",
  "0126_gps_test_offers.sql",
 ]);
@@ -107,7 +109,8 @@ async function main(){
   assert.equal(checked,REQUIRED_FIXTURES.length);
   await exerciseConcurrentAcceptance({query,openPsql});
   await exerciseConcurrentRoundTrip({query,openPsql});
-  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier avec rollback et deux scénarios concurrents. Aucun compte, trajet ou envoi réel.`);
+  await exerciseConcurrentInstant({query,openPsql});
+  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier avec rollback et trois scénarios concurrents. Aucun compte, trajet ou envoi réel.`);
  } finally {
   if(/^[a-f0-9]{64}$/.test(id)){
    const removal=docker(["rm","-f",id],{timeout:15000});
