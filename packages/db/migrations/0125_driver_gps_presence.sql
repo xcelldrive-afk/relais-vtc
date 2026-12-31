@@ -46,7 +46,7 @@ END $$;
 
 -- Le serveur doit explicitement fournir une liste de chauffeurs candidats. Aucun accès client ou public.
 CREATE FUNCTION app.driver_gps_candidates(p_slugs text[]) RETURNS TABLE(slug text,lat float8,lon float8,accuracy float8,captured_at timestamptz)
-LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=app,pg_temp AS $
+LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=app,pg_temp AS $$
   SELECT d.slug,p.lat,p.lon,p.accuracy,p.captured_at FROM app.driver_gps_presence p JOIN app.drivers d ON d.id=p.driver_id
   WHERE d.status='verified' AND d.xcell_rides AND d.slug=ANY(p_slugs)
     AND p.expires_at>clock_timestamp() AND p.captured_at BETWEEN clock_timestamp()-interval '60 seconds' AND clock_timestamp()
