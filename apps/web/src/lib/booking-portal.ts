@@ -2,6 +2,14 @@ import type {ComparedPrice} from "./public-booking";
 /** Données publiques minimales du portail : aucun contact, identifiant interne ni clé de photo. */
 export type BookingDriverCard={slug:string;company:string;city:string|null;vehicle:string|null;category:string|null;seats:number|null;minimumCents:number;/** Autres villes et départements où il prend des clients. */areas?:string[]};
 export type BookingAccountState={kind:"guest"|"unlinked"|"account"|"unverified"|"unavailable"}|{kind:"linked";slug:string};
+/** Une panne d'identité ou d'annuaire n'est pas une liste vide : aucun calcul réseau avant reprise. */
+export function bookingPortalAccess(account:BookingAccountState,choices:BookingDriverCard[]|null):"unavailable"|"unverified"|"ready"{
+ if(account.kind==="unavailable"||choices===null)return "unavailable";
+ return account.kind==="unverified"?"unverified":"ready";
+}
+export function canRequestBookingOffers(account:BookingAccountState,choices:BookingDriverCard[]|null,ready:boolean):boolean{
+ return ready&&account.kind!=="linked"&&bookingPortalAccess(account,choices)==="ready";
+}
 export type BookingChoiceMode="guest"|"linked"|"account"|"blocked";
 export type BookingFilters={city:string;category:string;passengers:number};
 const fold=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
