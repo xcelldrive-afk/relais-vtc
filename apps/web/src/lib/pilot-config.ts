@@ -164,3 +164,5 @@ export function isAccountBookingEnabled(env: Env): boolean {
   if (!isDriverPilot(env)) return hasFullApp(env);
   return env.VERCEL_ENV === "preview" && env.VERCEL_GIT_COMMIT_REF === PILOT_BRANCH && env.RELAIS_PILOT_ACCOUNT_BOOKING === "1";
 }
+
+// Recette GPS 0.4.2 (0125–0126) : branch release/pilote-chauffeurs-v1, base relais_pilote exclusivement.
