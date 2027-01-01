@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { Field,FormMessage,SubmitButton,keepInput } from "@/components/form";
 import {PARTNER_KINDS} from "@/lib/partner-kinds";
 import {NETWORK_KINDS} from "@/lib/admin-network-kinds";
-import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer,setNetworkOperator,setNetworkDriver} from "./actions";
+import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer,setNetworkOperator,setNetworkDriver,setNetworkBusiness} from "./actions";
 export function NetworkAddForm(){
  const [state,action]=useActionState(addNetworkContact,null);
  return <form {...keepInput} action={action} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
@@ -110,4 +110,16 @@ export function NetworkDriverForm({id,revision,drivers,email,linked}:{id:string;
  <p className="text-sm text-muted">{linked?"Seul le lien avec le répertoire est retiré. Le compte et son activité restent intacts.":"Le rattachement ne valide ni ne connecte le chauffeur. Les liens d’invitation inutilisés de cette fiche sont révoqués."}</p>
  <label className="flex items-start gap-2 text-sm"><input name="confirm" type="checkbox" required className="mt-1"/>{linked?"Je confirme la dissociation de la fiche privée.":"Je confirme que cette fiche correspond à ce compte chauffeur précis."}</label>
  <FormMessage state={state}/><SubmitButton pending="Enregistrement…">{linked?"Dissocier":"Rattacher le compte"}</SubmitButton></form>}</details>;
+}
+
+type BusinessChoice={org_id:string;org_name:string;siret:string|null;members:number};
+export function NetworkBusinessForm({id,revision,companies,linked}:{id:string;revision:string;companies:BusinessChoice[];linked:boolean}){
+ const [state,action]=useActionState(setNetworkBusiness.bind(null,id,revision),null);
+ return <details className="rounded-xl border border-line p-3"><summary className="min-h-11 cursor-pointer content-center font-semibold">{linked?"Dissocier l’entreprise":"Rattacher une entreprise déjà ouverte"}</summary>
+ {!linked&&companies.length===0?<p className="pt-2 text-sm text-muted">Aucune entreprise disponible. Ouvre d’abord son accès via le parcours de vérification des entreprises.</p>:<form {...keepInput} action={action} className="grid gap-3 pt-3">
+ <input type="hidden" name="mode" value={linked?"unlink":"link"}/>
+ {!linked&&<label className="grid gap-1 text-sm font-medium">Entreprise existante<select name="org" required defaultValue="" className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="" disabled>Choisir l’entreprise exacte</option>{companies.map(o=><option key={o.org_id} value={o.org_id}>{o.org_name}{o.siret?" · "+o.siret:" · SIRET non renseigné"} · {o.members} accès</option>)}</select></label>}
+ <p className="text-sm text-muted">Seul le lien avec le répertoire est modifié. Aucun membre, rôle, accès, voyage ou message n’est créé.</p>
+ <label className="flex items-start gap-2 text-sm"><input name="confirm" type="checkbox" required className="mt-1"/>{linked?"Je confirme la dissociation de la fiche privée.":"Je confirme que cette fiche correspond à cette entreprise précise."}</label>
+ <FormMessage state={state}/><SubmitButton pending="Enregistrement…">{linked?"Dissocier":"Rattacher l’entreprise"}</SubmitButton></form>}</details>;
 }

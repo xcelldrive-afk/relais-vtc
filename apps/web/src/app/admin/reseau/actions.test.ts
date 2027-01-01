@@ -4,7 +4,7 @@ vi.mock("@/lib/admin-guard",()=>({adminIdOrNotFound:mocks.guard}));
 vi.mock("@/lib/db",()=>({withUser:mocks.db}));
 vi.mock("next/cache",()=>({revalidatePath:mocks.revalidate}));
 vi.mock("next/navigation",()=>({redirect:(url:string)=>{throw Error("REDIRECT:"+url);}}));
-import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer,setNetworkOperator,setNetworkDriver} from "./actions";
+import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer,setNetworkOperator,setNetworkDriver,setNetworkBusiness} from "./actions";
 const id="13000000-0000-4000-8000-000000000001";
 const form=(data:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries(data))f.set(k,v);return f;};
 const base={kind:"driver",name:"Chauffeur fictif",city:"Nantes"};
@@ -65,4 +65,13 @@ describe("rattachement chauffeur",()=>{
  it.each([{driver:""},{driver:"invalid"},{mode:""},{mode:"unlink"},{confirm:""}])("refuse la saisie non vérifiée %o",async(part)=>{expect((await setNetworkDriver(id,revision,null,form({...data,...part})))?.error).toBeTruthy();expect(mocks.db).not.toHaveBeenCalled();});
  it.each([{mode:"link",driver},{mode:"unlink",driver:""}])("transmet le lien ou la dissociation exacte %o",async(part)=>{let queries:unknown[]=[];mocks.db.mockImplementationOnce(async(_u,build)=>{queries=build((s:TemplateStringsArray,...values:unknown[])=>({text:s.join("?"),values}));return [];});expect((await setNetworkDriver(id,revision,null,form({...part,confirm:"on",status:"verified",role:"admin"})))?.info).toMatch(/inchangé/);expect(queries).toEqual([{text:"SELECT app.admin_set_network_driver(?::uuid,?::uuid,?::uuid)",values:[id,revision,part.driver||null]}]);});
  it("ne confirme pas l’erreur de révision ou de doublon",async()=>{mocks.db.mockRejectedValueOnce({code:"40001"});expect((await setNetworkDriver(id,revision,null,form(data)))?.error).toMatch(/changé/);mocks.db.mockRejectedValueOnce({code:"23505"});expect((await setNetworkDriver(id,revision,null,form(data)))?.error).toMatch(/déjà/);expect(mocks.revalidate).not.toHaveBeenCalled();});
+});
+
+describe("rattachement entreprise",()=>{
+ const revision="13600000-0000-4000-8000-000000000001",org="13600000-0000-4000-8000-000000000002";
+ const data={mode:"link",org,confirm:"on"};
+ it("réservé à l’administrateur",async()=>{mocks.guard.mockRejectedValue(Error("NOT_FOUND"));await expect(setNetworkBusiness(id,revision,null,form(data))).rejects.toThrow("NOT_FOUND");expect(mocks.db).not.toHaveBeenCalled();});
+ it.each([{org:""},{org:"invalid"},{mode:""},{mode:"unlink"},{confirm:""}])("refuse la saisie non vérifiée %o",async(part)=>{expect((await setNetworkBusiness(id,revision,null,form({...data,...part})))?.error).toBeTruthy();expect(mocks.db).not.toHaveBeenCalled();});
+ it.each([{mode:"link",org},{mode:"unlink",org:""}])("transmet le lien ou la dissociation exacte %o",async(part)=>{let queries:unknown[]=[];mocks.db.mockImplementationOnce(async(_u,build)=>{queries=build((s:TemplateStringsArray,...values:unknown[])=>({text:s.join("?"),values}));return [];});expect((await setNetworkBusiness(id,revision,null,form({...part,confirm:"on",role:"manager",reference:"fake"})))?.info).toMatch(/inchangé/);expect(queries).toEqual([{text:"SELECT app.admin_set_network_business(?::uuid,?::uuid,?::uuid)",values:[id,revision,part.org||null]}]);});
+ it("ne confirme pas l’erreur de révision ou de doublon",async()=>{mocks.db.mockRejectedValueOnce({code:"40001"});expect((await setNetworkBusiness(id,revision,null,form(data)))?.error).toMatch(/changé/);mocks.db.mockRejectedValueOnce({code:"23505"});expect((await setNetworkBusiness(id,revision,null,form(data)))?.error).toMatch(/déjà/);expect(mocks.revalidate).not.toHaveBeenCalled();});
 });

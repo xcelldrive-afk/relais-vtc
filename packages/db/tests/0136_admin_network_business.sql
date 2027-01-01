@@ -4,7 +4,7 @@ DECLARE adm uuid:='13600000-0000-4000-8000-000000000001'; u uuid:='13600000-0000
  a uuid; b uuid; c uuid; d uuid; ref uuid; ref2 uuid; x uuid; y uuid; v uuid; nv uuid; failed boolean;
 BEGIN
  ASSERT to_regprocedure('app.admin_set_network_business(uuid,uuid,uuid)') IS NOT NULL,'Rattachement entreprise absent';
- INSERT INTO app.profiles(id,display_name,role) VALUES(adm,'Admin fictif','admin'),(u,'Référent fictif','passenger'),(u2,'Autre référent','passenger');
+ INSERT INTO app.profiles(id,display_name,role) VALUES(adm,'Admin fictif','admin');
  INSERT INTO app.business_accounts(user_id) VALUES(u) RETURNING join_ref INTO ref;
  INSERT INTO app.business_accounts(user_id) VALUES(u2) RETURNING join_ref INTO ref2;
  SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',adm::text,true);
@@ -30,6 +30,7 @@ BEGIN
  failed:=false; BEGIN PERFORM app.admin_set_network_business(b,v,x); EXCEPTION WHEN unique_violation THEN failed:=true; END; ASSERT failed,'Entreprise déjà rattachée';
  PERFORM app.admin_set_network_business(b,v,y);
  ASSERT (SELECT count(*) FROM app.admin_network_business_summary(ARRAY[a,b]) WHERE members=1)=2,'Résumé incomplet';
+ ASSERT (SELECT count(*) FROM app.admin_network_business_choices())=0,'Entreprise déjà liée encore proposée';
  ASSERT (SELECT count(*) FROM app.admin_network_contacts WHERE state='draft' AND network_link_state='linked')=2,'Filtre lié incorrect';
  SELECT revision INTO v FROM app.admin_network_contacts WHERE id=c;
  failed:=false; BEGIN PERFORM app.admin_set_network_business(c,v,y); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Mauvaise catégorie acceptée';

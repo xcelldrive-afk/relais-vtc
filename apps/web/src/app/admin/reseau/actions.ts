@@ -127,3 +127,13 @@ export async function setNetworkDriver(id:string,revision:string,_prev:FormState
  revalidatePath(path);revalidatePath("/admin/invitations");
  return {info:mode==="link"?"Compte rattaché. Son identité, sa validation et ses droits restent inchangés.":"Compte dissocié de la fiche privée. Le compte reste inchangé."};
 }
+
+export async function setNetworkBusiness(id:string,revision:string,_prev:FormState,form:FormData):Promise<FormState>{
+ const admin=await adminIdOrNotFound();
+ const mode=field(form,"mode"),org=field(form,"org");
+ if(!uuid.test(id)||!uuid.test(revision)||field(form,"confirm")!=="on"||!["link","unlink"].includes(mode)||(mode==="link"&&!uuid.test(org))||(mode==="unlink"&&org!==""))return {error:"Choisis l’entreprise exacte ou confirme la dissociation."};
+ try{await withUser(admin,sql=>[sql`SELECT app.admin_set_network_business(${id}::uuid,${revision}::uuid,${mode==="link"?org:null}::uuid)`]);}
+ catch(e){const code=(e as {code?:string})?.code;return {error:code==="40001"?"La fiche a changé. Actualise-la.":code==="23505"?"Cette entreprise est déjà rattachée à une autre fiche.":code==="P0002"?"Entreprise introuvable. Actualise la page.":code==="22023"?"Vérifie la fiche et sa liaison.":"Modification non confirmée. Actualise la page."};}
+ revalidatePath(path);
+ return {info:mode==="link"?"Entreprise rattachée. Ses membres et leurs accès restent inchangés.":"Entreprise dissociée de la fiche privée. Ses accès restent inchangés."};
+}
