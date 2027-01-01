@@ -6,6 +6,7 @@
 import { computeSplit, PLATFORM_FEE_BP, toParisLocal } from "@relais/shared";
 import { shiftMonth } from "@/lib/documents/list";
 import { withUser } from "@/lib/db";
+import { netForColleague } from "@/lib/sharing/shares";
 
 export type MonthStats = {
   month: string;
@@ -82,7 +83,7 @@ export async function getMonthlyStats(driverId: string, now: Date = new Date()):
   );
 }
 
-export type Origin = { key: "own" | "page" | "qr" | "partner" | "platform" | "assistance" | "colleague"; label: string; rides: number; cents: number };
+export type Origin = { key: "own" | "page" | "qr" | "partner" | "platform" | "assistance" | "colleague"; label: string; rides: number; cents: number | null };
 const ORIGIN_LABELS: [Origin["key"], string][] = [
   ["own", "Mes clients"],
   ["page", "Ma page de réservation"],
@@ -93,13 +94,32 @@ const ORIGIN_LABELS: [Origin["key"], string][] = [
   ["colleague", "Courses de collègues"],
 ];
 
-/** D'où viennent mes courses terminées : mes clients, ma page, mes partenaires, les plateformes, les collègues. */
-export function buildOrigins(
-  me: string,
-  rows: { ownerId: string; source: string; channel?: string | null; fromPartner: boolean; totalCents: number }[],
-): Origin[] {
-  const acc = new Map<Origin["key"], { rides: number; cents: number }>();
+type OriginRide = {
+  ownerId: string; assignedId?: string | null; source: string; channel?: string | null; fromPartner: boolean;
+  totalCents: number | null; shareBp?: number | null;
+};
+
+function validInt(value:unknown):number|null{
+  if((typeof value!=="number"&&typeof value!=="string")||(typeof value==="string"&&!/^\d+$/.test(value)))return null;
+  const n=Number(value);return Number.isSafeInteger(n)&&n>=0?n:null;
+}
+
+function originAmount(me:string,r:OriginRide):number|null{
+  const price=validInt(r.totalCents);
+  if(price===null||price===0)return null;
+  if(r.ownerId===me)return price;
+  // Le prix client d'un collègue n'est pas une rémunération du chauffeur qui roule.
+  const bp=validInt(r.shareBp);
+  if(bp===null||bp>10_000)return null;
+  try{return validInt(netForColleague(price,bp));}catch{return null;}
+}
+
+/** Courses terminées roulées par le chauffeur, montant de base propre ou NET estimé d'une course confiée.
+ * Un montant indisponible rend le sous-total incomplet ; ne jamais retomber sur le prix brut d'un collègue. */
+export function buildOrigins(me: string, rows: OriginRide[]): Origin[] {
+  const acc = new Map<Origin["key"], { rides: number; cents: number | null }>();
   for (const r of rows) {
+    if((r.assignedId??r.ownerId)!==me)continue;
     const key: Origin["key"] =
       r.ownerId !== me
         ? "colleague"
@@ -109,30 +129,34 @@ export function buildOrigins(
             ? "platform"
             : r.source === "assistance"
               ? "assistance"
-            : r.channel === "qr"
-              ? "qr"
-              : r.channel === "page" || r.source === "public"
-                ? "page"
-                : "own";
+              : r.channel === "qr"
+                ? "qr"
+                : r.channel === "page" || r.source === "public"
+                  ? "page"
+                  : "own";
     const a = acc.get(key) ?? { rides: 0, cents: 0 };
+    const cents=originAmount(me,r);
     a.rides += 1;
-    a.cents += r.totalCents;
+    a.cents = a.cents===null||cents===null?null:validInt(a.cents+cents);
     acc.set(key, a);
   }
   return ORIGIN_LABELS.filter(([k]) => acc.has(k)).map(([key, label]) => ({ key, label, ...acc.get(key)! }));
 }
 
 export async function getOrigins(driverId: string, now: Date = new Date()): Promise<Origin[]> {
-  const from = `${lastMonths(now)[0]}-01`;
+  const months=lastMonths(now),from=months[0]+"-01",until=shiftMonth(months.at(-1)!,1)+"-01";
   const [rows] = await withUser(driverId, (sql) => [
-    sql`SELECT b.owner_driver_id, b.source, b.channel, b.partner_id IS NOT NULL AS from_partner, pv.total_cents + coalesce(b.waiting_billed_cents, 0) AS total_cents
-        FROM app.bookings b LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id
-        WHERE (b.owner_driver_id = ${driverId} OR b.assigned_driver_id = ${driverId}) AND b.status = 'completed'
-          AND b.pickup_at >= (${from}::date::timestamp AT TIME ZONE 'Europe/Paris')`,
+    sql`SELECT b.owner_driver_id, b.assigned_driver_id, b.source, b.channel, b.partner_id IS NOT NULL AS from_partner, pv.total_cents,
+               (SELECT s.commission_bp FROM app.shares s WHERE s.booking_id = b.id AND s.status = 'accepted') AS share_bp
+        FROM app.bookings b LEFT JOIN app.price_versions pv ON pv.id = b.price_version_id AND pv.booking_id=b.id
+        WHERE COALESCE(b.assigned_driver_id,b.owner_driver_id) = ${driverId} AND b.status = 'completed'
+          AND b.pickup_at >= (${from}::date::timestamp AT TIME ZONE 'Europe/Paris')
+          AND b.pickup_at < (${until}::date::timestamp AT TIME ZONE 'Europe/Paris')`,
   ]);
-  type R = { owner_driver_id: string; source: string; channel: string | null; from_partner: boolean; total_cents: string | number | null };
+  if(!Array.isArray(rows))throw Error("Origines indisponibles");
+  type R = { owner_driver_id: string; assigned_driver_id: string|null; source: string; channel: string | null; from_partner: boolean; total_cents: string | number | null; share_bp: string|number|null };
   return buildOrigins(
     driverId,
-    (rows as R[]).map((r) => ({ ownerId: r.owner_driver_id, source: r.source, channel: r.channel, fromPartner: r.from_partner, totalCents: Number(r.total_cents ?? 0) })),
+    (rows as R[]).map((r) => ({ ownerId: r.owner_driver_id, assignedId:r.assigned_driver_id, source: r.source, channel: r.channel, fromPartner: r.from_partner, totalCents:validInt(r.total_cents), shareBp:validInt(r.share_bp) })),
   );
 }
