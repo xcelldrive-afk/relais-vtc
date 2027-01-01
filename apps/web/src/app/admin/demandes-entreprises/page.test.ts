@@ -13,7 +13,7 @@ vi.mock("./request-summary",()=>({RequestSummary:({request}:{request:{company:st
 vi.mock("./form",()=>({PublishForm:()=>null,QuoteForm:()=>null,SeenForm:()=>null}));
 vi.mock("./book-form",()=>({BookForm:()=>null}));
 const {default:Page}=await import("./page");
-const row={id:"22222222-2222-4222-8222-222222222222",org:"33333333-3333-4333-8333-333333333333",company:"Société fictive",center:"OPS",pickup:"Gare de Nantes",dropoff:"Aéroport Nantes",date:"2027-01-03T10:00",passengers:2,past:false,seen:false,traveller:null,booking:null,quote:null};
+const row={id:"22222222-2222-4222-8222-222222222222",org:"33333333-3333-4333-8333-333333333333",company:"Société fictive",center:"OPS",pickup:"Gare de Nantes",dropoff:"Aéroport Nantes",date:"2027-01-03T10:00",passengers:2,past:false,seen:false,traveller:null,booking:null,quote:null,group:"action"};
 const render=async(search:Record<string,string|string[]>={})=>renderToStaticMarkup(await Page({searchParams:Promise.resolve(search)}));
 beforeEach(()=>{vi.stubGlobal("React",React);vi.stubEnv("RELAIS_PILOT","1");data.mockResolvedValue([[{data:{rows:[row],counts:{all:103,action:101,waiting:1,history:1},page:2}}]])});
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();data.mockReset()});
