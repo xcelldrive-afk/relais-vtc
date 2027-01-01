@@ -77,7 +77,7 @@ describe("addDocument", () => {
   });
 
   it("la base refuse : le fichier envoyé est supprimé", async () => {
-    db.replies.push(new Error("refus"));
+    db.replies.push(Object.assign(new Error("refus"),{code:"23514"}));
     await expect(m.addDocument(D, { kind: "permis", expiresOn: "", bytes: pdf }, now)).rejects.toMatchObject({reason:"upload_failed"});
     expect(db.calls[1]?.queries[0]?.values).toEqual([D,storage.put.mock.calls[0]![0]]);
     expect(storage.del).toHaveBeenCalledWith(storage.put.mock.calls[0]![0]);
@@ -96,12 +96,17 @@ describe("envoi du justificatif : résultat incertain",()=>{
   await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});
   expect(db.calls).toHaveLength(2);expect(storage.del).not.toHaveBeenCalled();
  });
+ it("absence lue après coupure générique : une transaction tardive reste possible, ne jamais supprimer",async()=>{
+  db.replies.push(new Error("connexion interrompue"),[[]]);
+  await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});
+  expect(db.calls).toHaveLength(2);expect(storage.del).not.toHaveBeenCalled();
+ });
  it("ligne de vérification incohérente : ni suppression ni succès",async()=>{
   db.replies.push(new Error("réponse perdue"),[[{driver_id:"other",storage_key:"another",kind:"permis",mime:"application/pdf",expires_on:input.expiresOn}]]);
   await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});expect(storage.del).not.toHaveBeenCalled();
  });
  it("fichier envoyé mais insertion absente et suppression non confirmée : résultat incertain",async()=>{
-  db.replies.push(new Error("refus"),[[]]);storage.del.mockRejectedValueOnce(new Error("erreur fournisseur"));
+  db.replies.push(Object.assign(new Error("refus"),{code:"23514"}),[[]]);storage.del.mockRejectedValueOnce(new Error("erreur fournisseur"));
   await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});expect(storage.del).toHaveBeenCalledWith(storage.put.mock.calls[0]![0]);
  });
  it("PUT interrompu avant SQL : seule la clé de cet essai peut être nettoyée",async()=>{
