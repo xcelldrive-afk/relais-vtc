@@ -29,3 +29,45 @@ it("la version chauffeurs n'ouvre que relais-vtc.fr",async()=>{
   vi.resetModules();vi.stubEnv("EXPO_PUBLIC_RELAIS_URL","https://relais-vtc.fr");
   expect((await import("../app.config")).default.version).toBe("0.4.2");
 });
+
+
+const pilotUrl="https://relais-vtc-mobile-pilote-goloire-cab.vercel.app";
+function isolatedBuild(url=pilotUrl) {
+  vi.stubEnv("EAS_BUILD","true");
+  vi.stubEnv("EAS_BUILD_PROFILE","pilote-isole");
+  vi.stubEnv("RELAIS_APP_VARIANT","pilote-isole");
+  vi.stubEnv("EXPO_PUBLIC_RELAIS_URL",url);
+}
+it("le profil pilote isolé possède sa propre identité installable, même à la résolution locale EAS",async()=>{
+  vi.stubEnv("EAS_BUILD","");
+  vi.stubEnv("RELAIS_APP_VARIANT","pilote-isole");
+  vi.stubEnv("EXPO_PUBLIC_RELAIS_URL",pilotUrl);
+  vi.stubEnv("GOOGLE_SERVICES_JSON","/ancienne-configuration-commerciale.json");
+  vi.stubEnv("RELAIS_PILOT_GOOGLE_SERVICES_JSON","");
+  const {default:config}=await import("../app.config");
+  expect(config.name).toBe("Relais VTC Pilote");
+  expect(config.android?.package).toBe("fr.xcell.relaisvtc.pilote");
+  expect(config.ios?.bundleIdentifier).toBe("fr.xcell.relaisvtc.pilote");
+  expect(config.android?.googleServicesFile).toBeUndefined();
+  expect(config.platforms).toEqual(["android"]);
+});
+it("un build isolé refuse un hôte commercial",async()=>{
+  isolatedBuild("https://relais-vtc.fr");
+  await expect(import("../app.config")).rejects.toThrow("Adresse mobile du pilote à configurer");
+});
+it("un build isolé ne peut pas récupérer la configuration Firebase commerciale par défaut",async()=>{
+  isolatedBuild();
+  vi.stubEnv("GOOGLE_SERVICES_JSON","/commercial.json");
+  vi.stubEnv("RELAIS_PILOT_GOOGLE_SERVICES_JSON","");
+  await expect(import("../app.config")).rejects.toThrow("Configuration Firebase du pilote isolé requise");
+});
+it("la variante isolée est refusée par le profil commercial",async()=>{
+  isolatedBuild("https://relais-vtc.fr");
+  vi.stubEnv("EAS_BUILD_PROFILE","chauffeurs");
+  await expect(import("../app.config")).rejects.toThrow("Variante pilote isolée réservée");
+});
+it("un build distant pilote-isole sans variante explicite est refusé",async()=>{
+  isolatedBuild();
+  vi.stubEnv("RELAIS_APP_VARIANT","");
+  await expect(import("../app.config")).rejects.toThrow("Variante pilote isolée requise");
+});
