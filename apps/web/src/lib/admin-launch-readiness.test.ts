@@ -35,3 +35,14 @@ describe("diagnostic préparation au lancement",()=>{
   expect((await getAdminLaunchReadiness(admin,{...env,...bucket,NEON_STORAGE_REGION:"eu-central-1"})).settings.find(r=>r.key==="storage")?.state).toBe("configured");
  });
 });
+
+it("distingue le coffre configuré des autorisations de dépôt et vérifie les migrations documentaires",async()=>{
+ const bucket={NEON_STORAGE_ENDPOINT:"https://br-pilot-fixture.storage.c-1.eu-central-1.aws.neon.tech",RELAIS_PILOT_STORAGE_ENDPOINT:"https://br-pilot-fixture.storage.c-1.eu-central-1.aws.neon.tech",NEON_STORAGE_BUCKET:"pilot",RELAIS_PILOT_STORAGE_BUCKET:"pilot",NEON_STORAGE_REGION:"eu-central-1",RELAIS_PILOT_STORAGE_ACCESS_KEY_ID:"example",RELAIS_PILOT_STORAGE_SECRET_ACCESS_KEY:"example-secret"};
+ db.replies.push([[{...rows,driverDocuments:true,vehicleDocuments:false}]],[[{...rows,driverDocuments:true,vehicleDocuments:true}]]);
+ const report=await getAdminLaunchReadiness(admin,{...env,...bucket});
+ expect(report.schema.find(x=>x.key==="driverDocuments")?.state).toBe("present");expect(report.schema.find(x=>x.key==="vehicleDocuments")?.state).toBe("missing");
+ expect(report.settings.find(x=>x.key==="storage")?.state).toBe("configured");expect(report.settings.find(x=>x.key==="driver_docs_upload")?.state).toBe("disabled");expect(report.settings.find(x=>x.key==="vehicle_docs_upload")?.state).toBe("disabled");
+ const active=await getAdminLaunchReadiness(admin,{...env,...bucket,RELAIS_PILOT_DRIVER_DOCS:"1",RELAIS_PILOT_VEHICLE_DOCS:"1"});
+ expect(active.settings.find(x=>x.key==="driver_docs_upload")?.state).toBe("configured");expect(active.settings.find(x=>x.key==="vehicle_docs_upload")?.state).toBe("configured");
+ expect(JSON.stringify(active)).not.toContain("example-secret");expect(db.calls[0]?.queries[0]?.text).toContain("app.admin_review_driver_document");expect(db.calls[0]?.queries[0]?.text).toContain("app.vehicle_document_compliance_v2");
+});

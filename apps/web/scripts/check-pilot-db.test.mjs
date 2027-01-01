@@ -79,3 +79,20 @@ test("la recette exige les deux scénarios de confidentialité des justificatifs
  const migrations=fixtures.map(f=>f.replace(/\.sql$/,"_migration.sql"));
  for(const fixture of docs){assert.ok(planFixtures(migrations,fixtures).some(p=>p.fixture===fixture));assert.throws(()=>planFixtures(migrations,fixtures.filter(f=>f!==fixture)),/fixture/i);}
 });
+
+import {MANIFEST as stackManifest,buildBatchRehearsal} from "./prepare-pilot-0129-0138.mjs";
+test("la répétition groupée 0129–0138 est une transaction exacte, sans COMMIT ni cible commerciale",async()=>{
+ assert.deepEqual(stackManifest.map(x=>x.name.slice(0,4)),["0129","0130","0131","0132","0133","0134","0135","0136","0137","0138"]);
+ const sql=await buildBatchRehearsal({database:"relais_qa",mode:"rehearsal"});
+ assert.match(sql,/current_database\(\).*relais_qa/);assert.match(sql,/LOCK TABLE app\.profiles/);assert.match(sql,/PILOT_BATCH_REHEARSED/);
+ assert.equal((sql.match(/^BEGIN;$/gm)||[]).length,1);assert.equal((sql.match(/^ROLLBACK;$/gm)||[]).length,1);assert(!/^COMMIT;$/m.test(sql));
+ for(const marker of ["P4129","admin_network_contacts","admin_review_driver_document","vehicle_document_compliance_v2","relais_pilot_batch_before","first_registered_on","target_email"])assert(sql.includes(marker),marker);
+ assert(sql.indexOf("PILOT_BATCH_REHEARSED")>sql.indexOf("ROLLBACK;"));
+});
+test("la répétition ne peut être convertie en exécution ni viser la production",async()=>{
+ await assert.rejects(buildBatchRehearsal({database:"relais",mode:"rehearsal"}),/base/i);
+ await assert.rejects(buildBatchRehearsal({database:"relais_pilote",mode:"apply"}),/mode/i);
+ await assert.rejects(buildBatchRehearsal({database:"relais_pilote",mode:"rehearsal",reader:async()=>Buffer.from("altéré")}),/empreinte/i);
+ const sql=await buildBatchRehearsal({database:"relais_pilote",mode:"rehearsal"});
+ assert.match(sql,/current_database\(\).*relais_pilote/);assert(!/^COMMIT;$/m.test(sql));
+});
