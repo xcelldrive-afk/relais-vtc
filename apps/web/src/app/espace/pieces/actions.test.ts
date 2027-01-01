@@ -23,6 +23,11 @@ const form = (file: Blob | null, expiresOn = "") => {
 beforeEach(() => vi.clearAllMocks());
 
 describe("addDocumentAction", () => {
+  it("échec fournisseur inattendu n'expose aucun détail et invite à vérifier le statut avant une relance",async()=>{
+    lib.addDocument.mockRejectedValueOnce(new Error("secret privé"));
+    const result=await addDocumentAction("permis",null,form(new Blob(["x"])));
+    expect(result?.error).toContain("Actualise");expect(JSON.stringify(result)).not.toContain("secret privé");
+  });
   it("pas de fichier : message", async () => {
     await expect(addDocumentAction("permis", null, form(null))).resolves.toEqual({ error: "Choisis un fichier (PDF ou photo)." });
   });
