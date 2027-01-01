@@ -47,6 +47,6 @@ it("une modification de prix connue reste une erreur certaine et révisable",asy
  const {SeriesChanged}=await import("@/lib/bookings/passenger-series");
  const fresh=[{at:rides[0]!.at,cents:4500,status:"free" as const}];
  book.mockRejectedValueOnce(new SeriesChanged(fresh));
- const response=await bookSeriesAction(R,S,rides);expect(response.rides).toEqual(fresh);expect(response.uncertain).not.toBe(true);
+ const response=await bookSeriesAction(R,S,rides);expect(response.rides).toEqual(fresh);expect(response).not.toHaveProperty("uncertain",true);
  expect(alert).not.toHaveBeenCalled();
 });
