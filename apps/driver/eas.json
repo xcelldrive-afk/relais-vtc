@@ -7,6 +7,13 @@
       "autoIncrement": true,
       "android": { "buildType": "apk" }
     },
+    "pilote-isole": {
+      "extends": "pilote",
+      "env": {
+        "RELAIS_APP_VARIANT": "pilote-isole",
+        "EXPO_PUBLIC_RELAIS_URL": "https://relais-vtc-mobile-pilote-goloire-cab.vercel.app"
+      }
+    },
     "chauffeurs": {
       "extends": "pilote",
       "env": { "EXPO_PUBLIC_RELAIS_URL": "https://relais-vtc.fr" }
