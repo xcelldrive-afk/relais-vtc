@@ -97,7 +97,7 @@ const toDay = (v: string | Date | null) => (v === null ? null : typeof v === "st
 export async function listDocuments(userId: string, now: Date = new Date(), driverId: string = userId): Promise<DriverDoc[]> {
   const [rows] = await withUser(userId, (sql) => [
     sql`SELECT DISTINCT ON (kind) id, kind, mime, expires_on, status, review_note, uploaded_at
-        FROM app.driver_documents WHERE driver_id = ${driverId} ORDER BY kind, uploaded_at DESC`,
+        FROM app.driver_documents WHERE driver_id = ${driverId} ORDER BY kind, uploaded_at DESC,id DESC`,
   ]);
   return (rows as Row[]).map((r) => {
     const d = { status: r.status, expiresOn: toDay(r.expires_on) };

@@ -1,3 +1,4 @@
+import {documentDownload} from "@/lib/drivers/documents";
 /**
  * Administration XCELL : vérification des chauffeurs.
  * Les droits sont contrôlés par la base (app.is_admin(), fonctions SECURITY DEFINER) : ce module ne fait que les appeler.
@@ -114,7 +115,7 @@ export async function getAdminTrend(adminId: string, now: Date = new Date()): Pr
 }
 
 export class ReviewError extends Error {
-  constructor(public readonly reason: "note" | "not_found") {
+  constructor(public readonly reason: "note" | "not_found" | "stale" | "unavailable" | "confirm") {
     super(`Relecture : ${reason}`);
     this.name = "ReviewError";
   }
@@ -189,4 +190,24 @@ export async function setDriverSlug(adminId: string, driverId: string, slug: str
 }
 
 /** Décision liée au dossier précis du chauffeur. */
-export async function reviewDriverDocument(_adminId:string,_driverId:string,_docId:string,_approve:boolean,_note:string):Promise<void>{throw new ReviewError("not_found");}
+export async function reviewDriverDocument(adminId:string,driverId:string,docId:string,approve:boolean,note:string):Promise<void>{
+ const n=note.trim();
+ if((!approve&&!n)||n.length>300)throw new ReviewError("note");
+ if(typeof approve!=="boolean"||!UUID.test(adminId)||!UUID.test(driverId)||!UUID.test(docId))throw new ReviewError("not_found");
+ try{
+  const [rows]=await withUser(adminId,sql=>[sql`SELECT driver_id,storage_key,status FROM app.driver_documents WHERE id=${docId}::uuid AND driver_id=${driverId}::uuid`]);
+  const d=(rows as {driver_id?:unknown;storage_key?:unknown;status?:unknown}[])[0];
+  if(!d||d.driver_id!==driverId||typeof d.storage_key!=="string")throw new ReviewError("not_found");
+  if(d.status!=="submitted")throw new ReviewError("stale");
+  // Une approbation sans objet lisible n'est pas une vérification ; le refus motivé reste possible.
+  if(approve&&!await documentDownload(adminId,docId))throw new ReviewError("unavailable");
+  await withUser(adminId,sql=>[sql`SELECT app.admin_review_driver_document(${driverId}::uuid,${docId}::uuid,${d.storage_key},${approve},${n||null})`]);
+ }catch(error){
+  if(error instanceof ReviewError)throw error;
+  const code=(error as {code?:string})?.code;
+  if(code==="P0002")throw new ReviewError("not_found");
+  if(code==="40001")throw new ReviewError("stale");
+  if(code==="22023")throw new ReviewError("note");
+  throw new ReviewError("unavailable");
+ }
+}
