@@ -28,7 +28,7 @@ async function Content() {
   const id = await driverIdOrRedirect();
   const pilot=hasFullApp(process.env),now=new Date();
   const [statsRead,reliability,origins,report]=await Promise.all([
-    getMonthlyStats(id,now).catch(()=>null),getReliability(id,[id]),getOrigins(id,now),
+    getMonthlyStats(id,now).catch(()=>null),getReliability(id,[id]),getOrigins(id,now).catch(()=>null),
     pilot?getPilotRevenueReport(id,now).catch(()=>null):Promise.resolve(null),
   ]);
   const stats=statsRead??[];
@@ -110,7 +110,7 @@ async function Content() {
       {pilot&&<nav aria-label="Relevés des plateformes" className={group}><Row href="/espace/chiffres/plateformes" detail="Courses terminées et NET enregistré par opérateur">Mes plateformes · relevé mensuel</Row></nav>}
       <nav aria-label="Dépenses" className={group}><Row href="/espace/chiffres/depenses" detail="Carburant, péages, assurance : ce qu’il te reste">Mes dépenses</Row></nav>
       {pilot?<details className="rounded-2xl border border-line bg-raised px-3"><summary className="min-h-12 content-center cursor-pointer font-semibold">Activité historique et estimations de commissions</summary><div className="grid gap-4 pb-3">{legacy}<p className="text-xs text-muted">Le partage et les commissions partenaires de ce tableau sont calculés d’après les tarifs figés ; ils ne sont pas un rapprochement du registre test.</p></div></details>:legacy}
-      {origins.length > 0 && (
+      {origins===null ? <p role="alert" className="rounded-xl bg-accent-soft p-3 text-sm">Origine des courses momentanément indisponible.</p> : origins.length > 0 ? (
         <section aria-labelledby="origines" className="flex flex-col gap-2 rounded-2xl border border-line bg-raised p-4">
           <h2 id="origines" className="font-semibold">D&apos;où viennent mes courses (12 derniers mois)</h2>
           <table className="w-full text-sm">
@@ -118,7 +118,7 @@ async function Content() {
               <tr>
                 <th className="py-1 font-semibold">Origine</th>
                 <th className="py-1 text-right font-semibold">Courses</th>
-                <th className="py-1 text-right font-semibold">Montant</th>
+                <th className="py-1 text-right font-semibold">Montant estimé</th>
               </tr>
             </thead>
             <tbody>
@@ -126,14 +126,14 @@ async function Content() {
                 <tr key={o.key} className="border-t border-hairline">
                   <td className="py-2">{o.label}</td>
                   <td className="py-2 text-right tabular-nums">{o.rides}</td>
-                  <td className="py-2 text-right tabular-nums">{formatEuros(o.cents)}</td>
+                  <td className="py-2 text-right tabular-nums">{o.cents===null?<span className="text-muted">Incomplet</span>:formatEuros(o.cents)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="text-xs text-muted">Courses terminées. Montant : prix enregistré de la course, pas un encaissement confirmé.</p>
+          <p className="text-xs text-muted">Courses terminées que tu as roulées. Montant de base enregistré pour tes propres dossiers et NET estimé pour les courses de collègues, hors suppléments. Aucun encaissement confirmé. Un montant incomplet signale un prix ou une répartition manquante ou non exploitable.</p>
         </section>
-      )}
+      ) : <p className="text-sm text-muted">Aucune course terminée roulée sur cette période.</p>}
       {mine && (
         <section aria-labelledby="fiabilite" className="flex flex-col gap-1 rounded-2xl border border-line bg-raised p-4">
           <h2 id="fiabilite" className="font-semibold">Ma fiabilité (12 derniers mois)</h2>

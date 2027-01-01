@@ -84,7 +84,7 @@ describe("buildOrigins", () => {
       { ownerId: me, source: "public", fromPartner: true, totalCents: 6000 },
       { ownerId: me, source: "platform", fromPartner: false, totalCents: 4250 },
       { ownerId: me, source: "assistance", fromPartner: false, totalCents: 8000 },
-      { ownerId: "autre", source: "own", fromPartner: false, totalCents: 7000 },
+      { ownerId: "autre", assignedId:me, shareBp:1500, source: "own", fromPartner: false, totalCents: 7000 },
     ];
     expect(buildOrigins(me, rows)).toEqual([
       { key: "own", label: "Mes clients", rides: 2, cents: 8000 },
@@ -93,7 +93,7 @@ describe("buildOrigins", () => {
       { key: "partner", label: "Partenaires apporteurs", rides: 1, cents: 6000 },
       { key: "platform", label: "Plateformes", rides: 1, cents: 4250 },
       { key: "assistance", label: "Sociétés d'assistance", rides: 1, cents: 8000 },
-      { key: "colleague", label: "Courses de collègues", rides: 1, cents: 7000 },
+      { key: "colleague", label: "Courses de collègues", rides: 1, cents: 5495 },
     ]);
   });
   it("aucune course : liste vide", () => expect(buildOrigins(me, [])).toEqual([]));
@@ -101,13 +101,45 @@ describe("buildOrigins", () => {
 
 describe("getOrigins", () => {
   beforeEach(() => db.reset());
-  it("lit les courses terminées des 12 derniers mois, roulées ou détenues", async () => {
-    db.replies.push([[{ owner_driver_id: "d1", source: "own", channel: "page", from_partner: false, total_cents: "4000" }]]);
+  it("lit les courses terminées des 12 derniers mois, seulement celles roulées", async () => {
+    db.replies.push([[{ owner_driver_id: "d1", assigned_driver_id:null, share_bp:null, source: "own", channel: "page", from_partner: false, total_cents: "4000" }]]);
     await expect(getOrigins("d1", new Date("2026-12-18T10:00:00Z"))).resolves.toEqual([{ key: "page", label: "Ma page de réservation", rides: 1, cents: 4000 }]);
     const q = db.calls[0]!.queries[0]!;
     expect(q.text).toContain("b.status = 'completed'");
     expect(q.text).toContain("partner_id IS NOT NULL");
     expect(q.text).toContain("b.channel");
     expect(q.values).toContain("2026-01-01");
+    expect(q.values).toContain("2027-01-01");
+    expect(q.text).toContain("COALESCE(b.assigned_driver_id,b.owner_driver_id)");
+    expect(q.text).toContain("s.status = 'accepted'");
+    expect(q.text).not.toContain("waiting_billed_cents");
   });
+});
+
+describe("origine des courses roulées : confidentialité et sommes fiables",()=>{
+ const me="me";
+ it("ne compte pas une course confiée à un collègue ou étrangère à la session",()=>{
+  const rows=[
+   {ownerId:me,assignedId:null,shareBp:null,source:"own",fromPartner:false,totalCents:5800},
+   {ownerId:me,assignedId:"other",shareBp:1500,source:"own",fromPartner:false,totalCents:7000},
+   {ownerId:"other",assignedId:"third",shareBp:1000,source:"own",fromPartner:false,totalCents:9999},
+  ];
+  expect(buildOrigins(me,rows)).toEqual([{key:"own",label:"Mes clients",rides:1,cents:5800}]);
+ });
+ it("net estimé avec commission zéro et sans afficher le prix brut d'un collègue",()=>{
+  const rows=[{ownerId:"other",assignedId:me,shareBp:0,source:"own",fromPartner:false,totalCents:7000}];
+  expect(buildOrigins(me,rows)).toMatchObject([{key:"colleague",rides:1,cents:6526}]);
+ });
+ it("commission manquante ou prix non exploitable : total incomplet et jamais le brut",()=>{
+  const rows=[
+   {ownerId:"other",assignedId:me,shareBp:1500,source:"own",fromPartner:false,totalCents:7000},
+   {ownerId:"other",assignedId:me,shareBp:null,source:"own",fromPartner:false,totalCents:5200},
+  ];
+  expect(buildOrigins(me,rows)).toMatchObject([{key:"colleague",rides:2,cents:null}]);
+  expect(buildOrigins(me,[{...rows[0]!,totalCents:20}])).toMatchObject([{key:"colleague",rides:1,cents:null}]);
+ });
+ it("prix propre manquant : aucune somme inventée",()=>{
+  const rows=[{ownerId:me,assignedId:me,shareBp:null,source:"platform",fromPartner:false,totalCents:null}];
+  expect(buildOrigins(me,rows as unknown as Parameters<typeof buildOrigins>[1])).toMatchObject([{key:"platform",rides:1,cents:null}]);
+ });
 });
