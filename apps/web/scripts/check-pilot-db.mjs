@@ -23,6 +23,7 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0067_admin_pilot_payments.sql",
  "0068_commission_preview.sql",
  "0070_vehicle_documents.sql",
+ "0071_vehicle_review.sql",
  "0078_passenger_change_requests.sql",
  "0090_paid_waiting_preview.sql",
  "0117_instant_booking.sql",
@@ -40,6 +41,7 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0135_admin_network_drivers.sql",
  "0136_admin_network_business.sql",
  "0137_driver_document_review_guard.sql",
+ "0138_vehicle_first_inspection_due.sql",
 ]);
 
 export function fixturePassed(result){
