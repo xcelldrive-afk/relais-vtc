@@ -13,7 +13,7 @@ import { PassengerHomeSummary,selectPassengerSpotlight } from "@/components/pass
 import { passengerBookings } from "@/lib/passenger-bookings";
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
 import { isPilotCheckoutEnabled } from "@/lib/payments/pilot-checkout";
-import { readPendingClientInvite } from "@/lib/pending-client-invite";
+import { readPendingClientInvite,pendingInviteReference } from "@/lib/pending-client-invite";
 import { passengerClientLink,previewClientInvite } from "@/lib/client-links";
 import { getPublicDriver } from "@/lib/public-booking";
 import { passengerIdentity } from "@/lib/passenger-identity";
@@ -49,7 +49,7 @@ export default async function PassengerPage(){
     {!identity?<Notice>Confirmez votre adresse e-mail ou votre numéro de téléphone avant de rattacher votre compte. <Link href="/connexion?espace=passager" className="font-semibold underline">Revenir à la connexion</Link></Notice>:
       unavailable?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Rattachement indisponible. Réessayez dans un instant.</p>:
       info?<section aria-labelledby="mon-chauffeur" className="grid gap-3"><h2 id="mon-chauffeur" className="text-xl">Votre chauffeur</h2><div className="grid gap-4 rounded-2xl border border-line bg-raised p-5"><div><p className="font-display text-2xl font-medium">{info.company}</p><p className="mt-1 text-sm text-muted">Compte rattaché. Vos demandes lui sont adressées en premier.</p></div>{bookingReady?<Link href="/reserver" className={btn.secondary}>Réserver avec mon chauffeur</Link>:<p className="text-sm text-muted">La réservation en ligne de ce chauffeur est indisponible pour le moment.</p>}
-        <details className="border-t border-hairline pt-1"><summary className="min-h-11 cursor-pointer content-center text-sm text-muted">Gérer le rattachement</summary><UnlinkForm/></details></div>{pending&&<PendingInvitationUnavailable linked/>}</section>:pending?invitedCompany?<PendingInvitationForm company={invitedCompany}/>:<PendingInvitationUnavailable phone={pending.kind==="phone"}/>:<LinkForm/>}
+        <details className="border-t border-hairline pt-1"><summary className="min-h-11 cursor-pointer content-center text-sm text-muted">Gérer le rattachement</summary><UnlinkForm/></details></div>{pending&&<PendingInvitationUnavailable linked/>}</section>:pending?invitedCompany?<PendingInvitationForm key={pendingInviteReference(pending)} company={invitedCompany} invitationReference={pendingInviteReference(pending)}/>:<PendingInvitationUnavailable phone={pending.kind==="phone"}/>:<LinkForm/>}
     {recent&&<PassengerRepeatCard ride={recent}/>}
     {identity&&!spotlight&&<PassengerHomeSummary history={history} spotlight={null} checkoutEnabled={false}/>}
     {identity&&<div className={group}><Row href="/passager/adresses" detail="Domicile, travail et vos autres lieux">Mes adresses</Row></div>}

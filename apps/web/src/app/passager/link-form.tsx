@@ -33,11 +33,12 @@ export function UnlinkForm(){
   </form>;
 }
 
-export function PendingInvitationForm({company}:{company:string}){
+export function PendingInvitationForm({company,invitationReference}:{company:string;invitationReference:string}){
  const [state,action]=useActionState(confirmPendingInvitationAction,null);
  return <section className="relais-reveal grid min-w-0 grid-cols-1 gap-4 rounded-[1.5rem] border border-brand/30 bg-raised p-5">
   <div><p className="text-xs font-bold text-brand">Invitation vérifiée</p><h2 className="mt-1 break-words font-display text-2xl font-bold">{company}</h2><p className="mt-2 text-sm text-muted">Votre identité correspond à l’invitation de votre chauffeur. Confirmez le rattachement pour terminer votre inscription.</p></div>
   <form action={action} className="grid min-w-0 grid-cols-1 gap-3">
+   <input type="hidden" name="invitationReference" value={invitationReference}/>
    <label className="flex items-start gap-2 text-sm"><input type="checkbox" required name="consent" value="yes" className="mt-1 size-4 shrink-0 accent-brand"/>Je souhaite rattacher mon compte à ce chauffeur. Je pourrai le dissocier à tout moment. Aucune course ni aucun paiement n’est déclenché.</label>
    <FormMessage state={state}/><SubmitButton pending="Confirmation…">Terminer mon inscription</SubmitButton>
   </form>
