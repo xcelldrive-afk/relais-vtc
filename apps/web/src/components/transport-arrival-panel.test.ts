@@ -4,8 +4,8 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {afterEach,beforeEach,it,expect,vi} from "vitest";
 import {readTransportReference} from "@/lib/transport-reference";
 vi.mock("@/lib/transport-lookup-action",()=>({transportLookupAction:vi.fn()}));
-vi.mock("./transport-delay",()=>({TransportDelay:()=>null}));
-import {TransportArrivalPanel} from "./transport-arrival-panel";
+vi.mock("./transport-delay",()=>({TransportDelay:({until}:{until:string})=>createElement("button",{"data-until":until},"Enregistrer ce retard")}));
+import {TransportArrivalPanel,TransportArrivalResult} from "./transport-arrival-panel";
 beforeEach(()=>vi.stubGlobal("React",React));
 afterEach(()=>vi.unstubAllGlobals());
 it("réaffiche le lieu et la date du billet sans modifier la date de course",()=>{
@@ -28,4 +28,29 @@ it("demande une vérification manuelle pour des références contradictoires",()
  expect(html).toContain("informations contradictoires");
  expect(html).not.toContain('value="AF7501"');
  expect(html).toMatch(/disabled=""[^>]*>Vérifier l’horaire/);
+});
+
+type ResultProps=Parameters<typeof TransportArrivalResult>[0];
+const recent={status:"found",provider:"flightbyte",scheduled:"2026-12-25T10:00",estimated:"2026-12-25T10:40",actual:null,quality:"realtime",transportStatus:"delayed",checkedAt:"2026-12-25T09:00:00.000Z"} as const;
+const renderResult=(result:ResultProps["result"],now:number)=>renderToStaticMarkup(createElement(TransportArrivalResult,{date:"2026-12-25T10:15",kind:"flight",result,delayFor:"fixture",now}));
+it("propose le retard uniquement pour une consultation récente à heure estimée ultérieure",()=>{
+ const html=renderResult(recent,Date.parse("2026-12-25T09:01:00Z"));
+ expect(html).toContain("Enregistrer ce retard");expect(html).toContain("2026-12-25T10:40");
+ expect(html).not.toContain("Consultation à renouveler");
+});
+it("une consultation de deux minutes ou plus ne propose plus d’enregistrer le retard",()=>{
+ const html=renderResult(recent,Date.parse("2026-12-25T09:02:00Z"));
+ expect(html).toContain("Consultation à renouveler");expect(html).not.toContain("Enregistrer ce retard");expect(html).toContain("Source consultée");expect(html).toContain("10:40");
+});
+it.each([undefined,"invalid","2026-12-25T10:00:00.000Z"])("une date de consultation non fiable (%s) ne permet pas la suggestion",checkedAt=>{
+ const html=renderResult({...recent,checkedAt},Date.parse("2026-12-25T09:01:00Z"));
+ expect(html).toContain("Consultation à renouveler");expect(html).not.toContain("Enregistrer ce retard");
+});
+it.each(["cancelled","diverted"] as const)("ne propose pas de retard si le statut est %s, même avec une heure estimée",transportStatus=>{
+ const html=renderResult({...recent,transportStatus},Date.parse("2026-12-25T09:01:00Z"));
+ expect(html).not.toContain("Enregistrer ce retard");
+});
+it("un horaire théorique ne suffit pas à proposer un retard",()=>{
+ const html=renderResult({...recent,quality:"scheduled",transportStatus:null},Date.parse("2026-12-25T09:01:00Z"));
+ expect(html).not.toContain("Enregistrer ce retard");
 });
