@@ -58,3 +58,14 @@ describe("relevé mensuel des plateformes du chauffeur",()=>{
   expect(csv).not.toContain("Adresse");
  });
 });
+
+it("garde les deux marques WEBY distinctes dans le relevé, sans présumer le règlement",async()=>{
+ db.replies.push([[{...received,platform:"city_airport_taxis",completed:"1",open:"0",cancelled:"0",no_show:"0",net_cents:"4200"},{...other,platform:"airports_taxi_transfers",open:"0",net_cents:"4700"}]]);
+ const report=await readPlatformRevenue(D,"2026-12",NOW);
+ expect(report.rows.map(r=>[r.platform,r.netCents])).toEqual([["city_airport_taxis",4200],["airports_taxi_transfers",4700]]);
+ expect(report.totals).toMatchObject({completed:2,netCents:8900});
+ const csv=buildPlatformRevenueCsv(report);
+ expect(csv).toContain("City Airport Taxis (WEBY);1;0;0;0;0;42,00");
+ expect(csv).toContain("Airports Taxi Transfers (WEBY);1;0;0;0;0;47,00");
+ expect(csv).toContain("Aucun encaissement confirmé");
+});
