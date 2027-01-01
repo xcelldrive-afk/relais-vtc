@@ -31,14 +31,19 @@ function emailValue(form:FormData){
  const email=field(form,"email").toLowerCase();
  return email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?email:null;
 }
-export async function requestEmailLogin(_previous:EmailState,form:FormData):Promise<EmailState>{
+export async function requestEmailLogin(previous:EmailState,form:FormData):Promise<EmailState>{
  if(!hasFullApp(process.env))return {error:"Connexion sans mot de passe indisponible."};
  const email=emailValue(form),method=field(form,"method");
  if(!email||!(method==="code"||method==="link"))return {error:"Saisissez une adresse e-mail valide."};
  // Un code de connexion peut créer un compte : pas d'envoi hors invitation.
  if(!(await mayEnter(email)))return {error:PRIVATE_NOTICE};
+ // Un refus temporaire de renvoi ne doit pas masquer la saisie du code déjà demandé.
+ // L’état précédent contrôle uniquement l’affichage : la vérification garde ses propres contrôles.
+ const retryError=(error:string):EmailState=>method==="code"&&previous?.method==="code"&&previous.email===email
+  ?{email,method,error:error+" Si vous avez déjà reçu un code encore valide, vous pouvez le saisir ci-dessous."}
+  :{error};
  if(method==="link"&&!isPilotMagicLinkEnabled(process.env))return {error:"Le lien magique n’est pas encore activé. Utilisez le code par e-mail."};
- if(!visitor(clientKey(await headers()))||!sendEmail(hash(email)))return {error:"Trop de demandes. Réessayez dans quelques minutes."};
+ if(!visitor(clientKey(await headers()))||!sendEmail(hash(email)))return retryError("Trop de demandes. Réessayez dans quelques minutes.");
  const space=authSpace(field(form,"espace"),true);
  let error:string|null;
  if(method==="link"){
@@ -56,7 +61,7 @@ export async function requestEmailLogin(_previous:EmailState,form:FormData):Prom
   error=await authFormErrorCode(()=>provider().emailOtp.sendVerificationOtp({email,type:"sign-in"}),"email-code-send");
  }
  // Réponse identique si le fournisseur refuse un compte inexistant : ne jamais confirmer son existence.
- if(error&&error.toUpperCase()!=="USER_NOT_FOUND")return {error:method==="link"?"Impossible de demander le lien pour le moment. Essayez le code par e-mail.":"Impossible de demander le code pour le moment. Réessayez plus tard."};
+ if(error&&error.toUpperCase()!=="USER_NOT_FOUND")return retryError(method==="link"?"Impossible de demander le lien pour le moment. Essayez le code par e-mail.":"Impossible de demander le code pour le moment. Réessayez plus tard.");
  return {email,method,info:method==="link"?"Si l’adresse est admissible, un lien de connexion vous sera envoyé. Vérifiez vos e-mails et les indésirables.":"Si l’adresse est admissible, un code de connexion vous sera envoyé. Saisissez-le ci-dessous."};
 }
 export async function verifyEmailLogin(_previous:FormState,form:FormData):Promise<FormState>{
