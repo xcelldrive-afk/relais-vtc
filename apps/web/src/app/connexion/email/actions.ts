@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
 import {headers} from "next/headers";
 import {redirect} from "next/navigation";
 import {getAuth} from "@/lib/neon-auth";
+import {getCurrentUser} from "@/lib/auth";
 import {authFormErrorCode} from "@/lib/auth-form-request";
 import {field,type FormState} from "@/lib/form-state";
 import {hasFullApp,isPilotMagicLinkEnabled} from "@/lib/pilot-config";
@@ -66,5 +67,8 @@ export async function verifyEmailLogin(_previous:FormState,form:FormData):Promis
  if(!verifyVisitor(clientKey(await headers()))||!verifyEmail(hash(email)))return {error:"Trop de tentatives. Demandez un nouveau code dans quelques minutes."};
  const error=await authFormErrorCode(()=>provider().signIn.emailOtp({email,otp}),"email-code-verify");
  if(error)return {error:"Code incorrect, expiré ou service indisponible. Demandez un nouveau code."};
+ // Le fournisseur peut accepter le code sans session disponible ou laisser une ancienne session.
+ const user=await getCurrentUser().catch(()=>null);
+ if(!user?.emailVerified||user.email.trim().toLowerCase()!==email)return {error:"Le code a été accepté, mais votre session n’a pas pu être confirmée. Demandez un nouveau code ou revenez à la connexion avec mot de passe."};
  redirect(spaceHome(authSpace(field(form,"espace"),true),"/espace"));
 }

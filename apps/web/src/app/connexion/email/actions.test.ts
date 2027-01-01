@@ -1,4 +1,6 @@
 import {beforeEach,afterEach,it,expect,vi} from "vitest";
+const session=vi.fn();
+vi.mock("@/lib/auth",()=>({getCurrentUser:()=>session()}));
 const auth={signIn:{magicLink:vi.fn(),emailOtp:vi.fn()},emailOtp:{sendVerificationOtp:vi.fn()}};
 vi.mock("@/lib/neon-auth",()=>({getAuth:()=>auth}));
 vi.mock("next/headers",()=>({headers:async()=>new Headers({"x-forwarded-for":"192.0.2.1","host":"relais-pilot.vercel.app"})}));
@@ -7,7 +9,7 @@ vi.mock("server-only",()=>({}));
 vi.mock("@/lib/db",()=>({sqlOwner:()=>async()=>[{ok:false}]}));
 vi.mock("@/lib/site-origin",()=>({siteOrigin:async()=>"https://relais-pilot.vercel.app"}));
 const form=(data:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries(data))f.set(k,v);return f;};
-beforeEach(()=>{vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_MAGIC_LINK","1");auth.signIn.magicLink.mockResolvedValue({data:{status:true},error:null});auth.signIn.emailOtp.mockResolvedValue({data:{},error:null});auth.emailOtp.sendVerificationOtp.mockResolvedValue({data:{},error:null});});
+beforeEach(()=>{vi.clearAllMocks();session.mockReset();session.mockResolvedValue({id:"11111111-1111-1111-1111-111111111111",email:"otp@example.test",emailVerified:true});vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_MAGIC_LINK","1");auth.signIn.magicLink.mockResolvedValue({data:{status:true},error:null});auth.signIn.emailOtp.mockResolvedValue({data:{},error:null});auth.emailOtp.sendVerificationOtp.mockResolvedValue({data:{},error:null});});
 afterEach(()=>vi.unstubAllEnvs());
 it("les actions de connexion sans mot de passe sont disponibles",async()=>{
  const mod=await import("./actions").catch(()=>null);
@@ -45,4 +47,17 @@ it("essai privé : aucun code envoyé ni vérifié sans invitation",async()=>{
  expect(await verifyEmailLogin(null,form({email:"inconnu@example.test",code:"123456"}))).toMatchObject({error:expect.stringContaining("sur invitation")});
  expect(auth.emailOtp.sendVerificationOtp).not.toHaveBeenCalled();expect(auth.signIn.emailOtp).not.toHaveBeenCalled();
  expect(await requestEmailLogin(null,form({email:"Invite@example.test",method:"code"}))).toMatchObject({email:"invite@example.test"});
+});
+
+it.each([null,{email:"wrong@example.test",emailVerified:true},{email:"missing@example.test",emailVerified:false}])("ne redirige pas si le code est accepté mais le compte vérifié ne correspond pas",async u=>{
+ session.mockResolvedValueOnce(u);
+ const {verifyEmailLogin}=await import("./actions");
+ const state=await verifyEmailLogin(null,form({email:"missing@example.test",code:"123456",espace:"passager"}));
+ expect(state).toMatchObject({error:expect.stringContaining("session")});
+ expect(session).toHaveBeenCalledTimes(1);
+});
+it("une panne de lecture de session ne confirme pas la connexion",async()=>{
+ session.mockRejectedValueOnce(new Error("provider unavailable"));
+ const {verifyEmailLogin}=await import("./actions");
+ expect(await verifyEmailLogin(null,form({email:"session-error@example.test",code:"123456"}))).toMatchObject({error:expect.stringContaining("session")});
 });

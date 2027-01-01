@@ -38,6 +38,7 @@ const user = { id: "11111111-1111-1111-1111-111111111111", name: "Mehdi Test", e
 
 beforeEach(() => {
   vi.resetAllMocks();
+  visitor++;
   vi.stubEnv("RELAIS_PILOT", "1");
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -93,6 +94,14 @@ describe("essai privé", () => {
     live();
     expect((await signUpAction(null, form({ name: "Autre Test", email: "autre@b.fr", password: "court", invitation: "A".repeat(24) })))?.error).toMatch(/10 caractères/);
     expect(owner).not.toHaveBeenCalled();
+  });
+  it("ne renvoie ni vérifie de code pour une adresse non invitée",async()=>{
+    live(); owner.mockResolvedValue([{ok:false}]);
+    auth.emailOtp.sendVerificationOtp.mockResolvedValue({});auth.emailOtp.verifyEmail.mockResolvedValue({});
+    const f=form({email:"anon@example.test",code:"123456"});
+    expect((await resendCodeAction(null,f))?.error).toMatch(/sur invitation/);
+    expect((await verifyCodeAction(null,f))?.error).toMatch(/sur invitation/);
+    expect(auth.emailOtp.sendVerificationOtp).not.toHaveBeenCalled();expect(auth.emailOtp.verifyEmail).not.toHaveBeenCalled();
   });
   it("adresse invitée : inscription normale", async () => {
     live();
@@ -156,6 +165,20 @@ describe("inscription", () => {
 });
 
 describe("code", () => {
+  it("sur le pilote refuse les adresses invalides avant d'appeler le fournisseur",async()=>{
+    auth.emailOtp.sendVerificationOtp.mockResolvedValue({});auth.emailOtp.verifyEmail.mockResolvedValue({});
+    const f=form({email:"invalide",code:"123456"});
+    expect((await resendCodeAction(null,f))?.error).toBeTruthy();
+    expect((await verifyCodeAction(null,f))?.error).toBeTruthy();
+    expect(auth.emailOtp.sendVerificationOtp).not.toHaveBeenCalled();expect(auth.emailOtp.verifyEmail).not.toHaveBeenCalled();
+  });
+  it("sur le pilote limite les renvois à trois pour la même adresse",async()=>{
+    auth.emailOtp.sendVerificationOtp.mockResolvedValue({});
+    const f=form({email:"limite-pilote@example.test"});
+    for(let i=0;i<3;i++)expect((await resendCodeAction(null,f))?.info).toBeTruthy();
+    expect((await resendCodeAction(null,f))?.error).toMatch(/Trop de demandes/);
+    expect(auth.emailOtp.sendVerificationOtp).toHaveBeenCalledTimes(3);
+  });
   it("code faux : message clair", async () => {
     auth.emailOtp.verifyEmail.mockResolvedValue({ data: null, error: { code: "INVALID_OTP" } });
     await expect(verifyCodeAction(null, form({ email: "a@b.fr", code: "123456" }))).resolves.toEqual({
