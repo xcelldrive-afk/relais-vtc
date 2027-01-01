@@ -35,6 +35,23 @@ BEGIN
   SELECT string_agg(q.kind, ',' ORDER BY q.kind) INTO k FROM app.claim_email_batch() q; ASSERT k = 'client_series,driver_series', format('E-mails : %s', k);
   SELECT count(*), count(*) FILTER (WHERE q.confirmed) AS ok INTO r FROM app.series_rides((SELECT s.booking_id FROM app.booking_series s WHERE s.series_id = sid AND s.position = 1)) q; ASSERT r.count = 10 AND r.ok = 9, 'Dates de l''e-mail';
   ASSERT (SELECT count(*) FROM app.passenger_booking_accounts WHERE passenger_user_id = me) = 11, 'Dans Mes trajets';
+  -- Reçu d'une série : toutes les courses doivent appartenir au même passager authentifié.
+  SELECT count(*)::int INTO n FROM app.booking_series s LEFT JOIN app.passenger_booking_accounts a ON a.booking_id=s.booking_id WHERE s.series_id=sid
+  HAVING count(*) BETWEEN 1 AND 12 AND count(*) FILTER (WHERE a.passenger_user_id=me)=count(*) AND min(s.created_at)>=now()-interval '24 hours';
+  ASSERT n=10,'Reçu exact du compte';
+  SELECT count(*)::int INTO n FROM app.booking_series s LEFT JOIN app.passenger_booking_accounts a ON a.booking_id=s.booking_id WHERE s.series_id=sid
+  HAVING count(*) BETWEEN 1 AND 12 AND count(*) FILTER (WHERE a.passenger_user_id=other)=count(*) AND min(s.created_at)>=now()-interval '24 hours';
+  ASSERT n IS NULL,'Reçu visible par un autre compte';
+  UPDATE app.passenger_booking_accounts a SET passenger_user_id=other FROM app.booking_series s WHERE a.booking_id=s.booking_id AND s.series_id=sid AND s.position=1;
+  SELECT count(*)::int INTO n FROM app.booking_series s LEFT JOIN app.passenger_booking_accounts a ON a.booking_id=s.booking_id WHERE s.series_id=sid
+  HAVING count(*) BETWEEN 1 AND 12 AND count(*) FILTER (WHERE a.passenger_user_id=me)=count(*) AND min(s.created_at)>=now()-interval '24 hours';
+  ASSERT n IS NULL,'Reçu partiel accepté alors que la série est mixte';
+  UPDATE app.passenger_booking_accounts a SET passenger_user_id=me FROM app.booking_series s WHERE a.booking_id=s.booking_id AND s.series_id=sid AND s.position=1;
+  UPDATE app.booking_series SET created_at=now()-interval '25 hours' WHERE series_id=sid;
+  SELECT count(*)::int INTO n FROM app.booking_series s LEFT JOIN app.passenger_booking_accounts a ON a.booking_id=s.booking_id WHERE s.series_id=sid
+  HAVING count(*) BETWEEN 1 AND 12 AND count(*) FILTER (WHERE a.passenger_user_id=me)=count(*) AND min(s.created_at)>=now()-interval '24 hours';
+  ASSERT n IS NULL,'Reçu ancien affiché';
+  UPDATE app.booking_series SET created_at=now() WHERE series_id=sid;
   ASSERT COALESCE(current_setting('app.series', true), '') = '', 'Mode série refermé';
   -- Double envoi : les mêmes ; autre contenu ou autre compte : refus
   SELECT count(*) INTO n FROM app.public_booking_series(sid, me, fp, ref, rides); ASSERT n = 10 AND (SELECT count(*) FROM app.booking_series WHERE series_id = sid) = 10, 'Double envoi';
