@@ -13,7 +13,7 @@ export default async function GpsTestsDashboard(){
  const readiness=qaReadiness(process.env,now);
  const state={
   missing:{label:"Campagne non configurée",detail:"Créneau autorisé et liste de testeurs requis."},
-  invalid:{label:"Configuration incomplète ou invalide",detail:"Vérifie le créneau, la liste des comptes et la clé technique avant tout lancement."},
+  invalid:{label:"Configuration incomplète ou invalide",detail:"Vérifie l’environnement pilote isolé, le créneau, la liste des comptes et la clé technique avant tout lancement."},
   scheduled:{label:"Campagne programmée",detail:"Aucune proposition ne peut être envoyée avant le début du créneau."},
   open:{label:"Fenêtre de test ouverte",detail:"La configuration autorise les exercices, mais ne confirme ni le GPS ni la sonnerie."},
   closed:{label:"Créneau terminé",detail:"Aucune nouvelle proposition ne peut être envoyée."}

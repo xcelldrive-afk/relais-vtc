@@ -4,10 +4,11 @@ vi.mock("@/lib/db",()=>({sqlOwner:()=>fake.query}));
 vi.mock("./gps-presence",()=>({liveNearDriversOf:fake.near}));
 import {readQaGpsStatus} from "./qa-eligibility";
 import {qaScenario,qaSlot} from "./qa-dispatch";
+import {qaPilotFixture} from "./qa-env.fixture";
 
 const id="11111111-1111-1111-1111-111111111111";
 const now=Date.parse("2026-12-31T12:00:00Z");
-const env={RELAIS_QA_DRIVER_IDS:id,RELAIS_QA_FROM:"2026-12-31T08:00:00Z",RELAIS_QA_UNTIL:"2026-12-31T17:00:00Z",RELAIS_QA_DISPATCH_SECRET:"x".repeat(32)};
+const env={...qaPilotFixture,RELAIS_QA_DRIVER_IDS:id,RELAIS_QA_FROM:"2026-12-31T08:00:00Z",RELAIS_QA_UNTIL:"2026-12-31T17:00:00Z",RELAIS_QA_DISPATCH_SECRET:"x".repeat(32)};
 beforeEach(()=>{vi.resetAllMocks();fake.query.mockRejectedValue(new Error("Unexpected query"));fake.near.mockRejectedValue(new Error("Unexpected GPS read"));});
 describe("Diagnostic GPS en lecture seule",()=>{
  it("ne consulte ni la base ni le GPS hors du créneau autorisé",async()=>{

@@ -1,7 +1,14 @@
+import {assertDriverPilotConfig,PILOT_BRANCH} from "../pilot-config";
+/** Refus par défaut : même des paramètres QA valides ne suffisent jamais hors du pilote isolé. */
+export function qaPilotEnvironment(env:Record<string,string|undefined>):boolean{
+  if(env.VERCEL_ENV!=="preview"||env.VERCEL_GIT_COMMIT_REF!==PILOT_BRANCH||env.RELAIS_PILOT!=="1"||env.RELAIS_PILOT_DB_NAME!=="relais_pilote")return false;
+  try{assertDriverPilotConfig(env);return true;}catch{return false;}
+}
 /** Exercices uniquement : données publiques, aucun client, aucun tarif, aucune commande. */
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export const qaSlot=(now:number)=>Math.floor(now/900_000);
 function parseQaConfig(env:Record<string,string|undefined>){
+  if(!qaPilotEnvironment(env))return null;
   const from=Date.parse(env.RELAIS_QA_FROM??""),until=Date.parse(env.RELAIS_QA_UNTIL??"");
   const ids=[...new Set((env.RELAIS_QA_DRIVER_IDS??"").split(",").map(x=>x.trim()).filter(Boolean))];
   const secret=env.RELAIS_QA_DISPATCH_SECRET??"";

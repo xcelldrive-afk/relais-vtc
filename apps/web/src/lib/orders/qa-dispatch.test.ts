@@ -1,7 +1,9 @@
 import {describe,expect,it} from "vitest";
 import {qaConfig,qaSlot,qaScenario,qaReadiness} from "./qa-dispatch";
+import {qaPilotFixture as pilot} from "./qa-env.fixture";
 const id="11111111-1111-1111-1111-111111111111";
-const env={RELAIS_QA_DRIVER_IDS:id,RELAIS_QA_FROM:"2026-12-31T08:00:00Z",RELAIS_QA_UNTIL:"2026-12-31T17:00:00Z",RELAIS_QA_DISPATCH_SECRET:"x".repeat(32)};
+const campaign={RELAIS_QA_DRIVER_IDS:id,RELAIS_QA_FROM:"2026-12-31T08:00:00Z",RELAIS_QA_UNTIL:"2026-12-31T17:00:00Z",RELAIS_QA_DISPATCH_SECRET:"x".repeat(32)};
+const env={...pilot,...campaign};
 describe("Campagne GPS fictive",()=>{
  it("désactivée par défaut, hors fenêtre et sans liste figée",()=>{expect(qaConfig({},Date.parse(env.RELAIS_QA_FROM))).toBeNull();expect(qaConfig(env,Date.parse(env.RELAIS_QA_UNTIL))).toBeNull();expect(qaConfig({...env,RELAIS_QA_DRIVER_IDS:"*"},Date.parse(env.RELAIS_QA_FROM))).toBeNull();});
  it("une seule référence par quart d'heure",()=>{const t=Date.parse(env.RELAIS_QA_FROM);expect(qaSlot(t)).toBe(qaSlot(t+899999));expect(qaSlot(t+900000)).toBe(qaSlot(t)+1);expect(qaConfig(env,t)?.ids).toEqual([id]);});
@@ -29,5 +31,24 @@ describe("Préparation admin des exercices GPS",()=>{
   expect(qaConfig(env,until)).toBeNull();
   expect(qaConfig(env,NaN)).toBeNull();
   expect(qaConfig(env,from)).toEqual({from,until,ids:[id],secret:env.RELAIS_QA_DISPATCH_SECRET});
+ });
+});
+
+
+describe("Isolation stricte des exercices GPS",()=>{
+ const now=Date.parse(env.RELAIS_QA_FROM);
+ it("accepte uniquement le pilote conforme avec une fenêtre valide",()=>{
+  expect(qaConfig({...pilot,...env},now)?.ids).toEqual([id]);
+ });
+ it.each([
+  {}, {...pilot,VERCEL_ENV:"production"}, {...pilot,VERCEL_GIT_COMMIT_REF:"main"},
+  {...pilot,VERCEL_GIT_COMMIT_REF:"qa/other"}, {...pilot,RELAIS_PILOT:"0"},
+  {...pilot,RELAIS_PILOT_DB_NAME:"relais",DATABASE_URL:"postgresql://test:fixture@ep-pilot.neon.tech/relais"},
+  {...pilot,DATABASE_URL:"postgresql://test:fixture@ep-other.neon.tech/relais_pilote"},
+  {...pilot,NEON_AUTH_BASE_URL:"https://ep-other.neon.tech/auth"},
+  {...pilot,BREVO_API_KEY:"fixture-not-a-real-key"}
+ ])("refuse les configurations hors pilote ou incohérentes, avec des paramètres d'exercice valides",configuration=>{
+  expect(qaConfig({...configuration,...campaign},now)).toBeNull();
+  expect(qaReadiness({...configuration,...campaign},now)).toEqual({status:"invalid",from:null,until:null,driverCount:0});
  });
 });
