@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { getAdminPilotReadiness, PILOT_STATE_LABELS, PILOT_TECHNICAL_LABELS, type PilotState, type TechnicalKey } from "@/lib/admin-pilot-readiness";
+import { getAdminLaunchReadiness, LAUNCH_STATES, type LaunchRow } from "@/lib/admin-launch-readiness";
 import { isDriverPilot } from "@/lib/pilot-config";
+import {StorageProbeForm} from "./storage-form";
 
 export const metadata: Metadata = { title: "Préparation du pilote", robots: { index: false, follow: false } };
 const guidance: Record<PilotState, string> = {
@@ -20,7 +22,7 @@ export default async function AdminPilotPage() {
   await connection();
   if (!isDriverPilot(process.env)) notFound();
   const id = await adminIdOrNotFound();
-  const report = await getAdminPilotReadiness(id).catch(() => null);
+  const [report, launch] = await Promise.all([getAdminPilotReadiness(id).catch(() => null),getAdminLaunchReadiness(id).catch(() => null)]);
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-5 px-4 py-6 sm:px-7 sm:py-8">
       <Back href="/admin">Administration</Back>
@@ -28,6 +30,22 @@ export default async function AdminPilotPage() {
         <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Préparation du pilote</h1>
         <p className="max-w-prose text-muted">Repère les blocages avant d’inviter des chauffeurs testeurs. Ce contrôle ne valide aucun compte, ne crée aucune course et n’envoie rien.</p>
       </header>
+      <section aria-labelledby="launch" className="grid gap-4 rounded-3xl border border-line bg-raised p-5 sm:p-6">
+        <h2 id="launch" className="font-display text-xl font-bold">Préparation au lancement</h2>
+        <p className="text-sm text-muted">Diagnostic de présence et de configuration sur le pilote uniquement. Aucun test de réservation, envoi, paiement ou fournisseur externe n’est déclenché. Aucun résultat n’autorise la mise en production.</p>
+        {launch?<><LaunchCheck row={launch.isolation}/><h3 className="font-semibold">Parcours métier</h3><ul className="grid gap-2 sm:grid-cols-2">{launch.schema.map(row=><li key={row.key}><LaunchCheck row={row}/></li>)}</ul><h3 className="font-semibold">Intégrations</h3><ul className="grid gap-2 sm:grid-cols-2">{launch.settings.map(row=><li key={row.key}><LaunchCheck row={row}/></li>)}</ul></>:<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Diagnostic indisponible : aucun état technique du lancement confirmé.</p>}
+        {launch?.isolation.state==="present"&&launch.settings.some(row=>row.key==="storage"&&row.state==="configured")?<StorageProbeForm/>:null}
+        <div className="grid gap-2 rounded-xl border border-line p-4"><h3 className="font-semibold">Essais réels non vérifiés</h3>
+          <ul className="list-disc space-y-2 pl-5 text-sm">
+            <li>Réservation de bout en bout avec passager fictif : tarif, demande, acceptation, annulation et reçu.</li>
+            <li>GPS et notifications Android/iOS : essai physique avec chauffeurs consentants, hors production.</li>
+            <li>Stockage privé et alertes e-mail : vérifier avec pièces fictives et une boîte de recette.</li>
+            <li>Aucun paiement réel : vérifier uniquement le parcours simulé et les conditions avant activation.</li>
+            <li>Publication mobile : comptes développeurs, autorisations, signature et vérification sur téléphone.</li>
+            <li>Avant un lancement commercial : documents et assurance, conditions légales, sauvegarde et validation de la version de production.</li>
+          </ul>
+        </div>
+      </section>
       {!report ? <p role="alert" className="rounded-2xl bg-accent-soft p-5">Impossible de vérifier le pilote pour le moment. Aucun résultat n’est confirmé. Réessaie dans un instant.</p> : <>
         <section aria-labelledby="technique" className="grid gap-3 rounded-3xl border border-line bg-raised p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -66,4 +84,9 @@ export default async function AdminPilotPage() {
       </>}
     </main>
   );
+}
+
+function LaunchCheck({row}:{row:LaunchRow}){
+ const style=row.state==="missing"||row.state==="blocked"?"bg-accent-soft":"bg-sunken";
+ return <div className="grid h-full gap-1 rounded-xl border border-line bg-surface p-3 text-sm"><div className="flex flex-wrap items-start justify-between gap-2"><span className="font-semibold">{row.label}</span><span className={`rounded-full px-2 py-1 text-xs font-semibold ${style}`}>{LAUNCH_STATES[row.state]}</span></div><p className="text-muted">{row.detail}</p></div>;
 }

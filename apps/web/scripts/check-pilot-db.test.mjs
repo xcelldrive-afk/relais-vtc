@@ -65,3 +65,17 @@ test("la recette de lancement exécute les six scénarios critiques de paiement 
   assert.throws(()=>planFixtures(migrations,fixtures.filter(f=>f!==fixture)),/fixture/i);
  }
 });
+
+import { rejectedConcurrentSeries } from "./check-pilot-db-series.mjs";
+test("le second UUID de série chevauchante est refusé pour P4129, jamais par timeout ni erreur générique",()=>{
+ const ok={status:3,stderr:"psql:<stdin>:6: ERROR:  P4129: Série en chevauchement\n"};
+ assert.equal(rejectedConcurrentSeries(ok),true);
+ for(const r of [{...ok,status:0},{...ok,signal:"SIGTERM"},{...ok,error:new Error("Docker")},{...ok,stderr:"ERROR:  55P03: lock timeout"},{...ok,stderr:"ERROR:  P4090: Tentative déjà utilisée"},{...ok,stderr:ok.stderr+"ERROR:  P0001: autre"}]) assert.equal(rejectedConcurrentSeries(r),false);
+});
+
+test("la recette exige les deux scénarios de confidentialité des justificatifs",()=>{
+ const docs=["0022_documents_chauffeur.sql","0070_vehicle_documents.sql"];
+ const fixtures=[...new Set([...REQUIRED_FIXTURES,...docs])];
+ const migrations=fixtures.map(f=>f.replace(/\.sql$/,"_migration.sql"));
+ for(const fixture of docs){assert.ok(planFixtures(migrations,fixtures).some(p=>p.fixture===fixture));assert.throws(()=>planFixtures(migrations,fixtures.filter(f=>f!==fixture)),/fixture/i);}
+});
