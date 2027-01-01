@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DRIVER_TOOL_GROUPS, ADMIN_TOOL_GROUPS, currentTool } from "./pilot-workspace-tools";
+import { DRIVER_TOOL_GROUPS, ADMIN_TOOL_GROUPS, adminToolGroups, currentTool } from "./pilot-workspace-tools";
 
 describe("navigation des outils pilote", () => {
   it.each([
@@ -21,6 +21,7 @@ describe("navigation des outils pilote", () => {
   ])("trouve le raccourci administrateur le plus précis pour %s", (path, href) => {
     expect(currentTool(path, ADMIN_TOOL_GROUPS)?.href).toBe(href);
   });
+  it("affiche le répertoire professionnel seulement dans le menu pilote",()=>{expect(currentTool("/admin/reseau",adminToolGroups(true))?.label).toBe("Répertoire professionnel");expect(currentTool("/admin/reseau",adminToolGroups(false))).toBeUndefined();});
   it("ignore les autres espaces et les chemins ressemblants", () => {
     expect(currentTool(null, DRIVER_TOOL_GROUPS)).toBeUndefined();
     expect(currentTool("/espace/chiffres-archives", DRIVER_TOOL_GROUPS)).toBeUndefined();

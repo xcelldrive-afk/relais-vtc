@@ -27,6 +27,10 @@ describe("addDocumentAction", () => {
     await expect(addDocumentAction("permis", null, form(null))).resolves.toEqual({ error: "Choisis un fichier (PDF ou photo)." });
   });
 
+  it("refuse un fichier trop lourd avant lecture et appel métier",async()=>{
+    const result=await addDocumentAction("permis",null,form(new Blob([new Uint8Array(4_000_001)])));
+    expect(result?.error).toContain("4 Mo");expect(lib.addDocument).not.toHaveBeenCalled();
+  });
   it("dépose la pièce : message", async () => {
     await expect(addDocumentAction("carte_vtc", null, form(new Blob([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])]), "2030-01-31"))).resolves.toEqual({
       info: "Pièce envoyée. XCELL la vérifie et tu es prévenu dans l'appli.",

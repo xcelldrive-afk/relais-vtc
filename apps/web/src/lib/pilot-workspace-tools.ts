@@ -70,6 +70,7 @@ export const ADMIN_TOOL_GROUPS: readonly ToolGroup[] = [
   ] },
   { label: "Comptes et contrôles", links: [
     { href: "/admin/acquisition", label: "Visites et demandes" },
+    { href: "/admin/reseau", label: "Répertoire professionnel" },
     { href: "/admin/invitations", label: "Inviter des chauffeurs" },
     { href: "/admin/entreprises", label: "Comptes entreprises" },
     { href: "/admin/demandes-entreprises", label: "Demandes entreprises" },
@@ -82,7 +83,7 @@ export const ADMIN_TOOL_GROUPS: readonly ToolGroup[] = [
   ] },
 ];
 
-const TEST_ONLY = new Set(["/admin/paiements", "/admin/pilote"]);
+const TEST_ONLY = new Set(["/admin/paiements", "/admin/pilote", "/admin/reseau"]);
 /** Les écrans qui n'existent que dans l'environnement de test sortent du menu ailleurs. */
 export const adminToolGroups = (pilot: boolean): readonly ToolGroup[] =>
   pilot ? ADMIN_TOOL_GROUPS : ADMIN_TOOL_GROUPS.map((g) => ({ ...g, links: g.links.filter((l) => !TEST_ONLY.has(l.href)) }));

@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { DOC_KINDS, type DocKind } from "@/lib/drivers/document-kinds";
-import { listDocuments, type DocState } from "@/lib/drivers/documents";
+import { listDocuments, driverDocumentUploadEnabled, type DocState } from "@/lib/drivers/documents";
 import { removeDocumentAction } from "./actions";
 import { DocUpload } from "./doc-upload";
 
@@ -24,6 +24,7 @@ async function Content() {
   await connection();
   const id = await driverIdOrRedirect();
   const docs = await listDocuments(id);
+  const canUpload=driverDocumentUploadEnabled();
   const byKind = new Map(docs.map((d) => [d.kind, d]));
   const approved = docs.filter((d) => d.state === "approved" || d.state === "expiring").length;
   return (
@@ -32,6 +33,7 @@ async function Content() {
         {approved} pièce{approved > 1 ? "s" : ""} validée{approved > 1 ? "s" : ""} sur {Object.keys(DOC_KINDS).length}. XCELL s&apos;en sert pour vérifier ton compte.
         Tes pièces ne sont visibles que par toi et par XCELL.
       </p>
+      {!canUpload&&<p role="status" className="rounded-2xl bg-accent-soft p-3 text-sm">Le dépôt de justificatifs n’est pas encore ouvert. N’envoie pas de pièce réelle pendant la recette.</p>}
       <ul className={group}>
       {(Object.entries(DOC_KINDS) as [DocKind, string][]).map(([kind, label]) => {
         const d = byKind.get(kind);
@@ -51,7 +53,7 @@ async function Content() {
                     {d.expiresOn && <p>Valable jusqu&apos;au {day(d.expiresOn)}</p>}
                     {d.state === "rejected" && d.note && <p className="rounded-xl bg-accent-soft p-3">Motif : {d.note}</p>}
                     <div className="flex flex-wrap gap-2">
-                      <a href={`/espace/pieces/${d.id}`} target="_blank" rel="noreferrer" className={btn.secondary}>Voir</a>
+                      <a href={`/espace/pieces/${d.id}`} className={btn.secondary}>Télécharger</a>
                       {d.status !== "approved" && (
                         <form action={removeDocumentAction.bind(null, d.id)}>
                           <button type="submit" className={btn.secondary}>Retirer</button>
@@ -60,7 +62,7 @@ async function Content() {
                     </div>
                   </div>
                 )}
-                {(!d || d.state !== "submitted") && <DocUpload kind={kind} label={label} hasDoc={Boolean(d)} />}
+                {canUpload && (!d || d.state !== "submitted") && <DocUpload kind={kind} label={label} hasDoc={Boolean(d)} />}
               </div>
             </details>
           </li>

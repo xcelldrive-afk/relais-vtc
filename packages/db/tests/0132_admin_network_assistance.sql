@@ -1,0 +1,41 @@
+-- Rattachement de fiches fictives à l'exploitation assistance ; aucune mission ni paiement.
+DO $test$
+DECLARE adm uuid:='13200000-0000-4000-8000-000000000001'; nonadm uuid:='13200000-0000-4000-8000-000000000002';
+ a uuid; b uuid; c uuid; d uuid; rev uuid; rev2 uuid; x uuid; y uuid; failed boolean;
+BEGIN
+ ASSERT to_regprocedure('app.admin_activate_network_assistance(uuid,uuid,integer,integer,text)') IS NOT NULL,'Activation assistance absente';
+ INSERT INTO app.profiles(id,display_name,role) VALUES(adm,'Admin fictif','admin'),(nonadm,'Autre fictif','driver');
+ INSERT INTO app.assistance_companies(name,payment_days,margin_bp,active) VALUES('Assisteur déjà connu',31,1200,false) RETURNING id INTO y;
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',adm::text,true);
+ a:=app.admin_add_network_contact('assistance','Assisteur fictif',NULL,'a@example.test',NULL,'Nantes','Note privée');
+ b:=app.admin_add_network_contact('assistance','ASSISTEUR FICTIF',NULL,NULL,NULL,'Rennes',NULL);
+ c:=app.admin_add_network_contact('assistance','Assisteur déjà connu',NULL,NULL,NULL,'Nantes',NULL);
+ d:=app.admin_add_network_contact('driver','Chauffeur fictif',NULL,NULL,NULL,'Nantes',NULL);
+ SELECT revision INTO rev FROM app.admin_network_contacts WHERE id=a;
+ failed:=false; BEGIN PERFORM app.admin_activate_network_assistance(a,rev,181,1000,NULL); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Délai invalide accepté';
+ failed:=false; BEGIN PERFORM app.admin_activate_network_assistance(a,rev,45,499,NULL); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Marge invalide acceptée';
+ x:=app.admin_activate_network_assistance(a,rev,45,1500,'Péages');
+ ASSERT (SELECT assistance_company_id FROM app.admin_network_contacts WHERE id=a)=x,'Lien non enregistré';
+ ASSERT (SELECT active AND payment_days=45 AND margin_bp=1500 AND accepted_fees='Péages' AND contact_email='a@example.test' FROM app.assistance_companies WHERE id=x),'Conditions non conservées';
+ ASSERT app.admin_activate_network_assistance(a,rev,45,1500,'Péages')=x,'Rejeu ne retrouve pas la société';
+ failed:=false; BEGIN PERFORM app.admin_activate_network_assistance(a,rev,30,1500,'Péages'); EXCEPTION WHEN invalid_parameter_value OR serialization_failure THEN failed:=true; END; ASSERT failed,'Rejeu modifie conditions';
+ SELECT revision INTO rev2 FROM app.admin_network_contacts WHERE id=b;
+ failed:=false; BEGIN PERFORM app.admin_activate_network_assistance(b,rev2,45,1500,NULL); EXCEPTION WHEN unique_violation THEN failed:=true; END; ASSERT failed,'Société doublon casse différente';
+ SELECT revision INTO rev FROM app.admin_network_contacts WHERE id=c;
+ ASSERT app.admin_link_network_assistance(c,rev,y)=y,'Rattachement existant refusé';
+ ASSERT (SELECT NOT active AND payment_days=31 AND margin_bp=1200 FROM app.assistance_companies WHERE id=y),'Conditions existantes modifiées ou activation implicite';
+ ASSERT app.admin_link_network_assistance(c,rev,y)=y,'Rattachement rejoué';
+ failed:=false; BEGIN PERFORM app.admin_link_network_assistance(b,rev2,y); EXCEPTION WHEN unique_violation THEN failed:=true; END; ASSERT failed,'Même assisteur lié à deux fiches';
+ SELECT revision INTO rev FROM app.admin_network_contacts WHERE id=d;
+ failed:=false; BEGIN PERFORM app.admin_activate_network_assistance(d,rev,45,1500,NULL); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Fiche chauffeur traitée comme assistance';
+ PERFORM app.admin_archive_network_contact(a,true);
+ ASSERT (SELECT active FROM app.assistance_companies WHERE id=x),'Archivage fiche a modifié exploitation';
+ PERFORM set_config('app.user_id',nonadm::text,true);
+ failed:=false; BEGIN PERFORM app.admin_link_network_assistance(b,rev2,x); EXCEPTION WHEN insufficient_privilege THEN failed:=true; END; ASSERT failed,'Rattachement non-admin';
+ ASSERT (SELECT count(*) FROM app.admin_network_contacts)=0,'Fiches visibles non-admin';
+ RESET ROLE;
+ ASSERT (SELECT count(*) FROM app.assistance_companies)=2,'Nombre sociétés incorrect';
+ ASSERT (SELECT count(*) FROM app.bookings)=0 AND (SELECT count(*) FROM app.notifications)=0,'Mission ou notification créée';
+ ASSERT (SELECT count(*) FROM app.audit_logs WHERE action IN ('network.assistance_created','network.assistance_linked'))=2,'Audit ou idempotence incorrecte';
+ RAISE EXCEPTION 'TESTS_OK';
+END $test$;

@@ -75,6 +75,6 @@ describe("réserver une série", () => {
     expect(written).toEqual([]);
   });
   it("refus de la base traduits", async () => {
-    for (const [fail, reason] of [[{ code: "P4090" }, "reused"], [{ code: "P0001", message: "Trop de demandes" }, "too_many"], [{ code: "P0002" }, "driver"]] as const) { state.fail = fail; await expect(book()).rejects.toMatchObject({ reason }); }
+    for (const [fail, reason] of [[{ code: "P4090" }, "reused"], [{ code: "P4129" }, "overlap"], [{ code: "P0001", message: "Trop de demandes" }, "too_many"], [{ code: "P0002" }, "driver"]] as const) { state.fail = fail; await expect(book()).rejects.toMatchObject({ reason }); }
   });
 });

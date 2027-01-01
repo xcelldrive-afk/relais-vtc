@@ -50,8 +50,8 @@ async function Content({ params, searchParams }: { params: Promise<{ id: string 
                     Envoyée le {when(d.uploadedAt)}{d.expiresOn ? ` · valable jusqu'au ${day(d.expiresOn)}` : " · sans date de fin"}
                     {d.note ? ` · motif : ${d.note}` : ""}
                   </p>
-                  <a href={`/espace/pieces/${d.id}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center self-start rounded-xl border border-line px-3 text-sm font-semibold">
-                    Ouvrir la pièce
+                  <a href={`/espace/pieces/${d.id}`} className="flex min-h-11 items-center self-start rounded-xl border border-line px-3 text-sm font-semibold">
+                    Télécharger la pièce
                   </a>
                   {d.status === "submitted" && (
                     <form action={reviewDocumentAction.bind(null, id)} className="flex flex-col gap-2">
