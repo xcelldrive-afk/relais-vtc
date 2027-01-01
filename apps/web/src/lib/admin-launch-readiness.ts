@@ -1,7 +1,7 @@
 import "server-only";
 import {withUser} from "@/lib/db";
 import {qaPilotEnvironment} from "@/lib/orders/qa-dispatch";
-import {isAccountBookingEnabled} from "@/lib/pilot-config";
+import {isAccountBookingEnabled,pilotStorageErrors} from "@/lib/pilot-config";
 import {isPilotCheckoutEnabled} from "@/lib/payments/pilot-checkout";
 type Env=Record<string,string|undefined>;
 export const LAUNCH_STATES={present:"Présent (schéma)",configured:"Réglages présents",missing:"Manquant",disabled:"Désactivé",unknown:"Non vérifié",blocked:"Bloqué"} as const;
@@ -22,10 +22,9 @@ type SchemaKey=keyof typeof schemaLabels;
 const keys=Object.keys(schemaLabels) as SchemaKey[];
 const stateRow=(key:string,label:string,state:LaunchState,detail:string):LaunchRow=>({key,label,state,detail});
 const present=(env:Env,key:string)=>Boolean(env[key]?.trim());
-const every=(env:Env,fields:string[])=>fields.every(k=>present(env,k));
 const settings=(env:Env,isolated:boolean):LaunchRow[]=>{
  const status=(enabled:boolean):LaunchState=>isolated?(enabled?"configured":"disabled"):"unknown";
- const hasStorage=every(env,["NEON_STORAGE_ENDPOINT","NEON_STORAGE_REGION","NEON_STORAGE_BUCKET","NEON_STORAGE_ACCESS_KEY_ID","NEON_STORAGE_SECRET_ACCESS_KEY"])&&present(env,"RELAIS_PILOT_STORAGE_BUCKET")&&env.NEON_STORAGE_BUCKET===env.RELAIS_PILOT_STORAGE_BUCKET;
+ const hasStorage=pilotStorageErrors(env).length===0;
  const google=present(env,"GOOGLE_ROUTES_API_KEY")||present(env,"GOOGLE_MAPS_API_KEY");
  const transport=env.RELAIS_PILOT_TRANSPORT_LOOKUP==="1";
  const flight=transport&&(present(env,"RELAIS_PILOT_FLIGHTBYTE_KEY")||present(env,"RELAIS_PILOT_AIRLABS_KEY"));
@@ -33,7 +32,7 @@ const settings=(env:Env,isolated:boolean):LaunchRow[]=>{
  const ai=env.RELAIS_PILOT_MISTRAL_INTAKE==="1"&&present(env,"MISTRAL_API_KEY");
  return [
  stateRow("account_flag","Historique autonome du passager",status(isAccountBookingEnabled(env)),"Réglage seulement ; connexion et réservation sur téléphone à vérifier."),
- stateRow("storage","Stockage privé des justificatifs",status(hasStorage),"Région et seau pilote attendus. Aucun fichier n’a été lu, envoyé ou supprimé."),
+ stateRow("storage","Stockage privé des justificatifs",status(hasStorage),"Région, seau et endpoint de branche pilote attendus. Aucun fichier n’a été lu, envoyé ou supprimé."),
  stateRow("routes","Google Maps / Routes",status(google),"La présence d’une clé ne confirme ni quota ni réponse ; le calcul de secours est distinct."),
  stateRow("flight","Horaires de vols",status(flight),"Aucune requête au fournisseur ni statut de vol confirmé."),
  stateRow("rail","Horaires des trains",status(rail),"Aucune requête SNCF ni disponibilité en temps réel confirmée."),

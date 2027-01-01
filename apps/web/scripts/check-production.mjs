@@ -11,11 +11,23 @@ const commercialDb = (value) => {
     return ["postgres:","postgresql:"].includes(uri.protocol) && !!uri.hostname && !!db && !db.includes("/") && db.toLowerCase() !== "relais_pilote";
   } catch { return false; }
 };
+const storageEndpoint = (value) => {
+  try {
+    const uri = new URL(value);
+    return uri.protocol === "https:" && !!uri.hostname && !uri.username && !uri.password &&
+      !uri.port && uri.href === uri.origin + "/" && !uri.hostname.startsWith("br-green-forest-bh9hcpew.storage.");
+  } catch { return false; }
+};
+const storageProblems = (env) => [
+  ...all("NEON_STORAGE_REGION", "NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY")(env),
+  ...(!storageEndpoint(text(env,"NEON_STORAGE_ENDPOINT")) ? ["NEON_STORAGE_ENDPOINT"] : []),
+  ...(!text(env,"NEON_STORAGE_BUCKET") || text(env,"NEON_STORAGE_BUCKET") === "relais-vtc-pilote-prive" ? ["NEON_STORAGE_BUCKET"] : [])
+];
 export const CHECKS = [
   ["Appli complète activée", (env) => (text(env, "RELAIS_APP_COMPLETE") === "1" ? [] : ["RELAIS_APP_COMPLETE"])],
   ["Base de données", (env) => ["DATABASE_URL", ...(text(env,"DATABASE_URL_UNPOOLED")?["DATABASE_URL_UNPOOLED"]:[])].filter(k=>!commercialDb(text(env,k)))],
   ["Comptes (Neon Auth)", (env) => [...all("NEON_AUTH_BASE_URL")(env), ...(text(env, "NEON_AUTH_COOKIE_SECRET").length < 32 ? ["NEON_AUTH_COOKIE_SECRET"] : [])]],
-  ["Photos et justificatifs", all("NEON_STORAGE_ENDPOINT", "NEON_STORAGE_REGION", "NEON_STORAGE_BUCKET", "NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY")],
+  ["Photos et justificatifs", storageProblems],
   ["Adresse définitive du site", (env) => (/^https:\/\/(?!.*\.vercel\.app)[a-z0-9.-]+\.[a-z]{2,}\/?$/.test(text(env, "NEXT_PUBLIC_SITE_URL")) ? [] : ["NEXT_PUBLIC_SITE_URL"])],
   ["E-mails (Brevo)", (env) => [...all("BREVO_API_KEY")(env), ...(/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(text(env, "NOTIFY_FROM_EMAIL")) ? [] : ["NOTIFY_FROM_EMAIL"])]],
   ["Notifications du téléphone", all("RELAIS_VAPID_PUBLIC_KEY", "RELAIS_VAPID_PRIVATE_KEY")],

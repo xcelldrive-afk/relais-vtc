@@ -14,3 +14,16 @@ Contrôle Vercel en lecture seule le 1 janvier : le domaine public et www pointe
 6. Mise en service : pièces pro et assurances, conditions légales, sauvegarde et vérification du déploiement commercial, migration distincte autorisée. Garder le paiement réel désactivé jusqu'à validation séparée ; confirmer les conditions du premier trajet commercial et plan de retour arrière.
 
 Le contrôle `pnpm --filter @relais/web production:check` est une vérification de réglages sans réseau. Il échoue si le stockage est incomplet, si la base déclarée cible relais_pilote ou si un réglage de pilote mobile/GPS est présent. Il ne valide pas les valeurs ni les accès effectifs aux services.
+
+## Raccordement du stockage privé de test
+Le coffre vide `relais-vtc-pilote-prive` (visibilité Private) a été créé avec accord explicite le 1 janvier dans le projet Neon séparé `relais-vtc-pilote`. Région AWS Europe (Francfort). La branche racine de ce projet de test s'appelle « production » dans la console, mais elle n'est pas le projet commercial. Aucune pièce déposée ni configuration commerciale modifiée.
+
+Neon Object Storage gère les opérations S3 utilisées ici, avec adressage de type path-style ; le plan Free inclut 5 Go de stockage par projet et 5 Go de transfert public mensuel partagé avec les autres services. Voir https://neon.com/docs/storage/overview et https://neon.com/docs/introduction/plans.
+
+Avant de connecter : relever l'origine HTTPS exacte de la branche Neon isolée, la comparer à l'endpoint de stockage, créer une clé de branche dédiée aux seules permissions storage:read et storage:write (jamais une clé d'administration). Configurer uniquement la Preview de release/pilote-chauffeurs-v1 :
+- `NEON_STORAGE_ENDPOINT` et `RELAIS_PILOT_STORAGE_ENDPOINT` : même origine de stockage de branche, sans chemin ni identifiants.
+- `NEON_STORAGE_REGION` : région AWS correspondant à l'endpoint, telle qu'indiquée par Neon.
+- `NEON_STORAGE_BUCKET` et `RELAIS_PILOT_STORAGE_BUCKET` : nom exact du coffre privé.
+- `NEON_STORAGE_ACCESS_KEY_ID`, `NEON_STORAGE_SECRET_ACCESS_KEY` : paramètres sensibles de branche, directement dans le coffre de variables Vercel. Pas de valeur dans Git, le chat ou les journaux.
+
+Le service refuse un stockage hors branche Preview autorisée, une origine inattendue ou non TLS, une région divergente ; la production refuse explicitement le coffre et le host pilote connus. Une configuration complète n'est pas une preuve d'accès. Après compilation, tester avec un objet aléatoire synthétique dans un chemin de recette distinct (lecture anonyme refusée, taille et empreinte attendues, lecture signée, suppression vérifiée, accès d'un autre compte refusé) ; ne jamais utiliser une vraie pièce professionnelle lors de ces essais. Le stockage commercial reste à configurer séparément après validation.

@@ -15,7 +15,7 @@ const checks = [
   ["Neon (données)", has("DATABASE_URL"), "branche de test recommandée"],
   ["Neon Auth", has("NEON_AUTH_BASE_URL") && has("NEON_AUTH_COOKIE_SECRET"), "requis pour l’espace chauffeur"],
   ["Brevo (e-mails)", has("BREVO_API_KEY") && has("NOTIFY_FROM_EMAIL"), "notifications internes sans Brevo"],
-  ["Neon Storage", ["NEON_STORAGE_ENDPOINT", "NEON_STORAGE_BUCKET", "NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY"].every(has), "photos et justificatifs"],
+  ["Neon Storage", ["NEON_STORAGE_ENDPOINT", "NEON_STORAGE_REGION", "NEON_STORAGE_BUCKET", "NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY"].every(has), "photos et justificatifs"],
 ];
 for (const [label, ready, alternate] of checks) {
   console.log(`${label} : ${ready ? "configuration présente (non vérifiée en ligne)" : `non configuré · ${alternate}`}`);
