@@ -9,6 +9,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { exerciseConcurrentAcceptance } from "./check-pilot-db-concurrency.mjs";
 import { exerciseConcurrentRoundTrip } from "./check-pilot-db-round-trip.mjs";
 import { exerciseConcurrentInstant } from "./check-pilot-db-instant.mjs";
+import { exerciseConcurrentSeries } from "./check-pilot-db-series.mjs";
 
 export const REQUIRED_FIXTURES=Object.freeze([
  "0001_parcours.sql",
@@ -28,6 +29,11 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0126_gps_test_offers.sql",
  "0127_business_ops_pagination.sql",
  "0128_platform_catalog.sql",
+ "0129_series_overlap_guard.sql",
+ "0130_admin_network_contacts.sql",
+ "0131_admin_network_invites.sql",
+ "0132_admin_network_assistance.sql",
+ "0133_admin_network_referrers.sql",
 ]);
 
 export function fixturePassed(result){
@@ -123,7 +129,8 @@ async function main(){
   await exerciseConcurrentAcceptance({query,openPsql});
   await exerciseConcurrentRoundTrip({query,openPsql});
   await exerciseConcurrentInstant({query,openPsql});
-  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier avec rollback et trois scénarios concurrents. Aucun compte, trajet ou envoi réel.`);
+  await exerciseConcurrentSeries({query,openPsql});
+  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier avec rollback et quatre scénarios concurrents. Aucun compte, trajet ou envoi réel.`);
  } finally {
   if(/^[a-f0-9]{64}$/.test(id)){
    const removal=docker(["rm","-f",id],{timeout:15000});
