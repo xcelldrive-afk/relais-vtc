@@ -2,13 +2,16 @@ import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
 const h=vi.hoisted(()=>({auth:vi.fn(),begin:vi.fn(),update:vi.fn(),stop:vi.fn()}));
 vi.mock("@/lib/auth",()=>({requireDriverId:h.auth}));
 vi.mock("@/lib/orders/gps-presence",()=>({beginGps:h.begin,updateGps:h.update,stopGps:h.stop,validGpsFix:(x:unknown)=>x!==null&&typeof x==="object"&&"lat" in x,validGpsSession:(s:unknown)=>s==="fixture-session"}));
+import {qaPilotFixture} from "@/lib/orders/qa-env.fixture";
 const {POST}=await import("./route");
 const driver="11111111-1111-1111-1111-111111111111";
 const origin="https://relais.example";
 const req=(body:unknown,o=origin)=>new Request(origin+"/api/dispatch/gps",{method:"POST",headers:{"content-type":"application/json",origin:o},body:JSON.stringify(body)});
-beforeEach(()=>{vi.clearAllMocks();h.auth.mockResolvedValue(driver);vi.stubEnv("RELAIS_QA_DRIVER_IDS",driver);vi.stubEnv("RELAIS_QA_FROM",new Date(Date.now()-60000).toISOString());vi.stubEnv("RELAIS_QA_UNTIL",new Date(Date.now()+60000).toISOString());vi.stubEnv("RELAIS_QA_DISPATCH_SECRET","x".repeat(32));h.begin.mockResolvedValue("fixture-session");h.update.mockResolvedValue(true);h.stop.mockResolvedValue(undefined);});
+beforeEach(()=>{vi.clearAllMocks();for(const [key,value] of Object.entries(qaPilotFixture))vi.stubEnv(key,value);h.auth.mockResolvedValue(driver);vi.stubEnv("RELAIS_QA_DRIVER_IDS",driver);vi.stubEnv("RELAIS_QA_FROM",new Date(Date.now()-60000).toISOString());vi.stubEnv("RELAIS_QA_UNTIL",new Date(Date.now()+60000).toISOString());vi.stubEnv("RELAIS_QA_DISPATCH_SECRET","x".repeat(32));h.begin.mockResolvedValue("fixture-session");h.update.mockResolvedValue(true);h.stop.mockResolvedValue(undefined);});
 afterEach(()=>vi.unstubAllEnvs());
 describe("API GPS privée",()=>{
+ it("n’effectue aucune écriture GPS hors pilote, même pour l’arrêt",async()=>{vi.stubEnv("VERCEL_ENV","production");for(const body of [{action:"begin"},{action:"fix",session:"fixture-session",fix:{lat:47}},{action:"stop",session:"fixture-session"}])expect((await POST(req(body))).status).toBe(503);expect(h.begin).not.toHaveBeenCalled();expect(h.update).not.toHaveBeenCalled();expect(h.stop).not.toHaveBeenCalled();});
+ it("autorise l’arrêt dans le pilote après clôture",async()=>{vi.stubEnv("RELAIS_QA_UNTIL",new Date(Date.now()-1000).toISOString());expect((await POST(req({action:"stop",session:"fixture-session"}))).status).toBe(200);expect(h.stop).toHaveBeenCalledWith(driver,"fixture-session");});
  it("refuse la requête externe avant de vérifier ou modifier la session",async()=>{expect((await POST(req({action:"begin"},"https://other.example"))).status).toBe(403);expect(h.auth).not.toHaveBeenCalled();expect(h.begin).not.toHaveBeenCalled();});
  it("refuse un compte hors liste de test même connecté",async()=>{h.auth.mockResolvedValueOnce("22222222-2222-2222-2222-222222222222");expect((await POST(req({action:"begin"}))).status).toBe(409);expect(h.begin).not.toHaveBeenCalled();});
  it("refuse sans compte chauffeur",async()=>{h.auth.mockRejectedValueOnce(Error("no"));expect((await POST(req({action:"begin"}))).status).toBe(401);expect(h.begin).not.toHaveBeenCalled();});
