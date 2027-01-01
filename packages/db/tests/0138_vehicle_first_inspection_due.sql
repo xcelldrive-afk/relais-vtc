@@ -1,11 +1,14 @@
 DO $test$
 DECLARE a uuid:='11111111-1111-4111-8111-111111111111'; b uuid:='22222222-2222-4222-8222-222222222222'; adm uuid:='33333333-3333-4333-8333-333333333333'; va uuid; vb uuid; cg uuid; newcg uuid; ct uuid;
- today date:=(now() AT TIME ZONE 'Europe/Paris')::date; recent date:=(today-interval '6 months')::date; past date:=(today-interval '1 year')::date; deadlines record; blocked boolean;
+ today date:=(now() AT TIME ZONE 'Europe/Paris')::date; recent date:=(today-interval '6 months')::date; past date:=(today-interval '1 year')::date; deadlines record; blocked boolean; notifications_before int;
 BEGIN
  INSERT INTO app.profiles(id,display_name,role) VALUES(a,'A fictif','driver'),(b,'B fictif','driver'),(adm,'Admin fictif','admin');
  INSERT INTO app.drivers(id,slug,company_name,status) VALUES(a,'first-ct-a','A test','verified'),(b,'first-ct-b','B test','pending');
  INSERT INTO app.vehicles(driver_id,make,model,plate,is_active) VALUES(a,'Tesla','Y','AB-123-CD',false) RETURNING id INTO va;
  INSERT INTO app.vehicles(driver_id,make,model,plate,is_active) VALUES(b,'Mercedes','V','CD-456-EF',false) RETURNING id INTO vb;
+ -- Le trigger 0006 de l'inscription fictive B pending a créé une alerte interne avant la recette.
+ SELECT count(*) INTO notifications_before FROM app.notifications;
+ ASSERT notifications_before=1 AND (SELECT count(*) FROM app.notifications WHERE kind='driver_signup' AND about_driver_id=b AND recipient_id=adm)=1, 'CT-baseline-inscription';
  SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
  ASSERT (SELECT states->>'controle_technique' FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va)='missing', 'CT-assertion-1';
  cg:=(app.prepare_vehicle_document(va,'carte_grise',repeat('a',64),'application/pdf',8,NULL)->>'id')::uuid;
@@ -55,6 +58,7 @@ BEGIN
  ASSERT (SELECT first_inspection_due FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va) IS NULL, 'CT-assertion-25';
  RESET ROLE;
  ASSERT NOT EXISTS(SELECT 1 FROM app.vehicles WHERE id IN(va,vb) AND is_active), 'CT-assertion-26';
- ASSERT NOT EXISTS(SELECT 1 FROM app.notifications), 'CT-assertion-27';
+ ASSERT (SELECT count(*) FROM app.notifications)=notifications_before
+  AND (SELECT count(*) FROM app.notifications WHERE kind='driver_signup' AND about_driver_id=b AND recipient_id=adm)=1, 'CT-aucune-nouvelle-notification';
  RAISE EXCEPTION 'TESTS_OK';
 END $test$;
