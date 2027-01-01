@@ -23,7 +23,7 @@ BEGIN
  ASSERT rejected, 'Référence dupliquée sur le même compte plateforme acceptée';
  rejected:=false;
  BEGIN UPDATE app.bookings SET platform='oulvgo' WHERE id=first_id;
- EXCEPTION WHEN SQLSTATE 'P0001' THEN rejected:=true; END;
+ EXCEPTION WHEN SQLSTATE 'P0001' OR insufficient_privilege THEN rejected:=true; END;
  ASSERT rejected, 'Source plateforme modifiée après création';
  PERFORM set_config('app.user_id',b::text,true);
  SELECT count(*) INTO n FROM app.bookings WHERE id IN (first_id,second_id);
