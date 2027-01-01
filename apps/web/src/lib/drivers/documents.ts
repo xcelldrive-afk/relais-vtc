@@ -16,7 +16,7 @@ export type DocStatus = "submitted" | "approved" | "rejected";
 export type DocState = DocStatus | "expiring" | "expired";
 
 export class DriverDocError extends Error {
-  constructor(public readonly reason: "storage_off" | "kind" | "type" | "size" | "expires" | "not_found") {
+  constructor(public readonly reason: "storage_off" | "kind" | "type" | "size" | "expires" | "not_found" | "upload_failed" | "upload_uncertain") {
     super(`Pièce : ${reason}`);
     this.name = "DriverDocError";
   }
@@ -55,27 +55,59 @@ export function driverDocumentUploadEnabled():boolean {
  return storageConfigured();
 }
 
+/** A SQLSTATE proving that PostgreSQL rejected the transaction, not a lost HTTP response. */
+function confirmedRejection(error:unknown):boolean{
+ const code=(error as {code?:unknown}|null)?.code;
+ return typeof code==="string"&&(/^(22|23|42)[0-9A-Z]{3}$/.test(code)||code==="40001"||code==="40P01");
+}
+/** This key was generated for this call alone. Cleanup is never retried automatically. */
+async function cleanFailedUpload(key:string):Promise<never>{
+ try{await deleteObject(key);}
+ catch{throw new DriverDocError("upload_uncertain");}
+ throw new DriverDocError("upload_failed");
+}
 export async function addDocument(driverId: string, input: { kind: string; expiresOn: string; bytes: Uint8Array }, now: Date = new Date()): Promise<string> {
-  if (!isKind(input.kind)) throw new DriverDocError("kind");
-  const expires = input.expiresOn.trim();
-  if (expires !== "" && (!DAY.test(expires) || expires < toParisLocal(now).slice(0, 10))) throw new DriverDocError("expires");
-  if (input.bytes.length > MAX_DOC_BYTES) throw new DriverDocError("size");
-  const type = detectDocType(input.bytes);
-  if (!type) throw new DriverDocError("type");
-  if (!driverDocumentUploadEnabled()) throw new DriverDocError("storage_off");
-  const id = randomUUID();
-  const key = `documents-chauffeur/${driverId}/${id}.${type.ext}`;
-  await putObject(key, input.bytes, type.mime);
-  try {
-    await withUser(driverId, (sql) => [
-      sql`INSERT INTO app.driver_documents (driver_id, kind, storage_key, mime, expires_on)
-          VALUES (${driverId}, ${input.kind}, ${key}, ${type.mime}, ${expires === "" ? null : expires})`,
-    ]);
-  } catch (e) {
-    await deleteObject(key).catch(() => undefined);
-    throw e;
+ if(!UUID.test(driverId)) throw new DriverDocError("not_found");
+ if(!isKind(input.kind)) throw new DriverDocError("kind");
+ const expires=input.expiresOn.trim();
+ if(expires!==""){
+  const parsed=new Date(expires+"T00:00:00Z");
+  if(!DAY.test(expires)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==expires||expires<toParisLocal(now).slice(0,10))throw new DriverDocError("expires");
+ }
+ if(input.bytes.length>MAX_DOC_BYTES)throw new DriverDocError("size");
+ const type=detectDocType(input.bytes);
+ if(!type)throw new DriverDocError("type");
+ if(!driverDocumentUploadEnabled())throw new DriverDocError("storage_off");
+ const id=randomUUID(),key=`documents-chauffeur/${driverId}/${id}.${type.ext}`;
+ const expiry=expires===""?null:expires;
+ try{await putObject(key,input.bytes,type.mime);}
+ catch{
+  // SQL hasn't started, so a failed upload cannot be referenced by a committed row.
+  return cleanFailedUpload(key);
+ }
+ try{
+  await withUser(driverId,sql=>[
+   sql`INSERT INTO app.driver_documents (driver_id,kind,storage_key,mime,expires_on)
+       VALUES (${driverId},${input.kind},${key},${type.mime},${expiry})`
+  ]);
+ }catch(error){
+  // The HTTP response can be lost after the INSERT commits. Never erase such a file.
+  let rows:unknown;
+  try{
+   [rows]=await withUser(driverId,sql=>[
+    sql`SELECT driver_id,storage_key,kind,mime,to_char(expires_on,'YYYY-MM-DD') AS expires_on
+         FROM app.driver_documents WHERE driver_id=${driverId}::uuid AND storage_key=${key}`
+   ]);
+  }catch{throw new DriverDocError("upload_uncertain");}
+  if(Array.isArray(rows)&&rows.length===1){
+   const r=rows[0] as Record<string,unknown>;
+   if(r?.driver_id===driverId&&r.storage_key===key&&r.kind===input.kind&&r.mime===type.mime&&r.expires_on===expiry)return id;
   }
-  return id;
+  // An absent row immediately after a generic network failure does not rule out a late commit.
+  if(Array.isArray(rows)&&rows.length===0&&confirmedRejection(error))return cleanFailedUpload(key);
+  throw new DriverDocError("upload_uncertain");
+ }
+ return id;
 }
 
 export async function removeDocument(driverId: string, docId: string): Promise<void> {
