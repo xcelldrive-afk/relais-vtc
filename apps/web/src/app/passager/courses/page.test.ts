@@ -2,7 +2,8 @@ import * as React from "react";
 import {createElement,type ReactNode} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
-const user=vi.fn(),bookings=vi.fn(),payments=vi.fn();
+const user=vi.fn(),bookings=vi.fn(),payments=vi.fn(),seriesReceipt=vi.fn();
+vi.mock("@/lib/bookings/passenger-series-receipt",()=>({readPassengerSeriesReceipt:(...a:unknown[])=>seriesReceipt(...a)}));
 vi.mock("@/lib/payments/required-payment-server",()=>({pilotPaymentStates:(...args:unknown[])=>payments(...args)}));
 vi.mock("@/lib/auth",()=>({getCurrentUser:()=>user()}));
 vi.mock("@/lib/passenger-bookings",async orig=>({...await orig<typeof import("@/lib/passenger-bookings")>(),passengerBookings:(...a:unknown[])=>bookings(...a)}));
@@ -11,7 +12,7 @@ vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")},redirect
 vi.mock("next/link",()=>({default:({children,href}:{children:ReactNode;href:string})=>createElement("a",{href},children)}));
 const {default:Page}=await import("./page");
 const params=Promise.resolve({});
-beforeEach(()=>{vi.clearAllMocks();payments.mockResolvedValue({});vi.stubEnv("RELAIS_PILOT","1");vi.stubGlobal("React",React);});
+beforeEach(()=>{vi.clearAllMocks();seriesReceipt.mockResolvedValue(null);payments.mockResolvedValue({});vi.stubEnv("RELAIS_PILOT","1");vi.stubGlobal("React",React);});
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
 describe("écran historique passager",()=>{
   it("sans identité vérifiée : aucune lecture",async()=>{
@@ -61,4 +62,29 @@ describe("reprise depuis une course terminée",()=>{
     expect(html).not.toContain("Réserver à nouveau");
     expect(html).not.toContain("Télécharger le récapitulatif PDF");
   });
+});
+
+describe("reçu de réservations répétées vérifié",()=>{
+ const id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+ beforeEach(()=>{user.mockResolvedValue({id:"passenger",emailVerified:true,email:"passager@example.test"});bookings.mockResolvedValue({counts:{upcoming:0,past:0},items:[]});});
+ it("un ancien paramètre numérique forgé ne prouve aucune réservation",async()=>{
+  const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({serie:"12-12"})}));
+  expect(html).not.toContain("Vos 12 courses sont enregistrées");
+  expect(html).not.toContain("Toutes sont confirmées");
+  expect(html).toContain("Aucune demande à venir");
+ });
+ it("affiche uniquement le nombre lu dans le reçu du compte",async()=>{
+  seriesReceipt.mockResolvedValue({count:3});
+  const html=renderToStaticMarkup(await Page({searchParams:Promise.resolve({serie:id})}));
+  expect(seriesReceipt).toHaveBeenCalledWith("passenger",id);
+  expect(html).toContain("3 dossiers de cette série ont été enregistrés");
+  expect(html).toContain("états actuels");
+  expect(html).not.toContain("Toutes sont confirmées");
+ });
+ it("pas de reçu ou panne : la liste reste accessible sans confirmation inventée",async()=>{
+  seriesReceipt.mockResolvedValue(null);
+  expect(renderToStaticMarkup(await Page({searchParams:Promise.resolve({serie:id})}))).not.toContain("dossiers de cette série");
+  seriesReceipt.mockRejectedValueOnce(Error("offline"));
+  expect(renderToStaticMarkup(await Page({searchParams:Promise.resolve({serie:id})}))).not.toContain("dossiers de cette série");
+ });
 });

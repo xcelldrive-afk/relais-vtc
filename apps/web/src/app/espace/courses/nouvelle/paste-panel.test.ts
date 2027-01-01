@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { RideDraft } from "@relais/shared";
-import { done, PastePanel, type IntakeReader } from "./paste-panel";
+import { done, originalIntakeText, PastePanel, type IntakeReader } from "./paste-panel";
 
 beforeEach(() => vi.stubGlobal("React", React));
 afterEach(() => vi.unstubAllGlobals());
@@ -29,4 +29,12 @@ it("dit ce qui manque dans la demande", () => {
   const d = { pickupAddress: "Gare", dropoffAddress: null, pickupAt: null } as RideDraft;
   expect(done(d)).toContain("il manque l’arrivée et l’heure");
   expect(done({ ...d, dropoffAddress: "Rezé", pickupAt: "2027-01-01T09:00" })).not.toContain("manque");
+});
+
+it("l'indice reçoit uniquement le texte de cette lecture, jamais le texte précédent pour une capture ou un vocal",()=>{
+ expect(originalIntakeText("text","Platform: Trip.com")).toBe("Platform: Trip.com");
+ expect(originalIntakeText("image","ancien texte")).toBeUndefined();
+ expect(originalIntakeText("audio","ancien texte")).toBeUndefined();
+ expect(originalIntakeText("text","x".repeat(4001))).toBeUndefined();
+ expect(originalIntakeText("text",null)).toBeUndefined();
 });

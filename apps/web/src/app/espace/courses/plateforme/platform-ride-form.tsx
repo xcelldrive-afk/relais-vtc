@@ -11,6 +11,8 @@ import { eurosToCents } from "@/lib/money-input";
 import { PastePanel, type IntakeReader } from "../nouvelle/paste-panel";
 import { createPlatformRideAction } from "./actions";
 import { preparePlatformImport, platformRideReady, type PlatformImport } from "./import-draft";
+import { detectPlatformHint, type PlatformHint } from "./source-hint";
+import { PlatformSourceHintCard } from "./source-hint-card";
 
 type Vehicle = RideDraft["vehicleCategory"];
 const vehicles:Record<Vehicle,string>={berline:"Berline",van:"Van",premium:"Premium",electrique:"Électrique"};
@@ -54,6 +56,7 @@ export function PlatformRideForm({ transportPilot = false, reader }: { transport
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
   const [imported, setImported] = useState<PlatformImport | null>(null);
+  const [platformHint, setPlatformHint] = useState<PlatformHint>({kind:"none"});
   const [reviewedPayload, setReviewedPayload] = useState<string | null>(null);
   const [state, action] = useActionState(createPlatformRideAction, null);
 
@@ -65,12 +68,13 @@ export function PlatformRideForm({ transportPilot = false, reader }: { transport
     setAddressRevision((v) => v + 1);
   }
 
-  function applyDraft(d: RideDraft) {
+  function applyDraft(d: RideDraft, _client:unknown, sourceText?:string) {
     const next = preparePlatformImport(d);
     if (!next) return;
     // Un nouveau message est une nouvelle réservation, jamais une relance de l'ancienne.
     setSubmissionId(crypto.randomUUID());
     setImported(next);
+    setPlatformHint(transportPilot?detectPlatformHint(sourceText):{kind:"none"});
     setReviewedPayload(null);
     setPlatform(next.platform);
     setPlatformRef(next.platformRef);
@@ -139,6 +143,7 @@ export function PlatformRideForm({ transportPilot = false, reader }: { transport
               ))}
             </select>
           </label>
+          {transportPilot&&imported&&<PlatformSourceHintCard hint={platformHint} currentPlatform={platform} onChoose={p=>{if(!platform)setPlatform(p);}}/>}
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold text-muted">Référence sur la plateforme</span>
             <input value={platformRef} onChange={(e) => setPlatformRef(e.target.value)} maxLength={60} autoComplete="off" className={box} />

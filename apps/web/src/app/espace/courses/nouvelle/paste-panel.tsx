@@ -25,8 +25,13 @@ export function done(d: RideDraft): string {
   return `Course pré-remplie, il manque ${list}. Vérifie aussi les champs marqués « À vérifier ».`;
 }
 
+/** Le texte original sert uniquement à l’indice local du formulaire appelant. Aucun extrait de capture/vocal ou ancien texte. */
+export function originalIntakeText(field:"text"|"image"|"audio",value:unknown):string|undefined {
+  return field==="text"&&typeof value==="string"&&value.length<=4000?value:undefined;
+}
+
 /** « Coller une demande » : texte, capture ou vocal → brouillon pré-rempli (rien n'est créé). */
-export function PastePanel({ onDraft, reader = "anthropic" }: { onDraft: (draft: RideDraft, client: MatchedClient | null) => void; reader?: IntakeReader }) {
+export function PastePanel({ onDraft, reader = "anthropic" }: { onDraft: (draft: RideDraft, client: MatchedClient | null, sourceText?: string) => void; reader?: IntakeReader }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -45,7 +50,7 @@ export function PastePanel({ onDraft, reader = "anthropic" }: { onDraft: (draft:
       } else if (!data.draft.isRideRequest) {
         setMessage("Ce message ne ressemble pas à une demande de course. Remplis la course à la main.");
       } else {
-        onDraft(data.draft, data.client ?? null);
+        onDraft(data.draft, data.client ?? null, originalIntakeText(field,value));
         setMessage(done(data.draft));
       }
     } catch {

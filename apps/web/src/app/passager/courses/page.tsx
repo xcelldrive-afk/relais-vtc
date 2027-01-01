@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { getCurrentUser } from "@/lib/auth";
 import { passengerIdentity } from "@/lib/passenger-identity";
+import { readPassengerSeriesReceipt } from "@/lib/bookings/passenger-series-receipt";
 import { passengerBookings,passengerBookingView,passengerBookingPage,PASSENGER_PAGE_SIZE,type PassengerView } from "@/lib/passenger-bookings";
 import { isPilotCheckoutEnabled } from "@/lib/payments/pilot-checkout";
 import { pilotPaymentStates } from "@/lib/payments/required-payment-server";
@@ -17,17 +18,16 @@ import { dayLabel,timeLabel,STATUS_LABELS } from "@/lib/booking-labels";
 export const metadata:Metadata={title:"Mes réservations",robots:{index:false,follow:false},referrer:"no-referrer"};
 const views=[["upcoming","À venir"],["past","Historique"]] as const;
 const href=(view:PassengerView,page=1)=>`/passager/courses?vue=${view}${page>1?`&page=${page}`:""}`;
-export default async function PassengerRidesPage({searchParams}:{searchParams:Promise<{vue?:string;page?:string;serie?:string}>}){
+export default async function PassengerRidesPage({searchParams}:{searchParams:Promise<{vue?:string;page?:string;serie?:string|string[]}>}){
   await connection();
   if(!hasFullApp(process.env))notFound();
   const identity=passengerIdentity(await getCurrentUser());
   if(!identity)redirect("/passager");
   const params=await searchParams;
   const view=passengerBookingView(params.vue),page=passengerBookingPage(params.page);
-  const data=await passengerBookings(identity.id,view,page).catch(()=>null);
+  const [data,receipt]=await Promise.all([passengerBookings(identity.id,view,page).catch(()=>null),readPassengerSeriesReceipt(identity.id,params.serie).catch(()=>null)]);
   const payments=await pilotPaymentStates(identity.id,data?.items.map(i=>i.reference)??[]);
   const invoices=view==="past"?await invoicesReady(data?.items.map(i=>i.trackingHref?.split("/").at(-1)??null)??[]):new Set<string>();
-  const series=/^(\d{1,2})-(\d{1,2})$/.exec(typeof params.serie==="string"?params.serie:""),made=series?Number(series[1]):0,sure=series?Math.min(Number(series[2]),made):0;
   const maxPage=data?Math.max(1,Math.ceil(data.counts[view]/PASSENGER_PAGE_SIZE)):1;
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     <Back href="/passager">Mon espace passager</Back>
@@ -35,7 +35,7 @@ export default async function PassengerRidesPage({searchParams}:{searchParams:Pr
       <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Mes réservations</h1>
       <p className="max-w-prose text-muted">Les demandes envoyées depuis votre compte, même si vous avez changé de chauffeur.</p>
     </header>
-    {made>0&&made<=12&&<p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">{made===1?"Votre course est enregistrée":`Vos ${made} courses sont enregistrées`}. {sure===made?(made===1?"Elle est confirmée.":"Toutes sont confirmées."):sure===0?"Le chauffeur vous répond.":`${sure} ${sure>1?"sont confirmées":"est confirmée"}, le chauffeur vous répond pour ${made-sure===1?"la dernière":"les autres"}.`}</p>}
+    {receipt&&<p role="status" className="rounded-2xl bg-brand-soft p-4 text-sm">{receipt.count===1?"Un dossier de cette série a été enregistré.":`${receipt.count} dossiers de cette série ont été enregistrés.`} Consultez leurs états actuels dans la liste.</p>}
     <Link href="/reserver" className={btn.primary}><Icon name="plus"/>Réserver un trajet</Link>
     {!data?<p role="alert" className="rounded-2xl bg-accent-soft p-4">Historique indisponible. Réessayez plus tard.</p>:<>
       <Tabs label="Vues de mes réservations" items={views.map(([key,label])=>({href:href(key),name:label,count:data.counts[key],active:key===view}))}/>

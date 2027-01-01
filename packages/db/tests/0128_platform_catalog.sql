@@ -5,6 +5,7 @@ DECLARE
  b uuid:='12800000-0000-4000-8000-00000000000b';
  first_id uuid:=gen_random_uuid(); second_id uuid:=gen_random_uuid();
  duplicate_id uuid:=gen_random_uuid(); other_id uuid:=gen_random_uuid();
+ city_id uuid:=gen_random_uuid(); airports_id uuid:=gen_random_uuid();
  rejected boolean:=false; n int; fld text; pattern text;
  pv uuid; month_start date; month_end date; net bigint; complete_count bigint;
 BEGIN
@@ -79,6 +80,21 @@ BEGIN
  AND r.pickup_at>=(month_start::timestamp AT TIME ZONE 'Europe/Paris')
  AND r.pickup_at<(month_end::timestamp AT TIME ZONE 'Europe/Paris');
  ASSERT complete_count=0 AND net=0,'Relevé plateforme divulgue les montants d’un autre chauffeur';
+ -- Les deux marques WEBY représentent deux sources et non un même numéro de course.
+ PERFORM set_config('app.user_id',a::text,true);
+ INSERT INTO app.bookings(id,owner_driver_id,source,status,pickup_address,dropoff_address,pickup_at,platform,platform_ref)
+ VALUES(city_id,a,'platform','draft','Gare fictive','Aéroport fictif',now()+interval '6 hours','city_airport_taxis','WEBY-128'),
+       (airports_id,a,'platform','draft','Gare fictive','Aéroport fictif',now()+interval '7 hours','airports_taxi_transfers','WEBY-128');
+ SELECT count(*) INTO n FROM app.bookings WHERE owner_driver_id=a AND platform_ref='WEBY-128'
+ AND platform::text IN ('city_airport_taxis','airports_taxi_transfers');
+ ASSERT n=2,'Les deux sources WEBY ont été fusionnées';
+ SELECT count(*) INTO n FROM app.bookings WHERE owner_driver_id=a AND platform_ref='WEBY-128' AND platform::text='city_airport_taxis';
+ ASSERT n=1,'Le filtre City Airport Taxis confond les marques';
+ rejected:=false;
+ BEGIN INSERT INTO app.bookings(id,owner_driver_id,source,status,pickup_address,dropoff_address,pickup_at,platform,platform_ref)
+ VALUES(gen_random_uuid(),a,'platform','draft','Gare fictive','Aéroport fictif',now()+interval '8 hours','airports_taxi_transfers','weby-128');
+ EXCEPTION WHEN unique_violation THEN rejected:=true;END;
+ ASSERT rejected,'Référence dupliquée pour la même marque WEBY';
  RESET ROLE;
  ASSERT (SELECT count(*) FROM app.bookings WHERE id IN (first_id,second_id,other_id))=3, 'Dossiers distincts attendus';
  RAISE EXCEPTION 'TESTS_OK';
