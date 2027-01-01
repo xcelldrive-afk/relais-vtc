@@ -2,7 +2,7 @@ import {afterEach,expect,it,vi} from "vitest";
 import Stripe from "stripe";
 import {verifyPilotStripeEvent} from "./stripe-pilot";
 import {readCheckoutEvent} from "./pilot-checkout";
-const env={VERCEL_ENV:"preview",RELAIS_PILOT:"1",RELAIS_PILOT_CHECKOUT:"1",RELAIS_PILOT_STRIPE_RESTRICTED_KEY:"rk_test_"+"x".repeat(32),RELAIS_PILOT_STRIPE_WEBHOOK_SECRET:"whsec_"+"x".repeat(32),DATABASE_URL:"postgresql://fixture:fixture@ep-test.neon.tech/dummy",RELAIS_PILOT_DB_HOST:"ep-test.neon.tech",RELAIS_PILOT_DB_NAME:"dummy",RELAIS_PILOT_AUTH_URL:"https://ep-test.neonauth.neon.tech/dummy/auth",NEON_AUTH_BASE_URL:"https://ep-test.neonauth.neon.tech/dummy/auth",NEON_AUTH_COOKIE_SECRET:"a".repeat(32)};
+const env={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:"release/pilote-chauffeurs-v1",RELAIS_PILOT:"1",RELAIS_PILOT_CHECKOUT:"1",RELAIS_PILOT_STRIPE_RESTRICTED_KEY:"rk_test_"+"x".repeat(32),RELAIS_PILOT_STRIPE_WEBHOOK_SECRET:"whsec_"+"x".repeat(32),DATABASE_URL:"postgresql://fixture:fixture@ep-test.neon.tech/relais_pilote",RELAIS_PILOT_DB_HOST:"ep-test.neon.tech",RELAIS_PILOT_DB_NAME:"relais_pilote",RELAIS_PILOT_AUTH_URL:"https://ep-test.neonauth.neon.tech/dummy/auth",NEON_AUTH_BASE_URL:"https://ep-test.neonauth.neon.tech/dummy/auth",NEON_AUTH_COOKIE_SECRET:"a".repeat(32)};
 afterEach(()=>vi.unstubAllEnvs());
 it("vérifie réellement la signature SDK sans appel réseau et rejette le corps altéré",()=>{
  Object.entries(env).forEach(([key,value])=>vi.stubEnv(key,value));
