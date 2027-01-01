@@ -1,0 +1,1 @@
+-- Recette rouge : invitation nominative à implémenter.
