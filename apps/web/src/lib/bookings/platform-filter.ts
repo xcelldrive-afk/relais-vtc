@@ -1,7 +1,10 @@
-import type { RidePlatform } from "@relais/shared";
+import { isRidePlatform, type RidePlatform } from "@relais/shared";
 
 export type PlatformFilter = "all" | "platforms" | RidePlatform | "invalid";
 
-export function parsePlatformFilter(_value: unknown): PlatformFilter {
-  return "all";
+/** A malformed selection must never silently broaden the search. */
+export function parsePlatformFilter(value: unknown): PlatformFilter {
+  if (value === undefined || value === "all") return "all";
+  if (value === "platforms" || isRidePlatform(value)) return value;
+  return "invalid";
 }
