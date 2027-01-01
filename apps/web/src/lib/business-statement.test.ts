@@ -19,6 +19,18 @@ describe("relevé mensuel d'une société", () => {
     const csv = businessStatementCsv((await getBusinessStatement("u", "o", "2026-12"))!);
     expect(csv).toContain("45,00"); expect(csv).toMatch(/Total;.*75,00/); expect(csv).not.toMatch(/;=Voyageur/);
   });
+  it("restreint les sections PDF de synthèse au centre demandé", async () => {
+    const s = (await getBusinessStatement("u","o","2026-12"))!;
+    const scoped = scopeBusinessStatement(s,"RH");
+    expect(scoped.kind).toBe("ok");
+    if (scoped.kind !== "ok") throw Error("Centre attendu");
+    const text = businessStatementLayout(scoped.statement,"synthese").flatMap(x=>x.lines).join("\n");
+    expect(text).toContain("Centre : RH");
+    expect(text).toContain("Ressources humaines");
+    for (const secret of ["=Voyageur","Gare","Aéroport","RV-1","FA-1","Direction"]) expect(text).not.toContain(secret);
+    expect(statementTotal(scoped.statement.rides)).toBe(4500);
+    expect(statementTotal(s.rides)).toBe(7500);
+  });
   it("produit un PDF, et rien pour qui n'est pas référent", async () => {
     const s = (await getBusinessStatement("u", "o", "2026-12"))!;
     expect(Buffer.from(await buildBusinessStatementPdf(s)).subarray(0, 5).toString()).toBe("%PDF-");
