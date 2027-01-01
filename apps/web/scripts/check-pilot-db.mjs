@@ -9,10 +9,13 @@ import { setTimeout as wait } from "node:timers/promises";
 import { exerciseConcurrentAcceptance } from "./check-pilot-db-concurrency.mjs";
 import { exerciseConcurrentRoundTrip } from "./check-pilot-db-round-trip.mjs";
 import { exerciseConcurrentInstant } from "./check-pilot-db-instant.mjs";
+import { exerciseConcurrentSeries } from "./check-pilot-db-series.mjs";
+import {buildBatchRehearsal} from "./prepare-pilot-0129-0138.mjs";
 
 export const REQUIRED_FIXTURES=Object.freeze([
  "0001_parcours.sql",
  "0003_partage.sql",
+ "0022_documents_chauffeur.sql",
  "0033_demande_passager_unique.sql",
  "0039_admin_targeted_offer.sql",
  "0064_pilot_checkout.sql",
@@ -20,6 +23,8 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0066_pilot_checkout_retry.sql",
  "0067_admin_pilot_payments.sql",
  "0068_commission_preview.sql",
+ "0070_vehicle_documents.sql",
+ "0071_vehicle_review.sql",
  "0078_passenger_change_requests.sql",
  "0090_paid_waiting_preview.sql",
  "0117_instant_booking.sql",
@@ -28,6 +33,16 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0126_gps_test_offers.sql",
  "0127_business_ops_pagination.sql",
  "0128_platform_catalog.sql",
+ "0129_series_overlap_guard.sql",
+ "0130_admin_network_contacts.sql",
+ "0131_admin_network_invites.sql",
+ "0132_admin_network_assistance.sql",
+ "0133_admin_network_referrers.sql",
+ "0134_admin_network_operators.sql",
+ "0135_admin_network_drivers.sql",
+ "0136_admin_network_business.sql",
+ "0137_driver_document_review_guard.sql",
+ "0138_vehicle_first_inspection_due.sql",
 ]);
 
 export function fixturePassed(result){
@@ -96,6 +111,10 @@ async function main(){
   const failed=[];
   let checked=0;
   for(const migration of migrations){
+   if(migration.startsWith("0129_")){
+    assert.equal(query(await buildBatchRehearsal({database,mode:"rehearsal"}),"Répétition groupée 0129-0138"),"PILOT_BATCH_REHEARSED");
+    console.log("Lot 0129–0138 répété dans une seule transaction et rollback vérifié.");
+   }
    let sql=await readFile(new URL(migration,migrationsDir),"utf8");
    // Comme l'installateur existant : valider les valeurs d'énumération avant leur utilisation.
    for(const [add] of sql.matchAll(/^ALTER TYPE[^;]+ADD VALUE[^;]+;/gim)){
@@ -120,10 +139,18 @@ async function main(){
   }
   assert.deepEqual(failed,[],"Fixtures SQL en échec");
   assert.equal(checked,REQUIRED_FIXTURES.length);
+  // Réexécuter la protection d'accès documentaire sur le schéma FINAL, pas seulement après les migrations historiques.
+  for(const fixture of ["0022_documents_chauffeur.sql","0070_vehicle_documents.sql"]){
+   const result=psql(await readFile(new URL(fixture,fixturesDir),"utf8"));
+   assert.ok(fixturePassed(result),fixture+" contrôle final : "+String(result.stderr||result.status).slice(-1800));
+   assert.equal(query("SELECT (SELECT count(*) FROM app.profiles),(SELECT count(*) FROM app.bookings),(SELECT count(*) FROM app.driver_documents),(SELECT count(*) FROM app.vehicle_documents),(SELECT count(*) FROM app.notifications);","Contrôle final "+fixture),"0|0|0|0|0");
+   console.log(fixture+" TESTS_OK (rollback, schéma final)");
+  }
   await exerciseConcurrentAcceptance({query,openPsql});
   await exerciseConcurrentRoundTrip({query,openPsql});
   await exerciseConcurrentInstant({query,openPsql});
-  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier avec rollback et trois scénarios concurrents. Aucun compte, trajet ou envoi réel.`);
+  await exerciseConcurrentSeries({query,openPsql});
+  console.log(`Recette SQL pilote réussie : ${migrations.length} migrations, ${checked} scénarios métier avec rollback et quatre scénarios concurrents. Aucun compte, trajet ou envoi réel.`);
  } finally {
   if(/^[a-f0-9]{64}$/.test(id)){
    const removal=docker(["rm","-f",id],{timeout:15000});

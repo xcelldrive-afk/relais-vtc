@@ -29,10 +29,30 @@ it("sans session ou identifiant non conforme, pas de création",async()=>{
 });
 it("si le serveur de réservation échoue, ne présente jamais de reçu",async()=>{
  book.mockRejectedValueOnce(Error("uncertain"));
- const result=await bookSeriesAction(R,S,rides);expect(result.error).toContain("Vérifiez Mes réservations");expect(result.href).toBeUndefined();expect(alert).not.toHaveBeenCalled();
+ const result=await bookSeriesAction(R,S,rides);expect(result.error).toContain("Vérifiez Mes réservations");expect(result.href).toBeUndefined();expect(result).toHaveProperty("uncertain",true);expect(alert).not.toHaveBeenCalled();
 });
 
 it("un résultat vide ou incohérent ne crée pas de reçu",async()=>{
  book.mockResolvedValueOnce({count:0,confirmed:0});
- const result=await bookSeriesAction(R,S,rides);expect(result.error).toContain("Vérifiez Mes réservations");expect(result.href).toBeUndefined();expect(alert).not.toHaveBeenCalled();
+ const result=await bookSeriesAction(R,S,rides);expect(result.error).toContain("Vérifiez Mes réservations");expect(result.href).toBeUndefined();expect(result).toHaveProperty("uncertain",true);expect(alert).not.toHaveBeenCalled();
+});
+
+it("un identifiant déjà utilisé demande de vérifier le même reçu",async()=>{
+ const {SeriesError}=await import("@/lib/bookings/passenger-series");
+ book.mockRejectedValueOnce(new SeriesError("reused"));
+ const response=await bookSeriesAction(R,S,rides);expect(response).toHaveProperty("uncertain",true);expect(response.href).toBeUndefined();
+ expect(alert).not.toHaveBeenCalled();
+});
+it("une modification de prix connue reste une erreur certaine et révisable",async()=>{
+ const {SeriesChanged}=await import("@/lib/bookings/passenger-series");
+ const fresh=[{at:rides[0]!.at,cents:4500,status:"free" as const}];
+ book.mockRejectedValueOnce(new SeriesChanged(fresh));
+ const response=await bookSeriesAction(R,S,rides);expect(response.rides).toEqual(fresh);expect(response).not.toHaveProperty("uncertain",true);
+ expect(alert).not.toHaveBeenCalled();
+});
+
+it("chevauchement transactionnel : aucun reçu, aucune alerte, recalcul obligatoire",async()=>{
+ const {SeriesError}=await import("@/lib/bookings/passenger-series");
+ book.mockRejectedValueOnce(new SeriesError("overlap"));
+ const result=await bookSeriesAction(R,S,rides);expect(result.error).toContain("trop proche");expect(result).toHaveProperty("recalc",true);expect(result.href).toBeUndefined();expect(result).not.toHaveProperty("uncertain",true);expect(alert).not.toHaveBeenCalled();
 });

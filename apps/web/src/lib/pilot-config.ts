@@ -89,6 +89,43 @@ function url(value: string) {
   try { return new URL(value); } catch { return null; }
 }
 
+/** Origine TLS sans identifiants, port dédié, chemin, requête ni fragment. */
+export function storageEndpointOrigin(value: string | undefined): string | null {
+  const endpoint = url(clean(value));
+  if (!endpoint || endpoint.protocol !== "https:" || !endpoint.hostname || endpoint.username || endpoint.password
+      || endpoint.port || endpoint.href !== endpoint.origin + "/") return null;
+  return endpoint.origin;
+}
+
+const NEON_STORAGE_HOST = /^br-[a-z0-9-]+\.storage\.c-\d+\.([a-z0-9-]+)\.aws\.neon\.tech$/;
+export const PILOT_PRIVATE_BUCKET = "relais-vtc-pilote-prive";
+export const PILOT_STORAGE_BRANCH = "br-green-forest-bh9hcpew";
+
+/** Les seules valeurs retournées sont les noms de réglages en erreur. Jamais de clé. */
+export function pilotStorageErrors(env: Env): string[] {
+  const problems: string[] = [];
+  if (!clean(env.RELAIS_PILOT_STORAGE_BUCKET) || clean(env.NEON_STORAGE_BUCKET) !== clean(env.RELAIS_PILOT_STORAGE_BUCKET)) problems.push("NEON_STORAGE_BUCKET");
+  const actual = storageEndpointOrigin(env.NEON_STORAGE_ENDPOINT);
+  const expected = storageEndpointOrigin(env.RELAIS_PILOT_STORAGE_ENDPOINT);
+  const match = actual ? new URL(actual).hostname.match(NEON_STORAGE_HOST) : null;
+  if (!actual || !expected || actual !== expected || !match) problems.push("NEON_STORAGE_ENDPOINT");
+  if (!match || clean(env.NEON_STORAGE_REGION) !== match[1]) problems.push("NEON_STORAGE_REGION");
+  for (const key of ["RELAIS_PILOT_STORAGE_ACCESS_KEY_ID", "RELAIS_PILOT_STORAGE_SECRET_ACCESS_KEY"] as const) {
+    if (!clean(env[key])) problems.push(key);
+  }
+  // Un secret générique hérité ne doit jamais pouvoir authentifier le client pilote.
+  for (const key of ["NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY"] as const) {
+    if (clean(env[key])) problems.push(key);
+  }
+  return problems;
+}
+
+export function productionUsesPilotStorage(env: Env): boolean {
+  const origin = storageEndpointOrigin(env.NEON_STORAGE_ENDPOINT);
+  return clean(env.NEON_STORAGE_BUCKET) === PILOT_PRIVATE_BUCKET ||
+    (!!origin && new URL(origin).hostname.startsWith(PILOT_STORAGE_BRANCH + ".storage."));
+}
+
 const withoutPooler = (host: string) => host.toLowerCase().replace(/-pooler(?=\.)/, "");
 
 /**
@@ -144,10 +181,8 @@ export function assertDriverPilotConfig(env: Env) {
   if ((checkout || stripeKey) && !/^rk_test_[A-Za-z0-9_]{20,}$/.test(stripeKey)) errors.push("RELAIS_PILOT_STRIPE_RESTRICTED_KEY");
   if ((checkout || webhook) && !/^whsec_[A-Za-z0-9_]{20,}$/.test(webhook)) errors.push("RELAIS_PILOT_STRIPE_WEBHOOK_SECRET");
 
-  if (clean(env.NEON_STORAGE_ACCESS_KEY_ID) || clean(env.NEON_STORAGE_SECRET_ACCESS_KEY)) {
-    if (!clean(env.RELAIS_PILOT_STORAGE_BUCKET) || clean(env.NEON_STORAGE_BUCKET) !== clean(env.RELAIS_PILOT_STORAGE_BUCKET)) {
-      errors.push("NEON_STORAGE_BUCKET");
-    }
+  if (["NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY", "RELAIS_PILOT_STORAGE_ACCESS_KEY_ID", "RELAIS_PILOT_STORAGE_SECRET_ACCESS_KEY"].some(key => clean(env[key]))) {
+    errors.push(...pilotStorageErrors(env));
   }
 
   if (errors.length) throw new Error(`Préversion chauffeurs bloquée : configuration à vérifier (${errors.join(", ")}).`);

@@ -1,0 +1,64 @@
+DO $test$
+DECLARE a uuid:='11111111-1111-4111-8111-111111111111'; b uuid:='22222222-2222-4222-8222-222222222222'; adm uuid:='33333333-3333-4333-8333-333333333333'; va uuid; vb uuid; cg uuid; newcg uuid; ct uuid;
+ today date:=(now() AT TIME ZONE 'Europe/Paris')::date; recent date:=(today-interval '6 months')::date; past date:=(today-interval '1 year')::date; deadlines record; blocked boolean; notifications_before int;
+BEGIN
+ INSERT INTO app.profiles(id,display_name,role) VALUES(a,'A fictif','driver'),(b,'B fictif','driver'),(adm,'Admin fictif','admin');
+ INSERT INTO app.drivers(id,slug,company_name,status) VALUES(a,'first-ct-a','A test','verified'),(b,'first-ct-b','B test','pending');
+ INSERT INTO app.vehicles(driver_id,make,model,plate,is_active) VALUES(a,'Tesla','Y','AB-123-CD',false) RETURNING id INTO va;
+ INSERT INTO app.vehicles(driver_id,make,model,plate,is_active) VALUES(b,'Mercedes','V','CD-456-EF',false) RETURNING id INTO vb;
+ -- Le trigger 0006 de l'inscription fictive B pending a créé une alerte interne avant la recette.
+ SELECT count(*) INTO notifications_before FROM app.notifications;
+ ASSERT notifications_before=1 AND (SELECT count(*) FROM app.notifications WHERE kind='driver_signup' AND about_driver_id=b AND recipient_id=adm)=1, 'CT-baseline-inscription';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
+ ASSERT (SELECT states->>'controle_technique' FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va)='missing', 'CT-assertion-1';
+ cg:=(app.prepare_vehicle_document(va,'carte_grise',repeat('a',64),'application/pdf',8,NULL)->>'id')::uuid;
+ blocked:=false;BEGIN PERFORM app.confirm_vehicle_registration_date(adm,a,va,cg,recent,'Tesla','Y','AB-123-CD');EXCEPTION WHEN insufficient_privilege THEN blocked:=true;END;ASSERT blocked,'Chauffeur ne peut confirmer date';
+ RESET ROLE;
+ ASSERT app.confirm_vehicle_registration_date(adm,a,va,cg,recent,'Tesla','Y','AB-123-CD')='stale', 'CT-assertion-3';
+ ASSERT app.complete_vehicle_document(cg,a,va,repeat('a',64)), 'CT-assertion-4';
+ ASSERT app.review_vehicle_document(adm,a,va,cg,true,'','Tesla','Y','AB-123-CD')='approved', 'CT-assertion-5';
+ ASSERT app.confirm_vehicle_registration_date(b,a,va,cg,recent,'Tesla','Y','AB-123-CD')='unavailable', 'CT-assertion-6';
+ ASSERT app.confirm_vehicle_registration_date(adm,b,vb,cg,recent,'Mercedes','V','CD-456-EF')='unavailable', 'CT-assertion-7';
+ ASSERT app.confirm_vehicle_registration_date(adm,a,va,cg,today+1,'Tesla','Y','AB-123-CD')='invalid', 'CT-assertion-8';
+ ASSERT app.confirm_vehicle_registration_date(adm,a,va,cg,recent,'Tesla','Y','OTHER')='stale', 'CT-assertion-9';
+ ASSERT app.confirm_vehicle_registration_date(adm,a,va,cg,recent,'Tesla','Y','AB-123-CD')='saved', 'CT-assertion-10';
+ ASSERT app.confirm_vehicle_registration_date(adm,a,va,cg,recent,'Tesla','Y','AB-123-CD')='same', 'CT-assertion-11';
+ ASSERT (SELECT count(*) FROM app.audit_logs WHERE entity_id=cg AND action='vehicle_document.first_registration_confirmed')=1, 'CT-assertion-12';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
+ SELECT * INTO deadlines FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va;
+ ASSERT deadlines.states->>'controle_technique'='not_yet_due' AND deadlines.first_inspection_due=to_char((recent+interval '1 year')::date,'YYYY-MM-DD'), 'CT-assertion-13';
+ PERFORM set_config('app.user_id',b::text,true);
+ ASSERT (SELECT count(*) FROM app.vehicle_document_compliance_v2(a))=0, 'CT-assertion-14';
+ PERFORM set_config('app.user_id',adm::text,true);
+ ASSERT (SELECT states->>'controle_technique' FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va)='not_yet_due', 'CT-assertion-15';
+ RESET ROLE;
+ ASSERT app.confirm_vehicle_registration_date(adm,a,va,cg,past,'Tesla','Y','AB-123-CD')='saved', 'CT-assertion-16';
+ SET LOCAL ROLE app_user;PERFORM set_config('app.user_id',a::text,true);
+ SELECT * INTO deadlines FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va;
+ ASSERT deadlines.states->>'controle_technique'='missing' AND deadlines.first_inspection_due IS NOT NULL, 'CT-assertion-17';
+ RESET ROLE;
+ ASSERT app.confirm_vehicle_registration_date(adm,a,va,cg,recent,'Tesla','Y','AB-123-CD')='saved', 'CT-assertion-18';
+ -- Un document de CT déposé, même sur véhicule récent, n'est pas masqué par la date.
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
+ ct:=(app.prepare_vehicle_document(va,'controle_technique',repeat('b',64),'application/pdf',8,today+365)->>'id')::uuid;
+ RESET ROLE; ASSERT app.complete_vehicle_document(ct,a,va,repeat('b',64)), 'CT-assertion-19';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
+ SELECT * INTO deadlines FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va;
+ ASSERT deadlines.states->>'controle_technique'='submitted' AND deadlines.first_inspection_due IS NULL, 'CT-assertion-20';
+ RESET ROLE;
+ ASSERT app.review_vehicle_document(adm,a,va,ct,false,'Illisible','Tesla','Y','AB-123-CD')='rejected', 'CT-assertion-21';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
+ ASSERT (SELECT states->>'controle_technique' FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va)='rejected', 'CT-assertion-22';
+ newcg:=(app.prepare_vehicle_document(va,'carte_grise',repeat('c',64),'application/pdf',8,NULL)->>'id')::uuid;
+ RESET ROLE;ASSERT app.complete_vehicle_document(newcg,a,va,repeat('c',64)), 'CT-assertion-23';
+ UPDATE app.vehicle_documents SET uploaded_at=uploaded_at-interval '1 second' WHERE id=cg;
+ ASSERT app.confirm_vehicle_registration_date(adm,a,va,cg,recent,'Tesla','Y','AB-123-CD')='stale', 'CT-assertion-24';
+ UPDATE app.vehicles SET plate='AB-999-CD' WHERE id=va;
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',a::text,true);
+ ASSERT (SELECT first_inspection_due FROM app.vehicle_document_compliance_v2(a) WHERE vehicle_id=va) IS NULL, 'CT-assertion-25';
+ RESET ROLE;
+ ASSERT NOT EXISTS(SELECT 1 FROM app.vehicles WHERE id IN(va,vb) AND is_active), 'CT-assertion-26';
+ ASSERT (SELECT count(*) FROM app.notifications)=notifications_before
+  AND (SELECT count(*) FROM app.notifications WHERE kind='driver_signup' AND about_driver_id=b AND recipient_id=adm)=1, 'CT-aucune-nouvelle-notification';
+ RAISE EXCEPTION 'TESTS_OK';
+END $test$;
