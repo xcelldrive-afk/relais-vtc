@@ -65,3 +65,10 @@ test("la recette de lancement exécute les six scénarios critiques de paiement 
   assert.throws(()=>planFixtures(migrations,fixtures.filter(f=>f!==fixture)),/fixture/i);
  }
 });
+
+import { rejectedConcurrentSeries } from "./check-pilot-db-series.mjs";
+test("le second UUID de série chevauchante est refusé pour P4129, jamais par timeout ni erreur générique",()=>{
+ const ok={status:3,stderr:"psql:<stdin>:6: ERROR:  P4129: Série en chevauchement\n"};
+ assert.equal(rejectedConcurrentSeries(ok),true);
+ for(const r of [{...ok,status:0},{...ok,signal:"SIGTERM"},{...ok,error:new Error("Docker")},{...ok,stderr:"ERROR:  55P03: lock timeout"},{...ok,stderr:"ERROR:  P4090: Tentative déjà utilisée"},{...ok,stderr:ok.stderr+"ERROR:  P0001: autre"}]) assert.equal(rejectedConcurrentSeries(r),false);
+});

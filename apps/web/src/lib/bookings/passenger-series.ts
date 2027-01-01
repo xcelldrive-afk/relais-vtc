@@ -13,7 +13,7 @@ import { getPublicDriver, isPublicRequestId, type PublicDriver } from "@/lib/pub
 import { MAX_RIDES, repeatDates } from "@/lib/repeat-dates";
 import { computeRoute, type Route } from "@/lib/route";
 
-export type SeriesReason = "source" | "driver" | "choice" | "route" | "changed" | "too_many" | "reused" | "none";
+export type SeriesReason = "source" | "driver" | "choice" | "route" | "changed" | "too_many" | "reused" | "none" | "overlap";
 export class SeriesError extends Error { constructor(readonly reason: SeriesReason) { super(reason); this.name = "SeriesError"; } }
 
 type Place = { label: string; lon: number; lat: number };
@@ -116,6 +116,7 @@ export async function bookSeries(userId: string, input: { reference: unknown; re
   } catch (e) {
     const err = e as { code?: string; message?: string };
     if (err.code === "P4090") throw new SeriesError("reused");
+    if (err.code === "P4129") throw new SeriesError("overlap");
     if (err.code === "P0002" || err.code === "P4091") throw new SeriesError("driver");
     if (err.code === "P0001") throw new SeriesError(/Trop/.test(err.message ?? "") ? "too_many" : "choice");
     throw e;
