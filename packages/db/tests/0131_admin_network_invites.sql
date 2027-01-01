@@ -30,6 +30,9 @@ BEGIN
  ASSERT NOT app.is_invited('wrong@example.test'),'Adresse étrangère inscrite';
  ASSERT app.claim_driver_invite(generic,'generic@example.test'),'Lien général incompatible';
  ASSERT NOT app.claim_driver_invite(tok,'generic@example.test'),'Adresse déjà invitée mais non ciblée acceptée';
+ ASSERT app.claim_driver_invite(generic,'GENERIC@example.test'),'Reprise du lien général refusée';
+ ASSERT app.claim_driver_invite(generic,'generic2@example.test'),'Deuxième place générale refusée';
+ ASSERT NOT app.claim_driver_invite(generic,'generic3@example.test') AND NOT app.driver_invite_open(generic),'Capacité générale dépassée';
  ASSERT NOT app.is_invited('first@example.test'),'Adresse cible préautorisée sans utilisation';
  SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',adm::text,true);
  PERFORM app.admin_edit_network_contact(d,v2,'Chauffeur corrigé','Contact','second@example.test',NULL,'Rezé','Note');
