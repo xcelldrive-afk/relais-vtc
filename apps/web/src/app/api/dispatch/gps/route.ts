@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {qaDriverAllowed} from "@/lib/orders/qa-dispatch";
+import {qaDriverAllowed,qaPilotEnvironment} from "@/lib/orders/qa-dispatch";
 import {createGpsToken} from "@/lib/gps-token";
 import {requireDriverId} from "@/lib/auth";
 import {beginGps,updateGps,stopGps,validGpsFix,validGpsSession} from "@/lib/orders/gps-presence";
@@ -9,6 +9,7 @@ export async function POST(req:Request){
   if(!req.headers.get("content-type")?.startsWith("application/json"))return reply({ok:false},415);
   if(req.headers.get("origin")!==new URL(req.url).origin)return reply({ok:false},403);
   let driverId:string;try{driverId=await requireDriverId();}catch{return reply({ok:false},401);}
+  if(!qaPilotEnvironment(process.env))return reply({ok:false},503);
   const body=await req.json().catch(()=>null) as {action?:unknown;session?:unknown;fix?:unknown;native?:unknown}|null;
   try{
     if(body?.action!=="stop"&&!qaDriverAllowed(process.env,driverId))return reply({ok:false},409);
