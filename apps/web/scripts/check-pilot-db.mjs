@@ -25,6 +25,7 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0117_instant_booking.sql",
  "0122_round_trips.sql",
  "0126_gps_test_offers.sql",
+ "0127_business_ops_pagination.sql",
 ]);
 
 export function fixturePassed(result){
