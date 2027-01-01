@@ -20,3 +20,7 @@ export async function listVehicleCompliance(user:string,driver:string):Promise<V
  const states={} as Record<VehicleDocumentKind,VehicleComplianceState>;for(const k of Object.keys(vehicleDocumentKinds) as VehicleDocumentKind[]){if(!Object.hasOwn(vehicleComplianceLabels,r.states[k]))throw Error("Dossier indisponible");states[k]=r.states[k];}
  return {vehicleId:r.vehicle_id,make:r.make,model:r.model,plate:r.plate,active:r.is_active,states};});
 }
+
+export type RegistrationInput={doc:string;vehicle:string;make:string;model:string;plate:string;firstRegisteredOn:string;confirm:string};
+export type RegistrationResult="saved"|"same"|"invalid"|"stale"|"unavailable";
+export async function confirmVehicleRegistration(_admin:string,_driver:string,_input:RegistrationInput):Promise<RegistrationResult>{return "unavailable";}
