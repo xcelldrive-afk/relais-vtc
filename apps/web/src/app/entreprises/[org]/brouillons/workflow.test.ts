@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as workflow from "./workflow";
 import { businessDraftWorkflow, paginateBusinessDrafts, parseBusinessDraftView, type WorkflowInput } from "./workflow";
 
 const base: WorkflowInput = { approval_state:"draft", archived:false, past:false, ops_sent:false, ops_seen:false, quote_amount:null, quote_expires:null, quote_expired:null, quote_response:null };
@@ -47,5 +48,34 @@ describe("entreprise : prochaines actions",()=>{
     const booked={...base,...quote,quote_response:"proceed",quote_expired:true,past:true} as const;
     expect(businessDraftWorkflow({...booked,booking_status:"on_board"},"manager")).toMatchObject({group:"waiting",label:"Course à bord",respond:false,send:false});
     expect(businessDraftWorkflow({...booked,booking_status:"completed"},"booker")).toMatchObject({group:"history",label:"Course terminée"});
+  });
+});
+
+describe("entreprise : répéter un trajet terminé",()=>{
+  const id="11111111-1111-4111-8111-111111111111";
+  const center="22222222-2222-4222-8222-222222222222";
+  const row={...base,id,center_id:center,pickup:"Gare de Nantes",dropoff:"Aéroport Nantes",passengers:3,booking_status:"completed",date:"2026-12-01T10:00",traveller_name:"Nom privé",traveller_phone:"0600000000",quote_amount:4500,tracking_token:"jeton-privé"};
+  const prepare=(workflow as unknown as {prepareBusinessRepeat:(rows:readonly typeof row[],centers:readonly {id:string}[],source:unknown,direction:unknown)=>unknown}).prepareBusinessRepeat;
+  it("réutilise uniquement les adresses, la capacité et un centre actif",()=>{
+    expect(typeof prepare).toBe("function");
+    expect(prepare([row],[{id:center}],id,"aller")).toEqual({center_id:center,pickup:"Gare de Nantes",dropoff:"Aéroport Nantes",passengers:3});
+  });
+  it("inverse le trajet retour sans réutiliser l’ancienne date ni les données du voyageur",()=>{
+    expect(prepare([row],[{id:center}],id,"retour")).toEqual({center_id:center,pickup:"Aéroport Nantes",dropoff:"Gare de Nantes",passengers:3});
+  });
+  it("exige un nouveau centre si le centre original est archivé ou invisible",()=>{
+    expect(prepare([row],[],id,"aller")).toEqual({center_id:"",pickup:"Gare de Nantes",dropoff:"Aéroport Nantes",passengers:3});
+    expect(prepare([{...row,archived:true}],[{id:center}],id,"aller")).toMatchObject({center_id:""});
+  });
+  it("refuse identifiant absent de la liste autorisée, ambigu ou direction inconnue",()=>{
+    expect(prepare([], [{id:center}],id,"aller")).toBeNull();
+    expect(prepare([row],[{id:center}],[id],"aller")).toBeNull();
+    expect(prepare([row],[{id:center}],id,"invalid")).toBeNull();
+    expect(prepare([row],[{id:center}],id,["aller","retour"])).toBeNull();
+  });
+  it("refuse toute course non terminée",()=>{
+    for(const status of ["confirmed","cancelled","no_show","accepted",null]){
+      expect(prepare([{...row,booking_status:status} as typeof row],[{id:center}],id,"aller")).toBeNull();
+    }
   });
 });

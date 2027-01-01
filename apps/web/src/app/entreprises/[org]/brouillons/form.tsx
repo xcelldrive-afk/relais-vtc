@@ -3,14 +3,16 @@
 import { useActionState } from "react";
 import { FormMessage, SubmitButton } from "@/components/form";
 import { respondQuote, reviewDraft, saveDraft, saveTraveller } from "./actions";
+import type { BusinessRepeatTemplate } from "./workflow";
 
 type Center = { id: string; code: string; label: string };
 type DraftInput = { id: string; center_id: string; date: string; pickup: string; dropoff: string; passengers: number };
 const inputClass = "min-h-12 w-full min-w-0 rounded-xl border border-line bg-sunken px-3 py-2";
 
-export function DraftForm({ org, centers, draft }: { org: string; centers: Center[]; draft?: DraftInput }) {
+export function DraftForm({ org, centers, draft, template }: { org: string; centers: Center[]; draft?: DraftInput; template?: BusinessRepeatTemplate }) {
   const [state, action] = useActionState(saveDraft.bind(null, org, draft?.id ?? null), null);
-  const center = centers.some(c => c.id === draft?.center_id) ? draft?.center_id : "";
+  const source = draft ?? template;
+  const center = centers.some(c => c.id === source?.center_id) ? source?.center_id : "";
   return <form action={action} className="grid gap-3">
     <label className="grid gap-1">
       Centre de coûts
@@ -20,21 +22,22 @@ export function DraftForm({ org, centers, draft }: { org: string; centers: Cente
       </select>
     </label>
     {draft && !center && <p className="text-sm text-muted">Le centre rattaché est archivé. Choisissez un centre actif pour modifier ce brouillon.</p>}
+    {template && !draft && !center && <p className="text-sm text-muted">Le centre du trajet précédent n’est plus disponible. Choisissez un centre actif.</p>}
     <label className="grid gap-1">
       Départ prévu (heure de Paris)
       <input className={inputClass} name="date" type="datetime-local" step={60} defaultValue={draft?.date} required />
     </label>
     <label className="grid gap-1">
       Adresse de prise en charge
-      <input className={inputClass} name="pickup" minLength={3} maxLength={200} defaultValue={draft?.pickup} required />
+      <input className={inputClass} name="pickup" minLength={3} maxLength={200} defaultValue={source?.pickup} required />
     </label>
     <label className="grid gap-1">
       Adresse de destination
-      <input className={inputClass} name="dropoff" minLength={3} maxLength={200} defaultValue={draft?.dropoff} required />
+      <input className={inputClass} name="dropoff" minLength={3} maxLength={200} defaultValue={source?.dropoff} required />
     </label>
     <label className="grid gap-1">
       Passagers
-      <input className={inputClass} name="passengers" type="number" min={1} max={8} defaultValue={draft?.passengers ?? 1} required />
+      <input className={inputClass} name="passengers" type="number" min={1} max={8} defaultValue={source?.passengers ?? 1} required />
     </label>
     <FormMessage state={state} />
     <SubmitButton pending="Enregistrement…">{draft ? "Enregistrer les modifications" : "Créer le brouillon"}</SubmitButton>

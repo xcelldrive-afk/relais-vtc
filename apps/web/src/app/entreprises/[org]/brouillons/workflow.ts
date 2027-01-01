@@ -61,3 +61,26 @@ export function paginateBusinessDrafts<T extends WorkflowInput & {id:string;date
   const currentPage=Math.min(Math.max(1,page),maxPage);
   return {counts,page:currentPage,maxPage,items:filtered.slice((currentPage-1)*pageSize,currentPage*pageSize)};
 }
+
+/** Seuls les champs réutilisables du trajet sont transmis à un nouveau brouillon. */
+export type BusinessRepeatTemplate = {
+  center_id:string; pickup:string; dropoff:string; passengers:number;
+};
+type RepeatSource = BusinessRepeatTemplate & {id:string;booking_status?:string|null;archived:boolean};
+export function prepareBusinessRepeat(
+  authorizedRows:readonly RepeatSource[],
+  activeCenters:readonly {id:string}[],
+  source:unknown,
+  direction:unknown,
+):BusinessRepeatTemplate|null {
+  if(typeof source!=="string"||(direction!=="aller"&&direction!=="retour")) return null;
+  const matches=authorizedRows.filter(row=>row.id===source&&row.booking_status==="completed");
+  if(matches.length!==1) return null;
+  const row=matches[0];
+  return {
+    center_id:!row.archived&&activeCenters.some(center=>center.id===row.center_id)?row.center_id:"",
+    pickup:direction==="retour"?row.dropoff:row.pickup,
+    dropoff:direction==="retour"?row.pickup:row.dropoff,
+    passengers:row.passengers,
+  };
+}

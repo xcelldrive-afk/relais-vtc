@@ -9,7 +9,7 @@ import { withUser } from "@/lib/db";
 import { hasFullApp } from "@/lib/pilot-config";
 import { OrgTabs } from "../../org-tabs";
 import { DraftForm, QuoteResponseForm, ReviewForm, TravellerForm } from "./form";
-import { businessDraftViews, paginateBusinessDrafts, parseBusinessDraftView, parseBusinessDraftPage, type BusinessDraftView } from "./workflow";
+import { businessDraftViews, paginateBusinessDrafts, parseBusinessDraftView, parseBusinessDraftPage, prepareBusinessRepeat, type BusinessDraftView } from "./workflow";
 
 export const metadata: Metadata = { title: "Brouillons de réservation", robots: { index: false, follow: false } };
 const memberSchema = z.array(z.object({ name: z.string(), role: z.enum(["manager", "booker"]) })).max(1);
@@ -24,7 +24,7 @@ const draftSchema = z.object({
   booking_reference: z.string().nullable(), booking_status: z.string().nullable(), driver_company: z.string().nullable(), tracking_token: z.string().nullable(),
 });
 
-export default async function BusinessDraftsPage({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ vue?: string | string[]; page?: string | string[] }> }) {
+export default async function BusinessDraftsPage({ params, searchParams }: { params: Promise<{ org: string }>; searchParams: Promise<{ vue?: string | string[]; page?: string | string[]; repeter?: string | string[]; sens?: string | string[] }> }) {
   await connection();
   if (!hasFullApp(process.env)) notFound();
   const user = await getCurrentUser();
@@ -64,6 +64,9 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
   const view = parseBusinessDraftView(query.vue);
   const overview = paginateBusinessDrafts(data.drafts.slice(0,500),data.member.role,view,parseBusinessDraftPage(query.page));
   const href = (v:BusinessDraftView,page=1) => `/entreprises/${org}/brouillons?vue=${v}&page=${page}`;
+  // Aucune lecture supplémentaire : seulement les déplacements déjà visibles pour ce membre.
+  const template = prepareBusinessRepeat(data.drafts.slice(0,500),data.centers,query.repeter,query.sens);
+  const repeatHref = (id:string,sens:"aller"|"retour") => `${href(view,overview.page)}&repeter=${encodeURIComponent(id)}&sens=${sens}#nouveau-deplacement`;
   return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-8">
     {back}
     <header className="grid min-w-0 gap-2">
@@ -71,10 +74,15 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
       <p className="max-w-prose text-muted">Préparez vos déplacements, validez-les en interne, puis suivez les courses. Une course est réservée quand sa référence s’affiche ici.</p>
   </header>
     <OrgTabs org={org} manager={data.member.role === "manager"} current="brouillons" />
-    <details className="rounded-2xl border border-line bg-raised p-4">
+    {query.repeter !== undefined && !template && <p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Ce trajet n’est pas disponible dans votre historique.</p>}
+    <details id="nouveau-deplacement" open={template ? true : undefined} className="scroll-mt-24 rounded-2xl border border-line bg-raised p-4">
       <summary className="min-h-11 cursor-pointer content-center font-display text-xl font-bold text-brand">Nouveau déplacement</summary>
       <div className="mt-3 grid gap-3">
-      {data.centers.length ? <DraftForm org={org} centers={data.centers} /> : <p>
+      {template && <div className="grid gap-2 rounded-xl bg-brand-soft p-3 text-sm">
+        <p><strong>{query.sens==="retour" ? "Retour préparé" : "Trajet repris"}</strong> · Vérifiez les adresses, le nombre de passagers et le centre. Choisissez un nouveau départ. Un nouveau devis et une validation seront nécessaires ; aucune course n’est réservée.</p>
+        <Link href={href(view,overview.page)+"#nouveau-deplacement"} className="min-h-11 w-fit content-center font-bold text-brand underline">Repartir d’un formulaire vide</Link>
+      </div>}
+      {data.centers.length ? <DraftForm key={template ? `${query.repeter}:${query.sens}` : "new"} org={org} centers={data.centers} template={template ?? undefined} /> : <p>
         Un centre de coûts actif est nécessaire. <Link className="font-bold text-brand underline"
           href={`/entreprises/${org}/centres-de-couts`}>Ouvrir les centres de coûts</Link>.
       </p>}
@@ -104,6 +112,10 @@ export default async function BusinessDraftsPage({ params, searchParams }: { par
             <p className="font-semibold">Course {d.booking_reference}</p>
             <p className="text-muted">{d.driver_company ? `Chauffeur : ${d.driver_company}` : ["completed","cancelled","no_show"].includes(d.booking_status) ? "Course close" : "Chauffeur en cours d’attribution"}</p>
             {d.tracking_token && <Link href={`/suivi/${d.tracking_token}`} className="min-h-11 content-center font-semibold text-brand underline">Suivre la course</Link>}
+            {d.booking_status==="completed" && data.centers.length>0 && <div className="flex flex-wrap gap-3">
+              <Link href={repeatHref(d.id,"aller")} className="min-h-11 content-center font-bold text-brand underline">Reprendre ce trajet</Link>
+              <Link href={repeatHref(d.id,"retour")} className="min-h-11 content-center font-bold text-brand underline">Préparer le retour</Link>
+            </div>}
           </div> : d.approval_state === "approved" && <p className="text-sm text-muted">Trajet pas encore réservé.</p>}
           {(!d.past || !!d.booking_status) && (!d.booking_status || ["confirmed","accepted"].includes(d.booking_status)) && d.quote_response !== "decline" && <details open={d.quote_response === "proceed" && !d.traveller_name}>
             <summary className="min-h-11 cursor-pointer content-center text-sm font-bold text-brand">{d.traveller_name ? `Voyageur : ${d.traveller_name}` : "Indiquer le voyageur"}</summary>
