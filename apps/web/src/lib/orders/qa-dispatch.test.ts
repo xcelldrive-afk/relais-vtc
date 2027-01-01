@@ -31,3 +31,23 @@ describe("Préparation admin des exercices GPS",()=>{
   expect(qaConfig(env,from)).toEqual({from,until,ids:[id],secret:env.RELAIS_QA_DISPATCH_SECRET});
  });
 });
+
+const pilot={VERCEL_ENV:"preview",VERCEL_GIT_COMMIT_REF:"release/pilote-chauffeurs-v1",RELAIS_PILOT:"1",RELAIS_PILOT_DB_HOST:"ep-pilot.eu-central-1.aws.neon.tech",RELAIS_PILOT_DB_NAME:"relais_pilote",RELAIS_PILOT_AUTH_URL:"https://ep-pilot.neon.tech/auth",NEON_AUTH_BASE_URL:"https://ep-pilot.neon.tech/auth",DATABASE_URL:"postgresql://test:fixture@ep-pilot-pooler.eu-central-1.aws.neon.tech/relais_pilote",NEON_AUTH_COOKIE_SECRET:"x".repeat(40)};
+
+describe("Isolation stricte des exercices GPS",()=>{
+ const now=Date.parse(env.RELAIS_QA_FROM);
+ it("accepte uniquement le pilote conforme avec une fenêtre valide",()=>{
+  expect(qaConfig({...pilot,...env},now)?.ids).toEqual([id]);
+ });
+ it.each([
+  {}, {...pilot,VERCEL_ENV:"production"}, {...pilot,VERCEL_GIT_COMMIT_REF:"main"},
+  {...pilot,VERCEL_GIT_COMMIT_REF:"qa/other"}, {...pilot,RELAIS_PILOT:"0"},
+  {...pilot,RELAIS_PILOT_DB_NAME:"relais",DATABASE_URL:"postgresql://test:fixture@ep-pilot.neon.tech/relais"},
+  {...pilot,DATABASE_URL:"postgresql://test:fixture@ep-other.neon.tech/relais_pilote"},
+  {...pilot,NEON_AUTH_BASE_URL:"https://ep-other.neon.tech/auth"},
+  {...pilot,BREVO_API_KEY:"fixture-not-a-real-key"}
+ ])("refuse les configurations hors pilote ou incohérentes, avec des paramètres d'exercice valides",configuration=>{
+  expect(qaConfig({...configuration,...env},now)).toBeNull();
+  expect(qaReadiness({...configuration,...env},now)).toEqual({status:"invalid",from:null,until:null,driverCount:0});
+ });
+});
