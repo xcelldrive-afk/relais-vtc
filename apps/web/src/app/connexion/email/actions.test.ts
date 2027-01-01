@@ -61,3 +61,42 @@ it("une panne de lecture de session ne confirme pas la connexion",async()=>{
  const {verifyEmailLogin}=await import("./actions");
  expect(await verifyEmailLogin(null,form({email:"session-error@example.test",code:"123456"}))).toMatchObject({error:expect.stringContaining("session")});
 });
+
+
+it("conserve le formulaire du même code si le renvoi échoue chez le fournisseur",async()=>{
+ const {requestEmailLogin}=await import("./actions");
+ const previous=await requestEmailLogin(null,form({email:"retry@example.test",method:"code"}));
+ expect(previous).toMatchObject({email:"retry@example.test",method:"code",info:expect.any(String)});
+ auth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({data:null,error:{code:"SERVICE_UNAVAILABLE"}});
+ const state=await requestEmailLogin(previous,form({email:" Retry@example.test ",method:"code"}));
+ expect(state).toMatchObject({email:"retry@example.test",method:"code",error:expect.any(String)});
+ expect(state?.info).toBeUndefined();
+ expect(auth.emailOtp.sendVerificationOtp).toHaveBeenCalledTimes(2);
+});
+it("conserve le code précédent lorsque la limite de renvois est atteinte",async()=>{
+ const {requestEmailLogin}=await import("./actions");
+ const data=form({email:"retry-limit@example.test",method:"code"});
+ let previous=await requestEmailLogin(null,data);
+ previous=await requestEmailLogin(previous,data);
+ previous=await requestEmailLogin(previous,data);
+ expect(previous).toMatchObject({email:"retry-limit@example.test",method:"code",info:expect.any(String)});
+ const state=await requestEmailLogin(previous,data);
+ expect(state).toMatchObject({email:"retry-limit@example.test",method:"code",error:expect.stringContaining("Trop")});
+ expect(state?.info).toBeUndefined();
+ expect(auth.emailOtp.sendVerificationOtp).toHaveBeenCalledTimes(3);
+});
+it("ne conserve pas une demande pour une autre adresse ni pour un lien magique",async()=>{
+ const {requestEmailLogin}=await import("./actions");
+ const previous={email:"old@example.test",method:"code" as const,info:"Code demandé"};
+ auth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({data:null,error:{code:"SERVICE_UNAVAILABLE"}});
+ const different=await requestEmailLogin(previous,form({email:"new@example.test",method:"code"}));
+ expect(different).toEqual({error:expect.any(String)});
+ vi.stubEnv("RELAIS_PILOT_MAGIC_LINK","0");
+ const link=await requestEmailLogin(previous,form({email:"old@example.test",method:"link"}));
+ expect(link).toEqual({error:expect.any(String)});
+});
+it("n’affiche pas le formulaire après un premier envoi refusé",async()=>{
+ const {requestEmailLogin}=await import("./actions");
+ auth.emailOtp.sendVerificationOtp.mockResolvedValueOnce({data:null,error:{code:"SERVICE_UNAVAILABLE"}});
+ expect(await requestEmailLogin(null,form({email:"first-fail@example.test",method:"code"}))).toEqual({error:expect.any(String)});
+});
