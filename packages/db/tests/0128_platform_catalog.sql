@@ -6,6 +6,7 @@ DECLARE
  first_id uuid:=gen_random_uuid(); second_id uuid:=gen_random_uuid();
  duplicate_id uuid:=gen_random_uuid(); other_id uuid:=gen_random_uuid();
  rejected boolean:=false; n int; fld text; pattern text;
+ pv uuid; month_start date; month_end date; net bigint; complete_count bigint;
 BEGIN
  ASSERT enum_range(NULL::app.ride_platform)::text[]=ARRAY['booking_taxi','transferz','welcome_pickups','transfeero','gettransfer','mozio','jayride','holidaytaxis','sixt_ride','trip_com','oulvgo','get_e','ta_connections','kiwitaxi','talixo','cartrawler','mytransfers','city_airport_taxis','airports_taxi_transfers','ziptransfers','suntransfers','rolzo','itransfers','limolane','airporttaxis','transferise','bookvion','taxiqo','spatnik','expatride','jamtransfer','autre'], 'Catalogue app.ride_platform incomplet ou ordre différent';
  INSERT INTO app.profiles (id,display_name) VALUES (a,'Chauffeur A fictif'),(b,'Chauffeur B fictif');
@@ -51,6 +52,32 @@ BEGIN
    (fld='all' OR (r.owner_driver_id=a AND ((fld='platforms' AND r.platform IS NOT NULL) OR r.platform::text=fld)))
    AND (r.owner_driver_id=a AND r.platform_ref ILIKE pattern);
  ASSERT n=2, 'Recherche toutes plateformes incomplète';
+ -- Le relevé agrège uniquement le montant enregistré des courses terminées du détenteur.
+ INSERT INTO app.booking_passengers(booking_id,full_name) VALUES(first_id,'Passager fictif 128');
+ INSERT INTO app.price_versions(booking_id,total_cents) VALUES(first_id,3755) RETURNING id INTO pv;
+ UPDATE app.bookings SET price_version_id=pv WHERE id=first_id;
+ PERFORM app.set_booking_status(first_id,'confirmed');
+ PERFORM app.set_booking_status(first_id,'en_route');
+ PERFORM app.set_booking_status(first_id,'arrived');
+ PERFORM app.set_booking_status(first_id,'on_board');
+ PERFORM app.set_booking_status(first_id,'completed');
+ SELECT date_trunc('month',pickup_at AT TIME ZONE 'Europe/Paris')::date INTO month_start FROM app.bookings WHERE id=first_id;
+ month_end:=(month_start+interval '1 month')::date;
+ SELECT count(*) FILTER(WHERE r.status='completed'),coalesce(sum(p.total_cents) FILTER(WHERE r.status='completed' AND p.total_cents>0),0)
+ INTO complete_count,net
+ FROM app.bookings r LEFT JOIN app.price_versions p ON p.id=r.price_version_id AND p.booking_id=r.id
+ WHERE r.owner_driver_id=a AND r.source='platform' AND r.platform IS NOT NULL
+ AND r.pickup_at>=(month_start::timestamp AT TIME ZONE 'Europe/Paris')
+ AND r.pickup_at<(month_end::timestamp AT TIME ZONE 'Europe/Paris');
+ ASSERT complete_count=1 AND net=3755,'Relevé de plateforme montant NET terminé incorrect';
+ PERFORM set_config('app.user_id',b::text,true);
+ SELECT count(*) FILTER(WHERE r.status='completed'),coalesce(sum(p.total_cents) FILTER(WHERE r.status='completed' AND p.total_cents>0),0)
+ INTO complete_count,net
+ FROM app.bookings r LEFT JOIN app.price_versions p ON p.id=r.price_version_id AND p.booking_id=r.id
+ WHERE r.owner_driver_id=b AND r.source='platform' AND r.platform IS NOT NULL
+ AND r.pickup_at>=(month_start::timestamp AT TIME ZONE 'Europe/Paris')
+ AND r.pickup_at<(month_end::timestamp AT TIME ZONE 'Europe/Paris');
+ ASSERT complete_count=0 AND net=0,'Relevé plateforme divulgue les montants d’un autre chauffeur';
  RESET ROLE;
  ASSERT (SELECT count(*) FROM app.bookings WHERE id IN (first_id,second_id,other_id))=3, 'Dossiers distincts attendus';
  RAISE EXCEPTION 'TESTS_OK';
