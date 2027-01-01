@@ -4,7 +4,7 @@ vi.mock("@/lib/admin-guard",()=>({adminIdOrNotFound:mocks.guard}));
 vi.mock("@/lib/db",()=>({withUser:mocks.db}));
 vi.mock("next/cache",()=>({revalidatePath:mocks.revalidate}));
 vi.mock("next/navigation",()=>({redirect:(url:string)=>{throw Error("REDIRECT:"+url);}}));
-import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer} from "./actions";
+import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer,setNetworkOperator} from "./actions";
 const id="13000000-0000-4000-8000-000000000001";
 const form=(data:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries(data))f.set(k,v);return f;};
 const base={kind:"driver",name:"Chauffeur fictif",city:"Nantes"};
@@ -47,4 +47,13 @@ describe("rattachement apporteur",()=>{
  it("rattache le partenaire exact sans modifier ses conditions",async()=>{let queries:unknown[]=[];mocks.db.mockImplementationOnce(async(_u,build)=>{queries=build((s:TemplateStringsArray,...values:unknown[])=>({text:s.join("?"),values}));return [];});expect(await linkNetworkReferrer(id,revision,null,form({partner:owner+":"+partner,confirm:"on"}))).toEqual({info:"Apporteur rattaché ; son état, sa commission et son accès restent inchangés."});expect(queries).toEqual([{text:"SELECT app.admin_link_network_referrer(?::uuid,?::uuid,?::uuid,?::uuid)",values:[id,revision,owner,partner]}]);});
  it("refuse sélections ambiguës ou non confirmées",async()=>{expect((await linkNetworkReferrer(id,revision,null,form({partner:owner+":"+partner})))?.error).toBeTruthy();expect((await linkNetworkReferrer(id,revision,null,form({partner:owner+":"+partner+":other",confirm:"on"})))?.error).toBeTruthy();expect(mocks.db).not.toHaveBeenCalled();});
  it("retourne le refus du serveur sans confirmer",async()=>{mocks.db.mockRejectedValueOnce({code:"23505"});expect((await createNetworkReferrer(id,revision,null,form(base)))?.error).toMatch(/déjà/);mocks.db.mockRejectedValueOnce({code:"P0002"});expect((await linkNetworkReferrer(id,revision,null,form({partner:owner+":"+partner,confirm:"on"})))?.error).toMatch(/introuvable/);expect(mocks.revalidate).not.toHaveBeenCalled();});
+});
+
+describe("suivi opérateur",()=>{
+ const revision="13400000-0000-4000-8000-000000000001";
+ const data={platform:"city_airport_taxis",stage:"applied",confirm:"on"};
+ it("protège le suivi par le rôle admin",async()=>{mocks.guard.mockRejectedValue(Error("NOT_FOUND"));await expect(setNetworkOperator(id,revision,null,form(data))).rejects.toThrow("NOT_FOUND");expect(mocks.db).not.toHaveBeenCalled();});
+ it.each([{platform:"autre"},{platform:"weby"},{stage:"connected"},{stage:"constructor"},{confirm:""}])("refuse la saisie non vérifiée %o",async(part)=>{expect((await setNetworkOperator(id,revision,null,form({...data,...part})))?.error).toBeTruthy();expect(mocks.db).not.toHaveBeenCalled();});
+ it.each(["city_airport_taxis","airports_taxi_transfers",""])("transmet la source exacte ou aucune : %s",async(platform)=>{let queries:unknown[]=[];mocks.db.mockImplementationOnce(async(_u,build)=>{queries=build((s:TemplateStringsArray,...values:unknown[])=>({text:s.join("?"),values}));return [];});expect(await setNetworkOperator(id,revision,null,form({...data,platform,stage:"approved",api:"true",margin:"15"}))).toEqual({info:"Suivi commercial enregistré. Aucun compte externe ni course modifiés."});expect(queries).toEqual([{text:"SELECT app.admin_set_network_operator(?::uuid,?::uuid,?,?)",values:[id,revision,platform||null,"approved"]}]);});
+ it("ne confirme pas une mise à jour périmée",async()=>{mocks.db.mockRejectedValueOnce({code:"40001"});expect((await setNetworkOperator(id,revision,null,form(data)))?.error).toMatch(/changé/);expect(mocks.revalidate).not.toHaveBeenCalled();});
 });

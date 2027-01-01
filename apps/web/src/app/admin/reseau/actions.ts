@@ -1,11 +1,12 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { normalizePhone } from "@relais/shared";
+import { normalizePhone, isRidePlatform } from "@relais/shared";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
 import { field, type FormState } from "@/lib/form-state";
 import { PARTNER_KINDS } from "@/lib/partner-kinds";
+import { isOperatorStage } from "@/lib/admin-network-operator";
 import { isNetworkKind } from "@/lib/admin-network-kinds";
 const path="/admin/reseau";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,4 +106,14 @@ export async function linkNetworkReferrer(id:string,revision:string,_prev:FormSt
  try{await withUser(admin,sql=>[sql`SELECT app.admin_link_network_referrer(${id}::uuid,${revision}::uuid,${owner}::uuid,${partner}::uuid)`]);}catch(e){return referrerError(e);}
  revalidatePath(path);revalidatePath("/espace/partenaires");
  return {info:"Apporteur rattaché ; son état, sa commission et son accès restent inchangés."};
+}
+
+export async function setNetworkOperator(id:string,revision:string,_prev:FormState,form:FormData):Promise<FormState>{
+ const admin=await adminIdOrNotFound();
+ const platform=field(form,"platform"),stage=field(form,"stage");
+ if(!uuid.test(id)||!uuid.test(revision)||!isOperatorStage(stage)||(platform!==""&&(!isRidePlatform(platform)||platform==="autre"))||field(form,"confirm")!=="on")return {error:"Choisis une source précise ou aucune, puis confirme le statut commercial."};
+ try{await withUser(admin,sql=>[sql`SELECT app.admin_set_network_operator(${id}::uuid,${revision}::uuid,${platform||null},${stage})`]);}
+ catch(e){const code=(e as {code?:string})?.code;return {error:code==="40001"?"La fiche a changé. Actualise-la.":code==="22023"?"Source, statut ou fiche invalide.":"Modification non confirmée. Actualise la page."};}
+ revalidatePath(path);
+ return {info:"Suivi commercial enregistré. Aucun compte externe ni course modifiés."};
 }

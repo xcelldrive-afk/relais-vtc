@@ -1,9 +1,11 @@
 "use client";
+import { RIDE_PLATFORMS,type RidePlatform } from "@relais/shared";
+import { OPERATOR_STAGES,type OperatorStage } from "@/lib/admin-network-operator";
 import { useActionState } from "react";
 import { Field,FormMessage,SubmitButton,keepInput } from "@/components/form";
 import {PARTNER_KINDS} from "@/lib/partner-kinds";
 import {NETWORK_KINDS} from "@/lib/admin-network-kinds";
-import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer} from "./actions";
+import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer,setNetworkOperator} from "./actions";
 export function NetworkAddForm(){
  const [state,action]=useActionState(addNetworkContact,null);
  return <form {...keepInput} action={action} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
@@ -84,4 +86,15 @@ export function NetworkReferrerForm({id,revision,drivers,partners}:{id:string;re
  <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" required className="mt-1"/>Je confirme cette correspondance sans modifier l’état, la commission ni l’accès.</label>
  <FormMessage state={linked}/><SubmitButton pending="Rattachement…">Rattacher l’apporteur</SubmitButton></form>}
  </div></details>;
+}
+
+export function NetworkOperatorForm({id,revision,platform,stage}:{id:string;revision:string;platform:RidePlatform|null;stage:OperatorStage}){
+ const [state,action]=useActionState(setNetworkOperator.bind(null,id,revision),null);
+ return <details className="rounded-xl border border-line p-3"><summary className="min-h-11 cursor-pointer content-center font-semibold">Modifier le suivi commercial</summary>
+ <form {...keepInput} action={action} className="grid gap-3 pt-3">
+ <label className="grid gap-1 text-sm font-medium">Source exacte des courses<select name="platform" defaultValue={platform??""} className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="">Aucune source associée</option>{RIDE_PLATFORMS.filter(p=>p.id!=="autre").map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+ <label className="grid gap-1 text-sm font-medium">Statut commercial (déclaré)<select name="stage" defaultValue={stage} required className="min-h-12 rounded-xl border border-line bg-surface px-3">{Object.entries(OPERATOR_STAGES).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
+ <p className="text-sm text-muted">Un accord confirmé signifie que tu as vérifié l’accord. Ce suivi ne connecte pas le compte, n’autorise pas des courses automatiques et ne modifie aucun tarif, commission ou versement.</p>
+ <label className="flex items-start gap-2 text-sm"><input name="confirm" type="checkbox" required className="mt-1"/>Je confirme la plateforme et le statut renseignés.</label>
+ <FormMessage state={state}/><SubmitButton pending="Enregistrement…">Enregistrer le suivi</SubmitButton></form></details>;
 }

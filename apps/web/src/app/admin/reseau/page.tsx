@@ -1,12 +1,14 @@
+import {platformLabel,type RidePlatform} from "@relais/shared";
+import {OPERATOR_STAGES,type OperatorStage} from "@/lib/admin-network-operator";
 import type {Metadata} from "next";
 import Link from "next/link";
 import {connection} from "next/server";
 import {adminIdOrNotFound} from "@/lib/admin-guard";
 import {withUser} from "@/lib/db";
 import {NETWORK_KINDS,isNetworkKind,type NetworkKind} from "@/lib/admin-network-kinds";
-import {NetworkAddForm,ArchiveContact,NetworkEditForm,PrepareDriverInvitation,NetworkAssistanceForm,NetworkReferrerForm} from "./form";
+import {NetworkAddForm,ArchiveContact,NetworkEditForm,PrepareDriverInvitation,NetworkAssistanceForm,NetworkReferrerForm,NetworkOperatorForm} from "./form";
 export const metadata:Metadata={title:"Répertoire professionnel",robots:{index:false,follow:false}};
-type Row={id:string;revision:string;kind:NetworkKind;name:string;city:string;contact_name:string|null;email:string|null;phone:string|null;notes:string|null;state:"draft"|"archived";assistance_company_id:string|null;assistance_name:string|null;assistance_active:boolean|null;payment_days:number|null;margin_bp:number|null;referrer_partner_id:string|null};
+type Row={id:string;revision:string;kind:NetworkKind;name:string;city:string;contact_name:string|null;email:string|null;phone:string|null;notes:string|null;state:"draft"|"archived";assistance_company_id:string|null;assistance_name:string|null;assistance_active:boolean|null;payment_days:number|null;margin_bp:number|null;referrer_partner_id:string|null;operator_platform:RidePlatform|null;operator_stage:OperatorStage};
 const route="/admin/reseau";
 const workflows:Partial<Record<NetworkKind,{href:string;label:string}>>={
  driver:{href:"/admin/invitations",label:"Préparer une invitation chauffeur"},
@@ -27,7 +29,7 @@ export default async function AdminNetwork({searchParams}:{searchParams:Promise<
  const [counts]=await withUser(admin,sql=>[sql`SELECT count(*)::int AS n FROM app.admin_network_contacts WHERE state=${state} AND (${kind}='' OR kind=${kind}) AND (${q}='' OR strpos(lower(concat_ws(' ',name,city,contact_name,email,phone)),lower(${q}))>0)`]);
  const count=Number((counts as {n:number}[])[0]?.n??0);
  const totalPages=Math.max(1,Math.ceil(count/50)),page=Math.min(requested,totalPages);
- const [raw]=await withUser(admin,sql=>[sql`SELECT n.id,n.revision,n.kind,n.name,n.city,n.contact_name,n.email,n.phone,n.notes,n.state,n.assistance_company_id,n.referrer_partner_id,a.name AS assistance_name,a.active AS assistance_active,a.payment_days,a.margin_bp FROM app.admin_network_contacts n LEFT JOIN app.assistance_companies a ON a.id=n.assistance_company_id WHERE n.state=${state} AND (${kind}='' OR n.kind=${kind}) AND (${q}='' OR strpos(lower(concat_ws(' ',n.name,n.city,n.contact_name,n.email,n.phone)),lower(${q}))>0) ORDER BY n.created_at DESC,n.id DESC LIMIT 50 OFFSET ${(page-1)*50}`]);
+ const [raw]=await withUser(admin,sql=>[sql`SELECT n.id,n.revision,n.kind,n.name,n.city,n.contact_name,n.email,n.phone,n.notes,n.state,n.assistance_company_id,n.referrer_partner_id,n.operator_platform,n.operator_stage,a.name AS assistance_name,a.active AS assistance_active,a.payment_days,a.margin_bp FROM app.admin_network_contacts n LEFT JOIN app.assistance_companies a ON a.id=n.assistance_company_id WHERE n.state=${state} AND (${kind}='' OR n.kind=${kind}) AND (${q}='' OR strpos(lower(concat_ws(' ',n.name,n.city,n.contact_name,n.email,n.phone)),lower(${q}))>0) ORDER BY n.created_at DESC,n.id DESC LIMIT 50 OFFSET ${(page-1)*50}`]);
  const rows=raw as Row[];
  const [choices]=!archived&&rows.some(r=>r.kind==='assistance'&&!r.assistance_company_id)?await withUser(admin,sql=>[sql`SELECT a.id,a.name,a.active FROM app.assistance_companies a WHERE NOT EXISTS(SELECT 1 FROM app.admin_network_contacts n WHERE n.assistance_company_id=a.id) ORDER BY a.name`]):[[]];
  const assistanceChoices=choices as {id:string;name:string;active:boolean}[];
@@ -50,7 +52,7 @@ export default async function AdminNetwork({searchParams}:{searchParams:Promise<
  </form>
  <p role="status" className="text-sm text-muted">{count} fiche{count===1?"":"s"} · page {page}/{totalPages}</p>
  {rows.length===0?<p className="rounded-2xl border border-line p-4">Aucune fiche pour ces filtres.</p>:<ul className="grid gap-3">{rows.map(r=><li key={r.id} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
- <div><h2 className="text-lg font-semibold break-words">{r.name}</h2><p className="text-sm text-muted">{NETWORK_KINDS[r.kind]} · {r.city} · {archived?"Archivée":r.assistance_company_id?"Fiche privée · assisteur rattaché":r.referrer_partner_id?"Fiche privée · apporteur rattaché":"Brouillon privé"}</p></div>
+ <div><h2 className="text-lg font-semibold break-words">{r.name}</h2><p className="text-sm text-muted">{NETWORK_KINDS[r.kind]} · {r.city} · {archived?"Archivée":r.assistance_company_id?"Fiche privée · assisteur rattaché":r.referrer_partner_id?"Fiche privée · apporteur rattaché":r.kind==="operator"?"Fiche privée · "+OPERATOR_STAGES[r.operator_stage]:"Brouillon privé"}</p></div>
  <dl className="grid gap-1 text-sm break-words">{r.contact_name&&<div><dt className="inline font-semibold">Contact : </dt><dd className="inline">{r.contact_name}</dd></div>}{r.email&&<div><dt className="inline font-semibold">E-mail : </dt><dd className="inline">{r.email}</dd></div>}{r.phone&&<div><dt className="inline font-semibold">Téléphone : </dt><dd className="inline">{r.phone}</dd></div>}</dl>
  {r.notes&&<p className="whitespace-pre-wrap break-words text-sm">{r.notes}</p>}
  {!archived&&workflows[r.kind]&&<Link href={workflows[r.kind]!.href} className="flex min-h-11 items-center rounded-xl border border-line px-3 font-semibold">{workflows[r.kind]!.label}</Link>}
@@ -58,6 +60,8 @@ export default async function AdminNetwork({searchParams}:{searchParams:Promise<
  {!archived&&r.kind==="driver"&&r.email&&<PrepareDriverInvitation id={r.id}/>}
  {r.kind==="assistance"&&(r.assistance_company_id?<div className="rounded-xl bg-sunken p-3 text-sm"><p>Assisteur : <strong>{r.assistance_name}</strong> · {r.assistance_active?"actif":"inactif"}</p><p>Paiement à {r.payment_days} jours · marge {(r.margin_bp??0)/100} %</p><p>Archiver la fiche privée ne modifie pas l’exploitation.</p><Link href="/admin/assistance" className="font-semibold text-brand underline">Ouvrir les missions d’assistance</Link></div>:!archived&&<NetworkAssistanceForm key={r.revision} id={r.id} revision={r.revision} companies={assistanceChoices}/>)}
  {r.kind==="referrer"&&(r.referrer_partner_id?<div className="rounded-xl bg-sunken p-3 text-sm">{referrerSummary.has(r.id)?<><p>Apporteur : <strong>{referrerSummary.get(r.id)!.partner_name}</strong> · {referrerSummary.get(r.id)!.driver_name}</p><p>{referrerSummary.get(r.id)!.commission_bp/100} % · {referrerSummary.get(r.id)!.active?"Actif":"Inactif"}{!referrerSummary.get(r.id)!.driver_verified?" · Chauffeur non vérifié":""}</p></>:<p>Rattachement enregistré ; résumé indisponible.</p>}<p>Archiver la fiche privée ne modifie pas le dossier du chauffeur.</p></div>:!archived&&<NetworkReferrerForm key={r.revision} id={r.id} revision={r.revision} drivers={referrerOwners} partners={referrerPartners}/>)}
+
+ {r.kind==="operator"&&<div className="grid gap-2 rounded-xl bg-sunken p-3 text-sm"><p>Opérateur : <strong>{OPERATOR_STAGES[r.operator_stage]}</strong> · statut déclaré</p><p>Source : {r.operator_platform?platformLabel(r.operator_platform):"Aucune source associée"}</p><p>Ce suivi ne confirme aucune intégration API ni disponibilité réelle.</p>{!archived&&<NetworkOperatorForm key={r.revision} id={r.id} revision={r.revision} platform={r.operator_platform} stage={r.operator_stage}/>}</div>}
  <ArchiveContact id={r.id} archived={archived}/>
  </li>)}</ul>}
  <nav aria-label="Pagination" className="flex flex-wrap gap-3">{page>1&&<Link className="flex min-h-11 items-center rounded-xl border border-line px-3" href={href(page-1)}>Précédente</Link>}{page<totalPages&&<Link className="flex min-h-11 items-center rounded-xl border border-line px-3" href={href(page+1)}>Suivante</Link>}</nav>
