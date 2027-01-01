@@ -243,3 +243,39 @@ describe("listBookingsView", () => {
     expect(r.items[0]).toMatchObject({ isOwner: false, totalCents: 5495, clientName: null });
   });
 });
+
+describe("recherche des références plateformes propres au chauffeur", () => {
+ const NOW = new Date("2026-12-17T18:00:00Z");
+ it.each(["a-venir", "a-traiter", "passees"] as const)("filtre l'opérateur et recherche la référence externe avant la pagination (%s)", async view => {
+  db.replies.push([[{ ...row, platform:"sixt_ride", platform_ref:"NTE-123" }]]);
+  const opts={view, q:"NTE%_123", page:2, platform:"sixt_ride" as const};
+  const result=await listBookingsView(D,opts,NOW);
+  const query=db.calls[0]!.queries[0]!;
+  expect(db.calls[0]!.userId).toBe(D);
+  expect(query.text).toContain("b.platform::text");
+  expect(query.text).toContain("b.owner_driver_id =");
+  expect(query.text).toContain("b.platform_ref ILIKE");
+  expect(query.text).toContain("CASE WHEN b.owner_driver_id");
+  expect(query.values).toContain("sixt_ride");
+  expect(query.values).toContain("%NTE\\%\\_123%");
+  expect(result.items[0]).toMatchObject({platform:"sixt_ride",platformRef:"NTE-123"});
+ });
+ it("filtre toutes plateformes manuelles sans les courses directes", async () => {
+  db.replies.push([[]]);
+  const opts={view:"a-venir" as const, platform:"platforms" as const};
+  await listBookingsView(D,opts,NOW);
+  expect(db.calls[0]!.queries[0]!.text).toContain("b.platform IS NOT NULL");
+  expect(db.calls[0]!.queries[0]!.values).toContain("platforms");
+ });
+ it("ne divulgue pas de référence externe au collègue", async () => {
+  db.replies.push([[{ ...row, is_owner:false, platform:"sixt_ride", platform_ref:"PRIVE" }]]);
+  const result=await listBookingsView(D,{view:"a-venir"},NOW);
+  expect(result.items[0]).not.toHaveProperty("platformRef");
+ });
+ it("refuse un filtre malformé avant toute lecture", async () => {
+  db.replies.push([[]]);
+  const opts={view:"a-venir" as const, platform:"invalid" as const};
+  await expect(listBookingsView(D,opts,NOW)).rejects.toThrow("Filtre plateforme invalide");
+  expect(db.calls).toHaveLength(0);
+ });
+});

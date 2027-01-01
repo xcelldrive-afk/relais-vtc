@@ -1,10 +1,12 @@
 import type { BookingQueue, BookingView } from "./list";
+import type { PlatformFilter } from "./platform-filter";
 
-export function bookingQueueHref(view: BookingView, queue: BookingQueue = "tout", q = "", page = 1): string {
+export function bookingQueueHref(view: BookingView, queue: BookingQueue = "tout", q = "", page = 1, platform: PlatformFilter = "all"): string {
   const params = new URLSearchParams({ vue: view });
   if (view === "a-traiter" && queue !== "tout") params.set("filtre", queue);
   if (q) params.set("q", q);
   if (page > 1) params.set("page", String(page));
+  if (platform !== "all") params.set("plateforme", platform);
   return `/espace/courses?${params}`;
 }
 
