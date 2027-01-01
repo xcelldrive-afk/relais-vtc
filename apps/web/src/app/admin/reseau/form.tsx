@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { Field,FormMessage,SubmitButton,keepInput } from "@/components/form";
 import {PARTNER_KINDS} from "@/lib/partner-kinds";
 import {NETWORK_KINDS} from "@/lib/admin-network-kinds";
-import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer,setNetworkOperator} from "./actions";
+import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer,setNetworkOperator,setNetworkDriver} from "./actions";
 export function NetworkAddForm(){
  const [state,action]=useActionState(addNetworkContact,null);
  return <form {...keepInput} action={action} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
@@ -97,4 +97,17 @@ export function NetworkOperatorForm({id,revision,platform,stage}:{id:string;revi
  <p className="text-sm text-muted">Un accord confirmé signifie que tu as vérifié l’accord. Ce suivi ne connecte pas le compte, n’autorise pas des courses automatiques et ne modifie aucun tarif, commission ou versement.</p>
  <label className="flex items-start gap-2 text-sm"><input name="confirm" type="checkbox" required className="mt-1"/>Je confirme la plateforme et le statut renseignés.</label>
  <FormMessage state={state}/><SubmitButton pending="Enregistrement…">Enregistrer le suivi</SubmitButton></form></details>;
+}
+
+type DriverChoice={id:string;company_name:string;display_name:string;city:string|null;email:string|null};
+export function NetworkDriverForm({id,revision,drivers,email,linked}:{id:string;revision:string;drivers:DriverChoice[];email:string|null;linked:boolean}){
+ const [state,action]=useActionState(setNetworkDriver.bind(null,id,revision),null);
+ const choices=email?drivers.filter(d=>d.email?.trim().toLowerCase()===email):drivers;
+ return <details className="rounded-xl border border-line p-3"><summary className="min-h-11 cursor-pointer content-center font-semibold">{linked?"Dissocier le compte de la fiche":"Rattacher un compte chauffeur existant"}</summary>
+ {!linked&&choices.length===0?<p className="pt-2 text-sm text-muted">{email?"Aucun compte vérifié disponible avec cette adresse. Vérifie les coordonnées de la fiche et les comptes existants.":"Aucun compte chauffeur vérifié disponible."}</p>:<form {...keepInput} action={action} className="grid gap-3 pt-3">
+ <input type="hidden" name="mode" value={linked?"unlink":"link"}/>
+ {!linked&&<label className="grid gap-1 text-sm font-medium">Compte vérifié<select name="driver" required defaultValue="" className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="" disabled>Choisir le compte exact</option>{choices.map(d=><option key={d.id} value={d.id}>{d.company_name} · {d.display_name}{d.city?" · "+d.city:""}{d.email?" · "+d.email:""}</option>)}</select></label>}
+ <p className="text-sm text-muted">{linked?"Seul le lien avec le répertoire est retiré. Le compte et son activité restent intacts.":"Le rattachement ne valide ni ne connecte le chauffeur. Les liens d’invitation inutilisés de cette fiche sont révoqués."}</p>
+ <label className="flex items-start gap-2 text-sm"><input name="confirm" type="checkbox" required className="mt-1"/>{linked?"Je confirme la dissociation de la fiche privée.":"Je confirme que cette fiche correspond à ce compte chauffeur précis."}</label>
+ <FormMessage state={state}/><SubmitButton pending="Enregistrement…">{linked?"Dissocier":"Rattacher le compte"}</SubmitButton></form>}</details>;
 }

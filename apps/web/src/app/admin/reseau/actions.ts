@@ -117,3 +117,13 @@ export async function setNetworkOperator(id:string,revision:string,_prev:FormSta
  revalidatePath(path);
  return {info:"Suivi commercial enregistré. Aucun compte externe ni course modifiés."};
 }
+
+export async function setNetworkDriver(id:string,revision:string,_prev:FormState,form:FormData):Promise<FormState>{
+ const admin=await adminIdOrNotFound();
+ const mode=field(form,"mode"),driver=field(form,"driver");
+ if(!uuid.test(id)||!uuid.test(revision)||field(form,"confirm")!=="on"||!["link","unlink"].includes(mode)||(mode==="link"&&!uuid.test(driver))||(mode==="unlink"&&driver!==""))return {error:"Choisis le compte exact ou confirme la dissociation."};
+ try{await withUser(admin,sql=>[sql`SELECT app.admin_set_network_driver(${id}::uuid,${revision}::uuid,${mode==="link"?driver:null}::uuid)`]);}
+ catch(e){const code=(e as {code?:string})?.code;return {error:code==="40001"?"La fiche a changé. Actualise-la.":code==="23505"?"Ce compte est déjà rattaché à une autre fiche.":code==="22023"?"Vérifie le statut, l’adresse et la liaison existante.":"Rattachement non confirmé. Actualise la page."};}
+ revalidatePath(path);revalidatePath("/admin/invitations");
+ return {info:mode==="link"?"Compte rattaché. Son identité, sa validation et ses droits restent inchangés.":"Compte dissocié de la fiche privée. Le compte reste inchangé."};
+}

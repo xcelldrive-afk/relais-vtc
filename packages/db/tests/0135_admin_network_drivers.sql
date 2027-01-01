@@ -1,7 +1,7 @@
 -- Rattachement privé sans modification de compte, rôle, statut ni notifications.
 DO $test$
 DECLARE adm uuid:='13500000-0000-4000-8000-000000000001'; d1 uuid:='13500000-0000-4000-8000-000000000002'; d2 uuid:='13500000-0000-4000-8000-000000000003'; pending uuid:='13500000-0000-4000-8000-000000000004';
- a uuid; b uuid; c uuid; v uuid; nv uuid; tok text; failed boolean; baseline_notifications int;
+ a uuid; b uuid; c uuid; fresh uuid; v uuid; nv uuid; tok text; d3 uuid:='13500000-0000-4000-8000-000000000005'; failed boolean; baseline_notifications int;
 BEGIN
  ASSERT to_regprocedure('app.admin_set_network_driver(uuid,uuid,uuid)') IS NOT NULL,'Rattachement chauffeur absent';
  INSERT INTO app.profiles(id,display_name,role,email) VALUES(adm,'Admin fictif','admin',NULL),(d1,'Chauffeur A','driver','a@example.test'),(d2,'Chauffeur B','driver','b@example.test'),(pending,'Chauffeur attente','driver','pending@example.test');
@@ -24,6 +24,20 @@ BEGIN
  failed:=false; BEGIN PERFORM app.admin_set_network_driver(b,v,d1); EXCEPTION WHEN unique_violation THEN failed:=true; END; ASSERT failed,'Compte déjà rattaché';
  PERFORM app.admin_set_network_driver(b,v,d2);
  ASSERT (SELECT count(*) FROM app.admin_network_driver_summary(ARRAY[a,b]))=2,'Résumé incomplet';
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=b;
+ PERFORM app.admin_edit_network_contact(b,v,'Autre fiche',NULL,'other@example.test',NULL,'Nantes',NULL);
+ failed:=false; BEGIN PERFORM app.admin_prepare_network_driver_invite(b); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Nouvelle invitation sur compte lié malgré autre adresse';
+ fresh:=app.admin_add_network_contact('driver','Nouvelle fiche',NULL,'fresh@example.test',NULL,'Nantes',NULL);
+ tok:=app.admin_prepare_network_driver_invite(fresh);
+ RESET ROLE;
+ INSERT INTO app.profiles(id,display_name,role,email) VALUES(d3,'Chauffeur nouveau','driver','fresh@example.test');
+ INSERT INTO app.drivers(id,slug,company_name,status) VALUES(d3,'fictif135new','Nouveau chauffeur','verified');
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',adm::text,true);
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=fresh;
+ PERFORM app.admin_set_network_driver(fresh,v,d3);
+ RESET ROLE;
+ ASSERT NOT app.driver_invite_open(tok) AND NOT app.claim_driver_invite(tok,'fresh@example.test'),'Invitation inutilisée encore valide';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',adm::text,true);
  SELECT revision INTO v FROM app.admin_network_contacts WHERE id=c;
  failed:=false; BEGIN PERFORM app.admin_set_network_driver(c,v,d2); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Mauvaise catégorie acceptée';
  PERFORM app.admin_archive_network_contact(a,true);
@@ -37,9 +51,9 @@ BEGIN
  failed:=false; BEGIN PERFORM app.admin_network_driver_summary(ARRAY[b]); EXCEPTION WHEN insufficient_privilege THEN failed:=true; END; ASSERT failed,'Résumé privé exposé';
  ASSERT (SELECT count(*) FROM app.admin_network_contacts)=0,'Fiche privée exposée';
  RESET ROLE;
- ASSERT (SELECT count(*) FROM app.drivers)=3 AND (SELECT count(*) FROM app.drivers WHERE status='verified')=2,'Compte ou validation modifié';
- ASSERT (SELECT count(*) FROM app.profiles)=4 AND (SELECT count(*) FROM app.driver_invites)=0,'Identité ou invitation créée';
+ ASSERT (SELECT count(*) FROM app.drivers)=4 AND (SELECT count(*) FROM app.drivers WHERE status='verified')=3,'Compte ou validation modifié';
+ ASSERT (SELECT count(*) FROM app.profiles)=5 AND (SELECT count(*) FROM app.driver_invites)=1,'Identité ou invitation créée';
  ASSERT (SELECT count(*) FROM app.bookings)=0 AND (SELECT count(*) FROM app.notifications)=baseline_notifications,'Course ou message créé';
- ASSERT (SELECT count(*) FROM app.audit_logs WHERE action IN ('network.driver_linked','network.driver_unlinked'))=3,'Audit / rejeu incorrect';
+ ASSERT (SELECT count(*) FROM app.audit_logs WHERE action IN ('network.driver_linked','network.driver_unlinked'))=4,'Audit / rejeu incorrect';
  RAISE EXCEPTION 'TESTS_OK';
 END $test$;
