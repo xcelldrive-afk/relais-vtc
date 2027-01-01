@@ -53,6 +53,23 @@ describe("FlightByte gratuit (usage commercial permis)",()=>{
   expect(await lookupTransportArrival(q,fbEnv,fetcher)).toMatchObject({status:"found",provider:"flightbyte",scheduled:"2026-12-24T00:15",estimated:"2026-12-24T00:45",actual:null,transportStatus:"delayed"});
   const [url,opt]=fetcher.mock.calls[0] as unknown as [URL,RequestInit];expect(url.href).toContain("/AF/7501/2026-12-23");expect(url.searchParams.get("destination")).toBe("NTE");expect(new Headers(opt.headers).get("x-api-key")).toBe("test-secret");
  });
+ it.each(["cancelled","diverted"] as const)("ne propose pas d’heure estimée ou effective pour un vol %s, même si le fournisseur conserve ces champs",async (status)=>{
+  const fetcher=vi.fn(async()=>new Response(JSON.stringify({
+   date:"2026-12-24",carrierCode:"AF",flightNumber:"7501",
+   arrival:{airport:{iata:"NTE"},times:{scheduledGate:{local:"2026-12-24T12:15:00.000"},estimatedGate:{local:"2026-12-24T15:00:00.000"},actualGate:{local:"2026-12-24T15:05:00.000"}}},
+   status:{[status]:true,phase:"en_route",delayed:true}
+  })));
+  expect(await lookupTransportArrival(F,fbEnv,fetcher)).toEqual({status:"found",provider:"flightbyte",scheduled:"2026-12-24T12:15",estimated:null,actual:null,quality:"realtime",transportStatus:status});
+ });
+ it("conserve l’arrivée effective et le statut d’un vol non perturbé",async()=>{
+  const fetcher=vi.fn(async()=>new Response(JSON.stringify({
+   date:"2026-12-24",carrierCode:"AF",flightNumber:"7501",
+   arrival:{airport:{iata:"NTE"},times:{scheduledGate:{local:"2026-12-24T12:15:00.000"},actualGate:{local:"2026-12-24T12:30:00.000"}}},
+   status:{phase:"arrived",cancelled:false,diverted:false,delayed:false}
+  })));
+  expect(await lookupTransportArrival(F,fbEnv,fetcher)).toMatchObject({status:"found",actual:"2026-12-24T12:30",quality:"realtime",transportStatus:"arrived"});
+ });
+
  it("refuse un résultat d'un autre vol, y compris si le prestataire le renvoie par erreur",async()=>{
   const fetcher=vi.fn(async()=>new Response(JSON.stringify({date:"2026-12-24",carrierCode:"AF",flightNumber:"7502",arrival:{airport:{iata:"NTE"},times:{scheduledGate:{local:"2026-12-24T12:15:00.000"}}}})));
   expect(await lookupTransportArrival(F,fbEnv,fetcher)).toMatchObject({status:"not_found",provider:"flightbyte"});
