@@ -71,3 +71,13 @@ it("un build distant pilote-isole sans variante explicite est refusé",async()=>
   vi.stubEnv("RELAIS_APP_VARIANT","");
   await expect(import("../app.config")).rejects.toThrow("Variante pilote isolée requise");
 });
+
+
+it("le build distant isolé utilise exclusivement le fichier Firebase dédié",async()=>{
+  isolatedBuild();
+  vi.stubEnv("GOOGLE_SERVICES_JSON","/commercial.json");
+  vi.stubEnv("RELAIS_PILOT_GOOGLE_SERVICES_JSON","/pilote-fictif.json");
+  const {default:config}=await import("../app.config");
+  expect(config.android?.package).toBe("fr.xcell.relaisvtc.pilote");
+  expect(config.android?.googleServicesFile).toBe("/pilote-fictif.json");
+});
