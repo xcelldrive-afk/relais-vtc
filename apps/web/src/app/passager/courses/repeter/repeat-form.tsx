@@ -51,7 +51,8 @@ export function RepeatForm({ reference, pickup, day, time: first }: { reference:
         const locked=seriesNeedsVerification(uncertain,r);
         setUncertain(locked);
         if(r.error)setError(r.error);
-        if(r.rides&&!locked)setRides(r.rides);
+        if(!locked&&r.recalc){setRides(null);setOff([]);}
+        else if(r.rides&&!locked)setRides(r.rides);
       }finally{inFlight.current=false;}
     });
   };

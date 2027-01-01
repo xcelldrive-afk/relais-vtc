@@ -50,3 +50,9 @@ it("une modification de prix connue reste une erreur certaine et révisable",asy
  const response=await bookSeriesAction(R,S,rides);expect(response.rides).toEqual(fresh);expect(response).not.toHaveProperty("uncertain",true);
  expect(alert).not.toHaveBeenCalled();
 });
+
+it("chevauchement transactionnel : aucun reçu, aucune alerte, recalcul obligatoire",async()=>{
+ const {SeriesError}=await import("@/lib/bookings/passenger-series");
+ book.mockRejectedValueOnce(new SeriesError("overlap"));
+ const result=await bookSeriesAction(R,S,rides);expect(result.error).toContain("trop proche");expect(result).toHaveProperty("recalc",true);expect(result.href).toBeUndefined();expect(result).not.toHaveProperty("uncertain",true);expect(alert).not.toHaveBeenCalled();
+});
