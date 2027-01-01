@@ -4,7 +4,7 @@ import { report } from "./check-production.mjs";
 
 const ready = { RELAIS_INVITES: "moi@exemple.test",
   RELAIS_APP_COMPLETE: "1",
-  DATABASE_URL: "x", NEON_AUTH_BASE_URL: "x", NEON_AUTH_COOKIE_SECRET: "s".repeat(32), NEON_STORAGE_ENDPOINT: "x", NEON_STORAGE_REGION: "eu-west-1", NEON_STORAGE_BUCKET: "x", NEON_STORAGE_ACCESS_KEY_ID: "x", NEON_STORAGE_SECRET_ACCESS_KEY: "x",
+  DATABASE_URL: "postgresql://test:test@db.example/relais", NEON_AUTH_BASE_URL: "x", NEON_AUTH_COOKIE_SECRET: "s".repeat(32), NEON_STORAGE_ENDPOINT: "x", NEON_STORAGE_REGION: "eu-west-1", NEON_STORAGE_BUCKET: "x", NEON_STORAGE_ACCESS_KEY_ID: "x", NEON_STORAGE_SECRET_ACCESS_KEY: "x",
   NEXT_PUBLIC_SITE_URL: "https://relais.example", BREVO_API_KEY: "x", NOTIFY_FROM_EMAIL: "a@relais.example", RELAIS_VAPID_PUBLIC_KEY: "x", RELAIS_VAPID_PRIVATE_KEY: "x", CRON_SECRET: "c".repeat(16),
   GOOGLE_MAPS_API_KEY: "x", SENTRY_DSN: "x", NEXT_PUBLIC_SENTRY_DSN: "x",
 };
