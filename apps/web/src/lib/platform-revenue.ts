@@ -24,7 +24,7 @@ const zero=():PlatformRevenueTotals=>({completed:0,open:0,cancelled:0,noShow:0,m
 
 /** Montants NET de base enregistrés sur les dossiers détenus, jamais des fonds encaissés. */
 export async function readPlatformRevenue(driverId:string,month:string,now:Date=new Date()):Promise<PlatformRevenueReport>{
- if(parsePlatformRevenueMonth(month,now)!==month)throw Error("Mois invalide");
+ if(typeof month!=="string"||parsePlatformRevenueMonth(month,now)!==month)throw Error("Mois invalide");
  const from=month+"-01",until=shiftMonth(month,1)+"-01";
  const [raw]=await withUser(driverId,sql=>[
   sql`SELECT b.platform::text AS platform,
