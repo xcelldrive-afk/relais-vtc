@@ -23,6 +23,7 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0078_passenger_change_requests.sql",
  "0090_paid_waiting_preview.sql",
  "0117_instant_booking.sql",
+ "0121_passenger_series.sql",
  "0122_round_trips.sql",
  "0126_gps_test_offers.sql",
  "0127_business_ops_pagination.sql",

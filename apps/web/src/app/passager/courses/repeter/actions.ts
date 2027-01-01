@@ -5,6 +5,7 @@ import { scheduleAlerts } from "@/lib/alerts";
 import { getCurrentUser } from "@/lib/auth";
 import { bookSeries, previewSeries, SeriesChanged, SeriesError, type SeriesReason, type SeriesRide } from "@/lib/bookings/passenger-series";
 import { passengerIdentity } from "@/lib/passenger-identity";
+import { isSeriesReceiptId } from "@/lib/bookings/passenger-series-receipt";
 import { hasFullApp } from "@/lib/pilot-config";
 import { allowRouteEstimate, clientKey } from "@/lib/rate-limit";
 
@@ -33,6 +34,7 @@ export async function previewSeriesAction(reference: string, choice: { days: num
 export async function bookSeriesAction(reference: string, requestId: string, rides: { at: string; cents: number }[]): Promise<SeriesResult> {
   const user = await me();
   if (!user) return { error: "Reconnectez-vous pour répéter ce trajet. Rien n’a été réservé." };
+  if (!isSeriesReceiptId(requestId)) return { error: MESSAGES.choice };
   let done: { count: number; confirmed: number };
   try { done = await bookSeries(user.id, { reference, requestId, rides }); } catch (e) {
     if (e instanceof SeriesChanged) return { rides: e.rides, error: MESSAGES.changed };
@@ -40,6 +42,8 @@ export async function bookSeriesAction(reference: string, requestId: string, rid
     console.error("[série]", (e as { code?: string }).code ?? (e as Error).name);
     return { error: "Nous ne savons pas si l’envoi a abouti. Vérifiez Mes réservations, ou renvoyez : aucune course ne sera créée deux fois." };
   }
-  scheduleAlerts();
-  return { href: `/passager/courses?serie=${done.count}-${done.confirmed}` };
+  if (!Number.isSafeInteger(done.count) || done.count < 1 || done.count > 12) return { error: "Nous ne savons pas si l’envoi a abouti. Vérifiez Mes réservations, ou renvoyez : aucune course ne sera créée deux fois." };
+  // Un reçu confirmé ne doit jamais devenir une erreur à cause de la planification d’alertes.
+  try { scheduleAlerts(); } catch (e) { console.error("[série] alerte", (e as {code?:string})?.code ?? (e as Error)?.name ?? "Error"); }
+  return { href: `/passager/courses?serie=${encodeURIComponent(requestId)}` };
 }
