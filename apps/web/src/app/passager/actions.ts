@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import {invitationDestination} from "@/lib/client-invitation";
-import {readPendingClientInvite,clearPendingClientInvite} from "@/lib/pending-client-invite";
+import {readPendingClientInvite,clearPendingClientInvite,pendingInviteReference} from "@/lib/pending-client-invite";
 import { getCurrentUser } from "@/lib/auth";
 import { claimClientInvite, previewClientInvite, unlinkPassengerClient } from "@/lib/client-links";
 import { passengerIdentity } from "@/lib/passenger-identity";
@@ -49,6 +49,8 @@ export async function confirmPendingInvitationAction(_previous:FormState,form:Fo
  if(field(form,"consent")!=="yes")return {error:"Confirmez le rattachement volontaire."};
  const pending=await readPendingClientInvite();
  if(!pending)return {error:"Invitation non reconnue. Rouvrez le lien de votre chauffeur."};
+ // Le cookie peut avoir changé depuis l’affichage du formulaire (autre onglet).
+ if(field(form,"invitationReference")!==pendingInviteReference(pending))return {error:"L’invitation a changé. Actualisez cette page, vérifiez le chauffeur affiché puis confirmez à nouveau."};
  let result;
  try{result=u.phone?await claimClientInvite(u.id,pending.code,u.email,u.phone):await claimClientInvite(u.id,pending.code,u.email);}
  catch{return {error:"Confirmation indisponible. Réessayez dans un instant."};}
