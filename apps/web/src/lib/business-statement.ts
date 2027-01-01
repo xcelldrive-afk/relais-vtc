@@ -9,7 +9,8 @@ export type BusinessRide = {
   reference: string; absent: boolean; pickupAt: Date; from: string; to: string; traveller: string | null;
   center: string; centerLabel: string; cents: number; invoice: string | null; token: string;
 };
-export type BusinessStatement = { company: string; month: string; issuedAt: Date; rides: BusinessRide[] };
+export type BusinessStatement = { company: string; month: string; issuedAt: Date; rides: BusinessRide[]; selectedCenter?: { code: string; label: string } };
+export type BusinessStatementMode = "detail" | "synthese";
 
 /** null : pas référent de cette société. */
 export async function getBusinessStatement(userId: string, org: string, month: string, now: Date = new Date()): Promise<BusinessStatement | null> {
@@ -29,6 +30,21 @@ export async function getBusinessStatement(userId: string, org: string, month: s
   };
 }
 
+/** Le SQL 0097 limite à 2000 lignes : à la limite, le relevé peut être tronqué. */
+export function scopeBusinessStatement(s: BusinessStatement, center: unknown):
+  { kind: "ok"; statement: BusinessStatement } | { kind: "limit" | "invalid" } {
+  if (s.rides.length >= 2000) return { kind: "limit" };
+  if (center === undefined || center === "") return { kind: "ok", statement: s };
+  if (typeof center !== "string") return { kind: "invalid" };
+  const rides = s.rides.filter(r => r.center === center);
+  if (!rides.length) return { kind: "invalid" };
+  return { kind: "ok", statement: { ...s, rides, selectedCenter: { code: center, label: rides[0]!.centerLabel } } };
+}
+
+export function parseBusinessStatementMode(mode: unknown): BusinessStatementMode | null {
+  return mode === undefined || mode === "detail" ? "detail" : mode === "synthese" ? "synthese" : null;
+}
+
 export const statementTotal = (rides: BusinessRide[]) => rides.reduce((s, r) => s + r.cents, 0);
 
 /** Un total par centre de coûts, dans l'ordre des codes. */
@@ -46,25 +62,29 @@ export const monthLabel = (m: string) => new Intl.DateTimeFormat("fr-FR", { mont
 const plain = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 const courses = (n: number) => `${n} course${n > 1 ? "s" : ""}`;
 
-export function businessStatementLayout(s: BusinessStatement): Section[] {
+export function businessStatementLayout(s: BusinessStatement, mode: BusinessStatementMode = "detail"): Section[] {
   return [
-    { emphasis: "title", lines: ["Relevé mensuel des courses", s.company, `Période : ${monthLabel(s.month)}`] },
+    { emphasis: "title", lines: [mode === "synthese" ? "Synthèse mensuelle des courses" : "Relevé mensuel des courses", s.company, `Période : ${monthLabel(s.month)}`, ...(s.selectedCenter ? [`Centre : ${s.selectedCenter.code}, ${s.selectedCenter.label}`] : [])] },
     { heading: "Par centre de coûts", lines: s.rides.length ? byCenter(s.rides).map((c) => `${c.code}, ${c.label} : ${courses(c.rides)}, ${formatEuros(c.cents)} TTC`) : ["Aucune course sur la période."] },
-    ...(s.rides.length ? [{ heading: "Détail", lines: s.rides.map((r) =>
+    ...(mode === "detail" && s.rides.length ? [{ heading: "Détail", lines: s.rides.map((r) =>
       `${day(r.pickupAt)}, ${r.reference}, ${r.center}, ${r.traveller ?? "voyageur non renseigné"} : ${r.from} vers ${r.to}. ${r.absent ? "Voyageur absent, " : ""}${formatEuros(r.cents)} TTC${r.invoice ? `, facture ${r.invoice}` : ""}`) }] : []),
     { emphasis: "total", lines: [`Total : ${courses(s.rides.length)}, ${formatEuros(statementTotal(s.rides))} TTC`] },
     { emphasis: "small", lines: [`Relevé établi le ${day(s.issuedAt)}. Ce n'est pas une facture : chaque course a sa propre facture. Mode test : aucun paiement réel.`] },
   ];
 }
 
-export async function buildBusinessStatementPdf(s: BusinessStatement): Promise<Uint8Array> {
-  const pdf = await renderSectionsPdf(businessStatementLayout(s), { title: `Relevé des courses ${s.company} ${s.month}`, author: "Relais VTC", createdAt: s.issuedAt });
+export async function buildBusinessStatementPdf(s: BusinessStatement, mode: BusinessStatementMode = "detail"): Promise<Uint8Array> {
+  const pdf = await renderSectionsPdf(businessStatementLayout(s, mode), { title: `Relevé des courses ${s.company} ${s.month}`, author: "Relais VTC", createdAt: s.issuedAt });
   return pdf.save({ useObjectStreams: false });
 }
 
 /** CSV pour Excel (France). */
-export function businessStatementCsv(s: BusinessStatement): string {
-  const rows = [
+export function businessStatementCsv(s: BusinessStatement, mode: BusinessStatementMode = "detail"): string {
+  const rows = mode === "synthese" ? [
+    ["Centre", "Libellé", "Courses", "Montant TTC"],
+    ...byCenter(s.rides).map(c => [c.code,c.label,String(c.rides),plain(c.cents)]),
+    ["Total","",String(s.rides.length),plain(statementTotal(s.rides))],
+  ] : [
     ["Date", "Référence", "Centre", "Libellé", "Voyageur", "Départ", "Arrivée", "État", "Montant TTC", "Facture"],
     ...s.rides.map((r) => [day(r.pickupAt), r.reference, r.center, r.centerLabel, r.traveller ?? "", r.from, r.to, r.absent ? "Voyageur absent" : "Terminée", plain(r.cents), r.invoice ?? ""]),
     ["Total", "", "", "", "", "", "", "", plain(statementTotal(s.rides)), ""],

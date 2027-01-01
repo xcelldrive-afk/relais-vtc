@@ -5,7 +5,7 @@ vi.mock("@/lib/db", () => ({ withUser: async () => [rows.name, [
   { reference: "RV-1", status: "completed", pickup_at: "2026-12-03T08:00:00Z", pickup_address: "Gare", dropoff_address: "Aéroport", traveller: "=Voyageur", center_code: "RH", center_label: "Ressources humaines", due_cents: "4500", invoice_number: "FA-1", tracking_token: "t1" },
   { reference: "RV-2", status: "no_show", pickup_at: "2026-12-31T23:30:00Z", pickup_address: "Gare", dropoff_address: "Siège", traveller: null, center_code: "DIR", center_label: "Direction", due_cents: "3000", invoice_number: null, tracking_token: "t2" },
 ]] }));
-import { buildBusinessStatementPdf, businessStatementCsv, businessStatementLayout, byCenter, getBusinessStatement, statementTotal } from "./business-statement";
+import { buildBusinessStatementPdf, businessStatementCsv, businessStatementLayout, byCenter, getBusinessStatement, scopeBusinessStatement, statementTotal } from "./business-statement";
 
 describe("relevé mensuel d'une société", () => {
   it("additionne par centre de coûts, sans écart avec le total", async () => {
@@ -18,6 +18,18 @@ describe("relevé mensuel d'une société", () => {
   it("donne un CSV lisible par Excel, sans formule piégée", async () => {
     const csv = businessStatementCsv((await getBusinessStatement("u", "o", "2026-12"))!);
     expect(csv).toContain("45,00"); expect(csv).toMatch(/Total;.*75,00/); expect(csv).not.toMatch(/;=Voyageur/);
+  });
+  it("restreint les sections PDF de synthèse au centre demandé", async () => {
+    const s = (await getBusinessStatement("u","o","2026-12"))!;
+    const scoped = scopeBusinessStatement(s,"RH");
+    expect(scoped.kind).toBe("ok");
+    if (scoped.kind !== "ok") throw Error("Centre attendu");
+    const text = businessStatementLayout(scoped.statement,"synthese").flatMap(x=>x.lines).join("\n");
+    expect(text).toContain("Centre : RH");
+    expect(text).toContain("Ressources humaines");
+    for (const secret of ["=Voyageur","Gare","Aéroport","RV-1","FA-1","Direction"]) expect(text).not.toContain(secret);
+    expect(statementTotal(scoped.statement.rides)).toBe(4500);
+    expect(statementTotal(s.rides)).toBe(7500);
   });
   it("produit un PDF, et rien pour qui n'est pas référent", async () => {
     const s = (await getBusinessStatement("u", "o", "2026-12"))!;
