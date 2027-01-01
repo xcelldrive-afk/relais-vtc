@@ -1,12 +1,13 @@
 -- Partenaires fictifs : propriétaire explicite, commission, accès tiers fermé, aucun versement.
 DO $test$
 DECLARE adm uuid:='13300000-0000-4000-8000-000000000001'; d1 uuid:='13300000-0000-4000-8000-000000000002'; d2 uuid:='13300000-0000-4000-8000-000000000003'; pending uuid:='13300000-0000-4000-8000-000000000004';
- a uuid; b uuid; c uuid; v uuid; x uuid; y uuid; failed boolean;
+ a uuid; b uuid; c uuid; v uuid; x uuid; y uuid; failed boolean; baseline_notifications int;
 BEGIN
  ASSERT to_regprocedure('app.admin_create_network_referrer(uuid,uuid,uuid,text,integer)') IS NOT NULL,'Rattachement apporteur absent';
  INSERT INTO app.profiles(id,display_name,role) VALUES(adm,'Admin fictif','admin'),(d1,'Chauffeur A','driver'),(d2,'Chauffeur B','driver'),(pending,'Chauffeur en attente','driver');
  INSERT INTO app.drivers(id,slug,company_name,status) VALUES(d1,'fictif133a','Chauffeur A','verified'),(d2,'fictif133b','Chauffeur B','verified'),(pending,'fictif133pending','En attente','pending');
  INSERT INTO app.partners(owner_driver_id,name,kind,commission_bp,active) VALUES(d2,'Hôtel déjà connu','hotel',900,true) RETURNING id INTO y;
+ SELECT count(*) INTO baseline_notifications FROM app.notifications; -- La création fictive des chauffeurs déclenche déjà le contrôle d'inscription.
  SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',adm::text,true);
  a:=app.admin_add_network_contact('referrer','Hôtel fictif','Contact privé','h@example.test','+33600000000','Nantes','Note privée');
  b:=app.admin_add_network_contact('referrer','HÔTEL FICTIF',NULL,NULL,NULL,'Rennes',NULL);
@@ -36,7 +37,7 @@ BEGIN
  RESET ROLE;
  ASSERT (SELECT active AND commission_bp=900 AND owner_driver_id=d2 FROM app.partners WHERE id=y),'Partenaire existant modifié';
  ASSERT (SELECT count(*) FROM app.partners)=2,'Nombre apporteurs incorrect';
- ASSERT (SELECT count(*) FROM app.bookings)=0 AND (SELECT count(*) FROM app.notifications)=0,'Course ou notification créée';
+ ASSERT (SELECT count(*) FROM app.bookings)=0 AND (SELECT count(*) FROM app.notifications)=baseline_notifications,'Course ou notification nouvelle créée';
  ASSERT (SELECT count(*) FROM app.audit_logs WHERE action IN ('network.referrer_created','network.referrer_linked'))=2,'Audit / idempotence';
  RAISE EXCEPTION 'TESTS_OK';
 END $test$;
