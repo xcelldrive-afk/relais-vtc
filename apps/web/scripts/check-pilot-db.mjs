@@ -14,6 +14,7 @@ import { exerciseConcurrentSeries } from "./check-pilot-db-series.mjs";
 export const REQUIRED_FIXTURES=Object.freeze([
  "0001_parcours.sql",
  "0003_partage.sql",
+ "0022_documents_chauffeur.sql",
  "0033_demande_passager_unique.sql",
  "0039_admin_targeted_offer.sql",
  "0064_pilot_checkout.sql",
@@ -21,6 +22,7 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0066_pilot_checkout_retry.sql",
  "0067_admin_pilot_payments.sql",
  "0068_commission_preview.sql",
+ "0070_vehicle_documents.sql",
  "0078_passenger_change_requests.sql",
  "0090_paid_waiting_preview.sql",
  "0117_instant_booking.sql",
@@ -129,6 +131,13 @@ async function main(){
   }
   assert.deepEqual(failed,[],"Fixtures SQL en échec");
   assert.equal(checked,REQUIRED_FIXTURES.length);
+  // Réexécuter la protection d'accès documentaire sur le schéma FINAL, pas seulement après les migrations historiques.
+  for(const fixture of ["0022_documents_chauffeur.sql","0070_vehicle_documents.sql"]){
+   const result=psql(await readFile(new URL(fixture,fixturesDir),"utf8"));
+   assert.ok(fixturePassed(result),fixture+" contrôle final : "+String(result.stderr||result.status).slice(-1800));
+   assert.equal(query("SELECT (SELECT count(*) FROM app.profiles),(SELECT count(*) FROM app.bookings),(SELECT count(*) FROM app.driver_documents),(SELECT count(*) FROM app.vehicle_documents),(SELECT count(*) FROM app.notifications);","Contrôle final "+fixture),"0|0|0|0|0");
+   console.log(fixture+" TESTS_OK (rollback, schéma final)");
+  }
   await exerciseConcurrentAcceptance({query,openPsql});
   await exerciseConcurrentRoundTrip({query,openPsql});
   await exerciseConcurrentInstant({query,openPsql});

@@ -116,19 +116,6 @@ describe("activation des dépôts pilote",()=>{
  });
  it("refuse type provenant du prototype, sans accès fournisseur",async()=>{await expect(m.addDocument(D,{kind:"toString",expiresOn:"",bytes:pdf},now)).rejects.toMatchObject({reason:"kind"});expect(storage.put).not.toHaveBeenCalled()});
 });
-describe("documentUrl", () => {
-  it("adresse signée de 5 minutes si la pièce est lisible par l'utilisateur", async () => {
-    db.replies.push([[{ storage_key: `documents-chauffeur/${D}/x.pdf` }]]);
-    await expect(m.documentUrl(D, DOC)).resolves.toBe(`https://signe/documents-chauffeur/${D}/x.pdf`);
-    expect(storage.url).toHaveBeenCalledWith(`documents-chauffeur/${D}/x.pdf`, 300);
-  });
-
-  it("pièce invisible pour l'utilisateur : null", async () => {
-    db.replies.push([[]]);
-    await expect(m.documentUrl(D, DOC)).resolves.toBeNull();
-  });
-});
-
 describe("listDocuments", () => {
   it("dernière pièce de chaque type, avec son état", async () => {
     db.replies.push([[

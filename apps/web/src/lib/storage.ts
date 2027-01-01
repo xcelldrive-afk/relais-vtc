@@ -73,4 +73,14 @@ export async function getPrivateObject(key: string, expectedBytes: number): Prom
   const bytes=await object.Body.transformToByteArray();return bytes.length===expectedBytes?bytes:null;
 }
 
-export async function getPrivateObjectUpTo(_key:string,_maxBytes:number):Promise<Uint8Array|null>{return null;}
+/** Lecture d'un ancien document sans taille en base : ne consomme jamais un objet tronqué ou hors borne. */
+export async function getPrivateObjectUpTo(key:string,maxBytes:number):Promise<Uint8Array|null>{
+ if(!Number.isInteger(maxBytes)||maxBytes<1||maxBytes>4_000_000)return null;
+ const {client,bucket}=s3();
+ const object=await client.send(new GetObjectCommand({Bucket:bucket,Key:key,Range:`bytes=0-${maxBytes}`}));
+ const n=object.ContentLength;
+ if(!object.Body||typeof n!=="number"||!Number.isInteger(n)||n<1||n>maxBytes||object.ContentRange!==`bytes 0-${n-1}/${n}`){
+  const body=object.Body as {destroy?:()=>void}|undefined;body?.destroy?.();return null;
+ }
+ const bytes=await object.Body.transformToByteArray();return bytes.length===n?bytes:null;
+}
