@@ -1,0 +1,45 @@
+-- Rattachement privé sans modification de compte, rôle, statut ni notifications.
+DO $test$
+DECLARE adm uuid:='13500000-0000-4000-8000-000000000001'; d1 uuid:='13500000-0000-4000-8000-000000000002'; d2 uuid:='13500000-0000-4000-8000-000000000003'; pending uuid:='13500000-0000-4000-8000-000000000004';
+ a uuid; b uuid; c uuid; v uuid; nv uuid; tok text; failed boolean; baseline_notifications int;
+BEGIN
+ ASSERT to_regprocedure('app.admin_set_network_driver(uuid,uuid,uuid)') IS NOT NULL,'Rattachement chauffeur absent';
+ INSERT INTO app.profiles(id,display_name,role,email) VALUES(adm,'Admin fictif','admin',NULL),(d1,'Chauffeur A','driver','a@example.test'),(d2,'Chauffeur B','driver','b@example.test'),(pending,'Chauffeur attente','driver','pending@example.test');
+ INSERT INTO app.drivers(id,slug,company_name,status) VALUES(d1,'fictif135a','Chauffeur A','verified'),(d2,'fictif135b','Chauffeur B','verified'),(pending,'fictif135pending','En attente','pending');
+ SELECT count(*) INTO baseline_notifications FROM app.notifications;
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',adm::text,true);
+ a:=app.admin_add_network_contact('driver','Chauffeur A',NULL,'a@example.test',NULL,'Nantes','Note privée');
+ b:=app.admin_add_network_contact('driver','Autre fiche',NULL,NULL,NULL,'Nantes',NULL);
+ c:=app.admin_add_network_contact('operator','Opérateur fictif',NULL,NULL,NULL,'Nantes',NULL);
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=a;
+ failed:=false; BEGIN PERFORM app.admin_set_network_driver(a,v,d2); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Adresse de compte différente acceptée';
+ PERFORM app.admin_set_network_driver(a,v,d1);
+ SELECT revision INTO nv FROM app.admin_network_contacts WHERE id=a;
+ ASSERT nv<>v AND (SELECT linked_driver_id=d1 FROM app.admin_network_contacts WHERE id=a),'Rattachement manquant';
+ PERFORM app.admin_set_network_driver(a,v,d1); ASSERT (SELECT revision FROM app.admin_network_contacts WHERE id=a)=nv,'Rejeu non idempotent';
+ failed:=false; BEGIN PERFORM app.admin_set_network_driver(a,v,NULL); EXCEPTION WHEN serialization_failure THEN failed:=true; END; ASSERT failed,'Dissociation périmée acceptée';
+ failed:=false; BEGIN PERFORM app.admin_prepare_network_driver_invite(a); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Invitation compte rattaché';
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=b;
+ failed:=false; BEGIN PERFORM app.admin_set_network_driver(b,v,pending); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Chauffeur non vérifié accepté';
+ failed:=false; BEGIN PERFORM app.admin_set_network_driver(b,v,d1); EXCEPTION WHEN unique_violation THEN failed:=true; END; ASSERT failed,'Compte déjà rattaché';
+ PERFORM app.admin_set_network_driver(b,v,d2);
+ ASSERT (SELECT count(*) FROM app.admin_network_driver_summary(ARRAY[a,b]))=2,'Résumé incomplet';
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=c;
+ failed:=false; BEGIN PERFORM app.admin_set_network_driver(c,v,d2); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Mauvaise catégorie acceptée';
+ PERFORM app.admin_archive_network_contact(a,true);
+ ASSERT (SELECT linked_driver_id=d1 FROM app.admin_network_contacts WHERE id=a),'Archivage dissocie le compte';
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=a;
+ failed:=false; BEGIN PERFORM app.admin_set_network_driver(a,v,NULL); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Archive modifiée';
+ PERFORM app.admin_archive_network_contact(a,false); SELECT revision INTO v FROM app.admin_network_contacts WHERE id=a;
+ PERFORM app.admin_set_network_driver(a,v,NULL); ASSERT (SELECT linked_driver_id IS NULL FROM app.admin_network_contacts WHERE id=a),'Dissociation manquante';
+ PERFORM set_config('app.user_id',d1::text,true);
+ failed:=false; BEGIN PERFORM app.admin_set_network_driver(b,v,NULL); EXCEPTION WHEN insufficient_privilege THEN failed:=true; END; ASSERT failed,'Écriture chauffeur acceptée';
+ failed:=false; BEGIN PERFORM app.admin_network_driver_summary(ARRAY[b]); EXCEPTION WHEN insufficient_privilege THEN failed:=true; END; ASSERT failed,'Résumé privé exposé';
+ ASSERT (SELECT count(*) FROM app.admin_network_contacts)=0,'Fiche privée exposée';
+ RESET ROLE;
+ ASSERT (SELECT count(*) FROM app.drivers)=3 AND (SELECT count(*) FROM app.drivers WHERE status='verified')=2,'Compte ou validation modifié';
+ ASSERT (SELECT count(*) FROM app.profiles)=4 AND (SELECT count(*) FROM app.driver_invites)=0,'Identité ou invitation créée';
+ ASSERT (SELECT count(*) FROM app.bookings)=0 AND (SELECT count(*) FROM app.notifications)=baseline_notifications,'Course ou message créé';
+ ASSERT (SELECT count(*) FROM app.audit_logs WHERE action IN ('network.driver_linked','network.driver_unlinked'))=3,'Audit / rejeu incorrect';
+ RAISE EXCEPTION 'TESTS_OK';
+END $test$;
