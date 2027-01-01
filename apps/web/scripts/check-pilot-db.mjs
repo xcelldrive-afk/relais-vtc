@@ -30,6 +30,7 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0127_business_ops_pagination.sql",
  "0128_platform_catalog.sql",
  "0129_series_overlap_guard.sql",
+ "0130_admin_network_contacts.sql",
 ]);
 
 export function fixturePassed(result){

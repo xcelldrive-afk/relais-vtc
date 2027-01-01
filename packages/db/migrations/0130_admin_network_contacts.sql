@@ -1,0 +1,1 @@
+-- Répertoire administrateur : migration à implémenter après la recette rouge.
