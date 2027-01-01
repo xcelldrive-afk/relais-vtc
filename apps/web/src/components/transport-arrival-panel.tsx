@@ -41,16 +41,7 @@ export function TransportArrivalPanel({date,reference={ambiguous:false},onRefere
     {!query&&number.trim()&&<p className="text-xs text-muted">Vérifie le numéro, la date et sélectionne le lieu d’arrivée avant de rechercher.</p>}
     <button className="min-h-11 rounded-xl bg-brand px-3 font-semibold text-brand-ink disabled:opacity-50" type="button" disabled={pending||!query} onClick={search}>{pending?"Recherche…":"Vérifier l’horaire"}</button>
     <div aria-live="polite">
-     {result?.status==="found"?<div className="rounded-xl bg-brand-soft p-3 text-sm">
-      <p className="font-semibold">{result.provider==="flightbyte"?"FlightByte":result.provider==="airlabs"?"AirLabs":result.provider==="sncf-open-data"?"SNCF Open Data":"SNCF"} · {result.quality==="realtime"?"Horaire actualisé":"Horaire théorique"}</p>
-      {result.checkedAt&&<p className="mt-1 text-xs">Source consultée : {new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",dateStyle:"short",timeStyle:"short"}).format(new Date(result.checkedAt))} (Paris). Ce n’est pas l’heure de mise à jour du fournisseur.</p>}
-      <p className="mt-1">Prévu : <strong>{display(result.scheduled)}</strong></p>
-      {result.estimated&&<p>Estimé : <strong>{display(result.estimated)}</strong></p>}
-      {result.actual&&<p>{kind==="train"?"Arrivée effective":"Arrivée effective à la porte"} : <strong>{display(result.actual)}</strong></p>}
-      {result.transportStatus&&<p className="font-semibold">{({cancelled:kind==="train"?"Train annulé":"Vol annulé",diverted:"Vol dérouté",delayed:"Vol retardé",arrived:"Arrivé à la porte",en_route:"En vol"} as Record<string,string>)[result.transportStatus]??"Statut à vérifier"}</p>}
-      {delayFor&&(result.actual??result.estimated??"")>date&&<TransportDelay bookingId={delayFor} until={(result.actual??result.estimated)!}/>}
-      <p className="mt-2 text-xs">Vérifie l’horaire avec le passager avant tout changement. {result.provider==="airlabs"?"Le plan gratuit ne confirme pas le retard ou l’atterrissage.": result.provider==="sncf"||result.provider==="sncf-open-data"?"L’horaire actualisé ne confirme pas l’arrivée effective.":"Les horaires à la porte peuvent encore évoluer."}</p>
-     </div>:result&&<p className="rounded-xl bg-sunken p-3 text-sm">{messages[result.status]}</p>}
+     {result?.status==="found"?<TransportArrivalResult result={result} kind={kind} date={date} delayFor={delayFor} now={0}/>:result&&<p className="rounded-xl bg-sunken p-3 text-sm">{messages[result.status]}</p>}
      {result?.provider==="sncf-open-data"&&<p className="mt-2 text-xs text-muted">Flux de proximité : couverture variable, pas un horaire complet à l’avance. Données <a className="underline" href="https://transport.data.gouv.fr/datasets/horaires-sncf" target="_blank" rel="noreferrer">SNCF Voyageurs</a> sous <a className="underline" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">ODbL</a>.</p>}
     </div>
     {onReference&&<button type="button" disabled={pending||!query} onClick={()=>{if(!query)return;const saved=onReference(formatTransportReference(query));setReferenceFeedback(saved?"Référence complète ajoutée aux notes.":"Notes pleines : raccourcis-les avant d’ajouter la référence.");}} className="min-h-11 rounded-xl border border-line px-3 text-sm font-semibold disabled:opacity-50">Ajouter la référence complète aux notes</button>}
@@ -59,4 +50,17 @@ export function TransportArrivalPanel({date,reference={ambiguous:false},onRefere
    </div>
   </details>
  </section>;
+}
+
+export function TransportArrivalResult({result,kind,date,delayFor}:{result:Extract<TransportLookupReceipt,{status:"found"}>;kind:TransportKind;date:string;delayFor?:string;now:number}){
+ return <div className="rounded-xl bg-brand-soft p-3 text-sm">
+      <p className="font-semibold">{result.provider==="flightbyte"?"FlightByte":result.provider==="airlabs"?"AirLabs":result.provider==="sncf-open-data"?"SNCF Open Data":"SNCF"} · {result.quality==="realtime"?"Horaire actualisé":"Horaire théorique"}</p>
+      {result.checkedAt&&<p className="mt-1 text-xs">Source consultée : {new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",dateStyle:"short",timeStyle:"short"}).format(new Date(result.checkedAt))} (Paris). Ce n’est pas l’heure de mise à jour du fournisseur.</p>}
+      <p className="mt-1">Prévu : <strong>{display(result.scheduled)}</strong></p>
+      {result.estimated&&<p>Estimé : <strong>{display(result.estimated)}</strong></p>}
+      {result.actual&&<p>{kind==="train"?"Arrivée effective":"Arrivée effective à la porte"} : <strong>{display(result.actual)}</strong></p>}
+      {result.transportStatus&&<p className="font-semibold">{({cancelled:kind==="train"?"Train annulé":"Vol annulé",diverted:"Vol dérouté",delayed:"Vol retardé",arrived:"Arrivé à la porte",en_route:"En vol"} as Record<string,string>)[result.transportStatus]??"Statut à vérifier"}</p>}
+      {delayFor&&(result.actual??result.estimated??"")>date&&<TransportDelay bookingId={delayFor} until={(result.actual??result.estimated)!}/>}
+      <p className="mt-2 text-xs">Vérifie l’horaire avec le passager avant tout changement. {result.provider==="airlabs"?"Le plan gratuit ne confirme pas le retard ou l’atterrissage.": result.provider==="sncf"||result.provider==="sncf-open-data"?"L’horaire actualisé ne confirme pas l’arrivée effective.":"Les horaires à la porte peuvent encore évoluer."}</p>
+     </div>;
 }
