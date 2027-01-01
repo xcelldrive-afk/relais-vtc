@@ -36,6 +36,7 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0133_admin_network_referrers.sql",
  "0134_admin_network_operators.sql",
  "0135_admin_network_drivers.sql",
+ "0136_admin_network_business.sql",
 ]);
 
 export function fixturePassed(result){
