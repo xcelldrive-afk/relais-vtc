@@ -30,7 +30,9 @@ BEGIN
   PERFORM set_config('app.user_id',adm::text,true);
   FOR rid IN SELECT unnest(ARRAY[waiting,declined]) LOOP
     PERFORM app.admin_save_business_quote(org,rid,NULL,4500,dep - interval '1 day');
-    SELECT (q.version) INTO ver FROM app.business_quote_drafts q WHERE q.org_id=org AND q.ride_id=rid;
+    RESET ROLE;
+    SELECT q.version INTO ver FROM app.business_quote_drafts q WHERE q.org_id=org AND q.ride_id=rid;
+    SET LOCAL ROLE app_user;
     PERFORM app.admin_publish_business_quote(org,rid,ver);
   END LOOP;
   PERFORM set_config('app.user_id',mgr::text,true);
