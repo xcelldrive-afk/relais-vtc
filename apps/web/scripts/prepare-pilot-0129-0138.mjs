@@ -50,7 +50,7 @@ const column=(t,c)=>`EXISTS(SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid
 const baseline=`(SELECT count(*) FROM pg_catalog.pg_enum e JOIN pg_catalog.pg_type t ON t.oid=e.enumtypid JOIN pg_catalog.pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='app' AND t.typname='ride_platform' AND e.enumlabel IN ('city_airport_taxis','airports_taxi_transfers'))=2 AND ${table("booking_series")} AND ${table("driver_invites")} AND ${table("vehicle_documents")} AND ${fn("vehicle_document_compliance(uuid)")}`;
 export const MARKERS=Object.freeze([
  "COALESCE(position('P4129' in pg_get_functiondef(to_regprocedure('app.public_booking_series(uuid,uuid,text,text,jsonb)')))>0,false)",
- table("admin_network_contacts"),fn("admin_add_network_contact(text,text,text,text,text,text)"),
+ table("admin_network_contacts"),fn("admin_add_network_contact(text,text,text,text,text,text,text)"),
  column("admin_network_contacts","revision"),column("driver_invites","network_contact_id"),column("driver_invites","target_email"),fn("admin_prepare_network_driver_invite(uuid)"),
  column("admin_network_contacts","assistance_company_id"),fn("admin_activate_network_assistance(uuid,uuid,integer,integer,text)"),
  column("admin_network_contacts","referrer_partner_id"),fn("admin_create_network_referrer(uuid,uuid,uuid,text,integer)"),
@@ -103,7 +103,7 @@ export async function buildBatchRehearsal({database,mode,reader=readFile}={}){
   `DO $verify$
 BEGIN
  IF current_database() <> '${database}' THEN RAISE EXCEPTION 'Base non conforme'; END IF;
- IF NOT (${MARKERS.map(m=>"("+m+")").join(" AND ")}) THEN RAISE EXCEPTION 'Lot incomplet'; END IF;
+ ${MARKERS.map((m,i)=>"IF NOT ("+m+") THEN RAISE EXCEPTION 'Lot incomplet, marqueur "+(i+1)+"'; END IF;").join("\n ")} 
  IF NOT (${safeNew}) OR NOT ${paymentOff} THEN RAISE EXCEPTION 'Protections non confirmées'; END IF;
  IF EXISTS(SELECT 1 FROM app.admin_network_contacts) OR EXISTS(SELECT 1 FROM app.driver_invites WHERE network_contact_id IS NOT NULL OR target_email IS NOT NULL)
  OR EXISTS(SELECT 1 FROM app.vehicle_documents WHERE first_registered_on IS NOT NULL OR registration_verified_at IS NOT NULL OR registration_verified_by IS NOT NULL) THEN
