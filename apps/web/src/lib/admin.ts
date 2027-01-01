@@ -187,3 +187,6 @@ export async function setDriverSlug(adminId: string, driverId: string, slug: str
     throw e;
   }
 }
+
+/** Décision liée au dossier précis du chauffeur. */
+export async function reviewDriverDocument(_adminId:string,_driverId:string,_docId:string,_approve:boolean,_note:string):Promise<void>{throw new ReviewError("not_found");}
