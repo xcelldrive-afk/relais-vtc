@@ -1,6 +1,5 @@
 import { formatEuros, platformLabel } from "@relais/shared";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { Back, btn } from "@/components/ui";
@@ -48,7 +47,7 @@ export default async function PlatformRevenuePage({searchParams}:{searchParams:P
      {r.missingAmount>0&&<p className="text-xs font-semibold">{r.missingAmount} montant(s) absent(s) ou invalide(s).</p>}
     </article>)}</div>
    </section>}
-   <Link href={"/espace/chiffres/plateformes/export?mois="+encodeURIComponent(month)} className={btn.secondary}>Télécharger le CSV du mois</Link>
+   <a href={"/espace/chiffres/plateformes/export?mois="+encodeURIComponent(month)} className={btn.secondary}>Télécharger le CSV du mois</a>
   </>}
   <p className="rounded-2xl border border-line bg-sunken p-4 text-sm leading-relaxed text-muted">Le NET présenté est le montant de base saisi sur les dossiers terminés détenus par ton compte. Les montants des courses non clôturées, annulées ou des no-shows ne sont pas inclus. Aucun encaissement confirmé, aucune déduction de frais, de commissions de partage ou d’attente supplémentaire. Ce relevé n’est pas une comptabilité ni un rapprochement bancaire.</p>
  </main>;
