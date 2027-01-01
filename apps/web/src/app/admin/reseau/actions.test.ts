@@ -4,7 +4,7 @@ vi.mock("@/lib/admin-guard",()=>({adminIdOrNotFound:mocks.guard}));
 vi.mock("@/lib/db",()=>({withUser:mocks.db}));
 vi.mock("next/cache",()=>({revalidatePath:mocks.revalidate}));
 vi.mock("next/navigation",()=>({redirect:(url:string)=>{throw Error("REDIRECT:"+url);}}));
-import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite} from "./actions";
+import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance} from "./actions";
 const id="13000000-0000-4000-8000-000000000001";
 const form=(data:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries(data))f.set(k,v);return f;};
 const base={kind:"driver",name:"Chauffeur fictif",city:"Nantes"};
@@ -26,4 +26,14 @@ describe("édition et invitation nominative",()=>{
  it("ne confirme pas une mise à jour périmée ou une adresse déjà utilisée",async()=>{mocks.db.mockRejectedValueOnce({code:"40001"});expect((await editNetworkContact(id,revision,null,form(base)))?.error).toMatch(/modifiée/);mocks.db.mockRejectedValueOnce({code:"22023"});expect((await editNetworkContact(id,revision,null,form(base)))?.error).toMatch(/déjà utilisé/);expect(mocks.revalidate).not.toHaveBeenCalled();});
  it("prépare un lien uniquement depuis l'identifiant de la fiche",async()=>{let queries:unknown[]=[];mocks.db.mockImplementationOnce(async(_u,build)=>{queries=build((s:TemplateStringsArray,...values:unknown[])=>({text:s.join("?"),values}));return [];});await expect(prepareNetworkDriverInvite(id,null)).rejects.toThrow("REDIRECT:/admin/invitations");expect(queries).toEqual([{text:"SELECT app.admin_prepare_network_driver_invite(?::uuid)",values:[id]}]);});
  it("ne confirme aucun lien si le serveur le refuse",async()=>{mocks.db.mockRejectedValueOnce({code:"23505"});expect((await prepareNetworkDriverInvite(id,null))?.error).toMatch(/déjà/);mocks.db.mockRejectedValueOnce({code:"22023"});expect((await prepareNetworkDriverInvite(id,null))?.error).toMatch(/Vérifie/);expect(mocks.revalidate).not.toHaveBeenCalled();});
+});
+
+describe("intégration opérationnelle assistance",()=>{
+ const revision="13200000-0000-4000-8000-000000000001",company="13200000-0000-4000-8000-000000000002";
+ const terms={days:"45",margin:"15,25",fees:"Péages",confirm:"on"};
+ it("refuse l'accès non-administrateur avant toute écriture",async()=>{mocks.guard.mockRejectedValue(Error("NOT_FOUND"));await expect(activateNetworkAssistance(id,revision,null,form(terms))).rejects.toThrow("NOT_FOUND");await expect(linkNetworkAssistance(id,revision,null,form({company,confirm:"on"}))).rejects.toThrow("NOT_FOUND");expect(mocks.db).not.toHaveBeenCalled();});
+ it.each([{days:""},{days:"181"},{days:"-1"},{margin:""},{margin:"4.99"},{margin:"20.01"},{confirm:""},{margin:"Infinity"}])("refuse conditions non valides %o",async(part)=>{expect((await activateNetworkAssistance(id,revision,null,form({...terms,...part})))?.error).toBeTruthy();expect(mocks.db).not.toHaveBeenCalled();});
+ it("enregistre les conditions exactes, en points de base, sans autre action",async()=>{let queries:unknown[]=[];mocks.db.mockImplementationOnce(async(_u,build)=>{queries=build((s:TemplateStringsArray,...values:unknown[])=>({text:s.join("?"),values}));return [];});expect(await activateNetworkAssistance(id,revision,null,form(terms))).toEqual({info:"Société créée et rattachée. Aucune mission ni notification."});expect(queries).toEqual([{text:"SELECT app.admin_activate_network_assistance(?::uuid,?::uuid,?::int,?::int,?)",values:[id,revision,45,1525,"Péages"]}]);});
+ it("un rattachement exige confirmation et société sélectionnée, sans nouveaux paramètres",async()=>{expect((await linkNetworkAssistance(id,revision,null,form({company})))?.error).toBeTruthy();expect(mocks.db).not.toHaveBeenCalled();let queries:unknown[]=[];mocks.db.mockImplementationOnce(async(_u,build)=>{queries=build((s:TemplateStringsArray,...values:unknown[])=>({text:s.join("?"),values}));return [];});expect(await linkNetworkAssistance(id,revision,null,form({company,confirm:"on",margin:"20"}))).toEqual({info:"Société rattachée. Ses conditions et son état restent inchangés."});expect(queries).toEqual([{text:"SELECT app.admin_link_network_assistance(?::uuid,?::uuid,?::uuid)",values:[id,revision,company]}]);});
+ it("refus doublon et révision périmée sans fausse confirmation",async()=>{mocks.db.mockRejectedValueOnce({code:"23505"});expect((await activateNetworkAssistance(id,revision,null,form(terms)))?.error).toMatch(/déjà/);mocks.db.mockRejectedValueOnce({code:"40001"});expect((await linkNetworkAssistance(id,revision,null,form({company,confirm:"on"})))?.error).toMatch(/changé/);expect(mocks.revalidate).not.toHaveBeenCalled();});
 });
