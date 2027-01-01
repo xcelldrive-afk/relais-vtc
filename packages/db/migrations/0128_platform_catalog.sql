@@ -1,0 +1,26 @@
+-- Catalogue des sources externes de réservation manuelle. Aucune connexion, aucun compte ni paiement créé.
+BEGIN;
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'sixt_ride' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'trip_com' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'oulvgo' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'get_e' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'ta_connections' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'kiwitaxi' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'talixo' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'cartrawler' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'mytransfers' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'city_airport_taxis' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'airports_taxi_transfers' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'ziptransfers' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'suntransfers' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'rolzo' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'itransfers' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'limolane' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'airporttaxis' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'transferise' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'bookvion' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'taxiqo' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'spatnik' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'expatride' BEFORE 'autre';
+ALTER TYPE app.ride_platform ADD VALUE IF NOT EXISTS 'jamtransfer' BEFORE 'autre';
+COMMIT;
