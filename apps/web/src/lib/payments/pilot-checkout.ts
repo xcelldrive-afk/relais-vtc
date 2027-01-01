@@ -1,13 +1,15 @@
-import {isDriverPilot} from "../pilot-config";
+import {PILOT_BRANCH,assertDriverPilotConfig} from "../pilot-config";
 
 type Env = Record<string,string|undefined>;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const paymentReference=(v:unknown):v is string=>typeof v==="string"&&/^RV-\d{4}-\d{6}$/.test(v);
 export const paymentSnapshot=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
 export function isPilotCheckoutEnabled(env:Env){
- return isDriverPilot(env)&&env.VERCEL_ENV==="preview"&&env.RELAIS_PILOT_CHECKOUT==="1"&&
- /^rk_test_[A-Za-z0-9_]{20,}$/.test(env.RELAIS_PILOT_STRIPE_RESTRICTED_KEY??"")&&
- /^whsec_[A-Za-z0-9_]{20,}$/.test(env.RELAIS_PILOT_STRIPE_WEBHOOK_SECRET??"");
+ if(env.VERCEL_ENV!=="preview"||env.VERCEL_GIT_COMMIT_REF!==PILOT_BRANCH||env.RELAIS_PILOT!=="1"||
+ env.RELAIS_PILOT_DB_NAME!=="relais_pilote"||env.RELAIS_PILOT_CHECKOUT!=="1"||
+ !/^rk_test_[A-Za-z0-9_]{20,}$/.test(env.RELAIS_PILOT_STRIPE_RESTRICTED_KEY??"")||
+ !/^whsec_[A-Za-z0-9_]{20,}$/.test(env.RELAIS_PILOT_STRIPE_WEBHOOK_SECRET??""))return false;
+ try{assertDriverPilotConfig(env);return true;}catch{return false;}
 }
 export function checkoutPayload(p:{id:string;reference:string;cents:number;expiresAt:number;returnOrigin:string}){
  if(!uuid.test(p.id)||!paymentReference(p.reference)||!Number.isSafeInteger(p.cents)||p.cents<50||p.cents>1_000_000||
