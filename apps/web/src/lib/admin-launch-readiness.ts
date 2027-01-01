@@ -15,6 +15,8 @@ const schemaLabels={
  business:"Entreprise et file opérationnelle",
  network:"Répertoire administratif et rattachements",
  catalog:"Catalogue des plateformes",
+ driverDocuments:"Justificatifs chauffeur et contrôle des versions",
+ vehicleDocuments:"Justificatifs véhicule et premier contrôle technique",
  gps:"GPS et sonneries de test",
  payment:"Tables de paiement simulé"
 } as const;
@@ -32,7 +34,9 @@ const settings=(env:Env,isolated:boolean):LaunchRow[]=>{
  const ai=env.RELAIS_PILOT_MISTRAL_INTAKE==="1"&&present(env,"MISTRAL_API_KEY");
  return [
  stateRow("account_flag","Historique autonome du passager",status(isAccountBookingEnabled(env)),"Réglage seulement ; connexion et réservation sur téléphone à vérifier."),
- stateRow("storage","Stockage privé des justificatifs",status(hasStorage),"Région, seau et endpoint de branche pilote attendus. Aucun fichier n’a été lu, envoyé ou supprimé."),
+ stateRow("storage","Stockage privé des justificatifs",status(hasStorage),"Région, seau et endpoint de branche pilote attendus. Aucun fichier n’a été lu, envoyé ou supprimé par ce diagnostic."),
+ stateRow("driver_docs_upload","Autorisation de dépôt chauffeur",status(hasStorage&&env.RELAIS_PILOT_DRIVER_DOCS==="1"),"Interrupteur distinct de la présence du coffre. Aucun dossier réel testé."),
+ stateRow("vehicle_docs_upload","Autorisation de dépôt véhicule",status(hasStorage&&env.RELAIS_PILOT_VEHICLE_DOCS==="1"),"Interrupteur distinct de la présence du coffre. Aucune activation automatique."),
  stateRow("routes","Google Maps / Routes",status(google),"La présence d’une clé ne confirme ni quota ni réponse ; le calcul de secours est distinct."),
  stateRow("flight","Horaires de vols",status(flight),"Aucune requête au fournisseur ni statut de vol confirmé."),
  stateRow("rail","Horaires des trains",status(rail),"Aucune requête SNCF ni disponibilité en temps réel confirmée."),
@@ -64,6 +68,12 @@ export async function getAdminLaunchReadiness(adminId:string,env:Env=process.env
     AND pg_catalog.to_regprocedure('app.admin_set_network_business(uuid,uuid,uuid)') IS NOT NULL
     AND EXISTS(SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid=pg_catalog.to_regclass('app.admin_network_contacts') AND attname='network_link_state' AND NOT attisdropped) AS network,
    (SELECT count(*) FROM pg_catalog.pg_enum e JOIN pg_catalog.pg_type t ON t.oid=e.enumtypid JOIN pg_catalog.pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='app' AND t.typname='ride_platform' AND e.enumlabel IN ('city_airport_taxis','airports_taxi_transfers'))=2 AS catalog,
+   pg_catalog.to_regclass('app.driver_documents') IS NOT NULL
+    AND pg_catalog.to_regprocedure('app.admin_review_driver_document(uuid,uuid,text,boolean,text)') IS NOT NULL AS "driverDocuments",
+   pg_catalog.to_regclass('app.vehicle_documents') IS NOT NULL
+    AND pg_catalog.to_regprocedure('app.confirm_vehicle_registration_date(uuid,uuid,uuid,uuid,date,text,text,text)') IS NOT NULL
+    AND pg_catalog.to_regprocedure('app.vehicle_document_compliance_v2(uuid)') IS NOT NULL
+    AND EXISTS(SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid=pg_catalog.to_regclass('app.vehicle_documents') AND attname='first_registered_on' AND NOT attisdropped) AS "vehicleDocuments",
    pg_catalog.to_regclass('app.driver_gps_presence') IS NOT NULL AND pg_catalog.to_regclass('app.gps_test_offers') IS NOT NULL AND pg_catalog.to_regprocedure('app.push_subscribe_app(text)') IS NOT NULL AS gps,
    pg_catalog.to_regclass('app.pilot_checkout_attempts') IS NOT NULL AND pg_catalog.to_regprocedure('app.passenger_prepare_pilot_checkout(text,text,integer,text)') IS NOT NULL AS payment`]);
  }catch{return unverified("unknown","La base n’a pas répondu. Aucune présence ni absence de module confirmée.");}
