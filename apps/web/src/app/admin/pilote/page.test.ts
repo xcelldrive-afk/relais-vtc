@@ -16,6 +16,15 @@ const row = { id: "d", company: "Fiche fictive", slug: "recette", state: "ready"
 beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("RELAIS_PILOT", "1"); vi.stubGlobal("React", React); guard.mockResolvedValue("admin"); });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 describe("écran de préparation du pilote", () => {
+  it("affiche un état de lancement distinct de la présence du schéma et ne prétend pas avoir testé les services",async()=>{
+    report.mockResolvedValue({checks:technical,technicalReady:true,items:[row],counts,truncated:false});
+    const html=renderToStaticMarkup(await Page());
+    expect(html).toContain("Préparation au lancement");
+    expect(html).toContain("Essais réels non vérifiés");
+    expect(html).toContain("Aucun paiement réel");
+    expect(html).toContain("Publication mobile");
+    expect(html).not.toContain("Application prête pour la production");
+  });
   it("hors pilote : introuvable sans lire le compte ou la base", async () => {
     vi.stubEnv("RELAIS_PILOT", "0"); vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
     await expect(Page()).rejects.toThrow("NOT_FOUND");
