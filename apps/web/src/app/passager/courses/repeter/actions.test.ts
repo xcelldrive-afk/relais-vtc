@@ -34,7 +34,7 @@ it("si le serveur de réservation échoue, ne présente jamais de reçu",async()
 
 it("un résultat vide ou incohérent ne crée pas de reçu",async()=>{
  book.mockResolvedValueOnce({count:0,confirmed:0});
- const result=await bookSeriesAction(R,S,rides);expect(result.error).toContain("Vérifiez Mes réservations");expect(result.href).toBeUndefined();expect(alert).not.toHaveBeenCalled();
+ const result=await bookSeriesAction(R,S,rides);expect(result.error).toContain("Vérifiez Mes réservations");expect(result.href).toBeUndefined();expect(result).toHaveProperty("uncertain",true);expect(alert).not.toHaveBeenCalled();
 });
 
 it("un identifiant déjà utilisé demande de vérifier le même reçu",async()=>{

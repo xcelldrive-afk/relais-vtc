@@ -16,7 +16,7 @@ const MESSAGES: Record<SeriesReason, string> = {
   reused: "Cette liste a déjà été envoyée. Vérifiez Mes réservations avant de recommencer.", none: "Gardez au moins une date.",
 };
 const me = async () => (hasFullApp(process.env) ? passengerIdentity(await getCurrentUser()) : null);
-export type SeriesResult = { rides?: SeriesRide[]; error?: string; href?: string };
+export type SeriesResult = { rides?: SeriesRide[]; error?: string; href?: string; uncertain?: boolean };
 
 export async function previewSeriesAction(reference: string, choice: { days: number[]; weeks: number; time: string }): Promise<SeriesResult> {
   const user = await me();
@@ -38,11 +38,11 @@ export async function bookSeriesAction(reference: string, requestId: string, rid
   let done: { count: number; confirmed: number };
   try { done = await bookSeries(user.id, { reference, requestId, rides }); } catch (e) {
     if (e instanceof SeriesChanged) return { rides: e.rides, error: MESSAGES.changed };
-    if (e instanceof SeriesError) return { error: MESSAGES[e.reason] };
+    if (e instanceof SeriesError) return { error: MESSAGES[e.reason],...(e.reason==="reused"?{uncertain:true}:{}) };
     console.error("[série]", (e as { code?: string }).code ?? (e as Error).name);
-    return { error: "Nous ne savons pas si l’envoi a abouti. Vérifiez Mes réservations, ou renvoyez : aucune course ne sera créée deux fois." };
+    return { error: "Nous ne savons pas si l’envoi a abouti. Vérifiez Mes réservations ou réessayez exactement le même envoi.", uncertain:true };
   }
-  if (!Number.isSafeInteger(done.count) || done.count < 1 || done.count > 12) return { error: "Nous ne savons pas si l’envoi a abouti. Vérifiez Mes réservations, ou renvoyez : aucune course ne sera créée deux fois." };
+  if (!Number.isSafeInteger(done.count) || done.count < 1 || done.count > 12) return { error: "Nous ne savons pas si l’envoi a abouti. Vérifiez Mes réservations ou réessayez exactement le même envoi.", uncertain:true };
   // Un reçu confirmé ne doit jamais devenir une erreur à cause de la planification d’alertes.
   try { scheduleAlerts(); } catch (e) { console.error("[série] alerte", (e as {code?:string})?.code ?? (e as Error)?.name ?? "Error"); }
   return { href: `/passager/courses?serie=${encodeURIComponent(requestId)}` };
