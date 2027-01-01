@@ -47,3 +47,21 @@ test("la concurrence entre deux vrais clients doit produire deux reçus différe
  assert.equal(distinctInstantReceipts(a,b),true);
  for(const invalid of [a,{...b,stdout:b.stdout.replace(/b{24}/,"a".repeat(24))},{...b,stdout:b.stdout.replace("000043","000042")},{...b,status:3},{...b,stderr:"ERROR:  55P03: lock timeout"},{...b,stdout:"autre format"},{...b,signal:"SIGTERM"},{...b,error:new Error("Docker")}])assert.equal(distinctInstantReceipts(a,invalid),false);
 });
+
+test("la recette de lancement exécute les six scénarios critiques de paiement et de commission",()=>{
+ const payments=[
+  "0064_pilot_checkout.sql",
+  "0065_required_payment.sql",
+  "0066_pilot_checkout_retry.sql",
+  "0067_admin_pilot_payments.sql",
+  "0068_commission_preview.sql",
+  "0090_paid_waiting_preview.sql",
+ ];
+ const fixtures=[...new Set([...REQUIRED_FIXTURES,...payments])];
+ const migrations=fixtures.map(f=>f.replace(/\.sql$/,"_migration.sql"));
+ const plan=planFixtures(migrations,fixtures);
+ for(const fixture of payments){
+  assert.ok(plan.some(p=>p.fixture===fixture),"Scénario critique ignoré : "+fixture);
+  assert.throws(()=>planFixtures(migrations,fixtures.filter(f=>f!==fixture)),/fixture/i);
+ }
+});

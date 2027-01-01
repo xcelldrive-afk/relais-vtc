@@ -15,7 +15,13 @@ export const REQUIRED_FIXTURES=Object.freeze([
  "0003_partage.sql",
  "0033_demande_passager_unique.sql",
  "0039_admin_targeted_offer.sql",
+ "0064_pilot_checkout.sql",
+ "0065_required_payment.sql",
+ "0066_pilot_checkout_retry.sql",
+ "0067_admin_pilot_payments.sql",
+ "0068_commission_preview.sql",
  "0078_passenger_change_requests.sql",
+ "0090_paid_waiting_preview.sql",
  "0117_instant_booking.sql",
  "0122_round_trips.sql",
  "0126_gps_test_offers.sql",
@@ -103,6 +109,10 @@ async function main(){
     assert.equal(query("SELECT (SELECT count(*) FROM app.profiles),(SELECT count(*) FROM app.bookings);","Contrôle après "+fixture),"0|0","Des écritures de test ont persisté");
     if(query("SELECT to_regclass('app.notifications') IS NOT NULL;","Présence notifications")==="t")
      assert.equal(query("SELECT count(*) FROM app.notifications;","Contrôle notifications"),"0","Des notifications fictives ont persisté");
+    for(const table of ["pilot_checkout_attempts","ledger_transactions"]){
+     if(query("SELECT to_regclass('app."+table+"') IS NOT NULL;","Présence "+table)==="t")
+      assert.equal(query("SELECT count(*) FROM app."+table+";","Contrôle "+table),"0","Des écritures financières fictives ont persisté");
+    }
    }
   }
   assert.deepEqual(failed,[],"Fixtures SQL en échec");
