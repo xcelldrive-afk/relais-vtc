@@ -8,7 +8,7 @@ vi.mock("next/server",()=>({connection:async()=>{}}));
 vi.mock("next/navigation",()=>({notFound:()=>{throw Error("NOT_FOUND")}}));
 vi.mock("next/link",()=>({default:({children,href,...rest}:{children:ReactNode;href:string})=>createElement("a",{href,...rest},children)}));
 vi.mock("@/lib/admin-guard",()=>({adminIdOrNotFound:async()=> "11111111-1111-4111-8111-111111111111"}));
-vi.mock("@/lib/db",()=>({withUser:(_id:string,build:Function)=>data(build((s:TemplateStringsArray,...values:unknown[])=>({sql:s.join("?"),values})))}));
+vi.mock("@/lib/db",()=>({withUser:(_id:string,build:(sql:(s:TemplateStringsArray,...values:unknown[])=>{sql:string;values:unknown[]})=>unknown)=>data(build((s:TemplateStringsArray,...values:unknown[])=>({sql:s.join("?"),values})))}));
 vi.mock("./request-summary",()=>({RequestSummary:({request}:{request:{company:string}})=>createElement("p",{},request.company)}));
 vi.mock("./form",()=>({PublishForm:()=>null,QuoteForm:()=>null,SeenForm:()=>null}));
 vi.mock("./book-form",()=>({BookForm:()=>null}));
