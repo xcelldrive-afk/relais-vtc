@@ -54,7 +54,7 @@ describe("relevé mensuel des plateformes du chauffeur",()=>{
   expect(csv).toContain("SIXT ride;2;1;1;1;0;79,00");
   expect(csv).toContain("Trip.com;1;2;0;0;0;40,00");
   expect(csv).toContain("TOTAL;3;3;1;1;0;119,00");
-  expect(csv).toContain("Non encaissé confirmé");
+  expect(csv).toContain("Aucun encaissement confirmé");
   expect(csv).not.toContain("Adresse");
  });
 });
