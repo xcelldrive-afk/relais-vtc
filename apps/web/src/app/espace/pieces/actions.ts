@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
-import { addDocument, DriverDocError, removeDocument } from "@/lib/drivers/documents";
+import { addDocument, DriverDocError, removeDocument, MAX_DOC_BYTES } from "@/lib/drivers/documents";
 import { field, type FormState } from "@/lib/form-state";
 
 const MESSAGES: Record<DriverDocError["reason"], string> = {
@@ -18,6 +18,7 @@ export async function addDocumentAction(kind: string, _prev: FormState, form: Fo
   const driverId = await driverIdOrRedirect();
   const file = form.get("file");
   if (!(file instanceof Blob) || file.size === 0) return { error: "Choisis un fichier (PDF ou photo)." };
+  if(file.size>MAX_DOC_BYTES)return {error:MESSAGES.size};
   try {
     await addDocument(driverId, { kind, expiresOn: field(form, "expiresOn"), bytes: new Uint8Array(await file.arrayBuffer()) });
   } catch (e) {

@@ -4,6 +4,8 @@ import { createFakeDb } from "@/test-utils/fake-db";
 const getSession = vi.fn();
 vi.mock("@/lib/neon-auth", () => ({ getAuth: () => ({ getSession }) }));
 const db = createFakeDb();
+const download=vi.fn();
+vi.mock("@/lib/drivers/documents",()=>({documentDownload:(...a:unknown[])=>download(...a)}));
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
 
 const { NotSignedInError } = await import("./auth");
@@ -14,7 +16,7 @@ const DRIVER = "22222222-2222-2222-2222-222222222222";
 const user = { id: ADMIN, name: "Mehdi", email: "a@b.fr", emailVerified: true };
 
 beforeEach(() => {
-  getSession.mockReset();
+  getSession.mockReset();download.mockReset();
   db.reset();
 });
 
@@ -126,6 +128,23 @@ describe("getAdminTrend", () => {
   });
 });
 
+describe("reviewDriverDocument",()=>{
+ const DOC="33333333-3333-3333-3333-333333333333";
+ const key=`documents-chauffeur/${DRIVER}/${DOC}.pdf`;
+ const row={storage_key:key,driver_id:DRIVER,status:"submitted"};
+ it("vérifie la pièce lisible et transmet le chauffeur et la version exacts à la décision atomique",async()=>{
+  db.replies.push([[row]],[[]]);download.mockResolvedValueOnce({bytes:new Uint8Array([1,2]),ext:"pdf"});
+  await expect(m.reviewDriverDocument(ADMIN,DRIVER,DOC,true,"")).resolves.toBeUndefined();
+  expect(download).toHaveBeenCalledWith(ADMIN,DOC);
+  expect(db.calls[0]?.queries[0]?.values).toEqual([DOC,DRIVER]);
+  expect(db.calls[1]?.queries[0]?.text).toContain("app.admin_review_driver_document");
+  expect(db.calls[1]?.queries[0]?.values).toEqual([DRIVER,DOC,key,true,null]);
+ });
+ it("une pièce d'un autre chauffeur n'est jamais lue ni validée",async()=>{db.replies.push([[]]);await expect(m.reviewDriverDocument(ADMIN,DRIVER,DOC,true,"")).rejects.toMatchObject({reason:"not_found"});expect(download).not.toHaveBeenCalled();expect(db.calls).toHaveLength(1)});
+ it("un fichier illisible ne peut être approuvé",async()=>{db.replies.push([[row]]);download.mockResolvedValueOnce(null);await expect(m.reviewDriverDocument(ADMIN,DRIVER,DOC,true,"")).rejects.toMatchObject({reason:"unavailable"});expect(db.calls).toHaveLength(1)});
+ it("un refus motivé ne nécessite pas de fichier lisible",async()=>{db.replies.push([[row]],[[]]);await expect(m.reviewDriverDocument(ADMIN,DRIVER,DOC,false,"illisible")).resolves.toBeUndefined();expect(download).not.toHaveBeenCalled();expect(db.calls[1]?.queries[0]?.values).toEqual([DRIVER,DOC,key,false,"illisible"])});
+ it("une décision devenue obsolète est signalée sans fausse réussite",async()=>{db.replies.push([[row]],Object.assign(new Error("privé"),{code:"40001"}));download.mockResolvedValueOnce({bytes:new Uint8Array([1]),ext:"pdf"});await expect(m.reviewDriverDocument(ADMIN,DRIVER,DOC,true,"")).rejects.toMatchObject({reason:"stale"})});
+});
 describe("reviewDocument", () => {
   it("valide ou refuse par la fonction de la base", async () => {
     await m.reviewDocument(ADMIN, DRIVER, true, "");
