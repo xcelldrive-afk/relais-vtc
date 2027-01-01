@@ -10,6 +10,7 @@ import { exerciseConcurrentAcceptance } from "./check-pilot-db-concurrency.mjs";
 import { exerciseConcurrentRoundTrip } from "./check-pilot-db-round-trip.mjs";
 import { exerciseConcurrentInstant } from "./check-pilot-db-instant.mjs";
 import { exerciseConcurrentSeries } from "./check-pilot-db-series.mjs";
+import {buildBatchRehearsal} from "./prepare-pilot-0129-0138.mjs";
 
 export const REQUIRED_FIXTURES=Object.freeze([
  "0001_parcours.sql",
@@ -110,6 +111,10 @@ async function main(){
   const failed=[];
   let checked=0;
   for(const migration of migrations){
+   if(migration.startsWith("0129_")){
+    assert.equal(query(await buildBatchRehearsal({database,mode:"rehearsal"}),"Répétition groupée 0129-0138"),"PILOT_BATCH_REHEARSED");
+    console.log("Lot 0129–0138 répété dans une seule transaction et rollback vérifié.");
+   }
    let sql=await readFile(new URL(migration,migrationsDir),"utf8");
    // Comme l'installateur existant : valider les valeurs d'énumération avant leur utilisation.
    for(const [add] of sql.matchAll(/^ALTER TYPE[^;]+ADD VALUE[^;]+;/gim)){
