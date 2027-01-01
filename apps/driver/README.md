@@ -43,6 +43,20 @@ Il faut une version compilée : Expo Go ne permet pas la position en arrière-pl
 Ne jamais intégrer de secret global Vercel dans `EXPO_PUBLIC_*` : la compilation refuse explicitement `EXPO_PUBLIC_VERCEL_BYPASS`.
 Le profil `pilote` utilise uniquement l’environnement EAS `preview` et `pilote-dev` l’environnement `development`. Ne pas publier sur les stores ni utiliser les secrets de production.
 
+
+## Recette Android sans remplacer la version de travail (profil pilote-isole)
+
+L'APK 0.4.2 du profil `pilote` historique partage l'identifiant `fr.xcell.relaisvtc` avec la version commerciale : ne l'installer que sur un appareil dédié. Le nouveau profil facultatif `pilote-isole` prépare une seconde application Android nommée **Relais VTC Pilote**, package `fr.xcell.relaisvtc.pilote`. Elle ouvre exclusivement l'hôte mobile du pilote, pas relais-vtc.fr. Le profil `chauffeurs` et les anciens profils restent inchangés.
+
+Avant toute compilation :
+1. Dans Firebase, enregistrer une application Android distincte portant exactement `fr.xcell.relaisvtc.pilote` dans le projet de recette autorisé. Télécharger son fichier de configuration ; ne pas réutiliser le fichier de l'application commerciale.
+2. Dans EAS (environnement preview), enregistrer ce fichier sous `RELAIS_PILOT_GOOGLE_SERVICES_JSON` (type fichier, secret, jamais dans Git). Vérifier les identifiants FCM v1 et les identifiants de signature propres à ce package via EAS ; ne pas modifier ceux de la version commerciale.
+3. Vérifier le quota gratuit EAS et l'association au projet Expo existant. Ne pas acheter de build ni créer d'abonnement. Puis seulement lancer `eas build --profile pilote-isole --platform android`. Ce profil interne n'est pas destiné aux stores. Le build distant refuse une identité ambiguë, une URL erronée ou un fichier Firebase dédié absent ; Google Services Gradle contrôle ensuite le package correspondant dans le fichier.
+4. Sur un Android de recette, vérifier que les deux icônes coexistent et que la version commerciale n'a pas été modifiée. Dans le pilote, tester la connexion avec un compte de test, l'origine du site, le consentement volontaire GPS, l'autorisation notifications, une position de moins d'une minute et l'arrêt. Tester la réception sur écran verrouillé, puis l'ouverture de l'offre, dans un créneau convenu avec les chauffeurs volontaires. Aucune course ni aucun encaissement réel.
+
+Documentation : [variantes Expo](https://docs.expo.dev/build-reference/variants/), [fichier Google Services et correspondance des packages](https://firebase.google.com/docs/android/google-services-plugin-and-file).
+**La configuration du profil seule ne crée ni APK, ni identifiants Firebase, ni preuve de sonnerie.** Avant distribution : contrôle du fichier APK signé, de son package et de son URL, puis installation sur téléphone réel.
+
 ## Remettre une version aux chauffeurs
 Le profil `chauffeurs` compile un APK qui ouvre `https://relais-vtc.fr` ; `app.config.ts` refuse toute autre adresse.
 1. Augmenter `version` dans `app.config.ts` et `package.json`, puis lancer la compilation Expo avec le profil `chauffeurs`.
