@@ -1,0 +1,52 @@
+import type {Metadata} from "next";
+import Link from "next/link";
+import {connection} from "next/server";
+import {adminIdOrNotFound} from "@/lib/admin-guard";
+import {withUser} from "@/lib/db";
+import {NETWORK_KINDS,isNetworkKind,type NetworkKind} from "@/lib/admin-network-kinds";
+import {NetworkAddForm,ArchiveContact} from "./form";
+export const metadata:Metadata={title:"Répertoire professionnel",robots:{index:false,follow:false}};
+type Row={id:string;kind:NetworkKind;name:string;city:string;contact_name:string|null;email:string|null;phone:string|null;notes:string|null;state:"draft"|"archived"};
+const route="/admin/reseau";
+const workflows:Partial<Record<NetworkKind,{href:string;label:string}>>={
+ driver:{href:"/admin/invitations",label:"Préparer une invitation chauffeur"},
+ assistance:{href:"/admin/assistance",label:"Paramétrer un assisteur opérationnel"},
+ business:{href:"/admin/entreprises",label:"Rattacher un compte entreprise"},
+ referrer:{href:"/espace/partenaires",label:"Gérer les apporteurs de mon espace chauffeur"},
+ operator:{href:"/espace/courses/plateforme",label:"Saisir une course plateforme de mon espace chauffeur"}
+};
+export default async function AdminNetwork({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ await connection();
+ const admin=await adminIdOrNotFound();
+ const sp=await searchParams;
+ const kind=typeof sp.kind==="string"&&isNetworkKind(sp.kind)?sp.kind:"";
+ const q=typeof sp.q==="string"?sp.q.trim().slice(0,100):"";
+ const archived=sp.state==="archived";
+ const state=archived?"archived":"draft";
+ const requested=typeof sp.page==="string"&&/^\d{1,5}$/.test(sp.page)?Math.max(1,Number(sp.page)):1;
+ const [counts]=await withUser(admin,sql=>[sql`SELECT count(*)::int AS n FROM app.admin_network_contacts WHERE state=${state} AND (${kind}='' OR kind=${kind}) AND (${q}='' OR strpos(lower(concat_ws(' ',name,city,contact_name,email,phone)),lower(${q}))>0)`]);
+ const count=Number((counts as {n:number}[])[0]?.n??0);
+ const totalPages=Math.max(1,Math.ceil(count/50)),page=Math.min(requested,totalPages);
+ const [raw]=await withUser(admin,sql=>[sql`SELECT id,kind,name,city,contact_name,email,phone,notes,state FROM app.admin_network_contacts WHERE state=${state} AND (${kind}='' OR kind=${kind}) AND (${q}='' OR strpos(lower(concat_ws(' ',name,city,contact_name,email,phone)),lower(${q}))>0) ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET ${(page-1)*50}`]);
+ const rows=raw as Row[];
+ const href=(p:number)=>route+"?"+new URLSearchParams({kind,q,state,page:String(p)});
+ return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-7">
+ <header><h1 className="text-[2rem] leading-tight">Répertoire professionnel</h1><p className="mt-2 text-muted">Ajoute et retrouve tes chauffeurs, opérateurs, apporteurs d’affaires, assisteurs et entreprises. Les fiches restent privées jusqu’à leur intégration dans le parcours concerné.</p></header>
+ <details className="rounded-2xl border border-line bg-raised p-4"><summary className="min-h-11 cursor-pointer content-center font-semibold">Ajouter un professionnel</summary><NetworkAddForm/></details>
+ <form method="get" action={route} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
+ <label className="grid gap-1 text-sm font-medium">Recherche<input name="q" defaultValue={q} maxLength={100} placeholder="Nom, ville, contact" className="min-h-12 rounded-xl border border-line bg-surface px-3"/></label>
+ <label className="grid gap-1 text-sm font-medium">Type<select name="kind" defaultValue={kind} className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="">Tous</option>{Object.entries(NETWORK_KINDS).map(([k,label])=><option value={k} key={k}>{label}</option>)}</select></label>
+ <label className="grid gap-1 text-sm font-medium">État<select name="state" defaultValue={state} className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="draft">Brouillons</option><option value="archived">Archives</option></select></label>
+ <button className="min-h-12 rounded-xl bg-brand px-4 font-semibold text-brand-ink">Filtrer</button>
+ </form>
+ <p role="status" className="text-sm text-muted">{count} fiche{count===1?"":"s"} · page {page}/{totalPages}</p>
+ {rows.length===0?<p className="rounded-2xl border border-line p-4">Aucune fiche pour ces filtres.</p>:<ul className="grid gap-3">{rows.map(r=><li key={r.id} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
+ <div><h2 className="text-lg font-semibold break-words">{r.name}</h2><p className="text-sm text-muted">{NETWORK_KINDS[r.kind]} · {r.city} · {archived?"Archivée":"Brouillon privé"}</p></div>
+ <dl className="grid gap-1 text-sm break-words">{r.contact_name&&<div><dt className="inline font-semibold">Contact : </dt><dd className="inline">{r.contact_name}</dd></div>}{r.email&&<div><dt className="inline font-semibold">E-mail : </dt><dd className="inline">{r.email}</dd></div>}{r.phone&&<div><dt className="inline font-semibold">Téléphone : </dt><dd className="inline">{r.phone}</dd></div>}</dl>
+ {r.notes&&<p className="whitespace-pre-wrap break-words text-sm">{r.notes}</p>}
+ {!archived&&workflows[r.kind]&&<Link href={workflows[r.kind]!.href} className="flex min-h-11 items-center rounded-xl border border-line px-3 font-semibold">{workflows[r.kind]!.label}</Link>}
+ <ArchiveContact id={r.id} archived={archived}/>
+ </li>)}</ul>}
+ <nav aria-label="Pagination" className="flex flex-wrap gap-3">{page>1&&<Link className="flex min-h-11 items-center rounded-xl border border-line px-3" href={href(page-1)}>Précédente</Link>}{page<totalPages&&<Link className="flex min-h-11 items-center rounded-xl border border-line px-3" href={href(page+1)}>Suivante</Link>}</nav>
+ </main>;
+}
