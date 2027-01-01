@@ -110,8 +110,12 @@ export function pilotStorageErrors(env: Env): string[] {
   const match = actual ? new URL(actual).hostname.match(NEON_STORAGE_HOST) : null;
   if (!actual || !expected || actual !== expected || !match) problems.push("NEON_STORAGE_ENDPOINT");
   if (!match || clean(env.NEON_STORAGE_REGION) !== match[1]) problems.push("NEON_STORAGE_REGION");
-  for (const key of ["NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY"] as const) {
+  for (const key of ["RELAIS_PILOT_STORAGE_ACCESS_KEY_ID", "RELAIS_PILOT_STORAGE_SECRET_ACCESS_KEY"] as const) {
     if (!clean(env[key])) problems.push(key);
+  }
+  // Un secret générique hérité ne doit jamais pouvoir authentifier le client pilote.
+  for (const key of ["NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY"] as const) {
+    if (clean(env[key])) problems.push(key);
   }
   return problems;
 }
@@ -177,7 +181,7 @@ export function assertDriverPilotConfig(env: Env) {
   if ((checkout || stripeKey) && !/^rk_test_[A-Za-z0-9_]{20,}$/.test(stripeKey)) errors.push("RELAIS_PILOT_STRIPE_RESTRICTED_KEY");
   if ((checkout || webhook) && !/^whsec_[A-Za-z0-9_]{20,}$/.test(webhook)) errors.push("RELAIS_PILOT_STRIPE_WEBHOOK_SECRET");
 
-  if (clean(env.NEON_STORAGE_ACCESS_KEY_ID) || clean(env.NEON_STORAGE_SECRET_ACCESS_KEY)) {
+  if (["NEON_STORAGE_ACCESS_KEY_ID", "NEON_STORAGE_SECRET_ACCESS_KEY", "RELAIS_PILOT_STORAGE_ACCESS_KEY_ID", "RELAIS_PILOT_STORAGE_SECRET_ACCESS_KEY"].some(key => clean(env[key]))) {
     errors.push(...pilotStorageErrors(env));
   }
 

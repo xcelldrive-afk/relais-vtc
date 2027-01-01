@@ -1,7 +1,7 @@
 import "server-only";
 /**
  * Stockage Neon (compatible S3) des photos de véhicules. Variables : NEON_STORAGE_ENDPOINT, NEON_STORAGE_REGION,
- * NEON_STORAGE_BUCKET, NEON_STORAGE_ACCESS_KEY_ID, NEON_STORAGE_SECRET_ACCESS_KEY (jamais dans le code).
+ * NEON_STORAGE_BUCKET ; identifiants génériques hors pilote et RELAIS_PILOT_STORAGE_* pour le pilote isolé.
  * Seau privé : l'affichage passe par des adresses signées de courte durée.
  */
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
@@ -14,15 +14,16 @@ function config(): Config | null {
   const env = process.env;
   const origin = storageEndpointOrigin(env.NEON_STORAGE_ENDPOINT);
   if (!origin) return null;
-  if (env.VERCEL_ENV === "preview" || isDriverPilot(env)) {
+  const pilot = env.VERCEL_ENV === "preview" || isDriverPilot(env);
+  if (pilot) {
     if (env.VERCEL_ENV !== "preview" || !isDriverPilot(env) || env.VERCEL_GIT_COMMIT_REF !== PILOT_BRANCH || pilotStorageErrors(env).length) return null;
   } else if (env.VERCEL_ENV === "production" && productionUsesPilotStorage(env)) return null;
   const c = {
     endpoint: origin,
     region: env.NEON_STORAGE_REGION?.trim() ?? "",
     bucket: env.NEON_STORAGE_BUCKET?.trim() ?? "",
-    accessKeyId: env.NEON_STORAGE_ACCESS_KEY_ID?.trim() ?? "",
-    secretAccessKey: env.NEON_STORAGE_SECRET_ACCESS_KEY?.trim() ?? "",
+    accessKeyId: (pilot ? env.RELAIS_PILOT_STORAGE_ACCESS_KEY_ID : env.NEON_STORAGE_ACCESS_KEY_ID)?.trim() ?? "",
+    secretAccessKey: (pilot ? env.RELAIS_PILOT_STORAGE_SECRET_ACCESS_KEY : env.NEON_STORAGE_SECRET_ACCESS_KEY)?.trim() ?? "",
   };
   return Object.values(c).every(Boolean) ? c : null;
 }
