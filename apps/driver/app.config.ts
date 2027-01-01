@@ -3,6 +3,32 @@ import type { ExpoConfig } from "expo/config";
 /** Projet Expo : à renseigner une fois créé sur expo.dev (EAS_PROJECT_ID), jamais inventé. */
 const projectId = process.env.EAS_PROJECT_ID;
 
+const pilotProfile = "pilote-isole";
+const remoteBuild = process.env.EAS_BUILD === "true";
+const profile = process.env.EAS_BUILD_PROFILE ?? "";
+// Le profil fixe aussi la variante durant la résolution locale par EAS CLI.
+const isolatedPilot = process.env.RELAIS_APP_VARIANT === pilotProfile;
+const pilotOrigin = "https://relais-vtc-mobile-pilote-goloire-cab.vercel.app";
+if (remoteBuild && profile === pilotProfile && !isolatedPilot) {
+  throw new Error("Variante pilote isolée requise pour le profil pilote-isole.");
+}
+if (remoteBuild && isolatedPilot && profile !== pilotProfile) {
+  throw new Error("Variante pilote isolée réservée au profil pilote-isole.");
+}
+if (isolatedPilot && process.env.EXPO_PUBLIC_RELAIS_URL !== pilotOrigin) {
+  throw new Error("Adresse mobile du pilote à configurer et vérifier avant compilation.");
+}
+// Fichier EAS séparé, jamais de repli sur la configuration commerciale.
+// L'association au package exact est également contrôlée par Gradle/Firebase.
+const googleServicesFile = isolatedPilot
+  ? process.env.RELAIS_PILOT_GOOGLE_SERVICES_JSON?.trim()
+  : process.env.GOOGLE_SERVICES_JSON;
+if (remoteBuild && isolatedPilot && !googleServicesFile) {
+  throw new Error("Configuration Firebase du pilote isolé requise (RELAIS_PILOT_GOOGLE_SERVICES_JSON).");
+}
+const appId = isolatedPilot ? "fr.xcell.relaisvtc.pilote" : "fr.xcell.relaisvtc";
+
+
 // Un EXPO_PUBLIC_* est lisible dans le bundle. Ne jamais embarquer un secret
 // global capable de désactiver la protection du pilote pour tous.
 if (process.env.EXPO_PUBLIC_VERCEL_BYPASS) {
@@ -20,25 +46,25 @@ if (process.env.EAS_BUILD === "true" && process.env.EAS_BUILD_PROFILE === "chauf
 }
 
 const config: ExpoConfig = {
-  name: "Relais VTC",
+  name: isolatedPilot ? "Relais VTC Pilote" : "Relais VTC",
   slug: "relais-vtc",
   owner: "xcell-carsandservices",
   version: "0.4.2",
-  platforms: ["ios", "android"],
+  platforms: isolatedPilot ? ["android"] : ["ios", "android"],
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   icon: "./assets/icon.png",
   backgroundColor: "#0D1215",
   ios: {
-    bundleIdentifier: "fr.xcell.relaisvtc",
+    bundleIdentifier: appId,
     supportsTablet: false,
     config: { usesNonExemptEncryption: false },
     infoPlist: { NSLocationTemporaryUsageDescriptionDictionary: { ExpoLocationFullAccuracy: "La position précise permet de classer les propositions proches ou de montrer la voiture au client pendant la course." } },
   },
   android: {
-    package: "fr.xcell.relaisvtc",
+    package: appId,
     // Fichier Firebase fourni par EAS (variable de type fichier), jamais dans le dépôt. Sans lui : pas de notifications sur Android.
-    ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: { foregroundImage: "./assets/adaptive.png", backgroundColor: "#0E6B66" },
     permissions: ["android.permission.POST_NOTIFICATIONS"],
     // Position en arrière-plan : service visible avec notification, sans l'autorisation « Toujours ».
