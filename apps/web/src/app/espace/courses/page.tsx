@@ -71,6 +71,12 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
   const id = await driverIdOrRedirect();
   const sp = await searchParams;
   const pilot = hasFullApp(process.env);
+  const view = parseView(scalar(sp.vue));
+  const queue = view === "a-traiter" ? parseBookingQueue(sp.filtre) : "tout";
+  const q = (scalar(sp.q) ?? "").trim().slice(0, 80);
+  const page = parsePage(scalar(sp.page));
+  const platform = pilot ? parsePlatformFilter(sp.plateforme) : "all";
+  if (platform === "invalid") return <section className="rounded-2xl border border-line bg-raised p-5"><p role="alert">Filtre plateforme invalide. Aucune course n’a été recherchée.</p><Link className="mt-3 flex min-h-11 w-fit items-center font-semibold text-brand underline" href={bookingQueueHref(view, queue, q)}>Réinitialiser le filtre</Link></section>;
   let referenceError: string | undefined;
   if (pilot && sp.reference !== undefined) {
     const ref = normalizeBookingReference(sp.reference);
@@ -83,12 +89,6 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
       referenceError ??= "Aucune course accessible ne correspond à cette référence.";
     }
   }
-  const view = parseView(scalar(sp.vue));
-  const queue = view === "a-traiter" ? parseBookingQueue(sp.filtre) : "tout";
-  const q = (scalar(sp.q) ?? "").trim().slice(0, 80);
-  const page = parsePage(scalar(sp.page));
-  const platform = pilot ? parsePlatformFilter(sp.plateforme) : "all";
-  if (platform === "invalid") return <section className="rounded-2xl border border-line bg-raised p-5"><p role="alert">Filtre plateforme invalide. Aucune course n’a été recherchée.</p><Link className="mt-3 flex min-h-11 w-fit items-center font-semibold text-brand underline" href={bookingQueueHref(view, queue, q)}>Réinitialiser le filtre</Link></section>;
   const now = new Date();
   const { items, hasMore } = await listBookingsView(id, { view, queue, q, page, platform }, now);
   return (
@@ -127,7 +127,7 @@ async function List({ searchParams }: { searchParams: Promise<Search> }) {
             <option value="platforms">Mes courses de plateformes</option>
             {RIDE_PLATFORMS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
-          <p className="text-xs text-muted">Le filtre plateforme concerne les courses de ton propre compte, pas celles reçues d'un collègue.</p>
+          <p className="text-xs text-muted">Le filtre plateforme concerne les courses de ton propre compte, pas celles reçues d’un collègue.</p>
         </div>}
         <div className="relative">
           <label htmlFor="q" className="sr-only">Rechercher une course</label>
