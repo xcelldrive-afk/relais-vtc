@@ -55,3 +55,29 @@ export async function prepareNetworkDriverInvite(id:string,_prev:FormState):Prom
  revalidatePath(path);revalidatePath("/admin/invitations");
  redirect("/admin/invitations");
 }
+
+const assistanceError=(e:unknown):FormState=>{
+ const code=(e as {code?:string})?.code;
+ return {error:code==="40001"?"La fiche a changé. Actualise-la.":code==="23505"?"Cette société existe déjà ou est déjà rattachée. Vérifie la liste.":code==="22023"?"Vérifie la fiche et ses conditions. Le nom opérationnel ne peut dépasser 80 caractères, l’e-mail 200.":code==="P0002"?"Société introuvable. Actualise la page.":"Rattachement non confirmé. Actualise la fiche avant de réessayer."};
+};
+export async function activateNetworkAssistance(id:string,revision:string,_prev:FormState,form:FormData):Promise<FormState>{
+ const admin=await adminIdOrNotFound();
+ if(!uuid.test(id)||!uuid.test(revision)||field(form,"confirm")!=="on")return {error:"Confirme les conditions de l’assisteur."};
+ const rawDays=field(form,"days"),rawMargin=field(form,"margin").replace(",", "."),fees=field(form,"fees");
+ if(!/^\d{1,3}$/.test(rawDays)||!/^\d{1,2}(\.\d{1,2})?$/.test(rawMargin)||fees.length>300)return {error:"Saisis le délai de paiement et la marge convenus."};
+ const days=Number(rawDays),margin=Math.round(Number(rawMargin)*100);
+ if(days<0||days>180||margin<500||margin>2000)return {error:"Délai : 0 à 180 jours ; marge : 5 à 20 %."};
+ try{await withUser(admin,sql=>[sql`SELECT app.admin_activate_network_assistance(${id}::uuid,${revision}::uuid,${days}::int,${margin}::int,${fees||null})`]);}
+ catch(e){return assistanceError(e);}
+ revalidatePath(path);revalidatePath("/admin/assistance");
+ return {info:"Société créée et rattachée. Aucune mission ni notification."};
+}
+export async function linkNetworkAssistance(id:string,revision:string,_prev:FormState,form:FormData):Promise<FormState>{
+ const admin=await adminIdOrNotFound();
+ const company=field(form,"company");
+ if(!uuid.test(id)||!uuid.test(revision)||!uuid.test(company)||field(form,"confirm")!=="on")return {error:"Choisis et confirme la société existante."};
+ try{await withUser(admin,sql=>[sql`SELECT app.admin_link_network_assistance(${id}::uuid,${revision}::uuid,${company}::uuid)`]);}
+ catch(e){return assistanceError(e);}
+ revalidatePath(path);revalidatePath("/admin/assistance");
+ return {info:"Société rattachée. Ses conditions et son état restent inchangés."};
+}

@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import { Field,FormMessage,SubmitButton,keepInput } from "@/components/form";
 import {NETWORK_KINDS} from "@/lib/admin-network-kinds";
-import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite} from "./actions";
+import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance} from "./actions";
 export function NetworkAddForm(){
  const [state,action]=useActionState(addNetworkContact,null);
  return <form {...keepInput} action={action} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
@@ -38,4 +38,26 @@ export function PrepareDriverInvitation({id}:{id:string}){
  <p className="text-sm text-muted">Lien limité à cette adresse e-mail, une place, valable 14 jours. Aucun envoi automatique ni autorisation de prendre des courses.</p>
  <FormMessage state={state}/><SubmitButton pending="Préparation…">Préparer le lien nominatif</SubmitButton>
  </form>;
+}
+
+type AssistanceChoice={id:string;name:string;active:boolean};
+export function NetworkAssistanceForm({id,revision,companies}:{id:string;revision:string;companies:AssistanceChoice[]}){
+ const [created,create]=useActionState(activateNetworkAssistance.bind(null,id,revision),null);
+ const [linked,link]=useActionState(linkNetworkAssistance.bind(null,id,revision),null);
+ return <details className="rounded-xl border border-line p-3"><summary className="min-h-11 cursor-pointer content-center font-semibold">Intégrer à l’exploitation assistance</summary>
+ <div className="grid gap-4 pt-3">
+ <form {...keepInput} action={create} className="grid gap-3">
+ <h3 className="font-semibold">Créer un nouvel assisteur</h3>
+ <label className="grid gap-1 text-sm font-medium">Délai de paiement convenu (jours)<input name="days" type="number" min={0} max={180} step={1} required className="min-h-12 rounded-xl border border-line bg-surface px-3"/></label>
+ <label className="grid gap-1 text-sm font-medium">Marge XCELL convenue (%)<input name="margin" type="number" min={5} max={20} step="0.01" required className="min-h-12 rounded-xl border border-line bg-surface px-3"/></label>
+ <label className="grid gap-1 text-sm font-medium">Frais acceptés (facultatif)<input name="fees" maxLength={300} className="min-h-12 rounded-xl border border-line bg-surface px-3"/></label>
+ <label className="flex items-start gap-2 text-sm"><input name="confirm" type="checkbox" required className="mt-1"/>J’ai vérifié ces conditions et souhaite rendre l’assisteur disponible pour la saisie manuelle de missions.</label>
+ <p className="text-sm text-muted">Aucune mission, aucun compte externe et aucun envoi ne sont créés. Les notes privées restent dans le répertoire.</p>
+ <FormMessage state={created}/><SubmitButton pending="Création…">Créer et rattacher</SubmitButton></form>
+ {companies.length>0&&<form {...keepInput} action={link} className="grid gap-3 border-t border-line pt-4">
+ <h3 className="font-semibold">Rattacher un assisteur déjà enregistré</h3>
+ <label className="grid gap-1 text-sm font-medium">Société existante<select name="company" required defaultValue="" className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="" disabled>Choisir une société</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}{c.active?" (active)":" (inactive)"}</option>)}</select></label>
+ <label className="flex items-start gap-2 text-sm"><input name="confirm" type="checkbox" required className="mt-1"/>Je confirme cette correspondance sans modifier ses conditions ni son état.</label>
+ <FormMessage state={linked}/><SubmitButton pending="Rattachement…">Rattacher la société</SubmitButton></form>}
+ </div></details>;
 }
