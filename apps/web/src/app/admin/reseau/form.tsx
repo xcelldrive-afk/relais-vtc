@@ -1,8 +1,9 @@
 "use client";
 import { useActionState } from "react";
 import { Field,FormMessage,SubmitButton,keepInput } from "@/components/form";
+import {PARTNER_KINDS} from "@/lib/partner-kinds";
 import {NETWORK_KINDS} from "@/lib/admin-network-kinds";
-import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance} from "./actions";
+import {addNetworkContact,archiveNetworkContact,editNetworkContact,prepareNetworkDriverInvite,activateNetworkAssistance,linkNetworkAssistance,createNetworkReferrer,linkNetworkReferrer} from "./actions";
 export function NetworkAddForm(){
  const [state,action]=useActionState(addNetworkContact,null);
  return <form {...keepInput} action={action} className="grid gap-3 rounded-2xl border border-line bg-raised p-4">
@@ -59,5 +60,28 @@ export function NetworkAssistanceForm({id,revision,companies}:{id:string;revisio
  <label className="grid gap-1 text-sm font-medium">Société existante<select name="company" required defaultValue="" className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="" disabled>Choisir une société</option>{companies.map(c=><option key={c.id} value={c.id}>{c.name}{c.active?" (active)":" (inactive)"}</option>)}</select></label>
  <label className="flex items-start gap-2 text-sm"><input name="confirm" type="checkbox" required className="mt-1"/>Je confirme cette correspondance sans modifier ses conditions ni son état.</label>
  <FormMessage state={linked}/><SubmitButton pending="Rattachement…">Rattacher la société</SubmitButton></form>}
+ </div></details>;
+}
+
+type ReferrerChoice={partner_id:string;partner_name:string;driver_id:string;driver_name:string;active:boolean;commission_bp:number};
+type OwnerChoice={id:string;company_name:string;city:string|null};
+export function NetworkReferrerForm({id,revision,drivers,partners}:{id:string;revision:string;drivers:OwnerChoice[];partners:ReferrerChoice[]}){
+ const [created,create]=useActionState(createNetworkReferrer.bind(null,id,revision),null);
+ const [linked,link]=useActionState(linkNetworkReferrer.bind(null,id,revision),null);
+ return <details className="rounded-xl border border-line p-3"><summary className="min-h-11 cursor-pointer content-center font-semibold">Rattacher à un chauffeur vérifié</summary>
+ <div className="grid gap-4 pt-3">
+ {drivers.length===0?<p className="text-sm text-muted">Aucun chauffeur vérifié disponible.</p>:<form {...keepInput} action={create} className="grid gap-3">
+ <h3 className="font-semibold">Préparer un nouvel apporteur</h3>
+ <label className="grid gap-1 text-sm font-medium">Chauffeur propriétaire<select name="owner" defaultValue="" required className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="" disabled>Choisir un chauffeur</option>{drivers.map(d=><option key={d.id} value={d.id}>{d.company_name}{d.city?" · "+d.city:""}</option>)}</select></label>
+ <label className="grid gap-1 text-sm font-medium">Type d’apporteur<select name="partnerKind" required className="min-h-12 rounded-xl border border-line bg-surface px-3">{Object.entries(PARTNER_KINDS).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
+ <label className="grid gap-1 text-sm font-medium">Commission convenue (%)<input name="commission" type="number" min={5} max={15} step="0.01" required className="min-h-12 rounded-xl border border-line bg-surface px-3"/></label>
+ <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" required className="mt-1"/>Je confirme le chauffeur, le nom professionnel et la commission convenue.</label>
+ <p className="text-sm text-muted">Fiche inactive au départ. Le chauffeur choisi reçoit uniquement le nom, le type et la commission ; coordonnées et notes restent privées. Aucun portail ni message automatique.</p>
+ <FormMessage state={created}/><SubmitButton pending="Création…">Préparer l’apporteur</SubmitButton></form>}
+ {partners.length>0&&<form {...keepInput} action={link} className="grid gap-3 border-t border-line pt-4">
+ <h3 className="font-semibold">Rattacher un apporteur existant</h3>
+ <label className="grid gap-1 text-sm font-medium">Dossier existant (jusqu’à 500 dossiers)<select name="partner" required defaultValue="" className="min-h-12 rounded-xl border border-line bg-surface px-3"><option value="" disabled>Choisir un apporteur</option>{partners.map(p=><option key={p.partner_id} value={p.driver_id+":"+p.partner_id}>{p.driver_name} · {p.partner_name} · {p.commission_bp/100}% · {p.active?"actif":"inactif"}</option>)}</select></label>
+ <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" required className="mt-1"/>Je confirme cette correspondance sans modifier l’état, la commission ni l’accès.</label>
+ <FormMessage state={linked}/><SubmitButton pending="Rattachement…">Rattacher l’apporteur</SubmitButton></form>}
  </div></details>;
 }

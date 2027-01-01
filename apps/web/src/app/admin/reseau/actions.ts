@@ -5,6 +5,7 @@ import { normalizePhone } from "@relais/shared";
 import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { withUser } from "@/lib/db";
 import { field, type FormState } from "@/lib/form-state";
+import { PARTNER_KINDS } from "@/lib/partner-kinds";
 import { isNetworkKind } from "@/lib/admin-network-kinds";
 const path="/admin/reseau";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -80,4 +81,28 @@ export async function linkNetworkAssistance(id:string,revision:string,_prev:Form
  catch(e){return assistanceError(e);}
  revalidatePath(path);revalidatePath("/admin/assistance");
  return {info:"Société rattachée. Ses conditions et son état restent inchangés."};
+}
+
+const referrerError=(e:unknown):FormState=>{
+ const code=(e as {code?:string})?.code;
+ return {error:code==="40001"?"La fiche a changé. Actualise-la.":code==="23505"?"Cet apporteur existe déjà pour ce chauffeur ou est déjà rattaché.":code==="22023"?"Vérifie la fiche, le chauffeur vérifié et la commission.":code==="P0002"?"Apporteur introuvable pour ce chauffeur.": "Rattachement non confirmé. Actualise la page."};
+};
+export async function createNetworkReferrer(id:string,revision:string,_prev:FormState,form:FormData):Promise<FormState>{
+ const admin=await adminIdOrNotFound();
+ const owner=field(form,"owner"),kind=field(form,"partnerKind"),raw=field(form,"commission").replace(",",".");
+ if(!uuid.test(id)||!uuid.test(revision)||!uuid.test(owner)||!Object.hasOwn(PARTNER_KINDS,kind)||field(form,"confirm")!=="on"||!/^\d{1,2}(\.\d{1,2})?$/.test(raw))return {error:"Choisis le chauffeur vérifié, le type et confirme la commission."};
+ const commission=Math.round(Number(raw)*100);
+ if(commission<500||commission>1500)return {error:"Commission : 5 à 15 %."};
+ try{await withUser(admin,sql=>[sql`SELECT app.admin_create_network_referrer(${id}::uuid,${revision}::uuid,${owner}::uuid,${kind},${commission}::int)`]);}catch(e){return referrerError(e);}
+ revalidatePath(path);revalidatePath("/espace/partenaires");
+ return {info:"Apporteur rattaché. Le chauffeur contrôle son activation."};
+}
+export async function linkNetworkReferrer(id:string,revision:string,_prev:FormState,form:FormData):Promise<FormState>{
+ const admin=await adminIdOrNotFound();
+ const selected=field(form,"partner").split(":");
+ if(!uuid.test(id)||!uuid.test(revision)||selected.length!==2||!uuid.test(selected[0]??"")||!uuid.test(selected[1]??"")||field(form,"confirm")!=="on")return {error:"Choisis et confirme l’apporteur du chauffeur."};
+ const [owner,partner]=selected;
+ try{await withUser(admin,sql=>[sql`SELECT app.admin_link_network_referrer(${id}::uuid,${revision}::uuid,${owner}::uuid,${partner}::uuid)`]);}catch(e){return referrerError(e);}
+ revalidatePath(path);revalidatePath("/espace/partenaires");
+ return {info:"Apporteur rattaché ; son état, sa commission et son accès restent inchangés."};
 }
