@@ -57,6 +57,7 @@ BEGIN
  INSERT INTO app.price_versions(booking_id,total_cents) VALUES(first_id,3755) RETURNING id INTO pv;
  UPDATE app.bookings SET price_version_id=pv WHERE id=first_id;
  PERFORM app.set_booking_status(first_id,'confirmed');
+ PERFORM app.set_booking_status(first_id,'accepted'); -- Le détenteur prend explicitement la course.
  PERFORM app.set_booking_status(first_id,'en_route');
  PERFORM app.set_booking_status(first_id,'arrived');
  PERFORM app.set_booking_status(first_id,'on_board');
