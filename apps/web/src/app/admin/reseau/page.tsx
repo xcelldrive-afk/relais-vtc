@@ -4,9 +4,9 @@ import {connection} from "next/server";
 import {adminIdOrNotFound} from "@/lib/admin-guard";
 import {withUser} from "@/lib/db";
 import {NETWORK_KINDS,isNetworkKind,type NetworkKind} from "@/lib/admin-network-kinds";
-import {NetworkAddForm,ArchiveContact} from "./form";
+import {NetworkAddForm,ArchiveContact,NetworkEditForm,PrepareDriverInvitation} from "./form";
 export const metadata:Metadata={title:"Répertoire professionnel",robots:{index:false,follow:false}};
-type Row={id:string;kind:NetworkKind;name:string;city:string;contact_name:string|null;email:string|null;phone:string|null;notes:string|null;state:"draft"|"archived"};
+type Row={id:string;revision:string;kind:NetworkKind;name:string;city:string;contact_name:string|null;email:string|null;phone:string|null;notes:string|null;state:"draft"|"archived"};
 const route="/admin/reseau";
 const workflows:Partial<Record<NetworkKind,{href:string;label:string}>>={
  driver:{href:"/admin/invitations",label:"Préparer une invitation chauffeur"},
@@ -27,7 +27,7 @@ export default async function AdminNetwork({searchParams}:{searchParams:Promise<
  const [counts]=await withUser(admin,sql=>[sql`SELECT count(*)::int AS n FROM app.admin_network_contacts WHERE state=${state} AND (${kind}='' OR kind=${kind}) AND (${q}='' OR strpos(lower(concat_ws(' ',name,city,contact_name,email,phone)),lower(${q}))>0)`]);
  const count=Number((counts as {n:number}[])[0]?.n??0);
  const totalPages=Math.max(1,Math.ceil(count/50)),page=Math.min(requested,totalPages);
- const [raw]=await withUser(admin,sql=>[sql`SELECT id,kind,name,city,contact_name,email,phone,notes,state FROM app.admin_network_contacts WHERE state=${state} AND (${kind}='' OR kind=${kind}) AND (${q}='' OR strpos(lower(concat_ws(' ',name,city,contact_name,email,phone)),lower(${q}))>0) ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET ${(page-1)*50}`]);
+ const [raw]=await withUser(admin,sql=>[sql`SELECT id,revision,kind,name,city,contact_name,email,phone,notes,state FROM app.admin_network_contacts WHERE state=${state} AND (${kind}='' OR kind=${kind}) AND (${q}='' OR strpos(lower(concat_ws(' ',name,city,contact_name,email,phone)),lower(${q}))>0) ORDER BY created_at DESC,id DESC LIMIT 50 OFFSET ${(page-1)*50}`]);
  const rows=raw as Row[];
  const href=(p:number)=>route+"?"+new URLSearchParams({kind,q,state,page:String(p)});
  return <main className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-7">
@@ -45,6 +45,8 @@ export default async function AdminNetwork({searchParams}:{searchParams:Promise<
  <dl className="grid gap-1 text-sm break-words">{r.contact_name&&<div><dt className="inline font-semibold">Contact : </dt><dd className="inline">{r.contact_name}</dd></div>}{r.email&&<div><dt className="inline font-semibold">E-mail : </dt><dd className="inline">{r.email}</dd></div>}{r.phone&&<div><dt className="inline font-semibold">Téléphone : </dt><dd className="inline">{r.phone}</dd></div>}</dl>
  {r.notes&&<p className="whitespace-pre-wrap break-words text-sm">{r.notes}</p>}
  {!archived&&workflows[r.kind]&&<Link href={workflows[r.kind]!.href} className="flex min-h-11 items-center rounded-xl border border-line px-3 font-semibold">{workflows[r.kind]!.label}</Link>}
+ {!archived&&<NetworkEditForm key={r.revision} record={r}/>}
+ {!archived&&r.kind==="driver"&&r.email&&<PrepareDriverInvitation id={r.id}/>}
  <ArchiveContact id={r.id} archived={archived}/>
  </li>)}</ul>}
  <nav aria-label="Pagination" className="flex flex-wrap gap-3">{page>1&&<Link className="flex min-h-11 items-center rounded-xl border border-line px-3" href={href(page-1)}>Précédente</Link>}{page<totalPages&&<Link className="flex min-h-11 items-center rounded-xl border border-line px-3" href={href(page+1)}>Suivante</Link>}</nav>
