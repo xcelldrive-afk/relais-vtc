@@ -77,3 +77,19 @@ describe("appli complète, séparée de l'environnement de test", () => {
     for (const patch of [{ RELAIS_SITE_OUVERT: undefined }, { RELAIS_APP_COMPLETE: undefined }, { VERCEL_ENV: "preview" }, { RELAIS_PILOT: "1" }]) expect(isSiteOpen({ ...open, ...patch })).toBe(false);
   });
 });
+
+describe("branche de stockage privé du pilote",()=>{
+ const endpoint="https://br-pilot-fixture.storage.c-1.eu-central-1.aws.neon.tech";
+ const configured={...env,NEON_STORAGE_ENDPOINT:endpoint,RELAIS_PILOT_STORAGE_ENDPOINT:endpoint,NEON_STORAGE_REGION:"eu-central-1",NEON_STORAGE_BUCKET:env.RELAIS_PILOT_STORAGE_BUCKET,NEON_STORAGE_ACCESS_KEY_ID:"fixture-id",NEON_STORAGE_SECRET_ACCESS_KEY:"fixture-private-secret"};
+ it("autorise la configuration complète du seau et endpoint isolés",()=>expect(()=>assertDriverPilotConfig(configured)).not.toThrow());
+ it.each([
+  {NEON_STORAGE_ENDPOINT:"https://br-commercial-fixture.storage.c-1.eu-central-1.aws.neon.tech"},
+  {RELAIS_PILOT_STORAGE_ENDPOINT:""},
+  {NEON_STORAGE_ENDPOINT:"http://br-pilot-fixture.storage.c-1.eu-central-1.aws.neon.tech",RELAIS_PILOT_STORAGE_ENDPOINT:"http://br-pilot-fixture.storage.c-1.eu-central-1.aws.neon.tech"},
+  {NEON_STORAGE_REGION:"us-east-1"},
+ ])("refuse un endpoint divergent, non sécurisé ou région incompatible %o",(patch)=>{
+  const run=()=>assertDriverPilotConfig({...configured,...patch});
+  expect(run).toThrow(/NEON_STORAGE_ENDPOINT|NEON_STORAGE_REGION/);
+  try{run()}catch(error){expect(String(error)).not.toContain("fixture-private-secret")}
+ });
+});

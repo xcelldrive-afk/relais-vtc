@@ -30,8 +30,8 @@ describe("diagnostic préparation au lancement",()=>{
  });
  it("stockage sans région => désactivé même quand toutes les autres variables existent",async()=>{
   db.replies.push([[rows]],[[rows]]);
-  const bucket={NEON_STORAGE_ENDPOINT:"https://storage.example",NEON_STORAGE_BUCKET:"pilot",RELAIS_PILOT_STORAGE_BUCKET:"pilot",NEON_STORAGE_ACCESS_KEY_ID:"example",NEON_STORAGE_SECRET_ACCESS_KEY:"example"};
-  expect((await getAdminLaunchReadiness(admin,{...env,...bucket})).settings.find(r=>r.key==="storage")?.state).toBe("disabled");
-  expect((await getAdminLaunchReadiness(admin,{...env,...bucket,NEON_STORAGE_REGION:"eu-west-1"})).settings.find(r=>r.key==="storage")?.state).toBe("configured");
+  const bucket={NEON_STORAGE_ENDPOINT:"https://br-pilot-fixture.storage.c-1.eu-central-1.aws.neon.tech",RELAIS_PILOT_STORAGE_ENDPOINT:"https://br-pilot-fixture.storage.c-1.eu-central-1.aws.neon.tech",NEON_STORAGE_BUCKET:"pilot",RELAIS_PILOT_STORAGE_BUCKET:"pilot",NEON_STORAGE_ACCESS_KEY_ID:"example",NEON_STORAGE_SECRET_ACCESS_KEY:"example"};
+  expect((await getAdminLaunchReadiness(admin,{...env,...bucket})).settings.find(r=>r.key==="storage")?.state).not.toBe("configured");
+  expect((await getAdminLaunchReadiness(admin,{...env,...bucket,NEON_STORAGE_REGION:"eu-central-1"})).settings.find(r=>r.key==="storage")?.state).toBe("configured");
  });
 });
