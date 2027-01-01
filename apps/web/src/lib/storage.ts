@@ -72,3 +72,5 @@ export async function getPrivateObject(key: string, expectedBytes: number): Prom
   }
   const bytes=await object.Body.transformToByteArray();return bytes.length===expectedBytes?bytes:null;
 }
+
+export async function getPrivateObjectUpTo(_key:string,_maxBytes:number):Promise<Uint8Array|null>{return null;}

@@ -1,6 +1,6 @@
 import {beforeEach,afterEach,it,expect,vi} from "vitest";
 const send=vi.fn(), makeClient=vi.fn();vi.mock("@aws-sdk/client-s3",()=>({S3Client:class {constructor(config:unknown){makeClient(config)}send=send},PutObjectCommand:class{},DeleteObjectCommand:class{},GetObjectCommand:class {constructor(public input:unknown){}}}));vi.mock("@aws-sdk/s3-request-presigner",()=>({getSignedUrl:vi.fn()}));
-import {getPrivateObject,storageConfigured} from "./storage";
+import {getPrivateObject,getPrivateObjectUpTo,storageConfigured} from "./storage";
 beforeEach(()=>{vi.clearAllMocks();for(const k of ["NEON_STORAGE_ENDPOINT","NEON_STORAGE_REGION","NEON_STORAGE_BUCKET","NEON_STORAGE_ACCESS_KEY_ID","NEON_STORAGE_SECRET_ACCESS_KEY"])vi.stubEnv(k,"fixture");vi.stubEnv("NEON_STORAGE_ENDPOINT","https://storage.example");vi.stubEnv("VERCEL_ENV","");vi.stubEnv("RELAIS_PILOT","");vi.stubEnv("VERCEL_GIT_COMMIT_REF","");});
 afterEach(()=>vi.unstubAllEnvs());
 it("lecture bornée, résultat strictement de la taille autorisée",async()=>{const bytes=new Uint8Array([1,2]);const transformToByteArray=vi.fn().mockResolvedValue(bytes);send.mockResolvedValueOnce({ContentLength:2,ContentRange:"bytes 0-1/2",Body:{transformToByteArray}});expect(await getPrivateObject("private/key",2)).toBe(bytes);expect(send.mock.calls[0][0].input).toMatchObject({Bucket:"fixture",Key:"private/key",Range:"bytes=0-2"});});
@@ -50,3 +50,7 @@ it("production ignore les clés dédiées seules et jamais les utilise en secour
  await expect(storage.getPrivateObject("private/key",2)).rejects.toThrow("Stockage non configuré");
  expect(send).not.toHaveBeenCalled();
 });
+
+it("lecture bornée d'un ancien justificatif sans taille en base",async()=>{const bytes=new Uint8Array([1,2,3]);const transformToByteArray=vi.fn().mockResolvedValue(bytes);send.mockResolvedValueOnce({ContentLength:3,ContentRange:"bytes 0-2/3",Body:{transformToByteArray}});expect(await getPrivateObjectUpTo("private/key",4)).toBe(bytes);expect(send.mock.calls[0][0].input).toMatchObject({Bucket:"fixture",Key:"private/key",Range:"bytes=0-4"});});
+it.each([{ContentLength:5,ContentRange:"bytes 0-4/5"},{ContentLength:3,ContentRange:"bytes 0-2/8"},{ContentLength:3,ContentRange:undefined}])("attestation tronquée ou excessive jamais consommée %o",async meta=>{const transformToByteArray=vi.fn(),destroy=vi.fn();send.mockResolvedValueOnce({...meta,Body:{transformToByteArray,destroy}});expect(await getPrivateObjectUpTo("private/key",4)).toBeNull();expect(send).toHaveBeenCalled();expect(transformToByteArray).not.toHaveBeenCalled();expect(destroy).toHaveBeenCalled();});
+it("refuse limite invalide avant fournisseur",async()=>{expect(await getPrivateObjectUpTo("private/key",4_000_001)).toBeNull();expect(send).not.toHaveBeenCalled()});

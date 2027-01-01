@@ -1,14 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
-const storage = { configured: true, put: vi.fn(), del: vi.fn(), url: vi.fn(async (k: string, _s?: number) => `https://signe/${k}`) };
+const storage = { configured: true, put: vi.fn(), del: vi.fn(), read:vi.fn(), url: vi.fn(async (k: string, _s?: number) => `https://signe/${k}`) };
 vi.mock("@/lib/storage", () => ({
   storageConfigured: () => storage.configured,
   putObject: (...a: unknown[]) => storage.put(...a),
   deleteObject: (...a: unknown[]) => storage.del(...a),
   signedUrl: (k: string, s?: number) => storage.url(k, s),
+  getPrivateObjectUpTo: (...a:unknown[])=>storage.read(...a),
 }));
 const m = await import("./documents");
 
@@ -18,7 +19,9 @@ const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
 const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
 const now = new Date("2026-12-18T09:00:00Z");
 
-beforeEach(() => { db.reset(); storage.configured = true; storage.put.mockReset().mockResolvedValue(undefined); storage.del.mockReset().mockResolvedValue(undefined); });
+beforeEach(() => { db.reset();storage.read.mockReset();storage.url.mockClear(); storage.configured = true; storage.put.mockReset().mockResolvedValue(undefined); storage.del.mockReset().mockResolvedValue(undefined); });
+
+afterEach(()=>vi.unstubAllEnvs());
 
 describe("MAX_DOC_BYTES", () => {
   it("sous la limite d'envoi du serveur (4 Mo, en-têtes du formulaire compris)", () => {
@@ -93,6 +96,26 @@ describe("removeDocument", () => {
   });
 });
 
+describe("documentDownload", () => {
+  const validKey=`documents-chauffeur/${D}/${DOC}.pdf`;
+  const validRow={driver_id:D,storage_key:validKey,mime:"application/pdf"};
+  it("lecture serveur, sans URL transférable ; la base décide des droits",async()=>{
+    db.replies.push([[validRow]]);storage.read.mockResolvedValueOnce(pdf);
+    await expect(m.documentDownload(D,DOC)).resolves.toEqual({bytes:pdf,ext:"pdf"});
+    expect(db.calls[0]?.userId).toBe(D);expect(storage.read).toHaveBeenCalledWith(validKey,4_000_000);expect(storage.url).not.toHaveBeenCalled();
+  });
+  it("refus d'un compte sans ligne accessible avant stockage",async()=>{db.replies.push([[]]);expect(await m.documentDownload(D,DOC)).toBeNull();expect(db.calls).toHaveLength(1);expect(storage.read).not.toHaveBeenCalled();expect(storage.url).not.toHaveBeenCalled();});
+  it.each([{...validRow,storage_key:`documents-chauffeur/22222222-2222-2222-2222-222222222222/${DOC}.pdf`},{...validRow,storage_key:`documents-chauffeur/${D}/../${DOC}.pdf`},{...validRow,mime:"text/html"},{...validRow,mime:"image/jpeg"}])("une ligne incohérente ne peut ouvrir un autre fichier %o",async row=>{db.replies.push([[row]]);expect(await m.documentDownload(D,DOC)).toBeNull();expect(storage.read).not.toHaveBeenCalled()});
+  it("refuse contenu ne correspondant pas au MIME enregistré",async()=>{db.replies.push([[validRow]]);storage.read.mockResolvedValueOnce(jpg);expect(await m.documentDownload(D,DOC)).toBeNull();expect(storage.read).toHaveBeenCalledWith(validKey,4_000_000)});
+});
+describe("activation des dépôts pilote",()=>{
+ it("un coffre configuré ne donne pas encore le droit de déposer un vrai justificatif",async()=>{
+  vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("VERCEL_GIT_COMMIT_REF","release/pilote-chauffeurs-v1");vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_DRIVER_DOCS","");
+  await expect(m.addDocument(D,{kind:"permis",expiresOn:"",bytes:pdf},now)).rejects.toMatchObject({reason:"storage_off"});
+  expect(storage.put).not.toHaveBeenCalled();expect(db.calls).toHaveLength(0);
+ });
+ it("refuse type provenant du prototype, sans accès fournisseur",async()=>{await expect(m.addDocument(D,{kind:"toString",expiresOn:"",bytes:pdf},now)).rejects.toMatchObject({reason:"kind"});expect(storage.put).not.toHaveBeenCalled()});
+});
 describe("documentUrl", () => {
   it("adresse signée de 5 minutes si la pièce est lisible par l'utilisateur", async () => {
     db.replies.push([[{ storage_key: `documents-chauffeur/${D}/x.pdf` }]]);

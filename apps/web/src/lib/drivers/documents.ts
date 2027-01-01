@@ -106,3 +106,5 @@ export async function listDocuments(userId: string, now: Date = new Date(), driv
     };
   });
 }
+
+export async function documentDownload(_userId:string,_docId:string):Promise<{bytes:Uint8Array;ext:string}|null>{return null;}
