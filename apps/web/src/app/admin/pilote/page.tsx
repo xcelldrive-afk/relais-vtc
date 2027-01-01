@@ -7,6 +7,7 @@ import { adminIdOrNotFound } from "@/lib/admin-guard";
 import { getAdminPilotReadiness, PILOT_STATE_LABELS, PILOT_TECHNICAL_LABELS, type PilotState, type TechnicalKey } from "@/lib/admin-pilot-readiness";
 import { getAdminLaunchReadiness, LAUNCH_STATES, type LaunchRow } from "@/lib/admin-launch-readiness";
 import { isDriverPilot } from "@/lib/pilot-config";
+import {StorageProbeForm} from "./storage-form";
 
 export const metadata: Metadata = { title: "Préparation du pilote", robots: { index: false, follow: false } };
 const guidance: Record<PilotState, string> = {
@@ -33,6 +34,7 @@ export default async function AdminPilotPage() {
         <h2 id="launch" className="font-display text-xl font-bold">Préparation au lancement</h2>
         <p className="text-sm text-muted">Diagnostic de présence et de configuration sur le pilote uniquement. Aucun test de réservation, envoi, paiement ou fournisseur externe n’est déclenché. Aucun résultat n’autorise la mise en production.</p>
         {launch?<><LaunchCheck row={launch.isolation}/><h3 className="font-semibold">Parcours métier</h3><ul className="grid gap-2 sm:grid-cols-2">{launch.schema.map(row=><li key={row.key}><LaunchCheck row={row}/></li>)}</ul><h3 className="font-semibold">Intégrations</h3><ul className="grid gap-2 sm:grid-cols-2">{launch.settings.map(row=><li key={row.key}><LaunchCheck row={row}/></li>)}</ul></>:<p role="status" className="rounded-xl bg-accent-soft p-3 text-sm">Diagnostic indisponible : aucun état technique du lancement confirmé.</p>}
+        {launch?.isolation.state==="present"&&launch.settings.some(row=>row.key==="storage"&&row.state==="configured")?<StorageProbeForm/>:null}
         <div className="grid gap-2 rounded-xl border border-line p-4"><h3 className="font-semibold">Essais réels non vérifiés</h3>
           <ul className="list-disc space-y-2 pl-5 text-sm">
             <li>Réservation de bout en bout avec passager fictif : tarif, demande, acceptation, annulation et reçu.</li>

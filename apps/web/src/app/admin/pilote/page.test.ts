@@ -8,6 +8,7 @@ const launch=vi.fn();
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: ReactNode; href: string }) => createElement("a", { href }, children) }));
+vi.mock("./storage-form",()=>({StorageProbeForm:()=>createElement("p",null,"Tester le coffre privé")}));
 vi.mock("@/lib/admin-guard", () => ({ adminIdOrNotFound: () => guard() }));
 vi.mock("@/lib/admin-pilot-readiness", async (orig) => ({ ...(await orig<typeof import("@/lib/admin-pilot-readiness")>()), getAdminPilotReadiness: (id: string) => report(id) }));
 vi.mock("@/lib/admin-launch-readiness",()=>({getAdminLaunchReadiness:(id:string)=>launch(id),LAUNCH_STATES:{present:"Présent (schéma)",configured:"Réglages présents",missing:"Manquant",disabled:"Désactivé",unknown:"Non vérifié",blocked:"Bloqué"}}));
@@ -31,6 +32,14 @@ describe("écran de préparation du pilote", () => {
     report.mockResolvedValue({checks:technical,technicalReady:true,items:[row],counts,truncated:false});
     launch.mockResolvedValue({isolation:{key:"isolation",label:"Isolation du pilote",state:"present",detail:"Base isolée"},schema:[{key:"network",label:"Répertoire administratif",state:"missing",detail:"Présence seulement"}],settings:[{key:"routes",label:"Google Maps / Routes",state:"configured",detail:"Aucune requête au fournisseur"}]});
     const html=renderToStaticMarkup(await Page());expect(html).toContain("Répertoire administratif");expect(html).toContain("Manquant");expect(html).toContain("Réglages présents");expect(html).toContain("Essais réels non vérifiés");
+  });
+  it("propose la recette uniquement quand le diagnostic du coffre isolé est configuré",async()=>{
+    report.mockResolvedValue(null);
+    const storage={key:"storage",label:"Stockage privé",state:"configured",detail:"Réglages"};
+    launch.mockResolvedValue({isolation:{key:"isolation",label:"Isolation",state:"present",detail:"Base isolée"},schema:[],settings:[storage]});
+    expect(renderToStaticMarkup(await Page())).toContain("Tester le coffre privé");
+    launch.mockResolvedValue({isolation:{key:"isolation",label:"Isolation",state:"blocked",detail:"Base isolée"},schema:[],settings:[storage]});
+    expect(renderToStaticMarkup(await Page())).not.toContain("Tester le coffre privé");
   });
   it("hors pilote : introuvable sans lire le compte ou la base", async () => {
     vi.stubEnv("RELAIS_PILOT", "0"); vi.stubEnv("VERCEL_GIT_COMMIT_REF", "main");
