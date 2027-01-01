@@ -56,7 +56,11 @@ export function parseFlightByteArrival(raw:unknown,q:TransportQuery):TransportRe
  const time=(field:string)=>localTime(record(times[field]).local);
  const scheduled=time("scheduledGate");
  if(!refs.includes(q.number)||body.date!==(q.departureDate??q.date)||airport.iata!==q.location||scheduled?.slice(0,10)!==q.date)return {status:"not_found",provider};
- const status=record(body.status),estimated=time("estimatedGate"),actual=time("actualGate");
+ const status=record(body.status);
+ // Ces horaires peuvent être des données historiques contradictoires pour un vol annulé ou dérouté.
+ // Le lieu initial n’est alors plus une arrivée confirmable ; ne proposer aucun retard à partir de ces champs.
+ const disrupted=status.cancelled===true||status.diverted===true;
+ const estimated=disrupted?null:time("estimatedGate"),actual=disrupted?null:time("actualGate");
  // Use only known booleans and phases; no free-form provider content or inferred cancellation.
  const transportStatus=status.cancelled===true?"cancelled":status.diverted===true?"diverted":status.delayed===true?"delayed":actual?"arrived":status.phase==="en_route"?"en_route":null;
  return {status:"found",provider,scheduled,estimated,actual,quality:estimated||actual||transportStatus?"realtime":"scheduled",transportStatus};
