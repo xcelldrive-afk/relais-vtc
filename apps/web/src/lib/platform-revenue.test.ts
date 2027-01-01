@@ -44,9 +44,8 @@ describe("relevé mensuel des plateformes du chauffeur",()=>{
   db.replies.push([[]]);expect(await readPlatformRevenue(D,"2027-01",NOW)).toEqual({month:"2027-01",rows:[],totals:{completed:0,open:0,cancelled:0,noShow:0,missingAmount:0,netCents:0}});
   db.replies.push([null]);await expect(readPlatformRevenue(D,"2027-01",NOW)).rejects.toThrow("Relevé indisponible");
  });
- it.each([[{...received,platform:"inconnu"}],[received,received],[{...received,missing_amount:"3"}],[{...received,net_cents:"-3"}]])("rejette les lignes incohérentes",async(...args)=>{
-  // Vitest fournit chaque ligne du tableau sous forme d'argument(s).
-  db.replies.push([args]);
+ it.each([{rows:[{...received,platform:"inconnu"}]},{rows:[received,received]},{rows:[{...received,missing_amount:"3"}]},{rows:[{...received,net_cents:"-3"}]}])("rejette les lignes incohérentes",async({rows})=>{
+  db.replies.push([rows]);
   await expect(readPlatformRevenue(D,"2026-12",NOW)).rejects.toThrow("Relevé indisponible");
  });
  it("CSV agrégé, montant en centimes exact et mentions de prudence",async()=>{
