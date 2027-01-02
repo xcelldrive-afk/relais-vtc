@@ -34,3 +34,21 @@ describe("échéances privées du parc",()=>{
  });
  it("ne conserve pas de paramètres non reconnus",()=>expect(parseDeadlineQuery("invalid","invalid")).toEqual({view:"all",scope:"all"}));
 });
+
+it("un premier contrôle non exigible à plus de trente jours ne génère pas une pièce manquante ni date déclarative à compléter",()=>{
+ const doc={...s,firstInspectionDue:"2027-05-07",states:{...s.states,controle_technique:"not_yet_due"}} as unknown as VehicleCompliance;
+ const items=buildFleetDeadlines([{...v,inspection:null}],[doc],today);
+ expect(items.some(x=>x.kind==="inspection"||x.kind==="controle_technique")).toBe(false);
+});
+it("rappelle à trente jours le premier contrôle issu de la carte grise, sans le présenter comme déjà approuvé",()=>{
+ const doc={...s,firstInspectionDue:"2027-01-15",states:{...s.states,controle_technique:"not_yet_due"}} as unknown as VehicleCompliance;
+ const items=buildFleetDeadlines([{...v,inspection:null}],[doc],today);
+ expect(items.find(x=>x.kind==="controle_technique")).toMatchObject({bucket:"soon",date:"2027-01-15",source:"document"});
+ expect(items.some(x=>x.kind==="inspection")).toBe(false);
+});
+it("à échéance ou après, le CT absent devient une tâche datée, pas une dispense",()=>{
+ const doc={...s,firstInspectionDue:"2026-12-23",states:{...s.states,controle_technique:"missing"}} as unknown as VehicleCompliance;
+ const items=buildFleetDeadlines([{...v,inspection:null}],[doc],today);
+ expect(items.find(x=>x.kind==="controle_technique")).toMatchObject({bucket:"urgent",date:"2026-12-23"});
+ expect(items.some(x=>x.kind==="inspection")).toBe(false);
+});
