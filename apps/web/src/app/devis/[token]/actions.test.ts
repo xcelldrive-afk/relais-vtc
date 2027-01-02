@@ -35,6 +35,20 @@ describe("acceptQuoteAction", () => {
     expect(acceptQuote).toHaveBeenCalledWith(TOKEN);
   });
 
+  it("aller-retour : accepté au prix affiché ; prix illisible, rien n'est accepté", async () => {
+    acceptQuote.mockResolvedValue({});
+    await expect(acceptQuoteAction(form({ token: TOKEN, allerRetour: "11000" }))).rejects.toThrow(`REDIRECT:/devis/${TOKEN}`);
+    expect(acceptQuote).toHaveBeenCalledWith(TOKEN, 11000);
+    await expect(acceptQuoteAction(form({ token: TOKEN, allerRetour: "12,5" }))).rejects.toThrow(`REDIRECT:/devis/${TOKEN}`);
+    expect(acceptQuote).toHaveBeenCalledTimes(1);
+  });
+
+  it("groupe : tout est accepté au prix affiché", async () => {
+    acceptQuote.mockResolvedValue({});
+    await expect(acceptQuoteAction(form({ token: TOKEN, groupe: "24500" }))).rejects.toThrow(`REDIRECT:/devis/${TOKEN}`);
+    expect(acceptQuote).toHaveBeenCalledWith(TOKEN, 24500, true);
+  });
+
   it("deux clics : même résultat, même page", async () => {
     acceptQuote.mockResolvedValue({ bookingId: "b1", orderNumber: "BC-2026-00001", reservationNumber: "BR-2026-00001", acceptedAt: new Date() });
     await expect(acceptQuoteAction(form({ token: TOKEN }))).rejects.toThrow(`REDIRECT:/devis/${TOKEN}`);

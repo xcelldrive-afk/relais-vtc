@@ -1,0 +1,41 @@
+-- Suivi commercial privé; les marques et réservations restent distinctes.
+DO $test$
+DECLARE adm uuid:='13400000-0000-4000-8000-000000000001'; drv uuid:='13400000-0000-4000-8000-000000000002';
+ a uuid; b uuid; c uuid; v uuid; next_v uuid; failed boolean;
+BEGIN
+ ASSERT to_regprocedure('app.admin_set_network_operator(uuid,uuid,text,text)') IS NOT NULL,'Suivi opérateur absent';
+ INSERT INTO app.profiles(id,display_name,role) VALUES(adm,'Admin fictif','admin'),(drv,'Chauffeur fictif','driver');
+ INSERT INTO app.drivers(id,slug,company_name,status) VALUES(drv,'fictif134','Chauffeur fictif','verified');
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',adm::text,true);
+ a:=app.admin_add_network_contact('operator','WEBY City',NULL,NULL,NULL,'Nantes',NULL);
+ b:=app.admin_add_network_contact('operator','WEBY Airports',NULL,NULL,NULL,'Nantes',NULL);
+ c:=app.admin_add_network_contact('driver','Chauffeur fiche',NULL,NULL,NULL,'Nantes',NULL);
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=a;
+ ASSERT (SELECT operator_stage='prospect' AND operator_platform IS NULL FROM app.admin_network_contacts WHERE id=a),'Statut initial invalide';
+ failed:=false; BEGIN PERFORM app.admin_set_network_operator(a,v,'autre','applied'); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Source générique acceptée';
+ failed:=false; BEGIN PERFORM app.admin_set_network_operator(a,v,'weby','applied'); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Source ambiguë acceptée';
+ failed:=false; BEGIN PERFORM app.admin_set_network_operator(a,v,'city_airport_taxis','connected'); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Connexion fictive acceptée';
+ PERFORM app.admin_set_network_operator(a,v,'city_airport_taxis','applied');
+ SELECT revision INTO next_v FROM app.admin_network_contacts WHERE id=a;
+ ASSERT next_v<>v AND (SELECT operator_platform='city_airport_taxis' AND operator_stage='applied' FROM app.admin_network_contacts WHERE id=a),'Source exacte absente';
+ PERFORM app.admin_set_network_operator(a,v,'city_airport_taxis','applied');
+ ASSERT (SELECT revision FROM app.admin_network_contacts WHERE id=a)=next_v,'Rejeu non idempotent';
+ failed:=false; BEGIN PERFORM app.admin_set_network_operator(a,v,'airports_taxi_transfers','approved'); EXCEPTION WHEN serialization_failure THEN failed:=true; END; ASSERT failed,'Modification périmée acceptée';
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=b;
+ PERFORM app.admin_set_network_operator(b,v,'airports_taxi_transfers','approved');
+ ASSERT (SELECT operator_platform='airports_taxi_transfers' AND operator_stage='approved' FROM app.admin_network_contacts WHERE id=b),'Marques confondues';
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=c;
+ failed:=false; BEGIN PERFORM app.admin_set_network_operator(c,v,'transferz','applied'); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Catégorie incorrecte';
+ PERFORM app.admin_set_network_operator(a,next_v,NULL,'paused');
+ ASSERT (SELECT operator_platform IS NULL AND operator_stage='paused' FROM app.admin_network_contacts WHERE id=a),'Dissociation non effectuée';
+ PERFORM app.admin_archive_network_contact(a,true);
+ SELECT revision INTO v FROM app.admin_network_contacts WHERE id=a;
+ failed:=false; BEGIN PERFORM app.admin_set_network_operator(a,v,'city_airport_taxis','applied'); EXCEPTION WHEN invalid_parameter_value THEN failed:=true; END; ASSERT failed,'Archive modifiée';
+ PERFORM set_config('app.user_id',drv::text,true);
+ failed:=false; BEGIN PERFORM app.admin_set_network_operator(b,v,'transferz','applied'); EXCEPTION WHEN insufficient_privilege THEN failed:=true; END; ASSERT failed,'Écriture chauffeur acceptée';
+ ASSERT (SELECT count(*) FROM app.admin_network_contacts)=0,'Fiche privée exposée';
+ RESET ROLE;
+ ASSERT (SELECT count(*) FROM app.audit_logs WHERE action='network.operator_updated')=3,'Audit ou rejeu invalide';
+ ASSERT (SELECT count(*) FROM app.bookings)=0 AND (SELECT count(*) FROM app.notifications)=0,'Course ou message créé';
+ RAISE EXCEPTION 'TESTS_OK';
+END $test$;

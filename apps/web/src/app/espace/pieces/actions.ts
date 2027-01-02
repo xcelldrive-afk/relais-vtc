@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
-import { addDocument, DriverDocError, removeDocument } from "@/lib/drivers/documents";
+import { addDocument, DriverDocError, removeDocument, MAX_DOC_BYTES } from "@/lib/drivers/documents";
 import { field, type FormState } from "@/lib/form-state";
 
 const MESSAGES: Record<DriverDocError["reason"], string> = {
@@ -12,17 +12,20 @@ const MESSAGES: Record<DriverDocError["reason"], string> = {
   size: "Fichier trop lourd : 4 Mo au plus. Prends une photo moins lourde ou un PDF compressé.",
   expires: "Date de fin de validité : à venir, ou laisse vide si la pièce n'expire pas.",
   not_found: "Pièce introuvable, ou déjà validée.",
+  upload_failed: "Envoi interrompu : aucune pièce enregistrée par cet essai. Actualise la liste avant de renvoyer.",
+  upload_uncertain: "Envoi non confirmé. Actualise la liste des pièces avant de réessayer ; ne renvoie pas automatiquement le fichier.",
 };
 
 export async function addDocumentAction(kind: string, _prev: FormState, form: FormData): Promise<FormState> {
   const driverId = await driverIdOrRedirect();
   const file = form.get("file");
   if (!(file instanceof Blob) || file.size === 0) return { error: "Choisis un fichier (PDF ou photo)." };
+  if(file.size>MAX_DOC_BYTES)return {error:MESSAGES.size};
   try {
     await addDocument(driverId, { kind, expiresOn: field(form, "expiresOn"), bytes: new Uint8Array(await file.arrayBuffer()) });
   } catch (e) {
     if (e instanceof DriverDocError) return { error: MESSAGES[e.reason] };
-    throw e;
+    return {error:MESSAGES.upload_uncertain};
   }
   revalidatePath("/espace/pieces");
   return { info: "Pièce envoyée. XCELL la vérifie et tu es prévenu dans l'appli." };

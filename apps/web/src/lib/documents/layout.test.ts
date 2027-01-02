@@ -24,6 +24,18 @@ describe("documentLayout", () => {
     expect(t).toContain("Transport de personnes : Gare de Nantes -> Aéroport Nantes Atlantique");
   });
 
+  it("client absent : la désignation le dit, y compris en sous-traitance", () => {
+    expect(text({ ...invoice, title: "Facture client absent (75 % du prix prévu)", amountCents: 5250 })).toContain("Transport de personnes, client absent au rendez-vous : Gare de Nantes");
+    expect(text({ ...invoice, title: "Facture de sous-traitance, client absent (75 % du prix prévu)", amountCents: 4117 })).toContain("Sous-traitance de transport de personnes, client absent au rendez-vous");
+    expect(text(invoice)).not.toContain("absent");
+  });
+
+  it("attente facturée : la désignation le dit, y compris en sous-traitance", () => {
+    expect(text({ ...invoice, title: "Facture de transport, attente de 20,00 € comprise", amountCents: 9000 })).toContain("Transport de personnes, attente comprise : Gare de Nantes");
+    expect(text({ ...invoice, title: "Facture de sous-traitance, attente comprise", amountCents: 7072 })).toContain("Sous-traitance de transport de personnes, attente comprise");
+    expect(text(invoice)).not.toContain("attente");
+  });
+
   it("franchise : mention de l'article 293 B, pas de TVA", () => {
     const t = text({ ...invoice, vatBp: 0, seller: { ...invoice.seller, vatRegime: "franchise", vatNumber: null } });
     expect(t).toContain("TVA non applicable, art. 293 B du CGI");

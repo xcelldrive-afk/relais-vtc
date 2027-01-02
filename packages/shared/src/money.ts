@@ -22,6 +22,42 @@ export const PLATFORM_FEE_BP = { share: 500, public: 1500 } as const;
 /** Commission du chauffeur qui partage : 5 à 20 %, 10 % par défaut. */
 export const SHARE_COMMISSION_BP = { min: 500, max: 2000, default: 1000 } as const;
 
+/** Part du prix due si le client est absent au rendez-vous. Figée sur chaque course par la base (migration 0086). */
+export const NO_SHOW_BP = 7500;
+
+/**
+ * Minutes d'attente avant de déclarer le client absent : 60 à l'aéroport, 45 à la gare, 15 ailleurs.
+ * Le lieu lui-même, pas une rue ou un hôtel qui en porte le nom. Même règle en SQL : app.no_show_wait (0087).
+ */
+export function noShowWaitMin(pickupAddress: string): number {
+  if (/(^|,)\s*a[ée]roport(?![\p{L}\p{N}_])/iu.test(pickupAddress) || /(?<![\p{L}\p{N}_])airport\s*(,|$)/iu.test(pickupAddress)) return 60;
+  return /(^|,)\s*gare(?![\p{L}\p{N}_])/iu.test(pickupAddress) ? 45 : 15;
+}
+
+/** « 15 min », « 1 h ». */
+export const waitLabel = (minutes: number) => (minutes % 60 === 0 && minutes > 0 ? `${minutes / 60} h` : `${minutes} min`);
+
+export function noShowDueCents(totalCents: number, bp: number = NO_SHOW_BP): number {
+  assertInt("totalCents", totalCents, 1);
+  assertInt("bp", bp, 0, 10_000);
+  return pct(totalCents, bp);
+}
+
+/** Attente du client : 15 min gratuites (60 à l'aéroport), puis 10 € par tranche de 15 min entamée, si le chauffeur choisit de la facturer (décision du 25/12/2026). */
+export const WAITING_SLICE_MIN = 15;
+export const WAITING_SLICE_CENTS = 1000;
+
+/** Minutes gratuites selon le lieu de départ ; la gare reste à 15. Même règle en SQL : app.waiting_free (0089). */
+export const waitingFreeMin = (pickupAddress: string) => (noShowWaitMin(pickupAddress) === 60 ? 60 : 15);
+
+/** Même barème en SQL : app.waiting_amount (0089). */
+export function waitingFeeCents(minutes: number, freeMin: number, sliceCents: number = WAITING_SLICE_CENTS): number {
+  assertInt("minutes", minutes, 0);
+  assertInt("freeMin", freeMin, 0);
+  assertInt("sliceCents", sliceCents, 0);
+  return Math.max(0, Math.ceil((minutes - freeMin) / WAITING_SLICE_MIN)) * sliceCents;
+}
+
 export type SplitInput = {
   totalCents: number;
   platformFeeBp: number;

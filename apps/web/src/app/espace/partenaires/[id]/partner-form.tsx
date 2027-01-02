@@ -10,7 +10,7 @@ type Values = { id: string; name: string; kind: string; contactName: string | nu
 export function PartnerForm({ values }: { values: Values }) {
   const [state, action] = useActionState(updatePartnerAction.bind(null, values.id), null);
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-display text-lg font-bold">Fiche</h2>
       <PartnerFields values={values} />
       <label className="flex min-h-11 items-center gap-3">

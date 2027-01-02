@@ -1,0 +1,17 @@
+import {beforeEach,expect,it,vi} from "vitest";
+import {createFakeDb} from "@/test-utils/fake-db";
+const db=createFakeDb();vi.mock("@/lib/db",()=>({withUser:(...a:Parameters<typeof db.withUser>)=>db.withUser(...a)}));
+import {readFleetDashboard} from "./fleet-dashboard";
+const A="11111111-1111-4111-8111-111111111111",F="22222222-2222-4222-8222-222222222222",G="33333333-3333-4333-8333-333333333333";
+const team={id:F,name:"Equipe Atlantique",role:"owner",members:[{role:"owner",name:"PRIVATE"},{role:"member"},{role:"manager"}],invites:[{suspended:false},{suspended:true}],management:[{status:"pending"},{status:"active"},{status:"suspended"}]};
+const directory={id:F,can_share:true,own:[{share_id:null,category:"premium",seats:4,plate:"SECRET"},{share_id:G,category:"electrique",seats:4,plate:"SECRET"}],shared:[{category:"van",seats:6,owner:"PRIVATE"},{category:"berline",seats:3}]};
+const reply=(t:unknown=team,d:unknown=directory,verified=true)=>db.replies.push([[{teams:{verified,teams:[t,{...team,id:G,name:"OTHER TEAM",invites:[{suspended:false}]}]},vehicles:d}]]);
+beforeEach(()=>db.reset());
+it("responsable : agrégats de l'équipe exacte, jamais d'inventaire privé",async()=>{reply();const r=await readFleetDashboard(A,F);expect(r).toEqual({id:F,name:team.name,role:"owner",members:3,invitations:{pending:1,suspended:1},delegations:{pending:1,active:1,suspended:1},vehicles:{total:3,byCategory:{berline:1,van:1,premium:0,electrique:1},upToFour:2,fiveOrMore:1}});expect(db.calls[0]?.userId).toBe(A);expect(db.calls[0]?.queries[0]?.text).toContain("app.my_fleets()");expect(db.calls[0]?.queries[0]?.text).toContain("app.fleet_vehicle_directory");});
+it("gestionnaire : seulement les invitations de sa projection, pas de délégations globales",async()=>{reply({...team,role:"manager",invites:[{suspended:false}],management:[{status:"active",me:true}]});const r=await readFleetDashboard(A,F);expect(r?.role).toBe("manager");expect(r?.invitations).toEqual({pending:1,suspended:0});expect(r?.delegations).toBeNull();expect(JSON.stringify(r)).not.toMatch(/SECRET|PRIVATE|OTHER TEAM/);});
+it.each(["member","revoked"])("membre ou ancien gestionnaire %s : interdit",async(role)=>{reply({...team,role:role==="revoked"?"member":role});expect(await readFleetDashboard(A,F)).toBeNull();});
+it("profil ou responsable suspendu : interdit",async()=>{reply(team,directory,false);expect(await readFleetDashboard(A,F)).toBeNull();reply(team,{...directory,can_share:false});expect(await readFleetDashboard(A,F)).toBeNull();});
+it("équipe tierce ou projection absente : interdit",async()=>{reply({...team,id:G});expect(await readFleetDashboard(A,F)).toBeNull();reply(team,null);expect(await readFleetDashboard(A,F)).toBeNull();reply(team,{...directory,id:G});expect(await readFleetDashboard(A,F)).toBeNull();});
+it("aucun partage : zéros réels, hors véhicules privés",async()=>{reply({...team,invites:[],management:[]},{...directory,own:[directory.own[0]],shared:[]});expect((await readFleetDashboard(A,F))?.vehicles).toEqual({total:0,byCategory:{berline:0,van:0,premium:0,electrique:0},upToFour:0,fiveOrMore:0});});
+it("UUID invalide avant lecture",async()=>{await expect(readFleetDashboard(A,"bad")).rejects.toThrow();expect(db.calls).toHaveLength(0);});
+it("projection illisible : erreur et non zéro",async()=>{reply(team,{...directory,shared:[{category:"unknown",seats:4}]});await expect(readFleetDashboard(A,F)).rejects.toThrow();});

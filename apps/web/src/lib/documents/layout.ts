@@ -23,6 +23,12 @@ export type DocumentPdfData = {
   };
   booking: { reference: string; bookedAt: Date; pickupAddress: string; dropoffAddress: string; pickupAt: Date; passengers: number };
   vehicle: { label: string | null; plate: string | null };
+  /** Figés à l'émission (0119) ; absents sur un document plus ancien. */
+  details?: InvoiceDetails | null;
+};
+export type InvoiceDetails = {
+  recipient: { name: string; contact?: string | null; address?: string | null; siret?: string | null; vat?: string | null } | null;
+  lines: { label: string; qty: number; unit: number }[] | null;
 };
 
 export type Section = { heading?: string; lines: string[]; emphasis?: "title" | "warning" | "total" | "small" };
@@ -38,6 +44,13 @@ const MISSING = "à compléter";
 const dateTime = (d: Date) =>
   new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
 const date = (d: Date) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
+
+/** Désignation de la course sur une facture : transport ou sous-traitance, client absent, attente comprise. */
+export function rideDesignation(d: DocumentPdfData): string {
+  const title = d.title ?? "", b = d.booking;
+  const subcontracting = /sous-traitance/i.test(title), absent = /client absent/i.test(title), waited = /attente .*comprise/i.test(title);
+  return `${subcontracting ? "Sous-traitance de transport de personnes" : "Transport de personnes"}${absent ? ", client absent au rendez-vous" : ""}${waited ? ", attente comprise" : ""} : ${b.pickupAddress} -> ${b.dropoffAddress}, le ${date(b.pickupAt)}`;
+}
 
 export function documentLayout(d: DocumentPdfData): Section[] {
   const title = d.title ?? KIND_TITLES[d.kind];
@@ -75,7 +88,7 @@ export function documentLayout(d: DocumentPdfData): Section[] {
 
   if (isInvoice && d.amountCents !== null) {
     const { htCents, vatCents } = splitTtc(d.amountCents, d.vatBp);
-    const designation = `${subcontracting ? "Sous-traitance de transport de personnes" : "Transport de personnes"} : ${b.pickupAddress} -> ${b.dropoffAddress}, le ${date(b.pickupAt)}`;
+    const designation = rideDesignation(d);
     const vatTotal =
       d.vatBp === null ? `TVA : ${MISSING}` : d.vatBp === 0 ? "TVA : 0,00 €" : `TVA ${d.vatBp / 100} % : ${formatEuros(vatCents)}`;
     sections.push({ heading: "Détail", lines: [designation] });

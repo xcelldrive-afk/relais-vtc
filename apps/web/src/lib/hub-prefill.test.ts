@@ -15,6 +15,11 @@ describe("hubPrefill", () => {
     expect(p.direction).toBe("depuis");
   });
 
+  it("les deux ensemble : trajet complet ; deux fois le même lieu : l'arrivée seulement", () => {
+    expect(hubPrefill({ depuis: "gare-de-nantes", vers: "la-baule" })).toMatchObject({ from: { label: "Gare de Nantes" }, to: { label: "La Baule, centre" } });
+    expect(hubPrefill({ depuis: "gare-de-nantes", vers: "gare-de-nantes" })).toMatchObject({ from: null, to: { label: "Gare de Nantes" } });
+  });
+
   it("inconnu, mal formé ou absent : rien", () => {
     for (const sp of [{}, { vers: "inconnu" }, { vers: "<script>" }, { depuis: "" }]) {
       expect(hubPrefill(sp)).toEqual({ from: null, to: null, hub: null, direction: null });

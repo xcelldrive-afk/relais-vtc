@@ -1,0 +1,24 @@
+import {createHash} from "node:crypto";
+import {beforeEach,afterEach,describe,it,expect,vi} from "vitest";
+import {createFakeDb} from "@/test-utils/fake-db";
+const db=createFakeDb();const owner=vi.fn(),put=vi.fn(),read=vi.fn();
+vi.mock("@/lib/db",()=>({withUser:(...a:Parameters<typeof db.withUser>)=>db.withUser(...a),sqlOwner:()=>owner}));
+vi.mock("@/lib/storage",()=>({storageConfigured:()=>true,putObject:(...a:unknown[])=>put(...a),getPrivateObject:(...a:unknown[])=>read(...a)}));
+import {addVehicleDocument,vehicleDocumentDownload,listVehicleDocuments,vehicleDocumentStorageEnabled} from "./vehicle-documents";
+const A="11111111-1111-4111-8111-111111111111",V="22222222-2222-4222-8222-222222222222",D="33333333-3333-4333-8333-333333333333";
+const bytes=new Uint8Array([37,80,68,70,45,49,46,55]),digest=createHash("sha256").update(bytes).digest("hex"),key=`documents-vehicule/${A}/${V}/${D}.pdf`,input={kind:"carte_grise",expiresOn:"",bytes};
+beforeEach(()=>{db.reset();vi.clearAllMocks();vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("RELAIS_PILOT_VEHICLE_DOCS","1");vi.stubEnv("NEON_STORAGE_BUCKET","test");vi.stubEnv("RELAIS_PILOT_STORAGE_BUCKET","test");owner.mockResolvedValue([{ok:true}]);put.mockResolvedValue(undefined);read.mockResolvedValue(bytes);});afterEach(()=>vi.unstubAllEnvs());
+const pending={id:D,key,state:"uploading"};
+const download={key,driver_id:A,vehicle_id:V,mime:"application/pdf",bytes:8,sha256:digest};
+describe("justificatifs véhicule",()=>{
+ it("garde stockage explicite et isolé",async()=>{vi.stubEnv("RELAIS_PILOT_STORAGE_BUCKET","wrong");expect(vehicleDocumentStorageEnabled()).toBe(false);await expect(addVehicleDocument(A,V,input)).rejects.toThrow();expect(put).not.toHaveBeenCalled();expect(db.calls).toHaveLength(0);});
+ it.each([{kind:"permis"},{expiresOn:"2027-02-29"},{bytes:new Uint8Array([1,2])},{bytes:new Uint8Array(4_000_001)}])("validation avant toute écriture %j",async patch=>{await expect(addVehicleDocument(A,V,{...input,...patch})).rejects.toThrow();expect(put).not.toHaveBeenCalled();expect(db.calls).toHaveLength(0);});
+ it("réserve sous l'identité chauffeur, dépose et confirme côté serveur",async()=>{db.replies.push([[{data:pending}]]);expect(await addVehicleDocument(A,V,input)).toBe("submitted");expect(db.calls[0]?.userId).toBe(A);expect(db.calls[0]?.queries[0]?.values).toEqual([V,"carte_grise",digest,"application/pdf",8,null]);expect(put).toHaveBeenCalledWith(key,bytes,"application/pdf");expect(owner).toHaveBeenCalled();});
+ it("refus propriétaire ou clé incohérente : aucun upload",async()=>{db.replies.push([[{data:null}]]);await expect(addVehicleDocument(A,V,input)).rejects.toThrow();db.replies.push([[{data:{...pending,key:`documents-chauffeur/${A}/${D}.pdf`}}]]);await expect(addVehicleDocument(A,V,input)).rejects.toThrow();expect(put).not.toHaveBeenCalled();});
+ it("reprise identique déjà déposée : pas de nouvel upload",async()=>{db.replies.push([[{data:{...pending,state:"submitted"}}]]);expect(await addVehicleDocument(A,V,input)).toBe("existing");expect(put).not.toHaveBeenCalled();expect(owner).not.toHaveBeenCalled();});
+ it("échec fournisseur : pas de confirmation ; reprise de la même clé",async()=>{db.replies.push([[{data:pending}]],[[{data:pending}]]);put.mockRejectedValueOnce(Error("offline"));await expect(addVehicleDocument(A,V,input)).rejects.toThrow();expect(owner).not.toHaveBeenCalled();await addVehicleDocument(A,V,input);expect(put.mock.calls[0][0]).toBe(put.mock.calls[1][0]);});
+ it("confirmation ambiguë ne prétend pas avoir envoyé",async()=>{db.replies.push([[{data:pending}]]);owner.mockResolvedValueOnce([{ok:false}]);await expect(addVehicleDocument(A,V,input)).rejects.toThrow();});
+ it("seul résultat autorisé lance la lecture, sans URL publique",async()=>{db.replies.push([[{data:null}]],[[{data:download}]]);expect(await vehicleDocumentDownload(A,D)).toBeNull();expect(read).not.toHaveBeenCalled();expect(await vehicleDocumentDownload(A,D)).toEqual({bytes,ext:"pdf"});expect(read).toHaveBeenCalledWith(key,8);});
+ it("refuse une autre clé ou un octet différent",async()=>{db.replies.push([[{data:{...download,key:`documents-vehicule/${V}/${A}/${D}.pdf`}}]],[[{data:download}]]);expect(await vehicleDocumentDownload(A,D)).toBeNull();expect(read).not.toHaveBeenCalled();read.mockResolvedValueOnce(new Uint8Array([37,80,68,70,45,49,46,56]));expect(await vehicleDocumentDownload(A,D)).toBeNull();});
+ it("liste sans clé ni empreinte",async()=>{db.replies.push([[{id:D,vehicle_id:V,make:"Tesla",model:"Y",plate:"AB-123-CD",kind:"carte_grise",status:"submitted",expires_on:null,bytes:8,uploaded_at:"2026-12-23T12:00:00Z",storage_key:"secret",sha256:"secret"}]]);const r=await listVehicleDocuments(A,A);expect(r[0]).toMatchObject({id:D,vehicleId:V,status:"submitted"});expect(JSON.stringify(r)).not.toContain("secret");});
+});

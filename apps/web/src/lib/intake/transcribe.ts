@@ -16,7 +16,7 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 export async function transcribeAudio(audio: Blob, fetchFn: typeof fetch = fetch): Promise<string> {
-  const key = process.env.MISTRAL_API_KEY;
+  const key = process.env.MISTRAL_API_KEY?.trim();
   if (!key) throw new IntakeUnavailableError();
 
   const body = new FormData();
@@ -27,7 +27,7 @@ export async function transcribeAudio(audio: Blob, fetchFn: typeof fetch = fetch
 
   let text: unknown;
   try {
-    const res = await fetchFn(TRANSCRIBE_URL, { method: "POST", headers: { Authorization: `Bearer ${key}` }, body });
+    const res = await fetchFn(TRANSCRIBE_URL, { method: "POST", headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(15_000), cache: "no-store", redirect: "error", body });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     text = ((await res.json()) as { text?: unknown }).text;
   } catch {

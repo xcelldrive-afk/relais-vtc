@@ -5,7 +5,7 @@ vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/aut
 vi.mock("@/lib/neon-auth", () => ({ getAuth: () => ({}) }));
 vi.mock("@/lib/db", () => ({ withUser: vi.fn() }));
 const getDocumentPdfData = vi.fn();
-vi.mock("@/lib/documents/data", () => ({ getDocumentPdfData: (...a: unknown[]) => getDocumentPdfData(...a) }));
+vi.mock("@/lib/documents/data", () => ({getDocumentHead: vi.fn(async () => null),  getDocumentPdfData: (...a: unknown[]) => getDocumentPdfData(...a) }));
 const buildDocumentPdf = vi.fn();
 vi.mock("@/lib/documents/pdf", () => ({ buildDocumentPdf: (...a: unknown[]) => buildDocumentPdf(...a) }));
 

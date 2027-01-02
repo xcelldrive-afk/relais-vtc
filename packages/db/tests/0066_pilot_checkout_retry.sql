@@ -1,0 +1,117 @@
+DO $test$
+DECLARE
+ a uuid:='22222222-2222-4222-8222-222222222222'; p uuid:='99999999-9999-4999-8999-999999999999'; q uuid:='88888888-8888-4888-8888-888888888888'; bid uuid:=gen_random_uuid(); bid2 uuid:=gen_random_uuid(); pv uuid:=gen_random_uuid(); pv2 uuid:=gen_random_uuid(); client uuid:=gen_random_uuid(); ref text:='RV-2710-100001'; ref2 text:='RV-2710-100002';
+ data jsonb; attempt jsonb; attempt2 jsonb; snap text; snap2 text; blocked boolean; retry jsonb; third jsonb; bid3 uuid:=gen_random_uuid(); pv3 uuid:=gen_random_uuid(); ref3 text:='RV-2710-100003'; old3 jsonb; new3 jsonb; snap3 text;
+BEGIN
+ INSERT INTO app.profiles(id,display_name,role) VALUES(a,'Test chauffeur','driver');
+ INSERT INTO app.drivers(id,slug,company_name,status) VALUES(a,'test-pilot-pay','Chauffeur test','verified');
+ INSERT INTO app.clients(id,owner_driver_id,full_name,email,phone) VALUES(client,a,'CLIENT SECRET','secret@example.test','+33600000001');
+ INSERT INTO app.bookings(id,owner_driver_id,client_id,reference,source,pickup_at,pickup_address,dropoff_address,pickup_point,channel,passengers,luggage)
+ VALUES(bid,a,client,ref,'public',now()+interval '2 days','Gare fictive','Aéroport fictif',public.ST_SetSRID(public.ST_MakePoint(-1.5418,47.2173),4326)::public.geography,'page',2,1),
+ (bid2,a,client,ref2,'public',now()+interval '3 days','Gare fictive','Aéroport fictif',public.ST_SetSRID(public.ST_MakePoint(-1.5418,47.2173),4326)::public.geography,'page',1,1);
+ INSERT INTO app.price_versions(id,booking_id,total_cents,distance_m,duration_s,created_by) VALUES(pv,bid,3825,10000,1800,a),(pv2,bid2,3825,10000,1800,a);
+ UPDATE app.bookings SET price_version_id=pv,status='confirmed' WHERE id=bid;
+ UPDATE app.bookings SET price_version_id=pv2,status='confirmed' WHERE id=bid2;
+ INSERT INTO app.passenger_booking_accounts(booking_id,passenger_user_id) VALUES(bid,p),(bid2,p);
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ data:=app.passenger_pilot_checkout(ref); ASSERT data->>'eligible'='false';
+ ASSERT app.passenger_prepare_pilot_checkout(ref,data->>'snapshot',3825,'https://relais-test.vercel.app') IS NULL;
+ RESET ROLE;
+ UPDATE app.bookings SET status='accepted',assigned_driver_id=a WHERE id IN (bid,bid2);
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ data:=app.passenger_pilot_checkout(ref); snap:=data->>'snapshot';
+ ASSERT data->>'eligible'='true' AND data->>'cents'='3825' AND data->>'payment_state'='none';
+ ASSERT NOT(data ?| ARRAY['client_id','passenger_user_id','phone','email','driver_id','tracking_token']);
+ ASSERT app.passenger_prepare_pilot_checkout(ref,snap,3824,'https://relais-test.vercel.app') IS NULL;
+ ASSERT app.passenger_prepare_pilot_checkout(ref,repeat('0',64),3825,'https://relais-test.vercel.app') IS NULL;
+ PERFORM set_config('app.user_id',q::text,true);
+ ASSERT app.passenger_pilot_checkout(ref) IS NULL;
+ ASSERT app.passenger_prepare_pilot_checkout(ref,snap,3825,'https://relais-test.vercel.app') IS NULL;
+ PERFORM set_config('app.user_id',p::text,true);
+ attempt:=app.passenger_prepare_pilot_checkout(ref,snap,3825,'https://relais-test.vercel.app');
+ ASSERT attempt->>'id' IS NOT NULL AND attempt->>'sessionId' IS NULL;
+ ASSERT app.passenger_prepare_pilot_checkout(ref,snap,3825,'https://relais-autre.vercel.app')=attempt;
+ ASSERT app.passenger_pilot_checkout(ref)->>'payment_state'='pending';
+ blocked:=false; BEGIN PERFORM app.confirm_pilot_checkout((attempt->>'id')::uuid,'cs_test_fake',3825,'paid'); EXCEPTION WHEN insufficient_privilege THEN blocked:=true; END; ASSERT blocked;
+ blocked:=false; BEGIN PERFORM 1 FROM app.pilot_checkout_attempts; EXCEPTION WHEN insufficient_privilege THEN blocked:=true; END; ASSERT blocked;
+ data:=app.passenger_pilot_checkout(ref2); snap2:=data->>'snapshot';
+ attempt2:=app.passenger_prepare_pilot_checkout(ref2,snap2,3825,'https://relais-test.vercel.app'); ASSERT attempt2->>'id' IS NOT NULL;
+ RESET ROLE;
+
+ ASSERT app.bind_pilot_checkout((attempt->>'id')::uuid,'cs_test_abc');
+ -- Échéance locale : aucune deuxième session avant événement Stripe.
+ UPDATE app.pilot_checkout_attempts SET expires_at=now()-interval '1 minute' WHERE id=(attempt->>'id')::uuid;
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ data:=app.passenger_pilot_checkout(ref);
+ ASSERT data->>'payment_state'='expired' AND data->>'retryable'='false';
+ ASSERT app.passenger_prepare_pilot_checkout(ref,snap,3825,'https://relais-test.vercel.app') IS NULL;
+ RESET ROLE;
+ ASSERT app.confirm_pilot_checkout((attempt->>'id')::uuid,'cs_test_abc',3825,'expired')='expired';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ data:=app.passenger_pilot_checkout(ref);
+ ASSERT data->>'retryable'='true' AND data->>'eligible'='true';
+ ASSERT app.passenger_prepare_pilot_checkout(ref,snap,3826,'https://relais-test.vercel.app') IS NULL;
+ retry:=app.passenger_prepare_pilot_checkout(ref,snap,3825,'https://relais-test.vercel.app');
+ ASSERT retry->>'id' IS DISTINCT FROM attempt->>'id';
+ ASSERT app.passenger_prepare_pilot_checkout(ref,snap,3825,'https://relais-test.vercel.app')=retry;
+ PERFORM set_config('app.user_id',q::text,true);
+ ASSERT app.passenger_pilot_checkout(ref) IS NULL;
+ ASSERT app.passenger_prepare_pilot_checkout(ref,snap,3825,'https://relais-test.vercel.app') IS NULL;
+ RESET ROLE;
+ ASSERT app.bind_pilot_checkout((retry->>'id')::uuid,'cs_test_retry');
+ ASSERT NOT app.bind_pilot_checkout((attempt->>'id')::uuid,'cs_test_abc');
+ ASSERT app.confirm_pilot_checkout((retry->>'id')::uuid,'cs_test_retry',3825,'paid')='paid';
+ ASSERT app.confirm_pilot_checkout((retry->>'id')::uuid,'cs_test_retry',3825,'paid')='paid';
+ ASSERT app.confirm_pilot_checkout((attempt->>'id')::uuid,'cs_test_abc',3825,'paid')='review_required';
+ ASSERT app.pilot_required_payment_state((SELECT b FROM app.bookings b WHERE id=bid))='review_required';
+ blocked:=false; BEGIN UPDATE app.bookings SET status='en_route' WHERE id=bid; EXCEPTION WHEN SQLSTATE 'P0065' THEN blocked:=true; END; ASSERT blocked;
+ ASSERT (SELECT count(*) FROM app.pilot_checkout_attempts WHERE booking_id=bid AND state='paid')=1;
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ ASSERT app.passenger_pilot_checkout(ref)->>'payment_state'='review_required';
+ ASSERT app.passenger_prepare_pilot_checkout(ref,snap,3825,'https://relais-test.vercel.app') IS NULL;
+ RESET ROLE;
+ -- Deuxième dossier : trois tentatives maximum, échecs authentifiés.
+ ASSERT app.bind_pilot_checkout((attempt2->>'id')::uuid,'cs_test_def');
+ ASSERT app.confirm_pilot_checkout((attempt2->>'id')::uuid,'cs_test_def',3825,'failed')='failed';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ retry:=app.passenger_prepare_pilot_checkout(ref2,snap2,3825,'https://relais-test.vercel.app');
+ ASSERT retry->>'id' IS NOT NULL;
+ RESET ROLE;
+ ASSERT app.bind_pilot_checkout((retry->>'id')::uuid,'cs_test_retry2');
+ ASSERT app.confirm_pilot_checkout((retry->>'id')::uuid,'cs_test_retry2',3825,'failed')='failed';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ third:=app.passenger_prepare_pilot_checkout(ref2,snap2,3825,'https://relais-test.vercel.app');
+ ASSERT third->>'id' IS NOT NULL;
+ RESET ROLE;
+ ASSERT app.bind_pilot_checkout((third->>'id')::uuid,'cs_test_third2');
+ ASSERT app.confirm_pilot_checkout((third->>'id')::uuid,'cs_test_third2',3825,'expired')='expired';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ ASSERT app.passenger_pilot_checkout(ref2)->>'retryable'='false';
+ ASSERT app.passenger_prepare_pilot_checkout(ref2,snap2,3825,'https://relais-test.vercel.app') IS NULL;
+ RESET ROLE;
+ ASSERT (SELECT count(*) FROM app.pilot_checkout_attempts WHERE booking_id=bid2)=3;
+ -- Retour tardif pendant une nouvelle session déjà ouverte : les deux règlements restent à vérifier.
+ INSERT INTO app.bookings(id,owner_driver_id,client_id,reference,source,pickup_at,pickup_address,dropoff_address,pickup_point,channel,passengers,luggage)
+ VALUES(bid3,a,client,ref3,'public',now()+interval '4 days','Gare fictive','Aéroport fictif',public.ST_SetSRID(public.ST_MakePoint(-1.5418,47.2173),4326)::public.geography,'page',1,1);
+ INSERT INTO app.price_versions(id,booking_id,total_cents,distance_m,duration_s,created_by) VALUES(pv3,bid3,3825,10000,1800,a);
+ UPDATE app.bookings SET price_version_id=pv3,status='confirmed' WHERE id=bid3;
+ UPDATE app.bookings SET status='accepted',assigned_driver_id=a WHERE id=bid3;
+ INSERT INTO app.passenger_booking_accounts(booking_id,passenger_user_id) VALUES(bid3,p);
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ snap3:=app.passenger_pilot_checkout(ref3)->>'snapshot';
+ old3:=app.passenger_prepare_pilot_checkout(ref3,snap3,3825,'https://relais-test.vercel.app');
+ RESET ROLE;
+ ASSERT app.bind_pilot_checkout((old3->>'id')::uuid,'cs_test_old3');
+ ASSERT app.confirm_pilot_checkout((old3->>'id')::uuid,'cs_test_old3',3825,'failed')='failed';
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',p::text,true);
+ new3:=app.passenger_prepare_pilot_checkout(ref3,snap3,3825,'https://relais-test.vercel.app');
+ RESET ROLE;
+ ASSERT app.bind_pilot_checkout((new3->>'id')::uuid,'cs_test_new3');
+ ASSERT app.confirm_pilot_checkout((old3->>'id')::uuid,'cs_test_old3',3825,'paid')='review_required';
+ ASSERT NOT app.bind_pilot_checkout((new3->>'id')::uuid,'cs_test_new3');
+ ASSERT app.confirm_pilot_checkout((new3->>'id')::uuid,'cs_test_new3',3825,'paid')='review_required';
+ ASSERT app.pilot_required_payment_state((SELECT b FROM app.bookings b WHERE id=bid3))='review_required';
+ ASSERT (SELECT count(*) FROM app.pilot_checkout_attempts WHERE booking_id=bid3 AND state='paid')=0;
+ ASSERT (SELECT count(*) FROM app.ledger_transactions WHERE booking_id IN (bid,bid2,bid3))=0;
+ RAISE EXCEPTION 'TESTS_OK';
+END $test$;

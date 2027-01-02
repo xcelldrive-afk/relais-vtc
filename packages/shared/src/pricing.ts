@@ -3,6 +3,8 @@
  * Le résultat est ensuite figé dans app.price_versions : il ne change plus après confirmation.
  */
 
+import { surchargeAt, type SurchargeRule } from "./surcharge";
+
 export type OptionKind = "baby_seat" | "child_seat" | "booster" | "welcome_sign" | "waiting" | "luggage" | "pet";
 
 export const OPTION_LABELS: Record<OptionKind, string> = {
@@ -20,12 +22,16 @@ export type Tariff = {
   perKmCents: number;
   perMinCents: number;
   minimumCents: number;
+  /** Nuit, dimanche et jours fériés. Absent : aucune majoration. */
+  surcharge?: SurchargeRule;
 };
 
 export type QuoteInput = {
   distanceM: number;
   durationS: number;
   tariff: Tariff;
+  /** Heure de prise en charge, pour la majoration. Sans elle, le prix est celui de jour, en semaine. */
+  pickupAt?: Date;
   /** Options choisies et quantité. */
   options?: Partial<Record<OptionKind, number>>;
   /** Prix fixés par le chauffeur pour chaque option (0 = offert). Une option absente n'est pas proposée. */
@@ -58,15 +64,20 @@ export function quote(input: QuoteInput): Quote {
   const minCents = Math.round(min * tariff.perMinCents);
   const raw = tariff.baseCents + kmCents + minCents;
   const minimumApplied = raw < tariff.minimumCents;
-  const rideCents = minimumApplied ? tariff.minimumCents : raw;
+  const dayCents = minimumApplied ? tariff.minimumCents : raw;
+  const extra = input.pickupAt ? surchargeAt(tariff.surcharge, input.pickupAt) : null;
+  const extraCents = extra ? Math.round((dayCents * extra.pct) / 100) : 0;
+  const rideCents = dayCents + extraCents;
 
   const lines: QuoteLine[] = minimumApplied
-    ? [{ label: "Course (tarif minimum)", cents: rideCents }]
+    ? [{ label: "Course (tarif minimum)", cents: dayCents }]
     : [
         { label: "Prise en charge", cents: tariff.baseCents },
         { label: `Distance (${km.toFixed(1).replace(".", ",")} km)`, cents: kmCents },
         ...(minCents > 0 ? [{ label: `Temps (${Math.round(min)} min)`, cents: minCents }] : []),
       ];
+
+  if (extra) lines.push({ label: extra.label, cents: extraCents });
 
   let optionsCents = 0;
   for (const [kind, qty] of Object.entries(input.options ?? {}) as [OptionKind, number][]) {

@@ -72,7 +72,7 @@ export async function getBookingQuote(driverId: string, bookingId: string): Prom
   if (!UUID.test(bookingId)) return null;
   const [quotes, docs] = await withUser(driverId, (sql) => [
     sql`SELECT expires_at, accepted_at, revoked_at FROM app.quotes WHERE booking_id = ${bookingId}
-        ORDER BY (accepted_at IS NOT NULL) DESC, created_at DESC LIMIT 1`,
+        ORDER BY (accepted_at IS NOT NULL) DESC, (revoked_at IS NULL) DESC, created_at DESC,id DESC LIMIT 1`,
     sql`SELECT kind, number FROM app.documents WHERE booking_id = ${bookingId} AND kind IN ('bon_commande', 'bon_reservation')
         ORDER BY issued_at DESC`,
   ]);
@@ -109,11 +109,40 @@ export async function getPublicQuote(token: string): Promise<PublicQuote | null>
   };
 }
 
-export async function acceptQuote(token: string): Promise<{ bookingId: string; orderNumber: string; reservationNumber: string; acceptedAt: Date }> {
+export type QuoteLeg = { isReturn: boolean; pickupAddress: string; dropoffAddress: string; pickupAt: Date; totalCents: number; accepted: boolean; reservationNumber: string | null };
+/** L'autre trajet d'un aller-retour (migration 0123). `null` : devis simple, ou autre trajet déjà réglé à part. */
+export async function getQuoteOtherLeg(token: string): Promise<QuoteLeg | null> {
+  if (!QUOTE_TOKEN.test(token)) return null;
+  try {
+    const [r] = (await sqlOwner()`SELECT * FROM app.quote_other_leg(${token})`) as { is_return: boolean; pickup_address: string; dropoff_address: string; pickup_at: string | Date; total_cents: string | number; accepted: boolean; reservation_number: string | null }[];
+    return r ? { isReturn: r.is_return, pickupAddress: r.pickup_address, dropoffAddress: r.dropoff_address, pickupAt: new Date(r.pickup_at), totalCents: Number(r.total_cents), accepted: r.accepted, reservationNumber: r.reservation_number } : null;
+  } catch (e) {
+    if ((e as { code?: string }).code === "42883") return null;
+    throw e;
+  }
+}
+
+export type QuoteVehicle = { isReturn: boolean; position: number; pickupAddress: string; dropoffAddress: string; pickupAt: Date; passengers: number; luggage: number; options: Partial<Record<OptionKind, number>>; totalCents: number; accepted: boolean; reservationNumber: string | null };
+/** Tous les véhicules d'un groupe, celui du lien compris (migration 0124). Vide : devis simple. */
+export async function getQuoteGroup(token: string): Promise<QuoteVehicle[]> {
+  if (!QUOTE_TOKEN.test(token)) return [];
+  try {
+    return ((await sqlOwner()`SELECT * FROM app.quote_ride_group(${token})`) as { is_return: boolean; position: number; pickup_address: string; dropoff_address: string; pickup_at: string | Date; passengers: number; luggage: number; options: Partial<Record<OptionKind, number>> | null; total_cents: string | number; accepted: boolean; reservation_number: string | null }[]).map((r) => ({
+      isReturn: r.is_return, position: Number(r.position), pickupAddress: r.pickup_address, dropoffAddress: r.dropoff_address, pickupAt: new Date(r.pickup_at), passengers: Number(r.passengers), luggage: Number(r.luggage),
+      options: r.options ?? {}, totalCents: Number(r.total_cents), accepted: r.accepted, reservationNumber: r.reservation_number,
+    }));
+  } catch (e) {
+    if ((e as { code?: string }).code === "42883") return [];
+    throw e;
+  }
+}
+
+/** Sans `total`, un seul trajet est accepté. Avec lui, l’aller-retour ou tout le groupe, et seulement au prix affiché. */
+export async function acceptQuote(token: string, total?: number, group = false): Promise<{ bookingId: string; orderNumber: string; reservationNumber: string; acceptedAt: Date }> {
   if (!QUOTE_TOKEN.test(token)) throw new QuoteError("not_found");
   let rows: { booking_id: string; order_number: string; reservation_number: string; accepted_at: string | Date }[];
   try {
-    rows = (await sqlOwner()`SELECT * FROM app.accept_quote(${token})`) as typeof rows;
+    rows = (total === undefined ? await sqlOwner()`SELECT * FROM app.accept_quote(${token})` : group ? await sqlOwner()`SELECT * FROM app.accept_group_quote(${token}, ${total}::bigint)` : await sqlOwner()`SELECT * FROM app.accept_round_trip_quote(${token}, ${total}::bigint)`) as typeof rows;
   } catch (e) {
     const code = (e as { code?: string }).code;
     if (code === "P0002") throw new QuoteError("not_found");

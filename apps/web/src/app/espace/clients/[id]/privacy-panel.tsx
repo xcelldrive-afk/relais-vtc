@@ -10,7 +10,7 @@ export function PrivacyPanel({ clientId }: { clientId: string }) {
   return (
     <section aria-labelledby="donnees" className="flex flex-col gap-3 rounded-2xl border border-line p-4">
       <h2 id="donnees" className="font-display text-lg font-bold">Données personnelles</h2>
-      <p className="text-sm text-muted">Si ce client te demande ses données ou leur effacement, tu dois répondre dans un délai d&apos;un mois.</p>
+      <p className="text-sm text-muted">Si ce client te demande ses données ou leur effacement, tu dois répondre dans un délai d&apos;un mois. Sans course pendant 3 ans, l&apos;effacement est automatique.</p>
       <a href={`/espace/clients/${clientId}/donnees`} className="flex min-h-11 items-center justify-center rounded-xl border border-line bg-raised px-3 text-sm font-semibold">
         Télécharger ses données (JSON)
       </a>

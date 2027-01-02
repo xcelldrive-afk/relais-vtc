@@ -6,6 +6,7 @@
 import { normalizePhone, parisLocalToUtc, toParisLocal } from "@relais/shared";
 import { z } from "zod";
 import { withUser } from "@/lib/db";
+import { parseAssistanceAmount } from "@/lib/assistance-overview";
 
 export class AssistanceError extends Error {
   constructor(public readonly field: string) {
@@ -114,7 +115,7 @@ export async function createMission(adminId: string, raw: unknown, now: Date = n
 
 export type Mission = {
   bookingId: string; reference: string; company: string; fileNumber: string; pickupAt: Date; pickupAddress: string; dropoffAddress: string;
-  status: string; totalCents: number; driver: string | null; completedAt: Date | null; dueOn: string | null; paidOn: string | null;
+  status: string; totalCents: number | null; driver: string | null; completedAt: Date | null; dueOn: string | null; paidOn: string | null;
 };
 
 const day = (v: string | Date | null) => (v === null ? null : typeof v === "string" ? v.slice(0, 10) : toParisLocal(v).slice(0, 10));
@@ -128,7 +129,7 @@ export async function listMissions(adminId: string): Promise<Mission[]> {
   };
   return (rows as R[]).map((r) => ({
     bookingId: r.booking_id, reference: r.reference, company: r.company_name, fileNumber: r.file_number, pickupAt: new Date(r.pickup_at),
-    pickupAddress: r.pickup_address, dropoffAddress: r.dropoff_address, status: r.status, totalCents: Number(r.total_cents ?? 0),
+    pickupAddress: r.pickup_address, dropoffAddress: r.dropoff_address, status: r.status, totalCents: parseAssistanceAmount(r.total_cents),
     driver: r.driver_company, completedAt: r.completed_at ? new Date(r.completed_at) : null, dueOn: day(r.due_on), paidOn: day(r.paid_on),
   }));
 }

@@ -4,6 +4,8 @@ import { getProfile } from "@/lib/drivers/profile";
 import { businessCard } from "@/lib/drivers/business-card";
 import { partnerQrSvg } from "@/lib/partners";
 import { siteOrigin } from "@/lib/site-origin";
+import { hasFullApp } from "@/lib/pilot-config";
+import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,9 @@ export async function GET() {
   }
   const p = await getProfile(driverId);
   if (!p) return new Response("Fiche introuvable.", { status: 404, headers: { "cache-control": "no-store" } });
+  if (hasFullApp(process.env) && (await getPilotBookingPage(driverId)).kind !== "ready") {
+    return new Response("Ta page de réservation n’est pas encore accessible.", { status: 409, headers: { "cache-control": "no-store" } });
+  }
   const card = businessCard(p, await siteOrigin());
   return new Response(await partnerQrSvg(card.qrUrl), {
     headers: {

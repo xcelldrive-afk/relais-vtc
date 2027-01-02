@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -44,7 +45,7 @@ async function Sign({ params }: { params: Promise<{ id: string }> }) {
 
 export default function SignPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<p className="p-6">Chargement…</p>}>
+    <Suspense fallback={<RelaisLoader className="p-6" />}>
       <Sign params={params} />
     </Suspense>
   );

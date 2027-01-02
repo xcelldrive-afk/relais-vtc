@@ -3,10 +3,15 @@
 import { redirect } from "next/navigation";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field } from "@/lib/form-state";
-import { markAllRead, markRead } from "@/lib/notifications";
+import { markAllRead, markRead, setEmailAlerts } from "@/lib/notifications";
 
 export async function markAllReadAction(): Promise<void> {
   await markAllRead(await driverIdOrRedirect());
+  redirect("/espace/notifications");
+}
+
+export async function setEmailAlertsAction(form: FormData): Promise<void> {
+  await setEmailAlerts(await driverIdOrRedirect(), field(form, "on") === "oui");
   redirect("/espace/notifications");
 }
 

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { sendNewOfferEmails } from "@/lib/email/share-emails";
+import { schedulePush } from "@/lib/push";
 import { field, type FormState } from "@/lib/form-state";
 import { SHARE_MESSAGES } from "@/lib/share-messages";
 import { cancelShare, findColleagues, shareBooking, ShareError, type Colleague } from "@/lib/sharing/shares";
@@ -18,7 +19,9 @@ export async function shareAction(_prev: FormState, form: FormData): Promise<For
   const toColleague = field(form, "target") === "colleague";
   const colleagueId = field(form, "colleagueId");
   if (toColleague && !colleagueId) return { error: "Choisis un collègue dans la liste." };
-  const commissionBp = Math.round(Number(field(form, "commission").replace(",", ".")) * 100);
+  const rawCommission = field(form, "commission");
+  if (!/^\d{1,2}(?:[.,]\d{1,2})?$/.test(rawCommission)) return { error: "Choisis explicitement une commission pour cette course." };
+  const commissionBp = Math.round(Number(rawCommission.replace(",", ".")) * 100);
   let shareId: string;
   try {
     ({ shareId } = await shareBooking(driverId, { bookingId, toDriverId: toColleague ? colleagueId : null, commissionBp }));
@@ -30,6 +33,7 @@ export async function shareAction(_prev: FormState, form: FormData): Promise<For
   await Promise.resolve()
     .then(() => sendNewOfferEmails(shareId))
     .catch((e: unknown) => console.error("[e-mail] notification de partage :", (e as Error).name));
+  schedulePush();
   redirect(`/espace/courses/${bookingId}?partagee=1`);
 }
 

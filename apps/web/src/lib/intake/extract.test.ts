@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildSystemPrompt, extractDraft, IntakeUnavailableError } from "./extract";
 
 const now = new Date("2026-12-16T13:00:00Z");
@@ -28,6 +28,15 @@ describe("buildSystemPrompt", () => {
 });
 
 describe("extractDraft", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it("utilise le modèle configuré côté serveur sans permettre de reprises automatiques", async () => {
+    vi.stubEnv("ANTHROPIC_INTAKE_MODEL", " claude-modele-test ");
+    const create = vi.fn().mockResolvedValue(toolReply(validInput));
+    await extractDraft({ text: "Demande fictive" }, now, { messages: { create } });
+    expect(create.mock.calls[0]![0].model).toBe("claude-modele-test");
+    expect(create.mock.calls[0]![1]).toEqual({ timeout: 20_000, maxRetries: 0 });
+  });
+
   it("envoie le texte et l'outil forcé, puis valide la réponse", async () => {
     const create = vi.fn().mockResolvedValue(toolReply(validInput));
     const d = await extractDraft({ text: "Demain 6h gare vers aéroport, 2 personnes" }, now, { messages: { create } });
@@ -41,7 +50,7 @@ describe("extractDraft", () => {
   it("limite l'appel à 20 secondes", async () => {
     const create = vi.fn().mockResolvedValue(toolReply(validInput));
     await extractDraft({ text: "Demain 6h" }, now, { messages: { create } });
-    expect(create.mock.calls[0]![1]).toEqual({ timeout: 20_000 });
+    expect(create.mock.calls[0]![1]).toEqual({ timeout: 20_000, maxRetries: 0 });
   });
 
   it("envoie la capture d'écran comme image", async () => {

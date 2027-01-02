@@ -5,15 +5,15 @@ import { FormMessage, SubmitButton } from "@/components/form";
 import { sendFeedbackAction } from "./actions";
 
 const KINDS = [
-  ["bug", "Un problème"],
-  ["idee", "Une idée"],
-  ["question", "Une question"],
+  ["bug", "Problème"],
+  ["idee", "Idée"],
+  ["question", "Question"],
 ] as const;
 
 export function FeedbackForm({ page }: { page: string | null }) {
   const [state, action] = useActionState(sendFeedbackAction, null);
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-semibold text-muted">C&apos;est…</legend>
         <div className="grid grid-cols-3 gap-2">

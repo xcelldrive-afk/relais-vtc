@@ -43,6 +43,11 @@ describe("advanceRide", () => {
     await expect(advanceRide(D, BK, "completed")).rejects.toMatchObject({ reason: "not_allowed" });
   });
 
+  it("refus de règlement serveur : erreur lisible",async()=>{
+    db.replies.push(Object.assign(new Error("Règlement requis"),{code:"P0065"}));
+    await expect(advanceRide(D,BK,"en_route")).rejects.toMatchObject({reason:"payment_required"});
+  });
+
   it("course introuvable : not_found", async () => {
     db.replies.push(Object.assign(new Error("Course introuvable"), { code: "P0002" }));
     await expect(advanceRide(D, BK, "en_route")).rejects.toMatchObject({ reason: "not_found" });
@@ -86,6 +91,11 @@ describe("cancelRide", () => {
     expect(q[0]!.text).toContain("UPDATE app.shares");
     expect(q[1]!.values).toEqual([BK, "cancelled"]);
   });
+});
+
+it("client absent avant l'heure du rendez-vous : too_early", async () => {
+  db.replies.push(Object.assign(new Error("Client attendu"), { code: "P0086" }));
+  await expect(advanceRide(D, BK, "no_show")).rejects.toMatchObject({ reason: "too_early" });
 });
 
 describe("getRideClosing", () => {

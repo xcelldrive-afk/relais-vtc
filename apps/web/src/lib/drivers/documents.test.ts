@@ -1,14 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeDb } from "@/test-utils/fake-db";
 
 const db = createFakeDb();
 vi.mock("@/lib/db", () => ({ withUser: (...a: Parameters<typeof db.withUser>) => db.withUser(...a) }));
-const storage = { configured: true, put: vi.fn(), del: vi.fn(), url: vi.fn(async (k: string, _s?: number) => `https://signe/${k}`) };
+const storage = { configured: true, put: vi.fn(), del: vi.fn(), read:vi.fn(), url: vi.fn(async (k: string, _s?: number) => `https://signe/${k}`) };
 vi.mock("@/lib/storage", () => ({
   storageConfigured: () => storage.configured,
   putObject: (...a: unknown[]) => storage.put(...a),
   deleteObject: (...a: unknown[]) => storage.del(...a),
   signedUrl: (k: string, s?: number) => storage.url(k, s),
+  getPrivateObjectUpTo: (...a:unknown[])=>storage.read(...a),
 }));
 const m = await import("./documents");
 
@@ -18,7 +19,9 @@ const pdf = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]);
 const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
 const now = new Date("2026-12-18T09:00:00Z");
 
-beforeEach(() => { db.reset(); storage.configured = true; storage.put.mockReset().mockResolvedValue(undefined); storage.del.mockReset().mockResolvedValue(undefined); });
+beforeEach(() => { db.reset();storage.read.mockReset();storage.url.mockClear(); storage.configured = true; storage.put.mockReset().mockResolvedValue(undefined); storage.del.mockReset().mockResolvedValue(undefined); });
+
+afterEach(()=>vi.unstubAllEnvs());
 
 describe("MAX_DOC_BYTES", () => {
   it("sous la limite d'envoi du serveur (4 Mo, en-têtes du formulaire compris)", () => {
@@ -61,6 +64,7 @@ describe("addDocument", () => {
     ["type", { kind: "permis", expiresOn: "", bytes: new Uint8Array([1, 2, 3]) }],
     ["size", { kind: "permis", expiresOn: "", bytes: new Uint8Array(4 * 1024 * 1024 + 1).fill(0x25) }],
     ["expires", { kind: "permis", expiresOn: "31/01/2030", bytes: pdf }],
+    ["expires", { kind: "permis", expiresOn: "2030-02-31", bytes: pdf }],
     ["expires", { kind: "permis", expiresOn: "2026-12-01", bytes: pdf }],
   ])("refus %s, rien n'est envoyé", async (reason, input) => {
     await expect(m.addDocument(D, input, now)).rejects.toMatchObject({ reason });
@@ -73,12 +77,50 @@ describe("addDocument", () => {
   });
 
   it("la base refuse : le fichier envoyé est supprimé", async () => {
-    db.replies.push(new Error("refus"));
-    await expect(m.addDocument(D, { kind: "permis", expiresOn: "", bytes: pdf }, now)).rejects.toThrow("refus");
+    db.replies.push(Object.assign(new Error("refus"),{code:"23514"}));
+    await expect(m.addDocument(D, { kind: "permis", expiresOn: "", bytes: pdf }, now)).rejects.toMatchObject({reason:"upload_failed"});
+    expect(db.calls[1]?.queries[0]?.values).toEqual([D,storage.put.mock.calls[0]![0]]);
     expect(storage.del).toHaveBeenCalledWith(storage.put.mock.calls[0]![0]);
   });
 });
 
+describe("envoi du justificatif : résultat incertain",()=>{
+ const input={kind:"permis",expiresOn:"2030-01-31",bytes:pdf};
+ it("réponse SQL perdue mais ligne effectivement enregistrée : ne supprime pas le fichier",async()=>{
+  storage.put.mockImplementationOnce(async key=>{db.replies.push(new Error("incident privé"),[[{driver_id:D,storage_key:key,kind:input.kind,mime:"application/pdf",expires_on:input.expiresOn}]])});
+  await expect(m.addDocument(D,input,now)).resolves.toEqual(expect.any(String));
+  expect(db.calls).toHaveLength(2);expect(db.calls[1]?.queries[0]?.values).toEqual([D,storage.put.mock.calls[0]![0]]);expect(storage.del).not.toHaveBeenCalled();
+ });
+ it("réponse SQL et vérification indisponibles : conserver le fichier, aucune fausse confirmation",async()=>{
+  db.replies.push(new Error("base inaccessible"),new Error("vérification indisponible"));
+  await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});
+  expect(db.calls).toHaveLength(2);expect(storage.del).not.toHaveBeenCalled();
+ });
+ it("absence lue après coupure générique : une transaction tardive reste possible, ne jamais supprimer",async()=>{
+  db.replies.push(new Error("connexion interrompue"),[[]]);
+  await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});
+  expect(db.calls).toHaveLength(2);expect(storage.del).not.toHaveBeenCalled();
+ });
+ it("ligne de vérification incohérente : ni suppression ni succès",async()=>{
+  db.replies.push(new Error("réponse perdue"),[[{driver_id:"other",storage_key:"another",kind:"permis",mime:"application/pdf",expires_on:input.expiresOn}]]);
+  await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});expect(storage.del).not.toHaveBeenCalled();
+ });
+ it("fichier envoyé mais insertion absente et suppression non confirmée : résultat incertain",async()=>{
+  db.replies.push(Object.assign(new Error("refus"),{code:"23514"}),[[]]);storage.del.mockRejectedValueOnce(new Error("erreur fournisseur"));
+  await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});expect(storage.del).toHaveBeenCalledWith(storage.put.mock.calls[0]![0]);
+ });
+ it("PUT interrompu avant SQL : seule la clé de cet essai peut être nettoyée",async()=>{
+  storage.put.mockRejectedValueOnce(new Error("erreur privée"));
+  await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_failed"});expect(db.calls).toHaveLength(0);expect(storage.del).toHaveBeenCalledWith(storage.put.mock.calls[0]![0]);
+ });
+ it("PUT interrompu et nettoyage incertain : aucune fausse confirmation",async()=>{
+  storage.put.mockRejectedValueOnce(new Error("erreur privée"));storage.del.mockRejectedValueOnce(new Error("erreur nettoyage"));
+  await expect(m.addDocument(D,input,now)).rejects.toMatchObject({reason:"upload_uncertain"});expect(db.calls).toHaveLength(0);
+ });
+ it("identifiant chauffeur malformé ne crée aucun objet",async()=>{
+  await expect(m.addDocument("../other",input,now)).rejects.toMatchObject({reason:"not_found"});expect(storage.put).not.toHaveBeenCalled();expect(db.calls).toHaveLength(0);
+ });
+});
 describe("removeDocument", () => {
   it("retire la pièce (non validée) et son fichier", async () => {
     db.replies.push([[{ storage_key: `documents-chauffeur/${D}/x.pdf` }]]);
@@ -93,19 +135,26 @@ describe("removeDocument", () => {
   });
 });
 
-describe("documentUrl", () => {
-  it("adresse signée de 5 minutes si la pièce est lisible par l'utilisateur", async () => {
-    db.replies.push([[{ storage_key: `documents-chauffeur/${D}/x.pdf` }]]);
-    await expect(m.documentUrl(D, DOC)).resolves.toBe(`https://signe/documents-chauffeur/${D}/x.pdf`);
-    expect(storage.url).toHaveBeenCalledWith(`documents-chauffeur/${D}/x.pdf`, 300);
+describe("documentDownload", () => {
+  const validKey=`documents-chauffeur/${D}/${DOC}.pdf`;
+  const validRow={driver_id:D,storage_key:validKey,mime:"application/pdf"};
+  it("lecture serveur, sans URL transférable ; la base décide des droits",async()=>{
+    db.replies.push([[validRow]]);storage.read.mockResolvedValueOnce(pdf);
+    await expect(m.documentDownload(D,DOC)).resolves.toEqual({bytes:pdf,ext:"pdf"});
+    expect(db.calls[0]?.userId).toBe(D);expect(storage.read).toHaveBeenCalledWith(validKey,4_000_000);expect(storage.url).not.toHaveBeenCalled();
   });
-
-  it("pièce invisible pour l'utilisateur : null", async () => {
-    db.replies.push([[]]);
-    await expect(m.documentUrl(D, DOC)).resolves.toBeNull();
-  });
+  it("refus d'un compte sans ligne accessible avant stockage",async()=>{db.replies.push([[]]);expect(await m.documentDownload(D,DOC)).toBeNull();expect(db.calls).toHaveLength(1);expect(storage.read).not.toHaveBeenCalled();expect(storage.url).not.toHaveBeenCalled();});
+  it.each([{...validRow,storage_key:`documents-chauffeur/22222222-2222-2222-2222-222222222222/${DOC}.pdf`},{...validRow,storage_key:`documents-chauffeur/${D}/../${DOC}.pdf`},{...validRow,mime:"text/html"},{...validRow,mime:"image/jpeg"}])("une ligne incohérente ne peut ouvrir un autre fichier %o",async row=>{db.replies.push([[row]]);expect(await m.documentDownload(D,DOC)).toBeNull();expect(storage.read).not.toHaveBeenCalled()});
+  it("refuse contenu ne correspondant pas au MIME enregistré",async()=>{db.replies.push([[validRow]]);storage.read.mockResolvedValueOnce(jpg);expect(await m.documentDownload(D,DOC)).toBeNull();expect(storage.read).toHaveBeenCalledWith(validKey,4_000_000)});
 });
-
+describe("activation des dépôts pilote",()=>{
+ it("un coffre configuré ne donne pas encore le droit de déposer un vrai justificatif",async()=>{
+  vi.stubEnv("VERCEL_ENV","preview");vi.stubEnv("VERCEL_GIT_COMMIT_REF","release/pilote-chauffeurs-v1");vi.stubEnv("RELAIS_PILOT","1");vi.stubEnv("RELAIS_PILOT_DRIVER_DOCS","");
+  await expect(m.addDocument(D,{kind:"permis",expiresOn:"",bytes:pdf},now)).rejects.toMatchObject({reason:"storage_off"});
+  expect(storage.put).not.toHaveBeenCalled();expect(db.calls).toHaveLength(0);
+ });
+ it("refuse type provenant du prototype, sans accès fournisseur",async()=>{await expect(m.addDocument(D,{kind:"toString",expiresOn:"",bytes:pdf},now)).rejects.toMatchObject({reason:"kind"});expect(storage.put).not.toHaveBeenCalled()});
+});
 describe("listDocuments", () => {
   it("dernière pièce de chaque type, avec son état", async () => {
     db.replies.push([[

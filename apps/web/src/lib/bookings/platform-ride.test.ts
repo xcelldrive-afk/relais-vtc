@@ -58,6 +58,14 @@ describe("createPlatformRide", () => {
     expect(breakdown).toEqual({ source: "platform", platform: "booking_taxi", platformRef: "BT-4471", routeSource: "estimation" });
   });
 
+  it("conserve l’opérateur exact et le montant NET des nouveaux partenaires", async () => {
+    db.replies.push([[]]);
+    db.replies.push([[],[],[],[],[{reference:"RV-SIXT"}]]);
+    await expect(createPlatformRide(DRIVER,{...input,platform:"sixt_ride",platformRef:"SIXT-001",amountCents:8750},now)).resolves.toMatchObject({reference:"RV-SIXT",totalCents:8750});
+    expect(db.calls[1]!.queries[0]!.values).toEqual(expect.arrayContaining(["sixt_ride","SIXT-001"]));
+    expect(db.calls[1]!.queries[2]!.values).toContain(8750);
+  });
+
   it("trajet impossible à calculer : la course s'enregistre sans distance ni durée", async () => {
     computeRoute.mockRejectedValue(new Error("réseau"));
     db.replies.push([[]]);

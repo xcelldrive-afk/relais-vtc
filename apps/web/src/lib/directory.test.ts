@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner }));
-const { cityLabel, citySlug, getCity, getDirectory, groupByCity } = await import("./directory");
+const { cityLabel, citySlug, getCity, getDepartment, getDirectory, groupByCity, groupByDepartment, searchDirectory } = await import("./directory");
 
 beforeEach(() => owner.mockReset());
 
@@ -48,5 +48,43 @@ describe("getDirectory et groupByCity", () => {
     owner.mockClear();
     await expect(getCity("../x")).resolves.toBeNull();
     expect(owner).not.toHaveBeenCalled();
+  });
+});
+
+describe("départements et villes choisies", () => {
+  const rows = [
+    row({ slug: "reze", company_name: "Rezé VTC", city: "Rezé", department: "44", cities: ["nantes", "ville-inconnue"], seats: 7, vehicle_category: "van" }),
+    row({ slug: "nantais", company_name: "Le Nantais", city: "Nantes", department: null, cities: [] }),
+    row({ slug: "village", company_name: "Village VTC", city: "Le Pellerin", department: "44", cities: ["la-roche-sur-yon"], seats: null }),
+  ];
+  it("un chauffeur apparaît dans les villes qu'il a choisies, après ceux de la ville", async () => {
+    owner.mockResolvedValueOnce(rows);
+    expect((await getCity("nantes"))?.drivers.map((d) => d.slug)).toEqual(["nantais", "reze"]);
+  });
+  it("département déduit de la ville ou choisi ; une ville choisie ailleurs ouvre aussi son département", async () => {
+    owner.mockResolvedValue(rows);
+    const all = groupByDepartment(await getDirectory());
+    expect(all.map((d) => [d.department.code, d.drivers.length, d.cities.map((c) => c.name)])).toEqual([["44", 3, ["Le Pellerin", "Nantes", "Rezé"]], ["85", 1, ["La Roche-sur-Yon"]]]);
+    expect((await getDepartment("vendee"))?.drivers.map((d) => d.slug)).toEqual(["village"]);
+    expect(await getDepartment("rhone")).toBeNull();
+    expect(await getDepartment("../x")).toBeNull();
+  });
+  it("base sans la migration 0091 : l'annuaire par ville continue de marcher", async () => {
+    owner.mockResolvedValueOnce([row({ department: undefined, cities: undefined })]);
+    const [e] = await getDirectory();
+    expect(e).toMatchObject({ department: null, cities: [] });
+    expect(groupByDepartment([e!]).map((d) => d.department.code)).toEqual(["44"]);
+  });
+  it("recherche : ville, département, numéro, nom, places et véhicule", async () => {
+    owner.mockResolvedValue(rows);
+    const list = await getDirectory(), find = (q: string, passengers = 1, category = "") => searchDirectory(list, { q, passengers, category }).map((d) => d.slug);
+    expect(find("REZÉ")).toEqual(["reze"]);
+    expect(find("nant")).toEqual(["nantais", "reze"]);
+    expect(find("44")).toEqual(["nantais", "reze", "village"]);
+    expect(find("vendée")).toEqual(["village"]);
+    expect(find("roche sur yon")).toEqual(["village"]);
+    expect(find("", 6)).toEqual(["reze", "village"]);
+    expect(find("nantes", 1, "van")).toEqual(["reze"]);
+    expect(find("lyon")).toEqual([]);
   });
 });

@@ -1,0 +1,5 @@
+# Relais VTC — identité visuelle et pictogrammes
+
+Intention : améliorer le travail de Claude au sein du design existant, sans changer l’identité, les liens, le référencement, les droits ou les données. Dessin vectoriel original, typographie et palette vert pétrole/ivoire/cuivre existantes. Une grille 24 × 24, contours arrondis homogènes, pictogrammes métier différents pour avion, train, voiture, hôtel, bagage, répartition, revenus, sécurité, documents et navigation. Badge bicolore pour les services, repère actif pour les onglets et pictogrammes de famille dans les espaces professionnels. Remplacer les symboles génériques pour l'hôtel, la gare et les réservations. Ajouter un accès hôtel dans le héros en conservant les liens existants. Motion discret uniquement lorsque le mouvement réduit n'est pas demandé ; pas de nouvelle dépendance. Préserver les intitulés visibles et les contrastes.
+
+Plan : écrire cinq tests de régression, vérifier les échecs, implémenter les changements, exécuter suite et typecheck, vérifier la préversion et le rendu public; solliciter l'accord avant production.

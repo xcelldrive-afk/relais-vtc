@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const getSession = vi.fn();
 vi.mock("@/lib/neon-auth", () => ({ getAuth: () => ({ getSession }) }));
 const withUser = vi.fn();
-vi.mock("@/lib/db", () => ({ withUser: (...args: unknown[]) => withUser(...args) }));
+const owner = vi.fn();
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/db", () => ({ withUser: (...args: unknown[]) => withUser(...args), sqlOwner: () => owner }));
 
 const { getCurrentUser, NoDriverProfileError, NotSignedInError, requireDriverId } = await import("./auth");
 
@@ -41,6 +43,27 @@ describe("requireDriverId", () => {
 });
 
 describe("getCurrentUser", () => {
+  it("essai privé : un compte non invité n'est pas connecté", async () => {
+    vi.stubEnv("VERCEL_ENV", "production"); vi.stubEnv("RELAIS_APP_COMPLETE", "1"); vi.stubEnv("RELAIS_INVITES", "a@b.fr");
+    getSession.mockResolvedValue({ data: { user } }); expect(await getCurrentUser()).toMatchObject({ email: "a@b.fr" });
+    const other = { data: { user: { ...user, email: "autre@b.fr" } } };
+    getSession.mockResolvedValue(other); owner.mockResolvedValue([{ ok: false }]); expect(await getCurrentUser()).toBeNull();
+    owner.mockResolvedValue([{ ok: true }]); expect(await getCurrentUser()).toMatchObject({ email: "autre@b.fr" });
+    owner.mockRejectedValue(new Error("panne")); await expect(getCurrentUser()).rejects.toThrow(/momentanément indisponible/);
+    vi.unstubAllEnvs();
+  });
+  it("comptes ouverts à tous : adresse non confirmée, pas connecté", async () => {
+    vi.stubEnv("VERCEL_ENV", "production"); vi.stubEnv("RELAIS_APP_COMPLETE", "1"); vi.stubEnv("RELAIS_COMPTES_OUVERTS", "1");
+    getSession.mockResolvedValue({ data: { user: { ...user, emailVerified: false } } }); expect(await getCurrentUser()).toBeNull();
+    getSession.mockResolvedValue({ data: { user: { ...user, emailVerified: true } } }); expect(await getCurrentUser()).toMatchObject({ emailVerified: true });
+    vi.unstubAllEnvs();
+  });
+  it("seul un numéro explicitement vérifié par la session est accepté", async()=>{
+    getSession.mockResolvedValue({data:{user:{...user,emailVerified:false,phoneNumber:"+33600000001",phoneNumberVerified:true}}});
+    expect(await getCurrentUser()).toMatchObject({verifiedPhone:"+33600000001"});
+    getSession.mockResolvedValue({data:{user:{...user,phoneNumber:"+33600000001",phoneNumberVerified:false}}});
+    expect(await getCurrentUser()).not.toHaveProperty("verifiedPhone");
+  });
   it("null sans session", async () => {
     getSession.mockResolvedValue({ data: null, error: null });
     await expect(getCurrentUser()).resolves.toBeNull();

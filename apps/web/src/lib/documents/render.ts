@@ -12,7 +12,7 @@ const MUTED = rgb(0.36, 0.4, 0.44);
 const AMBER = rgb(0.72, 0.42, 0.06);
 const GREEN = rgb(0.05, 0.42, 0.4);
 
-function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
   const words = pdfSafe(text).split(/\s+/);
   const lines: string[] = [];
   let line = "";

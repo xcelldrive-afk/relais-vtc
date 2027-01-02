@@ -1,5 +1,6 @@
 import { withUser } from "@/lib/db";
-import type { DocumentPdfData } from "./layout";
+import type { DocumentPdfData, InvoiceDetails } from "./layout";
+import { decodeLogo, type Logo, type Seller } from "./letterhead";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,8 +18,9 @@ export async function getDocumentPdfData(driverId: string, documentId: string): 
   const [rows] = await withUser(driverId, (sql) => [sql`SELECT * FROM app.document_pdf_data(${documentId})`]);
   const r = (rows as Row[])[0];
   if (!r) return null;
+  const details = r.kind !== "facture" ? null : await withUser(driverId, (sql) => [sql`SELECT app.invoice_details(${documentId}) AS d`]).then(([x]) => (x as { d: InvoiceDetails | null }[])[0]?.d ?? null);
   return {
-    kind: r.kind, title: r.title, number: r.number, issuedAt: new Date(r.issued_at),
+    details, kind: r.kind, title: r.title, number: r.number, issuedAt: new Date(r.issued_at),
     amountCents: r.amount_cents === null ? null : Number(r.amount_cents), vatBp: r.vat_bp, testMode: r.test_mode !== false, recipient: r.recipient,
     seller: {
       name: r.seller_name ?? "XCELL Cars and Services", address: r.seller_address, siret: r.seller_siret,
@@ -30,4 +32,12 @@ export async function getDocumentPdfData(driverId: string, documentId: string): 
     },
     vehicle: { label: r.vehicle_label, plate: r.vehicle_plate },
   };
+}
+
+/** En-tête de l'émetteur du document (0094). En panne ou absent : le document garde sa présentation simple. */
+export async function getDocumentHead(driverId: string, documentId: string): Promise<{ seller: Seller; logo: Logo | null } | null> {
+  if (!UUID.test(documentId)) return null;
+  const [rows] = await withUser(driverId, (sql) => [sql`SELECT * FROM app.document_letterhead(${documentId})`]);
+  const r = (rows as { seller: Seller; logo: string | null; logo_type: string | null }[])[0];
+  return r ? { seller: r.seller, logo: decodeLogo(r.logo, r.logo_type) } : null;
 }

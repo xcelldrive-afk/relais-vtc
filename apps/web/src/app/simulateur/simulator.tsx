@@ -2,10 +2,11 @@
 
 import { formatEuros, OPTION_LABELS, quote, type OptionKind } from "@relais/shared";
 import { useEffect, useMemo, useState } from "react";
-import { AddressField, type Place } from "@/components/address-field";
+import type { Place } from "@/components/address-field";
+import { RouteAddressFields, swapPlaces } from "@/components/reservation-journey";
 import { Stepper } from "@/components/stepper";
 
-type Route = { distanceM: number; durationS: number; source: "google" | "estimation" };
+type Route = { distanceM: number; durationS: number; source: "google" | "ign" | "estimation" };
 
 const OPTIONS: OptionKind[] = ["baby_seat", "child_seat", "booster", "welcome_sign", "luggage", "pet"];
 
@@ -34,6 +35,7 @@ function EuroInput({ label, value, onChange, hint }: { label: string; value: str
 }
 
 export function Simulator() {
+  const [revision, setRevision] = useState(0);
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
   const [route, setRoute] = useState<Route | null>(null);
@@ -91,13 +93,13 @@ export function Simulator() {
   }, [route, base, perKm, perMin, minimum, chosen, prices]);
 
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-      <div className="space-y-6">
+    <div className="mt-8 grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-6">
         <section className="rounded-2xl border border-hairline bg-raised p-5 md:p-6">
           <h2 className="text-lg font-bold">Le trajet</h2>
           <div className="mt-4 grid gap-4">
-            <AddressField label="Départ" value={from} onSelect={setFrom} />
-            <AddressField label="Arrivée" value={to} onSelect={setTo} />
+            <RouteAddressFields from={from} to={to} onFrom={setFrom} onTo={setTo} revision={revision} disabled={false}
+              onSwap={() => { const n = swapPlaces(from, to); if (n) { setFrom(n.from); setTo(n.to); setRevision((r) => r + 1); } }} />
             <div className="grid grid-cols-2 gap-4">
               <Stepper label="Passagers" value={passengers} min={1} max={8} onChange={setPassengers} />
               <Stepper label="Bagages" value={luggage} min={0} max={12} onChange={setLuggage} />
@@ -122,7 +124,7 @@ export function Simulator() {
           <ul className="mt-4 divide-y divide-hairline">
             {OPTIONS.map((k) => (
               <li key={k} className="flex items-center justify-between gap-4 py-2">
-                <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
+                <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
                     checked={!!chosen[k]}
@@ -131,14 +133,14 @@ export function Simulator() {
                   />
                   {OPTION_LABELS[k]}
                 </label>
-                <span className="flex w-28 items-center rounded-lg border border-line px-3 py-2">
+                <span className="flex w-20 shrink-0 items-center rounded-lg sm:w-28 border border-line px-3 py-2">
                   <input
                     inputMode="decimal"
                     aria-label={`Prix ${OPTION_LABELS[k]}`}
                     value={prices[k] ?? ""}
                     onChange={(e) => setPrices((p) => ({ ...p, [k]: e.target.value }))}
                     disabled={!chosen[k]}
-                    className="w-full bg-transparent text-right outline-none tabular-nums disabled:opacity-40"
+                    className="min-w-0 w-full bg-transparent text-right outline-none tabular-nums disabled:opacity-40"
                   />
                   <span className="ml-1 text-muted">€</span>
                 </span>
@@ -148,8 +150,8 @@ export function Simulator() {
         </section>
       </div>
 
-      <aside className="lg:sticky lg:top-6 lg:self-start">
-        <div className="rounded-2xl bg-ink p-6 text-white">
+      <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+        <div className="rounded-2xl bg-deep p-6 text-white">
           <p className="text-sm text-white/70">Prix de la course</p>
           <p className="mt-1 font-display text-5xl font-bold tabular-nums" aria-live="polite">
             {result ? formatEuros(result.totalCents) : "—"}
@@ -157,7 +159,7 @@ export function Simulator() {
           {route && (
             <p className="mt-2 text-sm text-white/70">
               {(route.distanceM / 1000).toFixed(1).replace(".", ",")} km · {Math.round(route.durationS / 60)} min
-              {route.source === "estimation" && " · distance estimée"}
+              {route.source === "estimation" && " · distance estimée"}{route.source === "ign" && " · IGN, hors trafic en temps réel"}
             </p>
           )}
           {result ? (
@@ -176,7 +178,7 @@ export function Simulator() {
           )}
           {route?.source === "estimation" && (
             <p className="mt-6 rounded-lg bg-white/10 p-3 text-xs text-white/80">
-              Distance estimée à vol d&apos;oiseau. Le calcul par la route, trafic compris, arrivera avec la clé Google Maps.
+              Distance estimée à vol d&apos;oiseau. Le calcul par la route est indisponible ; le prix affiché est indicatif.
             </p>
           )}
         </div>

@@ -53,6 +53,13 @@ describe("saveBilling", () => {
     expect(db.calls[1]!.queries[0]!.text).toContain("INSERT INTO app.vehicles");
   });
 
+  it("sans champs véhicule : la fiche véhicule n'est ni modifiée ni créée", async () => {
+    db.replies.push([[]]);
+    await saveBilling(D, { address: ok.address, siret: ok.siret, vatRegime: "franchise" });
+    expect(db.calls).toHaveLength(1);
+    expect(db.calls[0]!.queries).toHaveLength(1);
+  });
+
   it("saisie invalide : aucune requête", async () => {
     await expect(saveBilling(D, { ...ok, siret: "12" })).rejects.toBeInstanceOf(BillingInputError);
     expect(db.calls).toHaveLength(0);

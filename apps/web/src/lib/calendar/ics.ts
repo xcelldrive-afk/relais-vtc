@@ -22,13 +22,13 @@ const DEFAULT_MINUTES = 45;
 const PROVISIONAL = new Set(["draft", "quoted"]);
 
 /** 20261218T073000Z */
-const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+export const utc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 /** Échappement des valeurs texte : \ ; , et sauts de ligne. */
-const text = (v: string) => v.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+export const text = (v: string) => v.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 
 /** Plie une ligne à 75 octets (suite précédée d'une espace) sans couper un caractère. */
-function fold(line: string): string {
+export function fold(line: string): string {
   const out: string[] = [];
   let cur = "";
   let bytes = 0;

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach,beforeEach, describe, expect, it, vi } from "vitest";
 
 const owner = vi.fn();
 vi.mock("@/lib/db", () => ({ sqlOwner: () => owner }));
@@ -6,6 +6,7 @@ const { cancelByClient, clientStatusText, getTracking, TrackingError, trackingUr
 
 const TOKEN = "AbCdEfGhIjKlMnOpQrStUv_-";
 beforeEach(() => owner.mockReset());
+afterEach(()=>vi.unstubAllEnvs());
 
 describe("trackingUrl", () => {
   it("adresse du site + /suivi/<jeton>", () => {
@@ -25,6 +26,13 @@ describe("getTracking", () => {
     expect(owner.mock.calls[0]!.slice(1)).toEqual([TOKEN]);
   });
 
+  it("pilote réseau : état fiable issu de la base, aucune promesse d'attribution",async()=>{
+    vi.stubEnv("RELAIS_PILOT","1");
+    owner.mockResolvedValueOnce([{reference:"RV-2612-000001",status:"confirmed",pickup_at:"2026-12-20T08:00:00Z",pickup_address:"Gare",dropoff_address:"Aéroport",total_cents:"7000",owner_company:"XCELL",driver_company:"XCELL",driver_phone:"+33600000002",vehicle_label:"Fictif",plate:null,can_cancel:true,network_state:"pending"}]);
+    expect(await getTracking(TOKEN)).toMatchObject({networkState:"pending"});
+    expect(String(owner.mock.calls[0]![0])).toContain("app.public_network_tracking");
+    expect(owner).toHaveBeenCalledTimes(1);
+  });
   it("convertit la ligne", async () => {
     owner.mockResolvedValueOnce([{
       reference: "RV-2612-000001", status: "accepted", pickup_at: "2026-12-20T08:00:00Z", pickup_address: "Gare", dropoff_address: "Aéroport",
@@ -73,6 +81,13 @@ describe("clientStatusText", () => {
     expect(clientStatusText(s)).toEqual({ title, detail });
   });
 
+  it.each(["required","pending","expired","failed","review_required","unavailable"] as const)("acceptation chauffeur sans paiement %s ne promet pas la course",state=>{
+    expect(clientStatusText("accepted",false,state).title).not.toBe("Course confirmée");
+    expect(clientStatusText("accepted",false,"paid").title).toBe("Course confirmée");
+  });
+  it("réseau confirmé par le référent mais sans chauffeur attribué : attente, pas de promesse",()=>{
+    expect(clientStatusText("confirmed",true)).toMatchObject({title:"Recherche d’un chauffeur du réseau"});
+  });
   it("état inconnu : texte neutre", () => {
     expect(clientStatusText("autre")).toEqual({ title: "Suivi de la course", detail: "" });
   });

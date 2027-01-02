@@ -1,17 +1,13 @@
 /**
  * Instance serveur de Neon Auth (Managed Better Auth), créée au premier appel.
- * Les journaux ne reprennent que le message et le code d'erreur, jamais le contenu des requêtes
- * (mots de passe, codes reçus par e-mail).
+ * Les journaux ne reprennent que des catégories connues et un statut HTTP.
+ * Le message, l'URL et les métadonnées arbitraires du SDK restent privés.
  */
 import { createNeonAuth } from "@neon/auth/next/server";
+import { sdkAuthDiagnostic } from "./auth-diagnostics";
 
 type NeonAuth = ReturnType<typeof createNeonAuth>;
 let instance: NeonAuth | null = null;
-
-const safeMeta = (meta?: unknown) => {
-  const code = (meta as { code?: unknown } | undefined)?.code;
-  return typeof code === "string" ? { code } : undefined;
-};
 
 export function getAuth(): NeonAuth {
   if (instance) return instance;
@@ -24,8 +20,8 @@ export function getAuth(): NeonAuth {
     cookies: { secret },
     logLevel: "warn",
     logger: {
-      error: (message: string, meta?: unknown) => console.error(`[auth] ${message}`, safeMeta(meta) ?? ""),
-      warn: (message: string, meta?: unknown) => console.warn(`[auth] ${message}`, safeMeta(meta) ?? ""),
+      error: (_message: string, meta?: unknown) => console.error("[auth-sdk]", sdkAuthDiagnostic(meta)),
+      warn: (_message: string, meta?: unknown) => console.warn("[auth-sdk]", sdkAuthDiagnostic(meta)),
     },
   });
   return instance;

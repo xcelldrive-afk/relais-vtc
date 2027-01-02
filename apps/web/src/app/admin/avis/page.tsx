@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { listRecentReviews } from "@/lib/admin";
@@ -22,7 +23,7 @@ async function Content({ searchParams }: { searchParams: Promise<{ fait?: string
         honnête reste publié.
       </p>
       {reviews.length === 0 ? (
-        <p className="rounded-2xl bg-raised p-4 text-muted">Pas encore d&apos;avis.</p>
+        <p className="rounded-2xl border border-line bg-raised p-4 text-muted">Pas encore d&apos;avis.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {reviews.map((r) => (
@@ -49,8 +50,8 @@ async function Content({ searchParams }: { searchParams: Promise<{ fait?: string
 export default function AdminReviewsPage({ searchParams }: { searchParams: Promise<{ fait?: string; erreur?: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-6">
-      <h1 className="font-display text-3xl font-bold">Avis clients</h1>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">Avis clients</h1>
+      <Suspense fallback={<RelaisLoader />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </main>

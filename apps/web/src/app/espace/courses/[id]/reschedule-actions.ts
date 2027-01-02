@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { scheduleAlerts } from "@/lib/alerts";
 import { RescheduleError, rescheduleBooking } from "@/lib/bookings/reschedule";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { field, type FormState } from "@/lib/form-state";
@@ -20,6 +21,7 @@ export async function rescheduleAction(bookingId: string, _prev: FormState, form
     if (e instanceof RescheduleError) return { error: MESSAGES[e.reason] };
     throw e;
   }
+  scheduleAlerts();
   revalidatePath(`/espace/courses/${bookingId}`);
   return { info: "Nouvelle heure enregistrée. Préviens ton client avec « Confirmation » ci-dessous." };
 }

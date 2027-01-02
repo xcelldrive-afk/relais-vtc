@@ -10,7 +10,7 @@ export function ReviewForm({ token, driver }: { token: string; driver: string })
   const [rating, setRating] = useState(0);
   const input = "rounded-xl border border-line bg-raised p-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand-soft";
   return (
-    <form action={action} className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <form action={action} className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-display text-lg font-bold">Votre avis sur {driver}</h2>
       <fieldset>
         <legend className="mb-2 text-sm text-muted">Votre note</legend>

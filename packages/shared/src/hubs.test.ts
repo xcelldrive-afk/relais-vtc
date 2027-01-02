@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inMetropolitanFrance } from "./france";
-import { hubBySlug, hubPlace, hubsOfCity, TRANSPORT_HUBS } from "./hubs";
+import { bookingPlace, DESTINATIONS, destinationsOf, hubBySlug, hubPlace, hubsOfCity, TRANSPORT_HUBS } from "./hubs";
 
 describe("TRANSPORT_HUBS", () => {
   it("liens uniques et bien formés, en France métropolitaine", () => {
@@ -11,6 +11,16 @@ describe("TRANSPORT_HUBS", () => {
       expect(h.citySlug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
       expect(inMetropolitanFrance({ lat: h.lat, lon: h.lon }), h.slug).toBe(true);
     }
+  });
+
+  it("destinations : liens uniques, distincts des gares et aéroports, en France", () => {
+    const slugs = [...TRANSPORT_HUBS, ...DESTINATIONS].map((x) => x.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const d of DESTINATIONS) expect(inMetropolitanFrance({ lat: d.lat, lon: d.lon }), d.slug).toBe(true);
+    expect(destinationsOf("paris")).toEqual([]);
+    expect(bookingPlace("la-baule")).toMatchObject({ label: "La Baule, centre", kind: "poi" });
+    expect(bookingPlace("gare-de-nantes")).toMatchObject({ label: "Gare de Nantes" });
+    expect(bookingPlace("inconnu")).toBeNull();
   });
 
   it("Nantes : aéroport et gare", () => {

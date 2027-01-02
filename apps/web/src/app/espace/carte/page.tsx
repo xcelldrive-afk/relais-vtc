@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RelaisLoader } from "@/components/relais-mark";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -8,6 +9,9 @@ import { getProfile } from "@/lib/drivers/profile";
 import { partnerQrSvg } from "@/lib/partners";
 import { siteOrigin } from "@/lib/site-origin";
 import { PrintButton } from "./print-button";
+import { hasFullApp, isDriverPilot } from "@/lib/pilot-config";
+import { getPilotBookingPage } from "@/lib/drivers/pilot-booking-page";
+import { PilotBookingCard } from "@/components/pilot-booking-card";
 
 export const metadata: Metadata = { title: "Cartes de visite" };
 
@@ -16,11 +20,17 @@ async function Content() {
   const id = await driverIdOrRedirect();
   const p = await getProfile(id);
   if (!p) return <p className="text-muted">Complète d&apos;abord ta fiche.</p>;
+  const pilot = hasFullApp(process.env);
+  if (pilot) {
+    const readiness = await getPilotBookingPage(id);
+    if (readiness.kind !== "ready") return <PilotBookingCard state={readiness} />;
+  }
   const card = businessCard(p, await siteOrigin());
   const qr = await partnerQrSvg(card.qrUrl);
   return (
     <>
       <div className="flex flex-col gap-2 print:hidden">
+        {isDriverPilot(process.env) && <p className="rounded-xl bg-accent-soft p-3 text-sm">Carte de test uniquement : l’adresse reste une Preview protégée. Ne la distribue pas aux clients.</p>}
         <p className="text-muted">
           Cartes au format 85 × 55 mm, 8 par feuille A4. Le QR code et le lien ouvrent ta page de réservation. À laisser dans la voiture ou
           à donner à tes clients.
@@ -33,9 +43,9 @@ async function Content() {
           </Link>
         </div>
       </div>
-      <div className="grid grid-cols-2 justify-center gap-[4mm] print:gap-0" style={{ gridTemplateColumns: "repeat(2, 85mm)" }}>
+      <div className="grid grid-cols-[repeat(auto-fill,85mm)] gap-[4mm] print:grid-cols-[repeat(2,85mm)] print:justify-center print:gap-0">
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="flex h-[55mm] w-[85mm] items-center gap-[4mm] border border-dashed border-line bg-white p-[4mm] text-black print:border-gray-300">
+          <div key={i} className="flex h-[55mm] w-[85mm] max-md:[&:nth-child(n+2)]:hidden max-md:print:[&:nth-child(n+2)]:flex items-center gap-[4mm] border border-dashed border-line bg-white p-[4mm] text-black print:border-gray-300">
             <div className="flex grow flex-col gap-[1.5mm]">
               <p className="font-display text-[13pt] leading-tight font-bold">{card.title}</p>
               <p className="text-[8pt]">{card.subtitle}</p>
@@ -54,8 +64,8 @@ async function Content() {
 export default function CardPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-5 py-8 print:max-w-none print:p-0">
-      <h1 className="font-display text-3xl font-bold print:hidden">Cartes de visite</h1>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem] print:hidden">Cartes de visite</h1>
+      <Suspense fallback={<RelaisLoader />}>
         <Content />
       </Suspense>
     </main>

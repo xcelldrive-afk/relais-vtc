@@ -32,15 +32,15 @@ export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, wel
     trackingUrl: trackingUrl ?? undefined,
     reviewUrl: reviewUrl ?? undefined,
   }, templates?.[lang]);
-  const pill = (on: boolean) => `min-h-11 rounded-xl border px-3 font-semibold ${on ? "border-brand bg-brand-soft" : "border-line bg-raised"}`;
+  const pill = (on: boolean) => `min-h-11 rounded-full px-4 text-sm font-medium ${on ? "bg-brand text-brand-ink" : "bg-sunken text-ink hover:bg-line"}`;
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section className="flex flex-col gap-4 rounded-2xl border border-line bg-raised p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-display text-lg font-bold">Prévenir le client</h2>
+        <h2 className="text-lg">Prévenir le client</h2>
         <Link href="/espace/messages" className="min-h-11 content-center text-sm font-semibold text-brand">Mes messages</Link>
       </div>
-      <div role="group" aria-label="Message" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div role="group" aria-label="Message" className="flex flex-wrap gap-2">
         {STEPS.map(([id, label]) => (
           <button key={id} type="button" aria-pressed={step === id} onClick={() => setStep(id)} className={`${pill(step === id)} text-left`}>
             {label}
@@ -66,7 +66,7 @@ export function Notify({ phone, name, pickupAddress, pickupAt, vehicleLabel, wel
           ))}
         </div>
       </div>
-      <p className="rounded-xl bg-brand-soft p-3">{text}</p>
+      <p className="whitespace-pre-line [overflow-wrap:anywhere] rounded-xl rounded-tl-sm bg-brand-soft p-4 leading-relaxed">{text}</p>
       {trackingUrl && (
         <p className="text-xs text-muted">
           Le lien de suivi permet au client de voir l&apos;état de sa course et de l&apos;annuler gratuitement jusqu&apos;à 2 h avant.{" "}

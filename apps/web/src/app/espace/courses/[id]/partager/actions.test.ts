@@ -31,6 +31,15 @@ beforeEach(() => {
 });
 
 describe("shareAction", () => {
+  it("zéro explicite est transmis au serveur", async () => {
+    lib.shareBooking.mockResolvedValue({ shareId: "s1" });
+    await expect(shareAction(null, form({ bookingId: BK, target: "network", commission: "0" }))).rejects.toThrow("REDIRECT");
+    expect(lib.shareBooking).toHaveBeenCalledWith("d1", { bookingId: BK, toDriverId: null, commissionBp: 0 });
+  });
+  it.each(["", " ", "0x0", "0e0", "NaN", "5.123456"])("refuse la valeur non explicite %j", async commission => {
+    await expect(shareAction(null, form({ bookingId: BK, target: "network", commission }))).resolves.toMatchObject({ error: expect.any(String) });
+    expect(lib.shareBooking).not.toHaveBeenCalled();
+  });
   it("réussite au réseau : redirige vers la course", async () => {
     lib.shareBooking.mockResolvedValue({ shareId: "s1" });
     await expect(shareAction(null, form({ bookingId: BK, target: "network", commission: "15" }))).rejects.toThrow(`REDIRECT:/espace/courses/${BK}?partagee=1`);

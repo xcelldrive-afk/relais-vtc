@@ -1,0 +1,8 @@
+import {beforeEach,it,expect,vi} from "vitest";
+const auth=vi.fn(),download=vi.fn(),enabled=vi.fn();vi.mock("@/lib/auth",()=>({getCurrentUser:()=>auth()}));vi.mock("@/lib/drivers/vehicle-documents",()=>({vehicleDocumentStorageEnabled:()=>enabled(),vehicleDocumentDownload:(...a:unknown[])=>download(...a)}));
+import {GET} from "./route";
+const params={params:Promise.resolve({id:"33333333-3333-4333-8333-333333333333"})};const req=new Request("https://example.test/api/vehicules/pieces/33333333-3333-4333-8333-333333333333");
+beforeEach(()=>{vi.clearAllMocks();enabled.mockReturnValue(true);auth.mockResolvedValue({id:"authenticated"});download.mockResolvedValue({bytes:new Uint8Array([1,2]),ext:"pdf"});});
+it("désactivé ou anonyme : pas de lecture",async()=>{enabled.mockReturnValueOnce(false);expect((await GET(req,params)).status).toBe(404);expect(auth).not.toHaveBeenCalled();auth.mockResolvedValueOnce(null);expect((await GET(req,params)).status).toBe(401);expect(download).not.toHaveBeenCalled();});
+it("pas de redirection signée, téléchargement privé",async()=>{const r=await GET(req,params);expect(r.status).toBe(200);expect(r.headers.get("location")).toBeNull();expect(r.headers.get("cache-control")).toContain("no-store");expect(r.headers.get("content-disposition")).toContain("attachment");expect(Array.from(new Uint8Array(await r.arrayBuffer()))).toEqual([1,2]);expect(download).toHaveBeenCalledWith("authenticated","33333333-3333-4333-8333-333333333333");});
+it("aucune distinction pièce privée/inexistante",async()=>{download.mockResolvedValueOnce(null);expect((await GET(req,params)).status).toBe(404);});

@@ -1,9 +1,13 @@
+import { Back } from "@/components/ui";
 import { phoneScript, prospectMessage, PROSPECT_KINDS, type ProspectStep } from "@relais/shared";
+import { RelaisLoader } from "@/components/relais-mark";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { ContactActions } from "@/components/contact-actions";
+import { hasFullApp } from "@/lib/pilot-config";
 import { driverIdOrRedirect } from "@/lib/driver-guard";
 import { getProfile } from "@/lib/drivers/profile";
 import { listProspects } from "@/lib/prospects";
@@ -32,13 +36,14 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <div className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl font-bold">{p.name}</h1>
+        <h1 className="break-words text-[2rem] leading-[1.1] sm:text-[2.5rem]">{p.name}</h1>
         <p className="text-muted">
           {kind}
           {p.firstContactAt && ` · premier contact le ${day(p.firstContactAt)}`}
           {p.nextFollowupAt && ` · prochaine relance le ${day(p.nextFollowupAt)}`}
         </p>
       </div>
+      {hasFullApp(process.env) && open && <ContactActions title="Contacter le prospect" phone={p.phone} email={p.email} subject={msg ? msg.subject : "Relais VTC"} message={msg ? msg.body : "Bonjour, je me permets de vous contacter au sujet de Relais VTC."} />}
       {p.status === "refus" && <p className="rounded-2xl bg-sunken p-4">Ce prospect a dit non : plus aucune relance.</p>}
       {msg && step && (
         <>
@@ -48,7 +53,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       )}
       {open && !step && <p className="rounded-2xl bg-sunken p-4">Les deux relances sont faites. Mets à jour le statut quand tu as une réponse.</p>}
       {open && (
-        <details className="rounded-2xl bg-raised p-4">
+        <details className="rounded-2xl border border-line bg-raised p-4">
           <summary className="min-h-11 content-center font-semibold">Script d&apos;appel</summary>
           <ol className="mt-2 flex list-decimal flex-col gap-2 pl-5 text-sm">
             {phoneScript(p.kind, ctx).map((line) => (
@@ -80,10 +85,8 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
 export default function ProspectPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-5 py-8">
-      <Link href="/espace/prospects" className="min-h-11 content-center text-sm font-semibold text-brand">
-        ← Mes prospects
-      </Link>
-      <Suspense fallback={<p className="text-muted">Chargement…</p>}>
+      <Back href="/espace/prospects">Mes prospects</Back>
+      <Suspense fallback={<RelaisLoader />}>
         <Detail params={params} />
       </Suspense>
     </main>

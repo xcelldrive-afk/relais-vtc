@@ -19,6 +19,15 @@ export async function unreadCount(driverId: string): Promise<number> {
   return Number((rows as { n: string | number }[])[0]?.n ?? 0);
 }
 
+export async function emailAlertsOn(driverId: string): Promise<boolean> {
+  const [rows] = await withUser(driverId, (sql) => [sql`SELECT email_alerts FROM app.drivers WHERE id = ${driverId}`]);
+  return (rows as { email_alerts: boolean }[])[0]?.email_alerts ?? true;
+}
+
+export async function setEmailAlerts(driverId: string, on: boolean): Promise<void> {
+  await withUser(driverId, (sql) => [sql`UPDATE app.drivers SET email_alerts = ${on} WHERE id = ${driverId}`]);
+}
+
 export async function markAllRead(driverId: string): Promise<void> {
   await withUser(driverId, (sql) => [sql`UPDATE app.notifications SET read_at = now() WHERE read_at IS NULL`]);
 }

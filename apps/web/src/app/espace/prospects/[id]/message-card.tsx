@@ -10,7 +10,7 @@ export function MessageCard({ title, subject, body, email, phone }: { title: str
   const [copied, setCopied] = useState(false);
   const mailto = email ? `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` : null;
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-raised p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-raised p-4">
       <h2 className="font-semibold">{title}</h2>
       <p className="text-sm text-muted">Objet : {subject}</p>
       <p className="rounded-xl bg-sunken p-3 text-sm whitespace-pre-line">{body}</p>

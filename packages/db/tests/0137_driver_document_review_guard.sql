@@ -1,0 +1,30 @@
+DO $test$
+DECLARE a uuid:='11111111-1111-4111-8111-111111111111'; b uuid:='22222222-2222-4222-8222-222222222222'; adm uuid:='99999999-9999-4999-8999-999999999999';
+ olddoc uuid; newdoc uuid; otherdoc uuid; keyold text; keynew text; keyother text; blocked boolean; n int;
+BEGIN
+ INSERT INTO app.profiles(id,display_name,role) VALUES(a,'A fictif','driver'),(b,'B fictif','driver'),(adm,'Admin fictif','admin');
+ INSERT INTO app.drivers(id,slug,company_name,status) VALUES(a,'review-doc-a','A test','pending'),(b,'review-doc-b','B test','verified');
+ keyold:='documents-chauffeur/'||a||'/'||gen_random_uuid()||'.pdf';
+ keynew:='documents-chauffeur/'||a||'/'||gen_random_uuid()||'.pdf';
+ keyother:='documents-chauffeur/'||b||'/'||gen_random_uuid()||'.pdf';
+ INSERT INTO app.driver_documents(driver_id,kind,storage_key,mime,uploaded_at) VALUES(a,'permis',keyold,'application/pdf',now()-interval '1 day') RETURNING id INTO olddoc;
+ INSERT INTO app.driver_documents(driver_id,kind,storage_key,mime,uploaded_at) VALUES(a,'permis',keynew,'application/pdf',now()) RETURNING id INTO newdoc;
+ INSERT INTO app.driver_documents(driver_id,kind,storage_key,mime) VALUES(b,'carte_vtc',keyother,'application/pdf') RETURNING id INTO otherdoc;
+ SET LOCAL ROLE app_user; PERFORM set_config('app.user_id',b::text,true);
+ blocked:=false;BEGIN PERFORM app.admin_review_driver_document(a,newdoc,keynew,true,NULL);EXCEPTION WHEN insufficient_privilege THEN blocked:=true;END;ASSERT blocked,'Autre chauffeur valide';
+ PERFORM set_config('app.user_id',adm::text,true);
+ blocked:=false;BEGIN PERFORM app.admin_review_driver_document(b,newdoc,keynew,true,NULL);EXCEPTION WHEN no_data_found THEN blocked:=true;END;ASSERT blocked,'Dossier étranger';
+ blocked:=false;BEGIN PERFORM app.admin_review_driver_document(a,newdoc,keyold,true,NULL);EXCEPTION WHEN no_data_found THEN blocked:=true;END;ASSERT blocked,'Clé différente';
+ blocked:=false;BEGIN PERFORM app.admin_review_driver_document(a,olddoc,keyold,true,NULL);EXCEPTION WHEN serialization_failure THEN blocked:=true;END;ASSERT blocked,'Version ancienne';
+ blocked:=false;BEGIN PERFORM app.admin_review_driver_document(a,newdoc,keynew,false,' ');EXCEPTION WHEN invalid_parameter_value THEN blocked:=true;END;ASSERT blocked,'Refus sans motif';
+ PERFORM app.admin_review_driver_document(a,newdoc,keynew,true,NULL);
+ blocked:=false;BEGIN PERFORM app.admin_review_driver_document(a,newdoc,keynew,true,NULL);EXCEPTION WHEN serialization_failure THEN blocked:=true;END;ASSERT blocked,'Double décision';
+ blocked:=false;BEGIN PERFORM app.admin_review_document(newdoc,false,'motif');EXCEPTION WHEN serialization_failure THEN blocked:=true;END;ASSERT blocked,'Ancien endpoint double';
+ RESET ROLE;
+ ASSERT (SELECT status FROM app.driver_documents WHERE id=newdoc)='approved';
+ ASSERT (SELECT status FROM app.driver_documents WHERE id=olddoc)='submitted';
+ ASSERT (SELECT status FROM app.driver_documents WHERE id=otherdoc)='submitted';
+ SELECT count(*) INTO n FROM app.notifications WHERE recipient_id=a AND title='Document validé';ASSERT n=1,'Notification répétée';
+ SELECT count(*) INTO n FROM app.audit_logs WHERE entity_id=newdoc AND action='document.approved';ASSERT n=1,'Audit répété';
+ RAISE EXCEPTION 'TESTS_OK';
+END $test$;

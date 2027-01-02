@@ -1,0 +1,2 @@
+# Priorités de la file des demandes entreprises
+Dans la file pilote, distinguer les départs à traiter, les devis en attente de réponse et l’historique. Trier à traiter par départ, en attente par échéance, historique par départ descendant. La réponse « poursuivre » reste à traiter même après expiration du devis, tant que le départ est futur. Aucun statut métier n’est modifié en consultant cette page. Tester la classification et les filtres locaux ; signaler la limite de 50 demandes.

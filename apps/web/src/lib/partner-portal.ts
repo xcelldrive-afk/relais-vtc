@@ -31,6 +31,13 @@ type Head = {
 };
 type Row = { pickup_at: string | Date; reference: string; status: string; total_cents: string | number | null; commission_bp: number | null };
 
+/** Chauffeur et code du partenaire derrière un lien secret ; null si le lien est fermé ou la page du chauffeur aussi. */
+export async function getPortalPartner(token: string): Promise<{ partner: string; code: string; company: string; slug: string } | null> {
+  if (!TOKEN.test(token)) return null;
+  const [h] = (await sqlOwner()`SELECT * FROM app.public_partner_portal(${token})`) as Head[];
+  return h?.driver_verified ? { partner: h.partner_name, code: h.partner_code, company: h.driver_company, slug: h.driver_slug } : null;
+}
+
 export async function getPortal(token: string, mois: string | undefined, now: Date = new Date()): Promise<Portal | null> {
   if (!TOKEN.test(token)) return null;
   const sql = sqlOwner();
