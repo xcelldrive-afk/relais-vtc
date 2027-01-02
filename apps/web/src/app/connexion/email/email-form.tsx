@@ -2,10 +2,22 @@
 import {useActionState} from "react";
 import {Field,FormMessage,SubmitButton} from "@/components/form";
 import type {AuthSpace} from "@/lib/auth-space";
-import {requestEmailLogin,verifyEmailLogin} from "./actions";
+import {requestEmailLogin,verifyEmailLogin,confirmEmailSession} from "./actions";
 export function EmailLoginForm({space,magicEnabled}:{space:AuthSpace|null;magicEnabled:boolean}){
  const [request,send]=useActionState(requestEmailLogin,null);
  const [verified,verify]=useActionState(verifyEmailLogin,null);
+ const [confirmed,confirm]=useActionState(confirmEmailSession,null);
+ // Le code accepté est consommé : une nouvelle requête vérifie uniquement la session.
+ // Le bouton affiche l’adresse de la tentative acceptée, pas le champ d’une demande plus récente.
+ if(verified?.confirmationPending&&verified.email)return <form action={confirm} className="grid gap-3 rounded-2xl bg-brand-soft p-4">
+  {space&&<input type="hidden" name="espace" value={space}/>}
+  <input type="hidden" name="email" value={verified.email}/>
+  <p className="break-all text-sm font-semibold">Session pour {verified.email}</p>
+  <FormMessage state={verified}/>
+  <FormMessage state={confirmed}/>
+  <SubmitButton pending="Vérification de la session…">Vérifier ma session</SubmitButton>
+  <p className="text-sm text-muted">Si la session reste indisponible, revenez à la connexion pour demander un nouveau code.</p>
+ </form>;
  return <div className="grid gap-4">
   <form action={send} className="grid min-w-0 gap-4">
    {space&&<input type="hidden" name="espace" value={space}/>}

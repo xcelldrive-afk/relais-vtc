@@ -14,6 +14,7 @@ import {authSpace,spaceHome,spaceQuery} from "@/lib/auth-space";
 import {siteOrigin} from "@/lib/site-origin";
 
 type EmailState=({email?:string;method?:"code"|"link"} & NonNullable<FormState>)|null;
+type VerifyEmailState=({confirmationPending?:boolean;email?:string} & NonNullable<FormState>)|null;
 type EmailProvider={
  signIn:{
   magicLink(input:{email:string;callbackURL:string;newUserCallbackURL:string;errorCallbackURL:string}):Promise<{error?:unknown}>;
@@ -26,6 +27,9 @@ const sendEmail=createLimiter({max:3,windowMs:10*60_000});
 const verifyEmail=createLimiter({max:5,windowMs:10*60_000});
 const visitor=createLimiter({max:12,windowMs:10*60_000});
 const verifyVisitor=createLimiter({max:20,windowMs:10*60_000});
+// Une nouvelle lecture de session ne consomme ni ne renvoie le code OTP.
+const confirmVisitor=createLimiter({max:20,windowMs:10*60_000});
+const confirmEmail=createLimiter({max:10,windowMs:10*60_000});
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
 function emailValue(form:FormData){
  const email=field(form,"email").toLowerCase();
@@ -64,7 +68,11 @@ export async function requestEmailLogin(previous:EmailState,form:FormData):Promi
  if(error&&error.toUpperCase()!=="USER_NOT_FOUND")return retryError(method==="link"?"Impossible de demander le lien pour le moment. Essayez le code par e-mail.":"Impossible de demander le code pour le moment. Réessayez plus tard.");
  return {email,method,info:method==="link"?"Si l’adresse est admissible, un lien de connexion vous sera envoyé. Vérifiez vos e-mails et les indésirables.":"Si l’adresse est admissible, un code de connexion vous sera envoyé. Saisissez-le ci-dessous."};
 }
-export async function verifyEmailLogin(_previous:FormState,form:FormData):Promise<FormState>{
+async function sessionMatchesEmail(email:string):Promise<boolean>{
+ const user=await getCurrentUser().catch(()=>null);
+ return user?.emailVerified===true&&typeof user.email==="string"&&user.email.trim().toLowerCase()===email;
+}
+export async function verifyEmailLogin(_previous:VerifyEmailState,form:FormData):Promise<VerifyEmailState>{
  if(!hasFullApp(process.env))return {error:"Connexion sans mot de passe indisponible."};
  const email=emailValue(form),otp=field(form,"code");
  if(!email||!/^\d{6}$/.test(otp))return {error:"Vérifiez votre adresse et saisissez le code à six chiffres."};
@@ -73,7 +81,20 @@ export async function verifyEmailLogin(_previous:FormState,form:FormData):Promis
  const error=await authFormErrorCode(()=>provider().signIn.emailOtp({email,otp}),"email-code-verify");
  if(error)return {error:"Code incorrect, expiré ou service indisponible. Demandez un nouveau code."};
  // Le fournisseur peut accepter le code sans session disponible ou laisser une ancienne session.
- const user=await getCurrentUser().catch(()=>null);
- if(!user?.emailVerified||user.email.trim().toLowerCase()!==email)return {error:"Le code a été accepté, mais votre session n’a pas pu être confirmée. Demandez un nouveau code ou revenez à la connexion avec mot de passe."};
+ if(!await sessionMatchesEmail(email))return {confirmationPending:true,email,info:"Le code a été accepté. Vérifiez votre session pour continuer, sans saisir un autre code."};
+ redirect(spaceHome(authSpace(field(form,"espace"),true),"/espace"));
+}
+
+/** Nouvelle requête : après traitement des cookies de la réponse OTP par le navigateur.
+ * Ce bouton ne permet que de reprendre une session déjà authentifiée et vérifiée.
+ * L'accès à chaque espace reste contrôlé par ses propres règles et la base.
+ */
+export async function confirmEmailSession(_previous:FormState,form:FormData):Promise<FormState>{
+ if(!hasFullApp(process.env))return {error:"Connexion sans mot de passe indisponible."};
+ const email=emailValue(form);
+ if(!email)return {error:"Vérifiez votre adresse e-mail."};
+ if(!(await mayEnter(email)))return {error:PRIVATE_NOTICE};
+ if(!confirmVisitor(clientKey(await headers()))||!confirmEmail(hash(email)))return {error:"Trop de vérifications. Réessayez dans quelques minutes."};
+ if(!await sessionMatchesEmail(email))return {error:"Votre session n’a pas encore pu être confirmée pour cette adresse. Réessayez la vérification ou revenez à la connexion."};
  redirect(spaceHome(authSpace(field(form,"espace"),true),"/espace"));
 }
